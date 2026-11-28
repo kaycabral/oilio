@@ -138,7 +138,7 @@ function TemplateCard({
             {result && !result.ok && <p className="text-destructive text-sm">{result.error}</p>}
 
             <div className="flex items-center justify-end gap-3">
-              {result && result.ok && <span className="text-sm text-green-600">Salvo!</span>}
+              {result && result.ok && <span className="text-success text-sm">Salvo!</span>}
               <Button type="submit" disabled={!canManage || pending}>
                 {pending ? 'Salvando…' : 'Salvar'}
               </Button>

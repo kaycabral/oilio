@@ -202,7 +202,7 @@ function renderSlugIcon(kind: SlugState['kind']) {
     case 'available':
       return (
         <>
-          <Check className="text-emerald-600" aria-hidden />
+          <Check className="text-success" aria-hidden />
           <span className="sr-only">Nome de usuário disponível</span>
         </>
       )

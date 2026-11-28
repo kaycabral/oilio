@@ -83,7 +83,7 @@ async function WizardSuccessPageContent({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto max-w-md space-y-5 px-4 py-10">
-      <div className="space-y-2 rounded-md border border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-700 dark:bg-emerald-950/40">
+      <div className="border-success/40 bg-success-muted space-y-2 rounded-md border p-4">
         <h1 className="text-base font-semibold">Agendamento confirmado!</h1>
         <p className="text-muted-foreground text-sm">
           O estabelecimento receberá sua reserva. Você pode fechar esta página.

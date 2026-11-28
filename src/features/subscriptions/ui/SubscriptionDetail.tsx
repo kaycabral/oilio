@@ -36,8 +36,8 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
 const STATUS_CLASS: Record<SubscriptionStatus, string> = {
-  active: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  past_due: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+  active: 'bg-success-muted text-success-muted-foreground',
+  past_due: 'bg-warning-muted text-warning-muted-foreground',
   cancelled: 'bg-muted text-muted-foreground',
   cancelled_for_non_payment: 'bg-destructive/10 text-destructive',
 }
@@ -60,9 +60,9 @@ const CHARGE_LABEL: Record<ChargeStatus, string> = {
 
 const CHARGE_CLASS: Record<ChargeStatus, string> = {
   scheduled: 'bg-muted text-muted-foreground',
-  paid: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  paid: 'bg-success-muted text-success-muted-foreground',
   failed: 'bg-destructive/10 text-destructive',
-  recovering: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+  recovering: 'bg-warning-muted text-warning-muted-foreground',
   refunded: 'bg-muted text-muted-foreground',
   cancelled: 'bg-muted text-muted-foreground',
 }

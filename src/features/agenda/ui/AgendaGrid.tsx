@@ -103,7 +103,7 @@ function computeSlotLanes(
 const STATUS_STYLES: Record<Appointment['status'], string> = {
   scheduled: 'bg-primary/15 border-primary/40 border-l-4 border-l-primary text-foreground',
   completed:
-    'bg-emerald-500/10 border-emerald-500/40 border-l-4 border-l-emerald-500 text-emerald-900 dark:text-emerald-100',
+    'bg-success-muted border-success/40 border-l-4 border-l-success text-success-muted-foreground',
   cancelled: 'bg-muted border-muted-foreground/30 text-muted-foreground line-through opacity-60',
   no_show:
     'bg-destructive/10 border-destructive/40 border-l-4 border-l-destructive text-destructive',

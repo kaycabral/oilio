@@ -288,11 +288,11 @@ function statusBadgeClass(s: AppointmentRowData['status']): string {
     case 'cancelled':
       return 'text-muted-foreground text-xs'
     case 'completed':
-      return 'rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+      return 'rounded-full bg-success-muted px-2 py-0.5 text-xs text-success-muted-foreground'
     case 'no_show':
-      return 'rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+      return 'rounded-full bg-warning-muted px-2 py-0.5 text-xs text-warning-muted-foreground'
     case 'scheduled':
-      return 'rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-700 dark:bg-sky-950/40 dark:text-sky-300'
+      return 'rounded-full bg-info-muted px-2 py-0.5 text-xs text-info-muted-foreground'
   }
 }
 

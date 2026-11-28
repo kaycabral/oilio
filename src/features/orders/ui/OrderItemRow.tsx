@@ -51,7 +51,7 @@ export function OrderItemRow({
             {item.kind === 'service' ? 'serviço' : 'produto'}
           </span>
           {covered ? (
-            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-700">
+            <span className="bg-success-muted text-success-muted-foreground rounded px-1.5 py-0.5 text-xs">
               Consumo do plano
             </span>
           ) : null}

@@ -10,8 +10,8 @@ const LIQUIDATION_LABEL: Record<LiquidationStatus, string> = {
 }
 
 const LIQUIDATION_CLASS: Record<LiquidationStatus, string> = {
-  pendente: 'bg-amber-100 text-amber-800',
-  pago: 'bg-emerald-100 text-emerald-800',
+  pendente: 'bg-warning-muted text-warning-muted-foreground',
+  pago: 'bg-success-muted text-success-muted-foreground',
 }
 
 export function OrderCommissionsTable({

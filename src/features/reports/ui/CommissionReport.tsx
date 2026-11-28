@@ -280,7 +280,7 @@ export function CommissionReport({
             {marking ? 'Marcando…' : 'Marcar pago'}
           </Button>
           {markState.ok && markState.markedCount ? (
-            <p className="text-sm text-green-600" role="status">
+            <p className="text-success text-sm" role="status">
               {markState.markedCount} comissão(ões) marcada(s) como paga(s).
             </p>
           ) : null}

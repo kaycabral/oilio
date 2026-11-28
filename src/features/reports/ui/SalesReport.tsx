@@ -218,9 +218,7 @@ export function SalesReport({
                       <td className="text-muted-foreground px-3 py-2">{detail}</td>
                       <td
                         className={`px-3 py-2 text-right font-medium tabular-nums ${
-                          m.direction === 'in'
-                            ? 'text-emerald-700 dark:text-emerald-300'
-                            : 'text-destructive'
+                          m.direction === 'in' ? 'text-positive' : 'text-destructive'
                         }`}
                       >
                         {formatSignedBRLFromCents(

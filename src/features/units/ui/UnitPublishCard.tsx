@@ -33,7 +33,7 @@ export async function UnitPublishCard({
             return (
               <li key={req} className="flex items-center gap-2">
                 {ok ? (
-                  <Check className="size-4 text-green-600 dark:text-green-400" aria-hidden />
+                  <Check className="text-success size-4" aria-hidden />
                 ) : (
                   <X className="text-muted-foreground size-4" aria-hidden />
                 )}
