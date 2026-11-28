@@ -156,7 +156,7 @@ export function UnitCatalog({
                       <div className="flex items-center gap-2">
                         <span className="truncate text-sm font-medium">{s.name}</span>
                         {isCovered ? (
-                          <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-700">
+                          <span className="bg-success-muted text-success-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-xs">
                             no seu plano
                           </span>
                         ) : null}

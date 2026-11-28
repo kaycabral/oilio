@@ -240,11 +240,7 @@ export function BillingPanel({
                   <TableCell className="tabular-nums">
                     {formatAmount(inv.amount, inv.currency)}
                   </TableCell>
-                  <TableCell
-                    className={
-                      inv.status === 'paid' ? 'text-emerald-600 dark:text-emerald-400' : ''
-                    }
-                  >
+                  <TableCell className={inv.status === 'paid' ? 'text-success' : ''}>
                     {INVOICE_STATUS_LABEL[inv.status] ?? inv.status}
                   </TableCell>
                   <TableCell className="text-right">

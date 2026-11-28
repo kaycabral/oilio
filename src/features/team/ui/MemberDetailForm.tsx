@@ -170,7 +170,7 @@ export function MemberDetailForm({
       ) : null}
 
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      {saved && !error ? <p className="text-sm text-emerald-600">Alterações salvas.</p> : null}
+      {saved && !error ? <p className="text-success text-sm">Alterações salvas.</p> : null}
 
       <div className="flex justify-end pt-2">
         <Button

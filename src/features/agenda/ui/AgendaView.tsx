@@ -172,7 +172,7 @@ export function AgendaView({
       <p className="text-muted-foreground text-sm capitalize">{formatDateLabel(date)}</p>
 
       {activeUnitId && !hasBusinessHours ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-50/60 px-3 py-2 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100">
+        <div className="border-warning/40 bg-warning-muted text-warning-muted-foreground flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
           <span>
             Esta unidade ainda não tem horários de funcionamento. O grid mostra o dia inteiro como
             disponível.

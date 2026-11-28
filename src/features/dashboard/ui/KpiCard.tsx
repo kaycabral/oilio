@@ -12,7 +12,7 @@ function deltaTone(pct: number | null | undefined, goodIfUp: boolean): string {
   if (pct === null || pct === undefined || pct === 0) return 'text-muted-foreground'
   const positive = pct > 0
   const good = positive === goodIfUp
-  return good ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+  return good ? 'text-positive' : 'text-negative'
 }
 
 function formatDelta(pct: number | null | undefined): string {

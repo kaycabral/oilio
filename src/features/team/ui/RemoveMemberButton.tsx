@@ -39,7 +39,7 @@ export function RemoveMemberButton({ targetUserId }: { targetUserId: string }) {
         vendas e comissões dele permanecem identificáveis no histórico (retenção legal).
       </p>
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      {warning ? <p className="text-sm text-amber-600">{warning}</p> : null}
+      {warning ? <p className="text-warning-muted-foreground text-sm">{warning}</p> : null}
       <div>
         <Button type="submit" variant="destructive" disabled={pending}>
           {pending ? 'Removendo…' : 'Remover do time'}
