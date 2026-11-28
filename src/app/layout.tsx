@@ -1,10 +1,25 @@
 import { DebugErrorOverlay } from '@/components/debug-error-overlay'
-import { WebAnalytics } from '@/components/web-analytics'
 import { metadataBase } from '@/shared/metadata-base'
 import { ThemeProvider, Toaster } from '@cbrl/design'
+import { WebAnalytics } from '@cbrl/next/analytics'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
+
+const ANALYTICS_REDACTED_ROUTES = [
+  '/catalog/new',
+  '/plans/new',
+  '/subscriptions/new',
+  '/units/new',
+  '/catalog/[id]',
+  '/customers/[id]',
+  '/invites/[orgId]/[inviteId]',
+  '/orders/[id]',
+  '/plans/[id]',
+  '/subscriptions/[id]',
+  '/team/[userId]',
+  '/units/[id]',
+]
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
@@ -52,7 +67,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Toaster />
           <DebugErrorOverlay />
         </ThemeProvider>
-        {process.env.VERCEL_ENV === 'production' ? <WebAnalytics /> : null}
+        {process.env.VERCEL_ENV === 'production' ? (
+          <WebAnalytics redactRoutes={ANALYTICS_REDACTED_ROUTES} />
+        ) : null}
       </body>
     </html>
   )
