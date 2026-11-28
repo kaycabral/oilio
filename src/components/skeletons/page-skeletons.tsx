@@ -1,6 +1,5 @@
 import { Card, CardContent, Main, Skeleton } from '@cbrl/design'
 
-
 export function PageHeaderSkeleton({
   titleWidth = 'w-40',
   withAction = true,
