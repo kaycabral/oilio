@@ -2,6 +2,7 @@
 
 import { groupAvailabilityByLocalTime, type AvailabilityRow } from '@/domain'
 import { resolveScopeForSessionBySlug } from '@/features/booking/adapters/subscription-scope.repo'
+import { Schema } from 'effect'
 import { getPublicAvailability } from './availability'
 
 export type WizardAvailabilityResult =
@@ -13,13 +14,26 @@ export type WizardAvailabilityResult =
     }
   | { ok: false; error: string }
 
-export async function loadUnitAvailability(input: {
-  slug: string
-  unitSlug: string
-  serviceId: string
-  date: string
-  memberOperationId?: string | null
-}): Promise<WizardAvailabilityResult> {
+const SLUG_MAX_LENGTH = 100
+const Slug = Schema.String.pipe(
+  Schema.check(Schema.isMinLength(1), Schema.isMaxLength(SLUG_MAX_LENGTH)),
+)
+const Uuid = Schema.String.pipe(Schema.check(Schema.isUUID()))
+
+const LoadUnitAvailabilityInput = Schema.Struct({
+  slug: Slug,
+  unitSlug: Slug,
+  serviceId: Uuid,
+  date: Schema.String.pipe(Schema.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/))),
+  memberOperationId: Schema.optional(Schema.NullOr(Uuid)),
+})
+
+const decodeInput = Schema.decodeUnknownOption(LoadUnitAvailabilityInput)
+
+export async function loadUnitAvailability(raw: unknown): Promise<WizardAvailabilityResult> {
+  const decoded = decodeInput(raw)
+  if (decoded._tag === 'None') return { ok: false, error: 'Disponibilidade indisponível' }
+  const input = decoded.value
   const scope = await resolveScopeForSessionBySlug(input.slug)
   const bundle = await getPublicAvailability(input.slug, input.unitSlug, {
     serviceId: input.serviceId,
