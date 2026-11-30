@@ -46,7 +46,6 @@ export function OrgMenuProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/** "Novo negócio" / "Nova unidade" dialogs, for surfaces outside the menu (settings). */
 export function useOrgMenuActions(): OrgMenuActions | null {
   return useContext(OrgMenuContext)
 }
