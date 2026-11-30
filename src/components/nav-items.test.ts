@@ -32,8 +32,9 @@ function labels(role: Role, signals?: NavOrgSignals, tier?: Tier): string[] {
 describe('getNavSections', () => {
   it('shows every operational section + manageOrg item to an owner', () => {
     const sections = sectionsFor('owner')
-    expect(sections.map((s) => s.label)).toEqual(['Operação', 'Cadastros'])
-    expect(labels('owner')).toEqual(expect.arrayContaining(['Relatórios', 'Copiloto', 'Dashboard']))
+    expect(sections.map((s) => s.label)).toEqual(['', 'Operação', 'Cadastros'])
+    expect(labels('owner')[0]).toBe('Painel')
+    expect(labels('owner')).toEqual(expect.arrayContaining(['Relatórios', 'Copiloto', 'Painel']))
     expect(labels('owner')).not.toEqual(
       expect.arrayContaining(['Perfil', 'Privacidade', 'Plano e cobrança']),
     )
@@ -50,7 +51,7 @@ describe('getNavSections', () => {
   it('drops manageOrg items for a receptionist', () => {
     const flat = labels('receptionist')
     expect(flat).not.toContain('Relatórios')
-    expect(flat).not.toContain('Dashboard')
+    expect(flat).not.toContain('Painel')
     expect(flat).not.toContain('Equipe')
     expect(flat).toContain('Clientes')
     expect(flat).not.toContain('Perfil')

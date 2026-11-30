@@ -19,7 +19,7 @@ export default async function EditCatalogItemPage({ params }: { params: Promise<
           { label: item.name, href: null },
         ]}
       />
-      <h1 className="text-2xl font-semibold">Editar item</h1>
+      <h1 className="text-2xl font-semibold max-md:sr-only">Editar item</h1>
       <CatalogItemForm
         key={item.updatedAt}
         kind={item.kind}

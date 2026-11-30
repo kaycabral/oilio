@@ -50,8 +50,8 @@ export function CatalogList({
       getKey={(it) => it.id}
       isFiltered={isFiltered}
       header={
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold">Catálogo</h1>
+        <header className="flex items-center justify-between max-md:justify-end">
+          <h1 className="text-2xl font-semibold max-md:sr-only">Catálogo</h1>
           {canManage ? (
             <Button asChild>
               <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>Novo item</Link>

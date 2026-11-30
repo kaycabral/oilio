@@ -36,6 +36,18 @@ type GatedNavSection = Omit<NavSection, 'items'> & { items: readonly GatedNavIte
 
 const ALL_NAV_SECTIONS: readonly GatedNavSection[] = [
   {
+    label: '',
+    items: [
+      {
+        href: '/dashboard',
+        label: 'Painel',
+        icon: LayoutDashboard,
+        match: 'prefix',
+        requires: 'manageOrg',
+      },
+    ],
+  },
+  {
     label: 'Operação',
     items: [
       {
@@ -61,13 +73,6 @@ const ALL_NAV_SECTIONS: readonly GatedNavSection[] = [
         match: 'prefix',
         requires: 'manageOrg',
         requiresTier: 'reports.sales',
-      },
-      {
-        href: '/dashboard',
-        label: 'Dashboard',
-        icon: LayoutDashboard,
-        match: 'prefix',
-        requires: 'manageOrg',
       },
       {
         href: '/copilot',

@@ -77,8 +77,8 @@ export function SubscriptionsList({
       getKey={(s) => s.id}
       isFiltered={isFiltered}
       header={
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold">Assinaturas</h1>
+        <header className="flex items-center justify-between max-md:justify-end">
+          <h1 className="text-2xl font-semibold max-md:sr-only">Assinaturas</h1>
           {canManage ? (
             <Button asChild>
               <Link href={toRoute('/subscriptions/new')}>Nova assinatura</Link>

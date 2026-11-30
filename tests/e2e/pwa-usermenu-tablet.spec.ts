@@ -1,4 +1,22 @@
+import type { Page } from '@playwright/test'
+
 import { expect, test } from './fixtures'
+
+async function openAccountEntry(page: Page) {
+  const desktopTrigger = page.getByRole('button', { name: 'Conta' }).filter({ visible: true })
+  const phoneMenu = page.getByRole('button', { name: 'Abrir menu' }).filter({ visible: true })
+  await expect(desktopTrigger.or(phoneMenu).first()).toBeVisible()
+  if ((await desktopTrigger.count()) > 0) {
+    await desktopTrigger.first().click()
+    return
+  }
+  await phoneMenu.first().click()
+  await page
+    .getByRole('button', { name: 'Configurações' })
+    .filter({ visible: true })
+    .first()
+    .click()
+}
 
 test.use({ viewport: { width: 820, height: 1180 } })
 
@@ -27,12 +45,12 @@ test.describe('PWA — UserMenu sobrevive ao reload no tablet', { tag: '@critica
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
-      const visibleTrigger = authedPage
-        .getByRole('button', { name: 'Conta' })
-        .filter({ visible: true })
-      await expect(visibleTrigger).not.toHaveCount(0)
-      await visibleTrigger.first().click()
-      await expect(authedPage.getByRole('menuitem', { name: /Configurações/ })).toBeVisible()
+      await openAccountEntry(authedPage)
+      await expect(
+        authedPage
+          .getByRole('menuitem', { name: /Configurações/ })
+          .or(authedPage.getByRole('dialog', { name: /Configurações/ })),
+      ).toBeVisible()
     })
   }
 
@@ -46,11 +64,13 @@ test.describe('PWA — UserMenu sobrevive ao reload no tablet', { tag: '@critica
     await authedPage.goto('/agenda')
     await expect(authedPage).toHaveURL(/\/agenda$/)
 
-    const visibleTrigger = authedPage
-      .getByRole('button', { name: 'Conta' })
-      .filter({ visible: true })
-    await expect(visibleTrigger).not.toHaveCount(0)
-    await visibleTrigger.first().click()
-    await expect(authedPage.getByRole('menuitem', { name: /Configurações/ })).toBeVisible()
+    const reached = authedPage
+      .getByRole('menuitem', { name: /Configurações/ })
+      .or(authedPage.getByRole('dialog', { name: /Configurações/ }))
+    await expect(async () => {
+      await authedPage.keyboard.press('Escape')
+      await openAccountEntry(authedPage)
+      await expect(reached).toBeVisible({ timeout: 3000 })
+    }).toPass({ timeout: 25_000 })
   })
 })

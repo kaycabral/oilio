@@ -8,8 +8,10 @@ export function PageHeaderSkeleton({
   withAction?: boolean
 }) {
   return (
-    <div className="mb-6 flex items-center justify-between gap-4">
-      <Skeleton className={`h-8 ${titleWidth}`} />
+    <div
+      className={`mb-6 flex items-center justify-between gap-4 max-md:justify-end${withAction ? '' : 'max-md:hidden'}`}
+    >
+      <Skeleton className={`h-8 ${titleWidth} max-md:hidden`} />
       {withAction ? <Skeleton className="h-9 w-32 rounded-md" /> : null}
     </div>
   )

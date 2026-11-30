@@ -26,7 +26,7 @@ export default async function NewSubscriptionPage() {
             { label: 'Nova', href: null },
           ]}
         />
-        <h1 className="text-2xl font-semibold">Nova assinatura</h1>
+        <h1 className="text-2xl font-semibold max-md:sr-only">Nova assinatura</h1>
         <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
           <p>Nenhum plano ativo cadastrado.</p>
           <Button asChild variant="outline" className="mt-3">
@@ -46,7 +46,7 @@ export default async function NewSubscriptionPage() {
             { label: 'Nova', href: null },
           ]}
         />
-        <h1 className="text-2xl font-semibold">Nova assinatura</h1>
+        <h1 className="text-2xl font-semibold max-md:sr-only">Nova assinatura</h1>
         <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
           <p>Nenhum cliente cadastrado.</p>
           <Button asChild variant="outline" className="mt-3">
@@ -65,7 +65,7 @@ export default async function NewSubscriptionPage() {
           { label: 'Nova', href: null },
         ]}
       />
-      <h1 className="text-2xl font-semibold">Nova assinatura</h1>
+      <h1 className="text-2xl font-semibold max-md:sr-only">Nova assinatura</h1>
       <ResetAfterSubmit>
         <SubscriptionForm customers={customers} plans={plans} />
       </ResetAfterSubmit>

@@ -100,7 +100,7 @@ export function CommissionReport({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
+      <header className="space-y-1 max-md:sr-only">
         <h1 className="text-2xl font-semibold">Relatório de comissões</h1>
         <p className="text-muted-foreground text-sm">
           Comissões do período, por membro e status de liquidação.

@@ -71,7 +71,7 @@ test.describe('Active-unit operating context (#1050)', { tag: '@critical' }, () 
       await expect(authedPage.getByText('Cliente Unidade B')).toBeHidden()
 
       await authedPage.goto('/dashboard')
-      await expect(authedPage.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+      await expect(authedPage.getByRole('heading', { name: 'Painel' })).toBeVisible()
       await expect(authedPage.getByText('R$ 111,00')).toBeVisible()
       await expect(authedPage.getByText('R$ 222,00')).toBeHidden()
 

@@ -46,7 +46,7 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
       await expect(switcher(authedPage)).toContainText('Unidade 1')
 
       await authedPage.goto('/dashboard')
-      await expect(authedPage.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+      await expect(authedPage.getByRole('heading', { name: 'Painel' })).toBeVisible()
       await expect(switcher(authedPage)).toContainText('Unidade 1')
 
       await switcher(authedPage).click()

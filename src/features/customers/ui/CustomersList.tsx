@@ -77,8 +77,8 @@ export function CustomersList({
       getKey={(c) => c.id}
       isFiltered={isFiltered}
       header={
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold">Clientes</h1>
+        <header className="flex items-center justify-between max-md:justify-end">
+          <h1 className="text-2xl font-semibold max-md:sr-only">Clientes</h1>
           <ClientInviteDialog />
         </header>
       }

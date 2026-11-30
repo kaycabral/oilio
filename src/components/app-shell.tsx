@@ -49,6 +49,15 @@ export function AppShell({
         footer={
           <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
         }
+        mobileAccount={{
+          name: user.name,
+          secondary: user.secondary,
+          avatarUrl: user.avatarUrl,
+          label: 'Configurações',
+          onOpen: () => {
+            window.location.hash = SETTINGS_ENTRY_HASH
+          },
+        }}
         account={
           <UserMenu
             name={user.name}

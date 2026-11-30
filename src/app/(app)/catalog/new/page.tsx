@@ -22,7 +22,7 @@ export default async function NewCatalogItemPage({
           { label: 'Novo', href: null },
         ]}
       />
-      <h1 className="text-2xl font-semibold">Novo item</h1>
+      <h1 className="text-2xl font-semibold max-md:sr-only">Novo item</h1>
       <ResetAfterSubmit>
         <CatalogItemForm kind={kind} units={units} categories={categories} />
       </ResetAfterSubmit>

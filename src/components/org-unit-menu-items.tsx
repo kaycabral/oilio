@@ -46,6 +46,10 @@ export function OrgMenuProvider({ children }: { children: ReactNode }) {
   )
 }
 
+export function useOrgMenuActions(): OrgMenuActions | null {
+  return useContext(OrgMenuContext)
+}
+
 export function OrgAvatar({
   orgId,
   name,

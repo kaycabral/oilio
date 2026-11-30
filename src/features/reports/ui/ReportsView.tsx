@@ -6,7 +6,7 @@ export function ReportsView({ range, sales, commissions, canMarkPaid }: ReportsP
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1">
+        <div className="space-y-1 max-md:sr-only">
           <h1 className="text-2xl font-semibold">Relatórios</h1>
           <p className="text-muted-foreground text-sm">
             Desempenho do negócio: vendas por período e comissões por membro.

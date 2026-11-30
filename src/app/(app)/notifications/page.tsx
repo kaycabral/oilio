@@ -18,7 +18,7 @@ export default async function NotificationsPage({
 
   return (
     <Main width="default" className="space-y-6">
-      <header>
+      <header className="max-md:sr-only">
         <h1 className="text-2xl font-semibold">Notificações</h1>
       </header>
       <NotificationsList notifications={notifications} activeType={activeType} />
