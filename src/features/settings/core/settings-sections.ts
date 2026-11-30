@@ -3,7 +3,7 @@ import { canManageOrg, operatesCrossUnit } from '@/domain'
 
 export type SettingsSectionKey = 'organizations' | 'team' | 'privacy' | 'billing' | 'notifications'
 
-export type SettingsModalKey = 'account' | 'appearance' | SettingsSectionKey
+export type SettingsModalKey = 'account' | 'appearance' | 'units' | SettingsSectionKey
 
 export type SettingsSectionAccess = 'member' | 'manage' | 'crossUnit'
 

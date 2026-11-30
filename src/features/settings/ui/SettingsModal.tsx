@@ -35,16 +35,29 @@ import { isFeatureEnabled } from '@/shared/flags'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
+  Button,
   SettingsDialog,
+  SettingsEmpty,
   SettingsGroup,
   SettingsItem,
   Skeleton,
   ThemeSetting,
   useHashSection,
+  useIsMobile,
   type SettingsDialogSection,
-  type SettingsWorkspaces,
 } from '@cbrl/design'
-import { Bell, Building2, CircleUser, CreditCard, Palette, ShieldCheck, Users } from 'lucide-react'
+import {
+  Bell,
+  Building2,
+  Check,
+  CircleUser,
+  CreditCard,
+  Palette,
+  Plus,
+  ShieldCheck,
+  Store,
+  Users,
+} from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -95,7 +108,7 @@ type LoadedSection =
 type LoadOutcome = { ok: true; loaded: LoadedSection } | { ok: false; redirectTo: string }
 
 function isLoadedSection(key: SettingsModalKey): key is SettingsSectionKey {
-  return key !== 'account' && key !== 'appearance'
+  return key !== 'account' && key !== 'appearance' && key !== 'units'
 }
 
 async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
@@ -143,22 +156,26 @@ export function SettingsModal() {
   const orgContext = useOrg()
   const { membership, user } = orgContext
   const orgActions = useOrgMenuActions()
-  const unitsSwitcher = useUnitsSwitcher()
+  const units = useUnits()
+  const isMobile = useIsMobile()
   const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(
-    () => [
-      ACCOUNT_SECTION,
-      APPEARANCE_SECTION,
-      ...visibleSettingsSections(membership, {
-        notifications: isFeatureEnabled('notifications'),
-      }).map((s) => ({
-        key: s.key,
-        label: s.label,
-        icon: SECTION_ICONS[s.key],
-        group: 'oilio',
-        keywords: s.keywords,
-      })),
-    ],
-    [membership],
+    () =>
+      [
+        ACCOUNT_SECTION,
+        APPEARANCE_SECTION,
+        ...visibleSettingsSections(membership, {
+          notifications: isFeatureEnabled('notifications'),
+        }).map((s) => ({
+          key: s.key,
+          label: s.label,
+          icon: SECTION_ICONS[s.key],
+          group: 'oilio',
+          keywords: s.keywords,
+        })),
+      ].flatMap((s) =>
+        s.key === 'organizations' && isMobile && units.visible ? [s, UNITS_SECTION] : [s],
+      ),
+    [membership, isMobile, units.visible],
   )
   const visibleKeys = useMemo(() => sections.map((s) => s.key), [sections])
   const { section, open, close } = useHashSection<SettingsModalKey>(
@@ -242,7 +259,6 @@ export function SettingsModal() {
             : undefined,
         addLabel: 'Novo negócio',
       }}
-      units={unitsSwitcher}
       signOut={{
         onSelect: () => {
           void signOutClient().then(() => {
@@ -263,6 +279,7 @@ export function SettingsModal() {
         />
       ) : null}
       {section === 'appearance' ? <AppearanceSettings /> : null}
+      {section === 'units' ? <UnitsSettings units={units} /> : null}
       {isLoadedSection(section) ? (
         <AppSection section={section} loaded={loaded} reload={reload} />
       ) : null}
@@ -270,29 +287,68 @@ export function SettingsModal() {
   )
 }
 
-function useUnitsSwitcher(): SettingsWorkspaces | undefined {
+const UNITS_SECTION: SettingsDialogSection<SettingsModalKey> = {
+  key: 'units',
+  label: 'Unidades',
+  icon: Store,
+  group: 'oilio',
+  keywords: ['unidade', 'filial', 'loja'],
+}
+
+function useUnits() {
   const { units, activeUnitId, unitLocked, membership, setActiveUnit } = useOrg()
   const orgActions = useOrgMenuActions()
   const unitsUnlimited = useCapability('units.unlimited')
-  const canSwitchUnit = !unitLocked && units.length >= 2
-  const canCreateUnit = orgActions !== null && operatesCrossUnit(membership)
-  if (!canSwitchUnit && !canCreateUnit) return undefined
+  const canSwitch = !unitLocked && units.length >= 2
+  const canCreate = orgActions !== null && operatesCrossUnit(membership)
   const needsUpgrade = !unitsUnlimited && units.length > 0
   return {
-    title: 'Unidades',
-    items: units.map((u) => ({ id: u.id, name: u.name })),
-    current: activeUnitId ?? '',
-    onSelect: (id) => {
-      if (canSwitchUnit && id !== activeUnitId) void setActiveUnit(id)
-    },
-    onAdd: canCreateUnit
+    list: units,
+    activeUnitId,
+    visible: units.length > 0 || canCreate,
+    switchTo: canSwitch ? (id: string) => void setActiveUnit(id) : null,
+    create: canCreate
       ? () => {
           if (needsUpgrade) window.location.hash = settingsHash('billing')
           else orgActions.openNewUnit()
         }
-      : undefined,
-    addLabel: 'Nova unidade',
+      : null,
   }
+}
+
+function UnitsSettings({ units }: { units: ReturnType<typeof useUnits> }) {
+  const { create, switchTo } = units
+  return (
+    <SettingsGroup
+      listLabel="Unidades"
+      action={
+        create ? (
+          <Button variant="outline" size="sm" onClick={create}>
+            <Plus aria-hidden />
+            Nova unidade
+          </Button>
+        ) : null
+      }
+    >
+      {units.list.length === 0 ? <SettingsEmpty>Nenhuma unidade ainda.</SettingsEmpty> : null}
+      {units.list.map((unit) => {
+        const current = unit.id === units.activeUnitId
+        let control: React.ReactNode = null
+        if (current) control = <Check aria-label="Unidade atual" className="text-primary size-5" />
+        else if (switchTo)
+          control = (
+            <Button variant="outline" size="sm" onClick={() => switchTo(unit.id)}>
+              Usar
+            </Button>
+          )
+        return (
+          <SettingsItem key={unit.id} as="li" label={unit.name}>
+            {control}
+          </SettingsItem>
+        )
+      })}
+    </SettingsGroup>
+  )
 }
 
 function AppearanceSettings() {
