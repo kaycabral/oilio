@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { accountMenuTrigger, chooseOrg, expectContextSwitch } from './helpers/context-menu'
 import {
   pgQueryProjection,
   seedAdditionalOrg,
@@ -20,19 +21,19 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await authedPage.getByRole('button', { name: 'Unidade 2' }).click()
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
-      const switcher = authedPage.getByLabel('Contexto da unidade')
+      const switcher = accountMenuTrigger(authedPage)
       await expect(switcher).toContainText('Unidade 2')
-      await expect(switcher).toHaveAttribute('data-interactive', 'true')
+      await expectContextSwitch(authedPage, true)
 
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
-      await expect(authedPage.getByLabel('Contexto da unidade')).toContainText('Unidade 2')
+      await expect(accountMenuTrigger(authedPage)).toContainText('Unidade 2')
 
       await switcher.click()
-      const unit3Item = authedPage.getByRole('menuitem', { name: 'Unidade 3' })
+      const unit3Item = authedPage.getByRole('menuitemradio', { name: 'Unidade 3' })
       await expect(unit3Item).toBeVisible()
       await unit3Item.click()
-      await expect(authedPage.getByLabel('Contexto da unidade')).toContainText('Unidade 3')
+      await expect(accountMenuTrigger(authedPage)).toContainText('Unidade 3')
 
       await expect(authedPage.getByLabel('Unidade ativa')).toHaveCount(0)
     })
@@ -46,9 +47,9 @@ test.describe('Seletor de contexto (unidade + org)', () => {
     }) => {
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
-      const switcher = authedPage.getByLabel('Contexto da unidade')
+      const switcher = accountMenuTrigger(authedPage)
       await expect(switcher).toContainText('Unidade 1')
-      await expect(switcher).toHaveAttribute('data-interactive', 'false')
+      await expectContextSwitch(authedPage, false)
     })
   })
 
@@ -61,9 +62,9 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
-      const switcher = authedPage.getByLabel('Contexto da unidade')
+      const switcher = accountMenuTrigger(authedPage)
       await expect(switcher).toContainText('Unidade 1')
-      await expect(switcher).toHaveAttribute('data-interactive', 'false')
+      await expectContextSwitch(authedPage, false)
 
       await authedPage.goto('/select-unit')
       await expect(authedPage).toHaveURL(/\/agenda$/)
@@ -86,12 +87,12 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
-      const switcher = authedPage.getByLabel('Contexto da unidade')
-      await expect(switcher).toHaveAttribute('data-interactive', 'true')
+      const switcher = accountMenuTrigger(authedPage)
+      await expectContextSwitch(authedPage, true)
       await expect(switcher).toContainText('Unidade 1')
 
       await switcher.click()
-      await authedPage.getByRole('menuitem', { name: 'Segundo Negócio' }).click()
+      await chooseOrg(authedPage, 'Segundo Negócio')
 
       await expect(authedPage).toHaveURL(/\/select-unit$/)
       await expect(authedPage.getByText('Escolha a unidade')).toBeVisible()
@@ -104,7 +105,7 @@ test.describe('Seletor de contexto (unidade + org)', () => {
 
       await authedPage.getByRole('button', { name: 'Segundo Negócio Unidade 2' }).click()
       await expect(authedPage).toHaveURL(/\/agenda$/)
-      await expect(authedPage.getByLabel('Contexto da unidade')).toContainText('Segundo Negócio')
+      await expect(accountMenuTrigger(authedPage)).toContainText('Segundo Negócio')
     })
   })
 })

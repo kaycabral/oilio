@@ -60,7 +60,6 @@ async function SignedInApp({ children }: { children: React.ReactNode }) {
       }}
     >
       <AppShell
-        orgName={org.name}
         user={{
           name: ctx.user.displayName,
           secondary: ctx.user.email,

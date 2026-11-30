@@ -1,6 +1,7 @@
 import { membershipDocId } from '@/domain'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
+import { accountMenuTrigger, expectContextSwitch } from '../helpers/context-menu'
 import { createUnitViaWizard } from '../helpers/forms'
 import { listItem } from '../helpers/list'
 import { oneUnit, twoUnits } from '../helpers/rest-json'
@@ -15,7 +16,7 @@ import {
 } from '../helpers/session'
 import { MemberOperationsPage } from '../pages'
 
-const switcher = (page: Page) => page.getByLabel('Contexto da unidade')
+const switcher = accountMenuTrigger
 
 function revenueCard(page: Page): Locator {
   return page
@@ -87,7 +88,7 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       ).toHaveCount(0)
 
       await switcher(authedPage).click()
-      await authedPage.getByRole('menuitem', { name: 'Unidade 2' }).click()
+      await authedPage.getByRole('menuitemradio', { name: 'Unidade 2' }).click()
       await expect(switcher(authedPage)).toContainText('Unidade 2')
 
       await authedPage.goto('/dashboard')
@@ -163,7 +164,7 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       await expect(revenueCard(authedPage).getByText('R$ 350,00')).toBeHidden()
 
       await switcher(authedPage).click()
-      await authedPage.getByRole('menuitem', { name: 'Unidade 2' }).click()
+      await authedPage.getByRole('menuitemradio', { name: 'Unidade 2' }).click()
       await expect(switcher(authedPage)).toContainText('Unidade 2')
       await authedPage.goto('/dashboard')
       await expect(authedPage.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
@@ -229,7 +230,7 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
       await expect(switcher(authedPage)).toContainText('Unidade 1')
-      await expect(switcher(authedPage)).toHaveAttribute('data-interactive', 'false')
+      await expectContextSwitch(authedPage, false)
 
       await authedPage.goto('/dashboard')
       await expect(authedPage).toHaveURL(/\/agenda$/)

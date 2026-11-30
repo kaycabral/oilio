@@ -34,7 +34,9 @@ export function UserMenu({
   helpHref,
   trigger,
   align,
+  context,
 }: {
+  context?: React.ReactNode
   name: string | null
   secondary: string | null
   avatarUrl: string | null
@@ -71,6 +73,7 @@ export function UserMenu({
       trigger={trigger}
       align={align}
     >
+      {context}
       {settings ? (
         <DropdownMenuItem asChild>
           <a href={settings.hash} aria-keyshortcuts="Control+Comma">

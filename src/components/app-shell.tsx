@@ -20,16 +20,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 import { getNavSections } from './nav-items'
-import { UnitOrgSwitcher } from './unit-org-switcher'
+import { OrgUnitMenuItems, useOrgUnitContext } from './org-unit-menu-items'
 
 const SETTINGS_ENTRY_HASH = settingsHash('account')
 
 export function AppShell({
-  orgName,
   user,
   children,
 }: {
-  orgName: string
   user: { name: string | null; secondary: string | null; avatarUrl: string | null }
   children: React.ReactNode
 }) {
@@ -41,7 +39,6 @@ export function AppShell({
 
   return (
     <BaseAppShell
-      brand={<Brand orgName={orgName} />}
       sections={sections}
       pathname={pathname}
       renderNavLink={(item, { onNavigate, children: content }) => (
@@ -49,15 +46,9 @@ export function AppShell({
           {content}
         </Link>
       )}
-      headerStart={<UnitOrgSwitcher />}
       headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
       footer={
-        <SidebarUserMenu
-          name={user.name}
-          secondary={user.secondary}
-          avatarUrl={user.avatarUrl}
-          orgName={orgName}
-        />
+        <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
       }
       account={
         <UserMenu
@@ -65,6 +56,7 @@ export function AppShell({
           secondary={user.secondary}
           avatarUrl={user.avatarUrl}
           settings={{ hash: SETTINGS_ENTRY_HASH, label: 'Configurações' }}
+          context={<OrgUnitMenuItems />}
           align="end"
         />
       }
@@ -79,19 +71,19 @@ function SidebarUserMenu({
   name,
   secondary,
   avatarUrl,
-  orgName,
 }: {
   name: string | null
   secondary: string | null
   avatarUrl: string | null
-  orgName: string
 }) {
+  const { orgName, unitLabel } = useOrgUnitContext()
   return (
     <UserMenu
       name={name}
       secondary={secondary}
       avatarUrl={avatarUrl}
       settings={{ hash: SETTINGS_ENTRY_HASH, label: 'Configurações' }}
+      context={<OrgUnitMenuItems />}
       align="start"
       trigger={
         <SidebarMenuButton
@@ -104,18 +96,14 @@ function SidebarUserMenu({
             <AvatarFallback className="rounded-md">{initials(name, secondary)}</AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-1 flex-col text-left">
-            <span className="truncate text-sm font-medium">{name ?? 'Conta'}</span>
-            <span className="text-muted-foreground truncate text-xs">{orgName}</span>
+            <span className="truncate text-sm font-medium">{orgName}</span>
+            <span className="text-muted-foreground truncate text-xs">{unitLabel}</span>
           </div>
           <ChevronsUpDown aria-hidden="true" className="text-muted-foreground ml-auto" />
         </SidebarMenuButton>
       }
     />
   )
-}
-
-function Brand({ orgName }: { orgName: string }) {
-  return <span className="truncate text-base font-semibold">{orgName}</span>
 }
 
 function useSettingsShortcut() {

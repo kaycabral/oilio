@@ -7,6 +7,7 @@ import {
 } from '@/shared/db/pg/effect/notification-projector'
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '../fixtures'
+import { accountMenuTrigger } from '../helpers/context-menu'
 import { seedCustomer, seedOpenOrder, type SeededOrg } from '../helpers/session'
 
 function uniqueSuffix(): string {
@@ -117,7 +118,7 @@ test.describe(
       await seedNotification(org.orgId, unitA!, 'birthday')
       await seedNotification(org.orgId, unitB!, 'new_customer')
 
-      const switcher = authedPage.getByLabel('Contexto da unidade')
+      const switcher = accountMenuTrigger(authedPage)
 
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/select-unit$/)
@@ -144,7 +145,7 @@ test.describe(
       ).toHaveCount(0)
 
       await switcher.click()
-      await authedPage.getByRole('menuitem', { name: 'Unidade 2' }).click()
+      await authedPage.getByRole('menuitemradio', { name: 'Unidade 2' }).click()
       await expect(switcher).toContainText('Unidade 2')
 
       await authedPage.goto('/dashboard')
