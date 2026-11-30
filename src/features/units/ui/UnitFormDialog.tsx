@@ -46,7 +46,9 @@ export function UnitFormDialog() {
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogTrigger asChild>
-          <Button variant="outline">+ Nova unidade</Button>
+          <Button variant="secondary" size="sm">
+            + Nova unidade
+          </Button>
         </DialogTrigger>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>

@@ -90,7 +90,7 @@ describe('OrganizationsManager — Negócios surface (PRD Identidade v2, F5)', (
         canDelete
       />,
     )
-    expect(screen.queryByText('Outros negócios')).not.toBeInTheDocument()
+    expect(screen.getByText('Você só tem este negócio.')).toBeInTheDocument()
   })
 
   it('lists the other Negócios when the user belongs to multiple', () => {

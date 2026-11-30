@@ -16,19 +16,16 @@ import {
   AlertDialogTrigger,
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  SettingsGroup,
+  SettingsItem,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Typography,
 } from '@cbrl/design'
-import { CreditCard, Sparkles, Star } from 'lucide-react'
+
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -160,116 +157,133 @@ export function BillingPanel({
     .join(' · ')
 
   return (
-    <div className="flex flex-col gap-8">
-      <Card>
-        <CardContent className="flex flex-wrap items-center gap-4">
-          <div className="bg-muted flex size-11 shrink-0 items-center justify-center rounded-lg">
-            <Star aria-hidden="true" className="size-5" />
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Typography variant="large">Plano {TIER_LABEL[tier]}</Typography>
+    <div className="grid gap-8">
+      <SettingsGroup title="Plano">
+        <SettingsItem
+          label={
+            <span className="flex flex-wrap items-center gap-2">
+              Plano {TIER_LABEL[tier]}
               <Badge variant={cancelAtPeriodEnd ? 'outline' : 'default'}>
                 {cancelAtPeriodEnd ? 'Cancela no fim do ciclo' : (STATUS_LABEL[status] ?? status)}
               </Badge>
-            </div>
-            <Typography variant="muted" className="text-sm">
+            </span>
+          }
+          description={
+            <>
               {contextLine}
-            </Typography>
-            {unitQuantity !== unitCount && (
-              <Typography variant="muted" className="text-xs">
-                Stripe cobra {unitQuantity} {unitQuantity === 1 ? 'unidade' : 'unidades'} — ajusta
-                no próximo ciclo.
-              </Typography>
-            )}
-          </div>
-          {canManageBilling && (
-            <Button onClick={openPortal} disabled={pending} className="shrink-0">
+              {unitQuantity !== unitCount ? (
+                <>
+                  <br />
+                  Stripe cobra {unitQuantity} {unitQuantity === 1 ? 'unidade' : 'unidades'} — ajusta
+                  no próximo ciclo.
+                </>
+              ) : null}
+            </>
+          }
+        >
+          {canManageBilling ? (
+            <Button variant="secondary" size="sm" onClick={openPortal} disabled={pending}>
               {pending ? 'Abrindo…' : 'Ajustar plano'}
             </Button>
-          )}
-        </CardContent>
-      </Card>
+          ) : undefined}
+        </SettingsItem>
+      </SettingsGroup>
 
-      <section className="flex flex-col gap-3">
-        <Typography variant="large">Pagamento</Typography>
-        {paymentMethod ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <CreditCard aria-hidden="true" className="text-muted-foreground size-5" />
-              <div className="flex flex-col">
-                <span className="text-sm font-medium">
-                  {CARD_BRAND_LABEL[paymentMethod.brand] ?? paymentMethod.brand} ••••{' '}
-                  {paymentMethod.last4}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  Expira {String(paymentMethod.expMonth).padStart(2, '0')}/{paymentMethod.expYear}
-                </span>
-              </div>
-            </div>
-            {canManageBilling && (
-              <Button variant="outline" onClick={openPortal} disabled={pending}>
-                Atualizar
-              </Button>
-            )}
-          </div>
-        ) : (
-          <Typography variant="muted" className="text-sm">
-            Nenhum cartão salvo.
-            {canManageBilling ? ' Adicione um pelo portal de cobrança ("Ajustar plano").' : ''}
-          </Typography>
-        )}
-      </section>
+      <PaymentGroup
+        paymentMethod={paymentMethod}
+        canManageBilling={canManageBilling}
+        onManage={openPortal}
+        pending={pending}
+      />
 
-      <section className="flex flex-col gap-3">
-        <Typography variant="large">Faturas</Typography>
-        {invoices.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Data</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Fatura</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {invoices.map((inv) => (
-                <TableRow key={inv.id}>
-                  <TableCell>{formatDate(inv.date)}</TableCell>
-                  <TableCell className="tabular-nums">
-                    {formatAmount(inv.amount, inv.currency)}
-                  </TableCell>
-                  <TableCell className={inv.status === 'paid' ? 'text-success' : ''}>
-                    {INVOICE_STATUS_LABEL[inv.status] ?? inv.status}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {inv.hostedUrl ? (
-                      <a
-                        href={inv.hostedUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        Ver
-                      </a>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <Typography variant="muted" className="text-sm">
-            Nenhuma fatura ainda.
-          </Typography>
-        )}
-      </section>
+      <InvoicesGroup invoices={invoices} />
 
       {canCancel && <CancellationZone tier={tier} periodEnd={periodEnd} />}
     </div>
+  )
+}
+
+function PaymentGroup({
+  paymentMethod,
+  canManageBilling,
+  onManage,
+  pending,
+}: {
+  paymentMethod: PaymentMethodSummary | null
+  canManageBilling: boolean
+  onManage: () => void
+  pending: boolean
+}) {
+  return (
+    <SettingsGroup title="Pagamento">
+      {paymentMethod ? (
+        <SettingsItem
+          label={`${CARD_BRAND_LABEL[paymentMethod.brand] ?? paymentMethod.brand} •••• ${paymentMethod.last4}`}
+          description={`Expira ${String(paymentMethod.expMonth).padStart(2, '0')}/${paymentMethod.expYear}`}
+        >
+          {canManageBilling ? (
+            <Button variant="secondary" size="sm" onClick={onManage} disabled={pending}>
+              Atualizar
+            </Button>
+          ) : undefined}
+        </SettingsItem>
+      ) : (
+        <SettingsItem
+          label="Nenhum cartão salvo."
+          description={
+            canManageBilling ? 'Adicione um pelo portal de cobrança ("Ajustar plano").' : undefined
+          }
+        />
+      )}
+    </SettingsGroup>
+  )
+}
+
+function InvoicesGroup({ invoices }: { invoices: InvoiceSummary[] }) {
+  return (
+    <SettingsGroup title="Faturas">
+      {invoices.length > 0 ? (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Data</TableHead>
+              <TableHead>Total</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Fatura</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {invoices.map((inv) => (
+              <TableRow key={inv.id}>
+                <TableCell>{formatDate(inv.date)}</TableCell>
+                <TableCell className="tabular-nums">
+                  {formatAmount(inv.amount, inv.currency)}
+                </TableCell>
+                <TableCell className={inv.status === 'paid' ? 'text-success' : ''}>
+                  {INVOICE_STATUS_LABEL[inv.status] ?? inv.status}
+                </TableCell>
+                <TableCell className="text-right">
+                  {inv.hostedUrl ? (
+                    <a
+                      href={inv.hostedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      Ver
+                    </a>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <SettingsItem label="Nenhuma fatura ainda." />
+      )}
+    </SettingsGroup>
   )
 }
 
@@ -287,57 +301,56 @@ function SubscribeCard({
   pending: boolean
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Sparkles aria-hidden="true" className="size-4" />
-          Assinar um plano
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Typography variant="large">Plano Grátis</Typography>
-          <Badge variant="outline">Ativo</Badge>
-        </div>
-        <Typography variant="muted" className="text-sm">
-          Desbloqueie assinaturas, comissões, copiloto e relatórios. Você só paga pelas unidades que
-          usar.
-        </Typography>
-        {canManageBilling ? (
-          <>
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground">Ciclo:</span>
+    <SettingsGroup title="Assinar um plano">
+      <SettingsItem
+        label={
+          <span className="flex flex-wrap items-center gap-2">
+            Plano Grátis
+            <Badge variant="outline">Ativo</Badge>
+          </span>
+        }
+        description="Desbloqueie assinaturas, comissões, copiloto e relatórios. Você só paga pelas unidades que usar."
+      />
+      {canManageBilling ? (
+        <>
+          <SettingsItem label="Ciclo">
+            <span className="flex gap-2">
               <Button
-                variant={cycle === 'monthly' ? 'default' : 'outline'}
+                variant={cycle === 'monthly' ? 'default' : 'secondary'}
                 size="sm"
                 onClick={() => onCycle('monthly')}
               >
                 Mensal
               </Button>
               <Button
-                variant={cycle === 'annual' ? 'default' : 'outline'}
+                variant={cycle === 'annual' ? 'default' : 'secondary'}
                 size="sm"
                 onClick={() => onCycle('annual')}
               >
                 Anual (2 meses grátis)
               </Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => onSubscribe('pro')} disabled={pending}>
-                {pending ? 'Redirecionando…' : 'Assinar o Pro'}
-              </Button>
-              <Button variant="outline" onClick={() => onSubscribe('advanced')} disabled={pending}>
-                {pending ? 'Redirecionando…' : 'Assinar o Avançado'}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <Typography variant="muted" className="text-sm">
-            Peça ao dono do Negócio para assinar um plano.
-          </Typography>
-        )}
-      </CardContent>
-    </Card>
+            </span>
+          </SettingsItem>
+          <SettingsItem label="Pro">
+            <Button size="sm" onClick={() => onSubscribe('pro')} disabled={pending}>
+              {pending ? 'Redirecionando…' : 'Assinar o Pro'}
+            </Button>
+          </SettingsItem>
+          <SettingsItem label="Avançado">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onSubscribe('advanced')}
+              disabled={pending}
+            >
+              {pending ? 'Redirecionando…' : 'Assinar o Avançado'}
+            </Button>
+          </SettingsItem>
+        </>
+      ) : (
+        <SettingsItem label="Peça ao dono do Negócio para assinar um plano." />
+      )}
+    </SettingsGroup>
   )
 }
 
@@ -356,18 +369,14 @@ function CancellationZone({ tier, periodEnd }: { tier: Tier; periodEnd: string |
   }
 
   return (
-    <Card className="ring-destructive/30">
-      <CardHeader>
-        <CardTitle className="text-destructive">Cancelamento</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3">
-        <Typography variant="muted" className="max-w-md text-sm">
-          Interrompe a cobrança recorrente. Você mantém o acesso até o fim do período pago
-          {periodEnd ? ` (${periodEnd})` : ''}.
-        </Typography>
+    <SettingsGroup title="Cancelamento">
+      <SettingsItem
+        label="Encerrar assinatura"
+        description={`Interrompe a cobrança recorrente. Você mantém o acesso até o fim do período pago${periodEnd ? ` (${periodEnd})` : ''}.`}
+      >
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" disabled={pending}>
+            <Button variant="destructive" size="sm" disabled={pending}>
               Cancelar plano
             </Button>
           </AlertDialogTrigger>
@@ -377,29 +386,22 @@ function CancellationZone({ tier, periodEnd }: { tier: Tier; periodEnd: string |
               <AlertDialogDescription>
                 Você ainda poderá usar o Plano {TIER_LABEL[tier]}
                 {periodEnd ? ` até ${periodEnd}` : ' até o fim do período pago'}. Ao final do
-                período, o Negócio perde o acesso aos recursos do plano.
+                período, o Negócio perde o acesso aos recursos do plano. Você perderá acesso a
+                assinaturas, comissões, copiloto e relatórios — as unidades extras também deixam de
+                ser cobradas.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <div className="border-destructive/30 bg-destructive/5 rounded-md border p-3 text-sm">
-              <p className="text-muted-foreground mb-1 font-medium">Você perderá acesso a</p>
-              <p className="text-muted-foreground">
-                Assinaturas, comissões, copiloto e relatórios — as unidades extras também deixam de
-                ser cobradas.
-              </p>
-            </div>
             <AlertDialogFooter>
               <AlertDialogCancel>Manter meu Plano {TIER_LABEL[tier]}</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={confirmCancel}
-                disabled={pending}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {pending ? 'Cancelando…' : 'Cancelar plano'}
+              <AlertDialogAction asChild>
+                <Button variant="destructive" onClick={confirmCancel} disabled={pending}>
+                  {pending ? 'Cancelando…' : 'Cancelar plano'}
+                </Button>
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </CardContent>
-    </Card>
+      </SettingsItem>
+    </SettingsGroup>
   )
 }

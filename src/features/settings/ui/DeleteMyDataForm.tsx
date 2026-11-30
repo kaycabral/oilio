@@ -2,7 +2,7 @@
 
 import { deleteMyDataAction } from '@/features/settings/adapters/privacy.actions'
 import { signOutClient } from '@/shared/auth/sign-out'
-import { Button, Input, Label } from '@cbrl/design'
+import { Button, Input, Label, SettingsItem } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -37,25 +37,39 @@ export function DeleteMyDataForm() {
   }
 
   return (
-    <form action={onSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="delete-confirm" className="text-sm font-medium">
-          Digite <strong>{CONFIRM_WORD}</strong> para confirmar
-        </Label>
-        <Input
-          id="delete-confirm"
-          name="confirm"
-          autoComplete="off"
-          value={confirmText}
-          onChange={(e) => setConfirmText(e.target.value)}
-        />
-      </div>
+    <form action={onSubmit}>
+      <SettingsItem
+        label="Anonimizar meus dados"
+        description={
+          <>
+            Nome, WhatsApp, e-mail e data de nascimento são{' '}
+            <strong>anonimizados de forma irreversível</strong> em todos os estabelecimentos. O
+            histórico (vendas, comissões, agendamentos) é mantido por obrigação legal, com um rótulo
+            neutro.
+          </>
+        }
+      />
+      <SettingsItem
+        label={
+          <Label htmlFor="delete-confirm">
+            Digite <strong>{CONFIRM_WORD}</strong> para confirmar
+          </Label>
+        }
+      >
+        <span className="flex items-center gap-2">
+          <Input
+            id="delete-confirm"
+            name="confirm"
+            autoComplete="off"
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+          />
+          <Button type="submit" variant="destructive" size="sm" disabled={pending || !canSubmit}>
+            {pending ? 'Anonimizando…' : 'Excluir meus dados'}
+          </Button>
+        </span>
+      </SettingsItem>
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      <div className="flex justify-end">
-        <Button type="submit" variant="destructive" disabled={pending || !canSubmit}>
-          {pending ? 'Anonimizando…' : 'Excluir meus dados'}
-        </Button>
-      </div>
     </form>
   )
 }

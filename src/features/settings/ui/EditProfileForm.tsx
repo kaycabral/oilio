@@ -4,7 +4,7 @@ import { PhoneInput } from '@/components/PhoneInput'
 import { updateProfile } from '@/features/settings/adapters/profile.actions'
 import { useSettingsReload } from '@/features/settings/ui/settings-modal-context'
 import { useFormValidity } from '@/hooks/use-form-validity'
-import { Button, DateField, Input, SettingRow, SettingRowGroup } from '@cbrl/design'
+import { Button, DateField, Input, Label, SettingsGroup, SettingsItem } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -44,11 +44,17 @@ export function EditProfileForm({
 
   return (
     <form ref={formRef} action={onSubmit} onInput={refresh} onChange={refresh}>
-      <SettingRowGroup>
-        <SettingRow
-          title="Nome completo"
+      <SettingsGroup
+        title="Dados pessoais"
+        action={
+          <Button type="submit" size="sm" disabled={pending || !isValid}>
+            {pending ? 'Salvando…' : 'Salvar alterações'}
+          </Button>
+        }
+      >
+        <SettingsItem
+          label={<Label htmlFor={`${uid}-profile-name`}>Nome completo</Label>}
           description="Como você aparece para sua equipe"
-          htmlFor={`${uid}-profile-name`}
         >
           <Input
             id={`${uid}-profile-name`}
@@ -56,25 +62,24 @@ export function EditProfileForm({
             defaultValue={defaultName}
             required
             minLength={2}
-            className="sm:w-64"
           />
-        </SettingRow>
+        </SettingsItem>
 
-        <SettingRow
-          title="Celular"
+        <SettingsItem
+          label={<Label htmlFor={`${uid}-profile-mobile`}>Celular</Label>}
           description="Usado para login e notificações"
-          htmlFor={`${uid}-profile-mobile`}
         >
           <PhoneInput
             id={`${uid}-profile-mobile`}
             name="mobile"
             defaultValue={defaultMobile}
             required
-            className="sm:w-64"
           />
-        </SettingRow>
+        </SettingsItem>
 
-        <SettingRow title="Data de nascimento" htmlFor={`${uid}-profile-birthDate`}>
+        <SettingsItem
+          label={<Label htmlFor={`${uid}-profile-birthDate`}>Data de nascimento</Label>}
+        >
           <DateField
             id={`${uid}-profile-birthDate`}
             name="birthDate"
@@ -82,18 +87,11 @@ export function EditProfileForm({
             required
             max={today}
             captionLayout="dropdown"
-            className="sm:w-64"
           />
-        </SettingRow>
-      </SettingRowGroup>
+        </SettingsItem>
+      </SettingsGroup>
 
       {error ? <p className="text-destructive mt-3 text-sm">{error}</p> : null}
-
-      <div className="mt-6 flex justify-end">
-        <Button type="submit" disabled={pending || !isValid}>
-          {pending ? 'Salvando…' : 'Salvar alterações'}
-        </Button>
-      </div>
     </form>
   )
 }

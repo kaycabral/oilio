@@ -1,11 +1,12 @@
 'use client'
 
-import { OrgAvatar } from '@/components/org-avatar'
-import { canManageOrg, operatesCrossUnit } from '@/domain'
+import { canManageOrg } from '@/domain'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
 import { settingsHash } from '@/features/settings/core/settings-sections'
 import { useOrg } from '@/shared/org/org-context'
 import {
+  Avatar,
+  AvatarFallback,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -14,8 +15,10 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
+  initials,
+  USER_MENU_WIDTH,
 } from '@cbrl/design'
-import { ArrowLeftRight, Pencil, Plus, Store } from 'lucide-react'
+import { ArrowLeftRight, Plus, Store } from 'lucide-react'
 import { createContext, useContext, useState, useTransition, type ReactNode } from 'react'
 
 const NewOrgContext = createContext<(() => void) | null>(null)
@@ -33,6 +36,22 @@ export function OrgMenuProvider({ children }: { children: ReactNode }) {
         }}
       />
     </NewOrgContext.Provider>
+  )
+}
+
+export function OrgAvatar({
+  orgId,
+  name,
+  size = 'default',
+}: {
+  orgId: string
+  name: string
+  size?: 'default' | 'sm'
+}) {
+  return (
+    <Avatar size={size} shape="square" aria-hidden>
+      <AvatarFallback colorSeed={orgId}>{initials(name, null)}</AvatarFallback>
+    </Avatar>
   )
 }
 
@@ -54,9 +73,8 @@ export function OrgUnitMenuItems() {
   const openNewOrg = useContext(NewOrgContext)
   const [pending, startTransition] = useTransition()
   const canCreateOrg = openNewOrg !== null && canManageOrg(membership.role)
-  const canEditOrg = operatesCrossUnit(membership)
 
-  if (!canSwitchOrg && !canSwitchUnit && !canCreateOrg && !canEditOrg) return null
+  if (!canSwitchOrg && !canSwitchUnit && !canCreateOrg) return null
 
   function onSelectUnit(unitId: string) {
     if (unitId === activeUnitId) return
@@ -76,9 +94,7 @@ export function OrgUnitMenuItems() {
     <>
       {canSwitchUnit ? (
         <>
-          <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-            Unidades
-          </DropdownMenuLabel>
+          <DropdownMenuLabel>Unidades</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={activeUnitId ?? ''} onValueChange={onSelectUnit}>
             {units.map((u) => (
               <DropdownMenuRadioItem key={u.id} value={u.id} disabled={pending}>
@@ -96,7 +112,7 @@ export function OrgUnitMenuItems() {
             <ArrowLeftRight aria-hidden="true" />
             Trocar negócio
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-60">
+          <DropdownMenuSubContent className={USER_MENU_WIDTH}>
             <DropdownMenuRadioGroup value={org.id} onValueChange={onSelectOrg}>
               {orgs.map((t) => (
                 <DropdownMenuRadioItem key={t.id} value={t.id}>
@@ -109,17 +125,9 @@ export function OrgUnitMenuItems() {
         </DropdownMenuSub>
       ) : null}
       {canCreateOrg ? (
-        <DropdownMenuItem onSelect={() => openNewOrg()}>
+        <DropdownMenuItem variant="highlight" onSelect={() => openNewOrg()}>
           <Plus aria-hidden="true" />
           Novo negócio…
-        </DropdownMenuItem>
-      ) : null}
-      {canEditOrg ? (
-        <DropdownMenuItem asChild>
-          <a href={settingsHash('organizations')}>
-            <Pencil aria-hidden="true" />
-            Editar negócio…
-          </a>
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuSeparator />

@@ -8,14 +8,11 @@ import {
 import { useSettingsReload } from '@/features/settings/ui/settings-modal-context'
 import {
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   HighlightedTextarea,
   Label,
+  SettingsGroup,
+  SettingsItem,
   Switch,
-  Typography,
 } from '@cbrl/design'
 import { useMemo, useState } from 'react'
 
@@ -43,32 +40,20 @@ export function NotificationTemplatesForm({
   const reloadSection = useSettingsReload()
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="bg-muted/40 rounded-md border p-3 text-sm">
-        <p className="font-medium">Campos disponíveis</p>
-        <p className="text-muted-foreground mt-1">
-          Digite um destes na mensagem — ele é preenchido com os dados do cliente no envio.
-        </p>
-        <p className="mt-2 flex flex-wrap gap-1.5">
-          {NOTIFICATION_TEMPLATE_PLACEHOLDERS.map((p) => (
-            <code
-              key={p}
-              className="bg-primary/15 text-primary rounded-[3px] px-1 py-0.5 text-xs font-medium"
-            >
-              {p}
-            </code>
-          ))}
-        </p>
-      </div>
+    <div className="grid gap-8">
+      <SettingsGroup title="Campos disponíveis">
+        <SettingsItem
+          label="Digite um destes na mensagem"
+          description={`Ele é preenchido com os dados do cliente no envio: ${NOTIFICATION_TEMPLATE_PLACEHOLDERS.join(', ')}`}
+        />
+      </SettingsGroup>
 
       {active.length > 0 ? (
         active.map((t) => (
           <TemplateCard key={t.type} template={t} canManage={canManage} onSaved={reloadSection} />
         ))
       ) : (
-        <Typography variant="muted" className="text-sm">
-          Nenhuma notificação ativa. Reative uma das opções abaixo para configurá-la.
-        </Typography>
+        <SettingsItem label="Nenhuma notificação ativa. Reative uma das opções abaixo para configurá-la." />
       )}
 
       {disabled.length > 0 && (
@@ -105,48 +90,40 @@ function TemplateCard({
   }
 
   return (
-    <Card>
-      <form action={onSubmit}>
-        <input type="hidden" name="type" value={template.type} />
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>{templateLabel(template.type)}</CardTitle>
-            <Label className="flex items-center gap-2 text-sm">
-              <Switch
-                name="enabled"
-                checked={enabled}
-                onCheckedChange={setEnabled}
-                disabled={!canManage}
-              />
-              Ativo
-            </Label>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          <fieldset disabled={!canManage || pending} className="flex flex-col gap-3">
-            <HighlightedTextarea
-              id={`body-${template.type}`}
-              name="body"
-              aria-label="Mensagem"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              tokens={NOTIFICATION_TEMPLATE_PLACEHOLDERS}
-              rows={4}
-            />
-
-            {result && !result.ok && <p className="text-destructive text-sm">{result.error}</p>}
-
-            <div className="flex items-center justify-end gap-3">
-              {result && result.ok && <span className="text-success text-sm">Salvo!</span>}
-              <Button type="submit" disabled={!canManage || pending}>
-                {pending ? 'Salvando…' : 'Salvar'}
-              </Button>
-            </div>
-          </fieldset>
-        </CardContent>
-      </form>
-    </Card>
+    <form action={onSubmit}>
+      <input type="hidden" name="type" value={template.type} />
+      <SettingsGroup
+        title={templateLabel(template.type)}
+        action={
+          <Button type="submit" size="sm" variant="secondary" disabled={!canManage || pending}>
+            {pending ? 'Salvando…' : 'Salvar'}
+          </Button>
+        }
+      >
+        <SettingsItem label={<Label htmlFor={`enabled-${template.type}`}>Ativo</Label>}>
+          <Switch
+            id={`enabled-${template.type}`}
+            name="enabled"
+            checked={enabled}
+            onCheckedChange={setEnabled}
+            disabled={!canManage}
+          />
+        </SettingsItem>
+        <fieldset disabled={!canManage || pending} className="grid gap-2 py-2.5">
+          <HighlightedTextarea
+            id={`body-${template.type}`}
+            name="body"
+            aria-label="Mensagem"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            tokens={NOTIFICATION_TEMPLATE_PLACEHOLDERS}
+            rows={4}
+          />
+          {result && !result.ok && <p className="text-destructive text-sm">{result.error}</p>}
+          {result && result.ok && <p className="text-muted-foreground text-sm">Salvo!</p>}
+        </fieldset>
+      </SettingsGroup>
+    </form>
   )
 }
 
@@ -160,16 +137,11 @@ function DisabledTemplates({
   onSaved: (() => void) | null
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      <Typography variant="muted" className="text-xs font-medium uppercase">
-        Desativadas
-      </Typography>
-      <div className="flex flex-col divide-y rounded-md border">
-        {templates.map((t) => (
-          <DisabledTemplateRow key={t.type} template={t} canManage={canManage} onSaved={onSaved} />
-        ))}
-      </div>
-    </div>
+    <SettingsGroup title="Desativadas">
+      {templates.map((t) => (
+        <DisabledTemplateRow key={t.type} template={t} canManage={canManage} onSaved={onSaved} />
+      ))}
+    </SettingsGroup>
   )
 }
 
@@ -195,14 +167,15 @@ function DisabledTemplateRow({
   }
 
   return (
-    <form action={reenable} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+    <form action={reenable}>
       <input type="hidden" name="type" value={template.type} />
       <input type="hidden" name="body" value={template.body} />
       <input type="hidden" name="enabled" value="on" />
-      <span className="text-muted-foreground">{templateLabel(template.type)}</span>
-      <Button type="submit" variant="outline" size="sm" disabled={!canManage || pending}>
-        {pending ? 'Ativando…' : 'Ativar'}
-      </Button>
+      <SettingsItem label={templateLabel(template.type)}>
+        <Button type="submit" variant="secondary" size="sm" disabled={!canManage || pending}>
+          {pending ? 'Ativando…' : 'Ativar'}
+        </Button>
+      </SettingsItem>
     </form>
   )
 }

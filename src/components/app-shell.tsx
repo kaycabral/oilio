@@ -13,8 +13,12 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 import { getNavSections } from './nav-items'
-import { OrgAvatar } from './org-avatar'
-import { OrgMenuProvider, OrgUnitMenuItems, useOrgUnitContext } from './org-unit-menu-items'
+import {
+  OrgAvatar,
+  OrgMenuProvider,
+  OrgUnitMenuItems,
+  useOrgUnitContext,
+} from './org-unit-menu-items'
 
 const SETTINGS_ENTRY_HASH = settingsHash('account')
 

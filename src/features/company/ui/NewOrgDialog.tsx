@@ -68,7 +68,9 @@ export function NewOrgDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {controlled ? null : (
         <DialogTrigger asChild>
-          <Button>+ Novo negócio</Button>
+          <Button variant="secondary" size="sm">
+            + Novo negócio
+          </Button>
         </DialogTrigger>
       )}
       <DialogContent>

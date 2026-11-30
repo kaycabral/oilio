@@ -1,13 +1,8 @@
 'use client'
 
 import { RowActions, type RowAction } from '@/components/RowActions'
-import {
-  isCompanyUnitFiscal,
-  type Org,
-  type Unit,
-  type UnitHoursMode,
-  type Vertical,
-} from '@/domain'
+import { OrgAvatar } from '@/components/org-unit-menu-items'
+import { isCompanyUnitFiscal, type Org, type Unit, type UnitHoursMode } from '@/domain'
 import { CompanyForm } from '@/features/company/ui/CompanyForm'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
 import { deleteUnit } from '@/features/units/adapters/units.actions'
@@ -16,27 +11,9 @@ import type { WithCanDelete } from '@/shared/org/delete-guard'
 import type { OrgOption } from '@/shared/org/org-context'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@cbrl/design'
-import { Building2, ChevronDown, Settings2, Store } from 'lucide-react'
+import { Badge, Button, SettingsGroup, SettingsItem } from '@cbrl/design'
 import Link from 'next/link'
-import { useState, useTransition } from 'react'
-
-const VERTICAL_LABELS: Record<Vertical, string> = {
-  barbershop: 'Barbearia',
-  auto_wash: 'Lavagem automotiva',
-  auto_detailing: 'Estética automotiva',
-  other: 'Outro',
-}
+import { useTransition } from 'react'
 
 const HOURS_MODE_LABELS: Record<UnitHoursMode, string> = {
   fixed: 'Horário fixo',
@@ -67,93 +44,44 @@ export function OrganizationsManager({
   const canAddUnit = useCapability('units.unlimited') || units.length === 0
 
   return (
-    <div className="space-y-6">
-      <header className="flex items-center justify-end gap-2">
-        {canManage ? (
-          <div className="flex items-center gap-2">
-            {canAddUnit ? (
-              <UnitFormDialog />
-            ) : (
-              <Button asChild variant="outline">
-                <Link href={toRoute('/settings/billing')}>Fazer upgrade para nova unidade</Link>
-              </Button>
-            )}
-            <NewOrgDialog />
-          </div>
-        ) : null}
-      </header>
+    <div className="grid gap-8">
+      <CompanyForm org={org} canManage={canManage} />
 
-      <ActiveOrgCard org={org} units={units} canManage={canManage} canDelete={canDelete} />
+      <SettingsGroup
+        title="Unidades"
+        action={canManage ? <AddUnitAction canAddUnit={canAddUnit} /> : undefined}
+      >
+        {units.length === 0 ? (
+          <SettingsItem
+            label="Nenhuma unidade ainda."
+            description="Crie a primeira para começar a atender."
+          />
+        ) : (
+          <ul aria-label="Unidades do negócio">
+            {units.map((unit) => (
+              <UnitRow key={unit.id} unit={unit} canManage={canManage} canDelete={canDelete} />
+            ))}
+          </ul>
+        )}
+      </SettingsGroup>
 
-      {otherOrgs.length > 0 ? (
-        <section className="space-y-2">
-          <h2 className="text-muted-foreground text-sm font-medium">Outros negócios</h2>
-          {otherOrgs.map((o) => (
-            <OtherOrgRow key={o.id} orgOption={o} onOpen={setActiveOrg} />
-          ))}
-        </section>
-      ) : null}
+      <SettingsGroup title="Outros negócios" action={canManage ? <NewOrgDialog /> : undefined}>
+        {otherOrgs.length === 0 ? (
+          <SettingsItem label="Você só tem este negócio." />
+        ) : (
+          otherOrgs.map((o) => <OtherOrgRow key={o.id} orgOption={o} onOpen={setActiveOrg} />)
+        )}
+      </SettingsGroup>
     </div>
   )
 }
 
-function ActiveOrgCard({
-  org,
-  units,
-  canManage,
-  canDelete,
-}: {
-  org: Org
-  units: WithCanDelete<Unit>[]
-  canManage: boolean
-  canDelete: boolean
-}) {
-  const [editing, setEditing] = useState(false)
-
+function AddUnitAction({ canAddUnit }: { canAddUnit: boolean }) {
+  if (canAddUnit) return <UnitFormDialog />
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Building2 className="text-muted-foreground size-4" aria-hidden />
-          {org.name}
-        </CardTitle>
-        <Badge variant="secondary">{VERTICAL_LABELS[org.vertical]}</Badge>
-      </CardHeader>
-      <CardContent className="space-y-4 pt-6">
-        {canManage ? (
-          <Collapsible open={editing} onOpenChange={setEditing}>
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2">
-                <Settings2 className="size-4" aria-hidden />
-                Configurações do negócio
-                <ChevronDown
-                  className="size-4 transition-transform data-[state=open]:rotate-180"
-                  aria-hidden
-                />
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="pt-4">
-              <CompanyForm org={org} canManage={canManage} />
-            </CollapsibleContent>
-          </Collapsible>
-        ) : null}
-
-        <div className="space-y-2">
-          <h3 className="text-sm font-medium">Unidades</h3>
-          {units.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              Nenhuma unidade ainda. Crie a primeira para começar a atender.
-            </p>
-          ) : (
-            <ul className="divide-border/60 divide-y">
-              {units.map((unit) => (
-                <UnitRow key={unit.id} unit={unit} canManage={canManage} canDelete={canDelete} />
-              ))}
-            </ul>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+    <Button asChild variant="secondary" size="sm">
+      <Link href={toRoute('/settings/billing')}>Fazer upgrade para nova unidade</Link>
+    </Button>
   )
 }
 
@@ -167,34 +95,6 @@ function UnitRow({
   canDelete: boolean
 }) {
   const formalized = isCompanyUnitFiscal(unit.fiscal)
-  const badges = (
-    <span className="flex shrink-0 items-center gap-2">
-      <Badge variant="outline">{HOURS_MODE_LABELS[unit.agenda.mode]}</Badge>
-      <Badge variant={formalized ? 'default' : 'secondary'}>
-        {formalized ? 'Formalizada' : 'Informal'}
-      </Badge>
-    </span>
-  )
-
-  const identity = (
-    <span className="flex min-w-0 items-center gap-3">
-      <Store className="text-muted-foreground size-4 shrink-0" aria-hidden />
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate font-medium">{unit.name}</span>
-        <span className="text-muted-foreground truncate text-xs">{formatAddress(unit)}</span>
-      </span>
-    </span>
-  )
-
-  if (!canManage) {
-    return (
-      <li className="flex items-center gap-3 py-3">
-        {identity}
-        <span className="ml-auto">{badges}</span>
-      </li>
-    )
-  }
-
   const actions: RowAction[] = [
     { kind: 'link', label: 'Editar', href: toRoute(`/units/${unit.id}`) },
   ]
@@ -211,15 +111,29 @@ function UnitRow({
   }
 
   return (
-    <li className="flex items-center gap-3 py-3">
-      <Link
-        href={toRoute(`/units/${unit.id}`)}
-        className="hover:bg-accent/40 -mx-2 flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 transition-colors"
+    <li>
+      <SettingsItem
+        label={
+          canManage ? (
+            <Link href={toRoute(`/units/${unit.id}`)} className="hover:underline">
+              {unit.name}
+            </Link>
+          ) : (
+            unit.name
+          )
+        }
+        description={formatAddress(unit)}
       >
-        {identity}
-        <span className="ml-auto">{badges}</span>
-      </Link>
-      <RowActions actions={actions} label={`Ações da unidade ${unit.name}`} />
+        <span className="flex items-center gap-2">
+          <Badge variant="outline">{HOURS_MODE_LABELS[unit.agenda.mode]}</Badge>
+          <Badge variant={formalized ? 'default' : 'secondary'}>
+            {formalized ? 'Formalizada' : 'Informal'}
+          </Badge>
+          {canManage ? (
+            <RowActions actions={actions} label={`Ações da unidade ${unit.name}`} />
+          ) : null}
+        </span>
+      </SettingsItem>
     </li>
   )
 }
@@ -233,21 +147,22 @@ function OtherOrgRow({
 }) {
   const [pending, startTransition] = useTransition()
   return (
-    <Card>
-      <CardContent className="flex items-center justify-between gap-2 py-3">
-        <span className="flex min-w-0 items-center gap-2">
-          <Building2 className="text-muted-foreground size-4 shrink-0" aria-hidden />
-          <span className="truncate font-medium">{orgOption.name}</span>
+    <SettingsItem
+      label={
+        <span className="flex items-center gap-2">
+          <OrgAvatar orgId={orgOption.id} name={orgOption.name} size="sm" />
+          {orgOption.name}
         </span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={pending}
-          onClick={() => startTransition(() => void onOpen(orgOption.id))}
-        >
-          {pending ? 'Abrindo…' : 'Abrir'}
-        </Button>
-      </CardContent>
-    </Card>
+      }
+    >
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={pending}
+        onClick={() => startTransition(() => void onOpen(orgOption.id))}
+      >
+        {pending ? 'Abrindo…' : 'Abrir'}
+      </Button>
+    </SettingsItem>
   )
 }

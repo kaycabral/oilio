@@ -19,8 +19,8 @@ export function InviteDialog({ orgId, baseUrl }: { orgId: string; baseUrl: strin
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
-          <UserPlus className="h-4 w-4" />
+        <Button variant="secondary" size="sm">
+          <UserPlus aria-hidden="true" />
           Convidar
         </Button>
       </DialogTrigger>

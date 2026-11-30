@@ -17,57 +17,29 @@ import { NotificationTemplatesForm } from '@/features/settings/ui/NotificationTe
 import { filterTeamEntries, type TeamViewFilter } from '@/features/team/core/team-view'
 import { InviteDialog } from '@/features/team/ui/InviteDialog'
 import { TeamList } from '@/features/team/ui/TeamList'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@cbrl/design'
+import { SettingsGroup } from '@cbrl/design'
 import { useState } from 'react'
 
 export function ProfilePanel({ data }: { data: ProfileSectionData }) {
   return (
-    <Card>
-      <CardContent>
-        <EditProfileForm
-          defaultName={data.defaultName}
-          defaultMobile={data.defaultMobile}
-          defaultBirthDate={data.defaultBirthDate}
-        />
-      </CardContent>
-    </Card>
+    <EditProfileForm
+      defaultName={data.defaultName}
+      defaultMobile={data.defaultMobile}
+      defaultBirthDate={data.defaultBirthDate}
+    />
   )
 }
 
 export function PrivacyPanel({ data }: { data: PrivacySectionData }) {
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle asChild>
-            <h2>Estabelecimentos onde você é cliente</h2>
-          </CardTitle>
-          <CardDescription>
-            Você pode excluir seus dados de um estabelecimento específico (mantendo sua conta nos
-            demais) ou excluir sua conta inteira de uma vez.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <EstablishmentErasureList establishments={data.establishments} />
-        </CardContent>
-      </Card>
+    <div className="grid gap-8">
+      <SettingsGroup title="Estabelecimentos onde você é cliente">
+        <EstablishmentErasureList establishments={data.establishments} />
+      </SettingsGroup>
 
-      <Card className="ring-destructive/30">
-        <CardHeader>
-          <CardTitle asChild className="text-destructive">
-            <h2>Excluir minha conta inteira</h2>
-          </CardTitle>
-          <CardDescription>
-            Seus dados pessoais (nome, WhatsApp, e-mail, data de nascimento) serão{' '}
-            <strong>anonimizados de forma irreversível</strong> em todos os estabelecimentos. Seu
-            histórico (vendas, comissões, agendamentos) é mantido por obrigação legal, mas passa a
-            aparecer com um rótulo neutro. Esta ação não pode ser desfeita.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DeleteMyDataForm />
-        </CardContent>
-      </Card>
+      <SettingsGroup title="Excluir minha conta inteira">
+        <DeleteMyDataForm />
+      </SettingsGroup>
     </div>
   )
 }
@@ -89,26 +61,26 @@ export function TeamPanel({ data }: { data: TeamSectionData }) {
   const [view, setView] = useState<TeamViewFilter>('all')
   const entries = filterTeamEntries(data.entries, data.displayNameByUserId, { query, view })
   return (
-    <TeamList
-      entries={entries}
-      header={
-        <div className="flex justify-end">
-          <InviteDialog orgId={data.orgId} baseUrl={data.baseUrl} />
-        </div>
-      }
-      currentUserId={data.currentUserId}
-      canManage
-      viewFilter={view}
-      pendingCount={data.pendingCount}
-      searchQuery={query}
-      isFiltered={data.entries.length > 0 && entries.length === 0}
-      displayNameByUserId={data.displayNameByUserId}
-      mobileByUserId={data.mobileByUserId}
-      birthDateByUserId={data.birthDateByUserId}
-      operationalByUserId={data.operationalByUserId}
-      onSearch={setQuery}
-      onViewChange={setView}
-    />
+    <SettingsGroup
+      title="Membros"
+      action={<InviteDialog orgId={data.orgId} baseUrl={data.baseUrl} />}
+    >
+      <TeamList
+        entries={entries}
+        currentUserId={data.currentUserId}
+        canManage
+        viewFilter={view}
+        pendingCount={data.pendingCount}
+        searchQuery={query}
+        isFiltered={data.entries.length > 0 && entries.length === 0}
+        displayNameByUserId={data.displayNameByUserId}
+        mobileByUserId={data.mobileByUserId}
+        birthDateByUserId={data.birthDateByUserId}
+        operationalByUserId={data.operationalByUserId}
+        onSearch={setQuery}
+        onViewChange={setView}
+      />
+    </SettingsGroup>
   )
 }
 

@@ -12,6 +12,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SettingsGroup,
+  SettingsItem,
   Textarea,
 } from '@cbrl/design'
 import { useState, useTransition } from 'react'
@@ -44,107 +46,93 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
       action={onSubmit}
       onInput={refresh}
       onChange={refresh}
-      className="flex flex-col gap-4"
+      className="grid gap-8"
     >
       <fieldset disabled={!canManage || pending} className="contents">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="company-name" className="text-sm font-medium">
-            Nome
-          </Label>
-          <Input id="company-name" name="name" defaultValue={org.name} required minLength={2} />
-        </div>
+        <SettingsGroup
+          title="Negócio"
+          action={
+            canManage ? (
+              <Button type="submit" size="sm" disabled={pending || !isValid}>
+                {pending ? 'Salvando…' : 'Salvar'}
+              </Button>
+            ) : undefined
+          }
+        >
+          <SettingsItem label={<Label htmlFor="company-name">Nome</Label>}>
+            <Input id="company-name" name="name" defaultValue={org.name} required minLength={2} />
+          </SettingsItem>
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="company-vertical" className="text-sm font-medium">
-            Segmento
-          </Label>
-          <Select name="vertical" defaultValue={org.vertical} required>
-            <SelectTrigger id="company-vertical">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {VERTICALS.map((v) => (
-                <SelectItem key={v} value={v}>
-                  {VERTICAL_LABELS[v]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+          <SettingsItem label={<Label htmlFor="company-vertical">Segmento</Label>}>
+            <Select name="vertical" defaultValue={org.vertical} required>
+              <SelectTrigger id="company-vertical">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {VERTICALS.map((v) => (
+                  <SelectItem key={v} value={v}>
+                    {VERTICAL_LABELS[v]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingsItem>
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="company-website" className="text-sm font-medium">
-            Site
-          </Label>
-          <Input
-            id="company-website"
-            name="website"
-            type="url"
-            defaultValue={org.website ?? ''}
-            placeholder="https://..."
-            maxLength={2048}
-          />
-          <span className="text-muted-foreground text-xs">
-            Site ou domínio da marca (opcional).
-          </span>
-        </div>
+          <SettingsItem
+            label={<Label htmlFor="company-website">Site</Label>}
+            description="Site ou domínio da marca (opcional)."
+          >
+            <Input
+              id="company-website"
+              name="website"
+              type="url"
+              defaultValue={org.website ?? ''}
+              placeholder="https://..."
+              maxLength={2048}
+            />
+          </SettingsItem>
+        </SettingsGroup>
 
-        <fieldset className="border-border rounded-md border p-4">
-          <legend className="px-1 text-sm font-medium">Identidade pública</legend>
-          <p className="text-muted-foreground pt-2 pb-3 text-xs">
-            Aparece na página pública <code>app/{org.slug || 'sua-empresa'}</code>. Logo e banner
-            são URLs públicas (https://...) — hospedagem direta vem em iteração futura.
-          </p>
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="company-brandingLogoUrl" className="text-sm font-medium">
-                URL do logo
-              </Label>
-              <Input
-                id="company-brandingLogoUrl"
-                name="brandingLogoUrl"
-                type="url"
-                defaultValue={org.branding.logoUrl ?? ''}
-                placeholder="https://..."
-                maxLength={2048}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="company-brandingBannerUrl" className="text-sm font-medium">
-                URL do banner
-              </Label>
-              <Input
-                id="company-brandingBannerUrl"
-                name="brandingBannerUrl"
-                type="url"
-                defaultValue={org.branding.bannerUrl ?? ''}
-                placeholder="https://..."
-                maxLength={2048}
-              />
-            </div>
-            <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium">Descrição curta</span>
-              <Textarea
-                name="brandingDescription"
-                defaultValue={org.branding.description ?? ''}
-                rows={3}
-                maxLength={ORG_DESCRIPTION_MAX}
-                placeholder="Apresente o estabelecimento em poucas linhas."
-              />
-              <span className="text-muted-foreground text-xs">
-                Até {ORG_DESCRIPTION_MAX} caracteres.
-              </span>
-            </label>
-          </div>
-        </fieldset>
+        <SettingsGroup title="Identidade pública">
+          <SettingsItem
+            label={<Label htmlFor="company-brandingLogoUrl">URL do logo</Label>}
+            description={`Aparece na página pública app/${org.slug || 'sua-empresa'}.`}
+          >
+            <Input
+              id="company-brandingLogoUrl"
+              name="brandingLogoUrl"
+              type="url"
+              defaultValue={org.branding.logoUrl ?? ''}
+              placeholder="https://..."
+              maxLength={2048}
+            />
+          </SettingsItem>
+          <SettingsItem label={<Label htmlFor="company-brandingBannerUrl">URL do banner</Label>}>
+            <Input
+              id="company-brandingBannerUrl"
+              name="brandingBannerUrl"
+              type="url"
+              defaultValue={org.branding.bannerUrl ?? ''}
+              placeholder="https://..."
+              maxLength={2048}
+            />
+          </SettingsItem>
+          <SettingsItem
+            label={<Label htmlFor="company-brandingDescription">Descrição curta</Label>}
+            description={`Até ${ORG_DESCRIPTION_MAX} caracteres.`}
+          >
+            <Textarea
+              id="company-brandingDescription"
+              name="brandingDescription"
+              defaultValue={org.branding.description ?? ''}
+              rows={3}
+              maxLength={ORG_DESCRIPTION_MAX}
+              placeholder="Apresente o estabelecimento em poucas linhas."
+            />
+          </SettingsItem>
+        </SettingsGroup>
 
         {error ? <p className="text-destructive text-sm">{error}</p> : null}
-
-        <div className="flex justify-end pt-2">
-          <Button type="submit" disabled={pending || !canManage || !isValid}>
-            {pending ? 'Salvando…' : 'Salvar'}
-          </Button>
-        </div>
       </fieldset>
     </form>
   )
