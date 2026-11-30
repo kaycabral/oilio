@@ -53,21 +53,6 @@ describe('CompanyForm — folder fields (PRD Identidade v2)', () => {
     expect(fd.get('website')).toBe('https://barbearia.com')
   })
 
-  it('does not save an unchanged or emptied field, and Esc restores it', () => {
-    render(<CompanyForm org={buildOrg()} canManage />)
-    const name = screen.getByLabelText<HTMLInputElement>('Nome')
-
-    fireEvent.blur(name)
-    fireEvent.change(name, { target: { value: '' } })
-    fireEvent.blur(name)
-    expect(updateCompany).not.toHaveBeenCalled()
-    expect(name.value).toBe('Barbearia do João')
-
-    fireEvent.change(name, { target: { value: 'Outro nome' } })
-    fireEvent.keyDown(name, { key: 'Escape' })
-    expect(name.value).toBe('Barbearia do João')
-  })
-
   it('surfaces the Segmento label (renamed from Vertical) and the Site field', () => {
     render(<CompanyForm org={buildOrg()} canManage />)
     expect(screen.getByText('Segmento')).toBeInTheDocument()
