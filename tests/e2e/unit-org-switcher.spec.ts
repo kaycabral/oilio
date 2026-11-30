@@ -37,6 +37,24 @@ test.describe('Seletor de contexto (unidade + org)', () => {
 
       await expect(authedPage.getByLabel('Unidade ativa')).toHaveCount(0)
     })
+
+    test('nova sessão volta direto à última unidade, sem interstitial', async ({
+      authedPage,
+      org,
+      context,
+      baseURL,
+    }) => {
+      await authedPage.goto('/agenda')
+      await authedPage.getByRole('button', { name: 'Unidade 3' }).click()
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+
+      await context.clearCookies()
+      await signInAndAttachSession(context, org.email, org.password, baseURL ?? undefined)
+
+      await authedPage.goto('/agenda')
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+      await expect(accountMenuTrigger(authedPage)).toContainText('Unidade 3')
+    })
   })
 
   test.describe('org de 1 unidade — entra direto, sem seletor', () => {
@@ -94,18 +112,27 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await switcher.click()
       await chooseOrg(authedPage, 'Segundo Negócio')
 
-      await expect(authedPage).toHaveURL(/\/select-unit$/)
-      await expect(authedPage.getByText('Escolha a unidade')).toBeVisible()
-      await expect(
-        authedPage.getByRole('button', { name: 'Segundo Negócio Unidade 1' }),
-      ).toBeVisible()
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+      await expect(switcher).toContainText('Segundo Negócio Unidade 1')
 
       const [user] = await pgQueryProjection('users', 'uid', org.uid)
       expect(user?.current_org_id).toBe(second.orgId)
 
-      await authedPage.getByRole('button', { name: 'Segundo Negócio Unidade 2' }).click()
+      await switcher.click()
+      await authedPage.getByRole('menuitemradio', { name: 'Segundo Negócio Unidade 2' }).click()
+      await expect(switcher).toContainText('Segundo Negócio Unidade 2')
+
+      const [firstOrg] = await pgQueryProjection('orgs', 'id', org.orgId)
+      const firstOrgName = String(firstOrg?.name)
+      await switcher.click()
+      await chooseOrg(authedPage, firstOrgName)
       await expect(authedPage).toHaveURL(/\/agenda$/)
-      await expect(accountMenuTrigger(authedPage)).toContainText('Segundo Negócio')
+      await expect(switcher).toContainText(firstOrgName)
+
+      await switcher.click()
+      await chooseOrg(authedPage, 'Segundo Negócio')
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+      await expect(switcher).toContainText('Segundo Negócio Unidade 2')
     })
   })
 })

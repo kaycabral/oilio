@@ -38,7 +38,7 @@ export function SelectUnitForm({
         <CardTitle>Escolha a unidade</CardTitle>
         <CardDescription>
           {orgName} tem mais de uma unidade. Selecione onde você vai operar — você troca a qualquer
-          momento pelo seletor no topo.
+          momento pelo menu da conta.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">

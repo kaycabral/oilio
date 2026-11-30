@@ -178,18 +178,12 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
       await switcher(authedPage).click()
       await chooseOrg(authedPage, 'Segundo Negócio')
 
-      await expect(authedPage).toHaveURL(/\/select-unit$/)
-      await expect(authedPage.getByText('Escolha a unidade')).toBeVisible()
-      await expect(
-        authedPage.getByRole('button', { name: 'Segundo Negócio Unidade 1' }),
-      ).toBeVisible()
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+      await expect(switcher(authedPage)).toContainText('Segundo Negócio')
+      await expect(switcher(authedPage)).toContainText('Segundo Negócio Unidade 1')
 
       const [user] = await pgQueryProjection('users', 'uid', org.uid)
       expect(user?.current_org_id).toBe(second.orgId)
-
-      await authedPage.getByRole('button', { name: 'Segundo Negócio Unidade 2' }).click()
-      await expect(authedPage).toHaveURL(/\/agenda$/)
-      await expect(switcher(authedPage)).toContainText('Segundo Negócio')
     })
   })
 

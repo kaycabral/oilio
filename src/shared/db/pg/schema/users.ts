@@ -20,6 +20,10 @@ export const users = pgTable(
     avatarUrl: text('avatar_url'),
     emailVerified: boolean('email_verified').notNull(),
     currentOrgId: text('current_org_id'),
+    lastUnitIds: jsonb('last_unit_ids')
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
 
     mobile: text('mobile'),
     birthDate: text('birth_date'),
