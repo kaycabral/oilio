@@ -95,11 +95,7 @@ function SidebarUserMenu({
       context={<OrgUnitMenuItems />}
       align="start"
       trigger={
-        <SidebarMenuButton
-          size="lg"
-          aria-label="Conta"
-          className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
-        >
+        <SidebarMenuButton size="lg" aria-label="Conta">
           <OrgAvatar orgId={orgId} name={orgName} />
           <div className="flex min-w-0 flex-1 flex-col text-left">
             <span className="truncate text-sm font-medium">{orgName}</span>

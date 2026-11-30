@@ -1,13 +1,14 @@
 'use client'
 
 import {
+  AppBarActions,
+  AppBarButton,
   Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@cbrl/design'
 import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
@@ -18,12 +19,15 @@ export function InviteDialog({ orgId, baseUrl }: { orgId: string; baseUrl: strin
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="default" size="sm">
+      <Button variant="default" size="sm" className="max-md:hidden" onClick={() => setOpen(true)}>
+        <UserPlus aria-hidden="true" />
+        Convidar
+      </Button>
+      <AppBarActions>
+        <AppBarButton aria-label="Convidar membro" onClick={() => setOpen(true)}>
           <UserPlus aria-hidden="true" />
-          Convidar
-        </Button>
-      </DialogTrigger>
+        </AppBarButton>
+      </AppBarActions>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Convidar membro</DialogTitle>

@@ -11,12 +11,19 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  FloatingAction,
 } from '@cbrl/design'
 import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { ClientInviteForm } from './ClientInviteForm'
 
-export function ClientInviteDialog({ trigger }: { trigger?: React.ReactNode }) {
+export function ClientInviteDialog({
+  trigger,
+  floating = false,
+}: {
+  trigger?: React.ReactNode
+  floating?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const { org, user, units, activeUnitId } = useOrg()
 
@@ -27,12 +34,17 @@ export function ClientInviteDialog({ trigger }: { trigger?: React.ReactNode }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button>
+          <Button className={floating ? 'max-md:hidden' : undefined}>
             <UserPlus className="h-4 w-4" />
             Convidar cliente
           </Button>
         )}
       </DialogTrigger>
+      {floating ? (
+        <FloatingAction onClick={() => setOpen(true)}>
+          <UserPlus aria-hidden /> Convidar cliente
+        </FloatingAction>
+      ) : null}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Convidar cliente</DialogTitle>

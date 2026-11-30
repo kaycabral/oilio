@@ -1,3 +1,4 @@
+import { CenteredScreen } from '@/components/centered-screen'
 import { SelectUnitForm } from '@/features/select-unit/ui/SelectUnitForm'
 import { getSessionUser } from '@/shared/auth/session'
 import { listAccessibleUnits } from '@/shared/org/active-unit'
@@ -36,8 +37,8 @@ async function SelectUnitPageContent() {
   if (!org) redirect('/onboarding')
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center p-8">
+    <CenteredScreen align="start">
       <SelectUnitForm orgName={org.name} units={units.map((u) => ({ id: u.id, name: u.name }))} />
-    </main>
+    </CenteredScreen>
   )
 }

@@ -15,17 +15,19 @@ export default async function NewCatalogItemPage({
   const { kind, units, categories } = await loadNewCatalogItemPage(params)
 
   return (
-    <Main width="narrow" className="space-y-4">
-      <Breadcrumbs
-        crumbs={[
-          { label: 'Catálogo', href: '/catalog' },
-          { label: 'Novo', href: null },
-        ]}
-      />
-      <h1 className="text-2xl font-semibold max-md:sr-only">Novo item</h1>
-      <ResetAfterSubmit>
-        <CatalogItemForm kind={kind} units={units} categories={categories} />
-      </ResetAfterSubmit>
+    <Main width="narrow">
+      <div className="space-y-4">
+        <Breadcrumbs
+          crumbs={[
+            { label: 'Catálogo', href: '/catalog' },
+            { label: 'Novo', href: null },
+          ]}
+        />
+        <h1 className="text-2xl font-semibold max-md:sr-only">Novo item</h1>
+        <ResetAfterSubmit>
+          <CatalogItemForm kind={kind} units={units} categories={categories} />
+        </ResetAfterSubmit>
+      </div>
     </Main>
   )
 }

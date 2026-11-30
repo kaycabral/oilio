@@ -8,8 +8,18 @@ import { UnitFormDialog } from '@/features/units/ui/UnitFormDialog'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
 import { useCapability } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
-import { Badge, Button, SettingsEmpty, SettingsGroup, SettingsItem } from '@cbrl/design'
+import {
+  AppBarActions,
+  AppBarButton,
+  Badge,
+  Button,
+  SettingsEmpty,
+  SettingsGroup,
+  SettingsItem,
+} from '@cbrl/design'
+import { Plus } from 'lucide-react'
 import Link from 'next/link'
+import { useState } from 'react'
 
 const HOURS_MODE_LABELS: Record<UnitHoursMode, string> = {
   fixed: 'Horário fixo',
@@ -59,11 +69,28 @@ export function OrganizationsManager({
 }
 
 function AddUnitAction({ canAddUnit }: { canAddUnit: boolean }) {
-  if (canAddUnit) return <UnitFormDialog />
+  if (canAddUnit) return <NewUnitAction />
   return (
     <Button asChild variant="secondary" size="sm">
       <Link href={toRoute('/settings/billing')}>Fazer upgrade para nova unidade</Link>
     </Button>
+  )
+}
+
+function NewUnitAction() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="secondary" size="sm" className="max-md:hidden" onClick={() => setOpen(true)}>
+        + Nova unidade
+      </Button>
+      <AppBarActions>
+        <AppBarButton aria-label="Nova unidade" onClick={() => setOpen(true)}>
+          <Plus aria-hidden />
+        </AppBarButton>
+      </AppBarActions>
+      <UnitFormDialog open={open} onOpenChange={setOpen} />
+    </>
   )
 }
 

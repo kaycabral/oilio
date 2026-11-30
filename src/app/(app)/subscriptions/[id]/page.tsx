@@ -18,20 +18,22 @@ export default async function SubscriptionDetailPage({
   if (data.locked) notFound()
 
   return (
-    <Main width="narrow" className="space-y-6">
-      <Breadcrumbs
-        crumbs={[
-          { label: 'Assinaturas', href: '/subscriptions' },
-          { label: data.customer?.name ?? 'Cliente removido', href: null },
-        ]}
-      />
-      <SubscriptionDetail
-        subscription={data.subscription}
-        customer={data.customer}
-        charges={data.charges}
-        activePlans={data.activePlans}
-        canManage={data.canManage}
-      />
+    <Main width="narrow">
+      <div className="space-y-6">
+        <Breadcrumbs
+          crumbs={[
+            { label: 'Assinaturas', href: '/subscriptions' },
+            { label: data.customer?.name ?? 'Cliente removido', href: null },
+          ]}
+        />
+        <SubscriptionDetail
+          subscription={data.subscription}
+          customer={data.customer}
+          charges={data.charges}
+          activePlans={data.activePlans}
+          canManage={data.canManage}
+        />
+      </div>
     </Main>
   )
 }

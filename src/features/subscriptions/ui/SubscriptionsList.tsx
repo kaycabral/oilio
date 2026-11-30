@@ -10,8 +10,8 @@ import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, Button, List } from '@cbrl/design'
-import { CreditCard, RotateCw } from 'lucide-react'
+import { Badge, Button, FloatingAction, List, PageHeader } from '@cbrl/design'
+import { CreditCard, Plus, RotateCw } from 'lucide-react'
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
 
@@ -77,14 +77,25 @@ export function SubscriptionsList({
       getKey={(s) => s.id}
       isFiltered={isFiltered}
       header={
-        <header className="flex items-center justify-between max-md:justify-end">
-          <h1 className="text-2xl font-semibold max-md:sr-only">Assinaturas</h1>
+        <>
+          <PageHeader
+            title="Assinaturas"
+            actions={
+              canManage ? (
+                <Button asChild className="max-md:hidden">
+                  <Link href={toRoute('/subscriptions/new')}>Nova assinatura</Link>
+                </Button>
+              ) : null
+            }
+          />
           {canManage ? (
-            <Button asChild>
-              <Link href={toRoute('/subscriptions/new')}>Nova assinatura</Link>
-            </Button>
+            <FloatingAction asChild>
+              <Link href={toRoute('/subscriptions/new')}>
+                <Plus aria-hidden /> Nova assinatura
+              </Link>
+            </FloatingAction>
           ) : null}
-        </header>
+        </>
       }
       search={{
         value: searchQuery,

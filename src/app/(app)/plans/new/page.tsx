@@ -13,17 +13,19 @@ export default async function NewPlanPage() {
   if (locked) notFound()
 
   return (
-    <Main width="narrow" className="space-y-4">
-      <Breadcrumbs
-        crumbs={[
-          { label: 'Planos', href: '/plans' },
-          { label: 'Novo', href: null },
-        ]}
-      />
-      <h1 className="text-2xl font-semibold max-md:sr-only">Novo plano</h1>
-      <ResetAfterSubmit>
-        <PlanForm units={units} catalogItems={catalogItems} categories={categories} />
-      </ResetAfterSubmit>
+    <Main width="narrow">
+      <div className="space-y-4">
+        <Breadcrumbs
+          crumbs={[
+            { label: 'Planos', href: '/plans' },
+            { label: 'Novo', href: null },
+          ]}
+        />
+        <h1 className="text-2xl font-semibold max-md:sr-only">Novo plano</h1>
+        <ResetAfterSubmit>
+          <PlanForm units={units} catalogItems={catalogItems} categories={categories} />
+        </ResetAfterSubmit>
+      </div>
     </Main>
   )
 }

@@ -11,8 +11,8 @@ import type { WithCanDelete } from '@/shared/org/delete-guard'
 import { useCapability } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, Button, List } from '@cbrl/design'
-import { CreditCard } from 'lucide-react'
+import { Badge, Button, FloatingAction, List, PageHeader } from '@cbrl/design'
+import { CreditCard, Plus } from 'lucide-react'
 import Link from 'next/link'
 
 const CYCLE_LABELS: Record<BillingCycle, string> = {
@@ -57,14 +57,25 @@ export function PlansList({
       getKey={(p) => p.id}
       isFiltered={isFiltered}
       header={
-        <header className="flex items-center justify-between max-md:justify-end">
-          <h1 className="text-2xl font-semibold max-md:sr-only">Planos de assinatura</h1>
+        <>
+          <PageHeader
+            title="Planos de assinatura"
+            actions={
+              showCreate ? (
+                <Button asChild className="max-md:hidden">
+                  <Link href={toRoute('/plans/new')}>Novo plano</Link>
+                </Button>
+              ) : null
+            }
+          />
           {showCreate ? (
-            <Button asChild>
-              <Link href={toRoute('/plans/new')}>Novo plano</Link>
-            </Button>
+            <FloatingAction asChild>
+              <Link href={toRoute('/plans/new')}>
+                <Plus aria-hidden /> Novo plano
+              </Link>
+            </FloatingAction>
           ) : null}
-        </header>
+        </>
       }
       search={{
         value: searchQuery,

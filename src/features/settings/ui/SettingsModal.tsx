@@ -35,6 +35,8 @@ import { isFeatureEnabled } from '@/shared/flags'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
+  AppBarActions,
+  AppBarButton,
   Button,
   SettingsDialog,
   SettingsEmpty,
@@ -68,6 +70,7 @@ export { settingsHash }
 const ACCOUNT_SECTION: SettingsDialogSection<SettingsModalKey> = {
   key: 'account',
   label: 'Conta',
+  mobileLabel: 'Perfil',
   icon: CircleUser,
   group: 'account',
   keywords: [
@@ -319,17 +322,14 @@ function useUnits() {
 function UnitsSettings({ units }: { units: ReturnType<typeof useUnits> }) {
   const { create, switchTo } = units
   return (
-    <SettingsGroup
-      listLabel="Unidades"
-      action={
-        create ? (
-          <Button variant="outline" size="sm" onClick={create}>
+    <SettingsGroup listLabel="Unidades">
+      {create ? (
+        <AppBarActions>
+          <AppBarButton aria-label="Nova unidade" onClick={create}>
             <Plus aria-hidden />
-            Nova unidade
-          </Button>
-        ) : null
-      }
-    >
+          </AppBarButton>
+        </AppBarActions>
+      ) : null}
       {units.list.length === 0 ? <SettingsEmpty>Nenhuma unidade ainda.</SettingsEmpty> : null}
       {units.list.map((unit) => {
         const current = unit.id === units.activeUnitId
