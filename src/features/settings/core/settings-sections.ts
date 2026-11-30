@@ -84,7 +84,6 @@ export function settingsHash(section: SettingsModalKey): string {
   return `${SETTINGS_HASH_PREFIX}${section}`
 }
 
-// Open to every role (/dashboard needs manageOrg), so anyone can reach their own settings.
 export const SETTINGS_HOST_ROUTE = '/agenda'
 
 export function settingsUrl(section: SettingsModalKey): string {
