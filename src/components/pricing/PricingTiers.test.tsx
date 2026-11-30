@@ -47,11 +47,16 @@ describe('PricingTiers', () => {
     const user = userEvent.setup()
     vi.mocked(isSupabaseConfigured).mockReturnValue(true)
     render(<PricingTiers />)
-    expect(screen.getByText('R$ 74')).toBeInTheDocument()
-    expect(screen.queryByText('R$ 89')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Anual/ })).toHaveAttribute('aria-selected', 'true')
+    const [, proAnnual] = screen.getAllByRole('group', { name: 'Preço anual' })
+    const [, proMonthly] = screen.getAllByRole('group', { name: 'Preço mensal' })
+    expect(proAnnual).toHaveTextContent('R$ 74')
+    expect(proAnnual).toHaveClass('group-data-[cycle=monthly]/pricing:hidden')
+    expect(proMonthly).toHaveTextContent('R$ 89')
+    expect(proMonthly).toHaveClass('group-data-[cycle=annual]/pricing:hidden')
 
     await user.click(screen.getByRole('tab', { name: 'Mensal' }))
-    expect(screen.getByText('R$ 89')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Mensal' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('hides plan CTAs when auth is not configured', () => {
