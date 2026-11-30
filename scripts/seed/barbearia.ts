@@ -13,6 +13,7 @@
 
 import { membershipDocId } from '@/domain'
 import { MembershipConfig } from '@/domain/aggregates'
+import { DEV_USER } from '@/shared/auth/dev-user'
 import { putUser } from '@/shared/db/pg/users-store'
 import { buildAppointment, buildMembership, buildUser } from '@/shared/fixtures/domain-builders'
 import {
@@ -55,9 +56,9 @@ import { daysFromNow, now } from './runtime'
 
 const ORG_ID = 'seed-org'
 const OWNER = {
-  uid: 'seed-owner',
-  email: 'dev@cbrl.local',
-  displayName: 'Zé Owner',
+  uid: DEV_USER.uid,
+  email: DEV_USER.email,
+  displayName: DEV_USER.displayName,
   mobile: '5511999990000',
 }
 

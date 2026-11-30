@@ -11,12 +11,13 @@
 // Only a subset of seeded users get an Auth identity (the ones a tester logs in
 // as); everyone else exists purely as data (the `users` table + projections).
 
+import { DEV_USER } from '@/shared/auth/dev-user'
 import { replaceIdentity } from '@/shared/auth/identity-provisioning'
 import { createClient } from '@supabase/supabase-js'
 
 import { readLocalSupabase } from '../local-supabase'
 
-export const SEED_PERSONA_PASSWORD = 'oilio-local-dev'
+export const SEED_PERSONA_PASSWORD = DEV_USER.password
 
 export interface AuthIdentity {
   uid: string

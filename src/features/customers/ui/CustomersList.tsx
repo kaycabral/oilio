@@ -15,7 +15,7 @@ import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { toRoute } from '@/shared/routes'
 import { formatBrazilPhone } from '@cbrl/br/phone'
-import { Avatar, AvatarFallback, AvatarImage, List } from '@cbrl/design'
+import { Avatar, AvatarFallback, AvatarImage, List, PageHeader } from '@cbrl/design'
 import { Users } from 'lucide-react'
 import { ClientInviteDialog } from './ClientInviteDialog'
 
@@ -76,12 +76,7 @@ export function CustomersList({
       items={pageItems}
       getKey={(c) => c.id}
       isFiltered={isFiltered}
-      header={
-        <header className="flex items-center justify-between max-md:justify-end">
-          <h1 className="text-2xl font-semibold max-md:sr-only">Clientes</h1>
-          <ClientInviteDialog />
-        </header>
-      }
+      header={<PageHeader title="Clientes" actions={<ClientInviteDialog floating />} />}
       search={{
         value: searchQuery,
         onSearch: (value) => setParams({ q: value || null }),

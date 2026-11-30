@@ -13,7 +13,7 @@ export function CenteredScreen({
   return (
     <main
       className={cn(
-        'flex min-h-dvh flex-col items-center justify-center overflow-y-auto px-4 py-8',
+        'h-app flex flex-col items-center justify-center overflow-y-auto px-4 py-8',
         align === 'center' && 'text-center',
         className,
       )}

@@ -12,15 +12,17 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
   if (!customer) notFound()
 
   return (
-    <Main width="narrow" className="space-y-4">
-      <Breadcrumbs
-        crumbs={[
-          { label: 'Clientes', href: '/customers' },
-          { label: customer.name, href: null },
-        ]}
-      />
-      <h1 className="text-2xl font-semibold">{customer.name}</h1>
-      <CustomerDetail customer={customer} />
+    <Main width="narrow">
+      <div className="space-y-4">
+        <Breadcrumbs
+          crumbs={[
+            { label: 'Clientes', href: '/customers' },
+            { label: customer.name, href: null },
+          ]}
+        />
+        <h1 className="text-2xl font-semibold">{customer.name}</h1>
+        <CustomerDetail customer={customer} />
+      </div>
     </Main>
   )
 }

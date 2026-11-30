@@ -17,11 +17,13 @@ export default async function NotificationsPage({
   const { notifications, activeType } = await loadNotificationsPage(params)
 
   return (
-    <Main width="default" className="space-y-6">
-      <header className="max-md:sr-only">
-        <h1 className="text-2xl font-semibold">Notificações</h1>
-      </header>
-      <NotificationsList notifications={notifications} activeType={activeType} />
+    <Main width="default">
+      <div className="space-y-6">
+        <header className="max-md:sr-only">
+          <h1 className="text-2xl font-semibold">Notificações</h1>
+        </header>
+        <NotificationsList notifications={notifications} activeType={activeType} />
+      </div>
     </Main>
   )
 }

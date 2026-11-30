@@ -10,8 +10,8 @@ import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, Button, List } from '@cbrl/design'
-import { Handshake, Package, PackageOpen } from 'lucide-react'
+import { Badge, Button, FloatingAction, List, PageHeader } from '@cbrl/design'
+import { Handshake, Package, PackageOpen, Plus } from 'lucide-react'
 import Link from 'next/link'
 
 const ALL_CATEGORIES = 'all'
@@ -50,14 +50,25 @@ export function CatalogList({
       getKey={(it) => it.id}
       isFiltered={isFiltered}
       header={
-        <header className="flex items-center justify-between max-md:justify-end">
-          <h1 className="text-2xl font-semibold max-md:sr-only">Catálogo</h1>
+        <>
+          <PageHeader
+            title="Catálogo"
+            actions={
+              canManage ? (
+                <Button asChild className="max-md:hidden">
+                  <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>Novo item</Link>
+                </Button>
+              ) : null
+            }
+          />
           {canManage ? (
-            <Button asChild>
-              <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>Novo item</Link>
-            </Button>
+            <FloatingAction asChild>
+              <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>
+                <Plus aria-hidden /> Novo item
+              </Link>
+            </FloatingAction>
           ) : null}
-        </header>
+        </>
       }
       search={{
         value: searchQuery,

@@ -12,25 +12,29 @@ export default async function MySubscriptionsPage() {
 
   if (data.empty) {
     return (
-      <Main width="narrow" className="space-y-4">
-        <h1 className="text-2xl font-semibold">Minhas assinaturas</h1>
-        <p className="text-muted-foreground">
-          Você ainda não possui assinaturas. Entre em contato com seu estabelecimento.
-        </p>
+      <Main width="narrow">
+        <div className="space-y-4">
+          <h1 className="text-2xl font-semibold">Minhas assinaturas</h1>
+          <p className="text-muted-foreground">
+            Você ainda não possui assinaturas. Entre em contato com seu estabelecimento.
+          </p>
+        </div>
       </Main>
     )
   }
 
   return (
-    <Main width="narrow" className="space-y-4">
-      <h1 className="text-2xl font-semibold">Minhas assinaturas</h1>
-      <ul className="space-y-3">
-        {data.rows.map((row) => (
-          <li key={row.subscription.id}>
-            <SubscriptionRow data={row} />
-          </li>
-        ))}
-      </ul>
+    <Main width="narrow">
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold">Minhas assinaturas</h1>
+        <ul className="space-y-3">
+          {data.rows.map((row) => (
+            <li key={row.subscription.id}>
+              <SubscriptionRow data={row} />
+            </li>
+          ))}
+        </ul>
+      </div>
     </Main>
   )
 }

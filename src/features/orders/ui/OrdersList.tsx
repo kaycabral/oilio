@@ -3,13 +3,13 @@
 import { RowActions } from '@/components/RowActions'
 import type { Customer, Order, OrderStatus } from '@/domain'
 import { createOrderFormAction } from '@/features/orders/adapters/orders.actions'
-import { NewSaleButton } from '@/features/orders/ui/NewSaleButton'
+import { NewSaleButton, NewSaleFloatingAction } from '@/features/orders/ui/NewSaleButton'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
 import { toRoute } from '@/shared/routes'
-import { Badge, EmptyState, List } from '@cbrl/design'
+import { Badge, EmptyState, List, PageHeader } from '@cbrl/design'
 import { Clock, Receipt } from 'lucide-react'
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
@@ -67,23 +67,30 @@ export function OrdersList({
       getKey={(o) => o.id}
       isFiltered={isFiltered}
       header={
-        <header className="flex items-center justify-between gap-3 max-md:justify-end">
-          <h1 className="text-2xl font-semibold max-md:sr-only">Vendas</h1>
-          <div className="flex items-center gap-3">
-            {isAgendaVertical ? (
-              <span className="text-muted-foreground hidden text-sm sm:inline">
-                Ou inicie um atendimento na{' '}
-                <Link href={toRoute('/agenda')} className="underline underline-offset-2">
-                  Agenda
-                </Link>
-                .
-              </span>
-            ) : null}
-            <form action={createOrderFormAction}>
-              <NewSaleButton />
-            </form>
-          </div>
-        </header>
+        <>
+          <PageHeader
+            title="Vendas"
+            actions={
+              <div className="flex items-center gap-3 max-md:hidden">
+                {isAgendaVertical ? (
+                  <span className="text-muted-foreground hidden text-sm sm:inline">
+                    Ou inicie um atendimento na{' '}
+                    <Link href={toRoute('/agenda')} className="underline underline-offset-2">
+                      Agenda
+                    </Link>
+                    .
+                  </span>
+                ) : null}
+                <form action={createOrderFormAction}>
+                  <NewSaleButton />
+                </form>
+              </div>
+            }
+          />
+          <form action={createOrderFormAction}>
+            <NewSaleFloatingAction />
+          </form>
+        </>
       }
       search={{
         value: searchQuery,
