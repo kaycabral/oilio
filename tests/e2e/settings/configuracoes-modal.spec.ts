@@ -25,7 +25,8 @@ test.describe('Configurações modal (brief 0090)', { tag: '@critical' }, () => 
     for (const label of [
       'Conta',
       'Aparência',
-      'Perfil',
+      'Negócio',
+      'Equipe',
       'Cobrança',
       'Notificações',
       'Privacidade',
@@ -98,7 +99,8 @@ test.describe('Configurações modal (brief 0090)', { tag: '@critical' }, () => 
 
     const dialog = authedPage.getByRole('dialog')
     const nav = dialog.getByRole('navigation', { name: 'Seções de configuração' })
-    await expect(nav.getByRole('button', { name: 'Perfil' })).toBeVisible()
+    await expect(nav.getByRole('button', { name: 'Conta' })).toBeVisible()
+    await expect(nav.getByRole('button', { name: 'Perfil' })).toHaveCount(0)
     await expect(nav.getByRole('button', { name: 'Privacidade' })).toBeVisible()
     await expect(nav.getByRole('button', { name: 'Cobrança' })).toHaveCount(0)
     await expect(nav.getByRole('button', { name: 'Notificações' })).toHaveCount(0)

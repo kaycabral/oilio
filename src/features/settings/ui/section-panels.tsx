@@ -7,28 +7,14 @@ import type {
   NotificationsSectionData,
   OrganizationsSectionData,
   PrivacySectionData,
-  ProfileSectionData,
   TeamSectionData,
 } from '@/features/settings/adapters/settings-loaders'
 import { DeleteMyDataForm } from '@/features/settings/ui/DeleteMyDataForm'
-import { EditProfileForm } from '@/features/settings/ui/EditProfileForm'
 import { EstablishmentErasureList } from '@/features/settings/ui/EstablishmentErasureList'
 import { NotificationTemplatesForm } from '@/features/settings/ui/NotificationTemplatesForm'
-import { filterTeamEntries, type TeamViewFilter } from '@/features/team/core/team-view'
 import { InviteDialog } from '@/features/team/ui/InviteDialog'
-import { TeamList } from '@/features/team/ui/TeamList'
+import { TeamTable } from '@/features/team/ui/TeamTable'
 import { SettingsGroup } from '@cbrl/design'
-import { useState } from 'react'
-
-export function ProfilePanel({ data }: { data: ProfileSectionData }) {
-  return (
-    <EditProfileForm
-      defaultName={data.defaultName}
-      defaultMobile={data.defaultMobile}
-      defaultBirthDate={data.defaultBirthDate}
-    />
-  )
-}
 
 export function PrivacyPanel({ data }: { data: PrivacySectionData }) {
   return (
@@ -47,7 +33,6 @@ export function OrganizationsPanel({ data }: { data: OrganizationsSectionData })
     <OrganizationsManager
       org={data.org}
       units={data.units}
-      orgs={data.orgs}
       canManage={data.canManage}
       canDelete={data.canDelete}
     />
@@ -55,28 +40,17 @@ export function OrganizationsPanel({ data }: { data: OrganizationsSectionData })
 }
 
 export function TeamPanel({ data }: { data: TeamSectionData }) {
-  const [query, setQuery] = useState('')
-  const [view, setView] = useState<TeamViewFilter>('all')
-  const entries = filterTeamEntries(data.entries, data.displayNameByUserId, { query, view })
   return (
     <SettingsGroup
       title="Membros"
       action={<InviteDialog orgId={data.orgId} baseUrl={data.baseUrl} />}
     >
-      <TeamList
-        entries={entries}
+      <TeamTable
+        entries={data.entries}
         currentUserId={data.currentUserId}
-        canManage
-        viewFilter={view}
-        pendingCount={data.pendingCount}
-        searchQuery={query}
-        isFiltered={data.entries.length > 0 && entries.length === 0}
         displayNameByUserId={data.displayNameByUserId}
-        mobileByUserId={data.mobileByUserId}
         birthDateByUserId={data.birthDateByUserId}
         operationalByUserId={data.operationalByUserId}
-        onSearch={setQuery}
-        onViewChange={setView}
       />
     </SettingsGroup>
   )

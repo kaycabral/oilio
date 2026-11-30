@@ -8,7 +8,7 @@ import { listMembershipsForOrg } from '@/shared/org/membership'
 import { resolveBaseUrl } from '@/shared/site-url'
 import 'server-only'
 
-export type { TeamEntry, TeamViewFilter } from '@/features/team/core/team-view'
+export type { TeamEntry } from '@/features/team/core/team-view'
 
 export type TeamSnapshot = {
   currentUserId: string

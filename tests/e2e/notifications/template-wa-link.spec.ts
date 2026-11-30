@@ -95,11 +95,8 @@ test.describe.serial('Notification template + wa.me dispatch', () => {
 
     await expect(birthdayBox).toHaveValue(novo)
 
-    await authedPage
-      .locator('form', { has: authedPage.locator('#body-birthday') })
-      .getByRole('button', { name: 'Salvar' })
-      .click()
-    await expect(authedPage.getByText('Salvo!')).toBeVisible()
+    await birthdayBox.blur()
+    await expect(authedPage.getByText('Notificação salva.')).toBeVisible()
 
     await authedPage.reload()
     await expect(authedPage.locator('#body-birthday')).toHaveValue(novo, { timeout: 15000 })

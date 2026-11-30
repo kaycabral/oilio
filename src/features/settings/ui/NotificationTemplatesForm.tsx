@@ -1,11 +1,9 @@
 'use client'
 
 import { NOTIFICATION_TEMPLATE_PLACEHOLDERS, type MessageTemplate } from '@/domain'
-import {
-  updateMessageTemplate,
-  type UpdateTemplateResult,
-} from '@/features/settings/adapters/notifications.actions'
+import { updateMessageTemplate } from '@/features/settings/adapters/notifications.actions'
 import { useSettingsReload } from '@/features/settings/ui/settings-modal-context'
+import { useAutosaveForm } from '@/hooks/use-autosave-form'
 import {
   Button,
   HighlightedTextarea,
@@ -22,11 +20,6 @@ const TYPE_LABELS: Record<string, string> = {
   subscription_expired: 'Assinatura vencida',
   subscription_overdue_followup: 'Lembrete de renovação',
   new_customer: 'Novo cliente',
-}
-
-function resultMessage(result: UpdateTemplateResult | null): string | undefined {
-  if (!result) return undefined
-  return result.ok ? 'Salvo!' : result.error
 }
 
 function templateLabel(type: string): string {
@@ -81,46 +74,33 @@ function TemplateCard({
 }) {
   const [body, setBody] = useState(template.body)
   const [enabled, setEnabled] = useState(template.enabled)
-  const [pending, setPending] = useState(false)
-  const [result, setResult] = useState<UpdateTemplateResult | null>(null)
-
-  async function onSubmit(formData: FormData) {
-    setPending(true)
-    setResult(null)
-    try {
-      const r = await updateMessageTemplate(formData)
-      setResult(r)
-      if (r.ok) onSaved?.()
-    } finally {
-      setPending(false)
-    }
-  }
+  const { formProps, error, pending, saveSoon } = useAutosaveForm(async (formData) => {
+    const r = await updateMessageTemplate(formData)
+    if (r.ok) onSaved?.()
+    return r
+  }, 'Notificação salva.')
 
   return (
-    <form action={onSubmit}>
+    <form {...formProps}>
       <input type="hidden" name="type" value={template.type} />
-      <SettingsGroup
-        title={templateLabel(template.type)}
-        action={
-          <Button type="submit" size="sm" variant="secondary" disabled={!canManage || pending}>
-            {pending ? 'Salvando…' : 'Salvar'}
-          </Button>
-        }
-      >
+      <SettingsGroup title={templateLabel(template.type)}>
         <SettingsItem htmlFor={`enabled-${template.type}`} label="Ativo">
           <Switch
             id={`enabled-${template.type}`}
             name="enabled"
             checked={enabled}
-            onCheckedChange={setEnabled}
-            disabled={!canManage}
+            onCheckedChange={(next) => {
+              setEnabled(next)
+              saveSoon()
+            }}
+            disabled={!canManage || pending}
           />
         </SettingsItem>
         <SettingsItem
           layout="stacked"
           htmlFor={`body-${template.type}`}
           label="Mensagem"
-          description={resultMessage(result)}
+          description={error ?? undefined}
         >
           <HighlightedTextarea
             id={`body-${template.type}`}

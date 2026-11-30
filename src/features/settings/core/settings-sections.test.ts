@@ -31,14 +31,7 @@ describe('visibleSettingsSections', () => {
   it('shows every section to a cross-unit manager', () => {
     for (const role of ['owner', 'manager'] as const) {
       const keys = visibleSettingsSections(membership(role), FLAG_ON).map((s) => s.key)
-      expect(keys).toEqual([
-        'profile',
-        'organizations',
-        'team',
-        'billing',
-        'notifications',
-        'privacy',
-      ])
+      expect(keys).toEqual(['organizations', 'team', 'billing', 'notifications', 'privacy'])
     }
   })
 
@@ -48,10 +41,10 @@ describe('visibleSettingsSections', () => {
     expect(keys).toContain('team')
   })
 
-  it('shows only Perfil and Privacidade to a non-managing role', () => {
+  it('shows only Privacidade to a non-managing role', () => {
     for (const role of ['receptionist', 'member_operator'] as const) {
       const keys = visibleSettingsSections(membership(role), FLAG_ON).map((s) => s.key)
-      expect(keys).toEqual(['profile', 'privacy'])
+      expect(keys).toEqual(['privacy'])
     }
   })
 
@@ -69,8 +62,8 @@ describe('visibleSettingsSections', () => {
 
 describe('settingsUrl', () => {
   it('points the old full-page routes at the modal section', () => {
-    expect(settingsUrl('team')).toBe('/dashboard#settings/team')
-    expect(settingsUrl('organizations')).toBe('/dashboard#settings/organizations')
+    expect(settingsUrl('team')).toBe('/agenda#settings/team')
+    expect(settingsUrl('organizations')).toBe('/agenda#settings/organizations')
   })
 })
 

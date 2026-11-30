@@ -1942,7 +1942,7 @@ export async function enterUnitsAfterCreate(page: Page): Promise<void> {
   await expect(
     page
       .getByRole('dialog')
-      .getByRole('region', { name: 'Negócios' })
+      .getByRole('region', { name: 'Negócio' })
       .or(page.getByText('Escolha a unidade')),
   ).toBeVisible()
   if (/\/select-unit$/.test(new URL(page.url()).pathname)) {
@@ -1954,7 +1954,7 @@ export async function enterUnitsAfterCreate(page: Page): Promise<void> {
     await page.goto('/organizations')
   }
   await expect(page).toHaveURL(/#settings\/organizations$/)
-  await expect(page.getByRole('dialog').getByRole('region', { name: 'Negócios' })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('region', { name: 'Negócio' })).toBeVisible()
 }
 
 export async function seedProductBase(opts: {

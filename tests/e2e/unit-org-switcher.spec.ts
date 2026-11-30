@@ -147,7 +147,7 @@ test.describe('Seletor de contexto (unidade + org)', () => {
     }) => {
       await authedPage.goto('/agenda')
       await accountMenuTrigger(authedPage).click()
-      await authedPage.getByRole('menuitem', { name: 'Novo negócio…' }).click()
+      await authedPage.getByRole('menuitem', { name: 'Novo negócio' }).click()
 
       const dialog = authedPage.getByRole('dialog', { name: 'Novo negócio' })
       await dialog.getByLabel('Nome do negócio').fill('Estúdio Recém-Criado')
@@ -157,7 +157,7 @@ test.describe('Seletor de contexto (unidade + org)', () => {
 
       await expect(authedPage).toHaveURL(/#settings\/organizations$/)
       await expect(
-        authedPage.getByRole('dialog').getByRole('region', { name: 'Negócios' }),
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Negócio' }),
       ).toBeVisible()
       await expect(accountMenuTrigger(authedPage)).toContainText('Estúdio Recém-Criado')
       await expect(authedPage.getByText('Agora em Estúdio Recém-Criado')).toBeVisible()

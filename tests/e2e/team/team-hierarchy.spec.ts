@@ -1,15 +1,15 @@
 import { roleDescription } from '@/domain'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { expect, test } from '../fixtures'
-import { listItem } from '../helpers/list'
 import { chooseOption } from '../helpers/select'
 import { seedInvite, uniqueWhatsapp } from '../helpers/session'
+import { teamRow } from '../helpers/team'
 
 test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () => {
   test.describe('org com membros + convites', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 3 } })
 
-    test('Convidar é ação no topo + filtro Status (Todos/Pendentes)', async ({
+    test('Convidar no topo; membros e convites pendentes na mesma tabela', async ({
       org,
       authedPage,
     }) => {
@@ -30,23 +30,15 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
       const convidar = authedPage.getByRole('button', { name: 'Convidar' })
       await expect(convidar).toBeVisible()
 
-      await expect(listItem(authedPage, 'Profissional 1')).toBeVisible()
-      await expect(authedPage.getByText(pendingDisplay)).toBeVisible()
-
-      await chooseOption(authedPage, 'Status', 'Ativos')
-      await expect(listItem(authedPage, 'Profissional 1')).toBeVisible()
-      await expect(authedPage.getByText(pendingDisplay)).toHaveCount(0)
-
-      await chooseOption(authedPage, 'Status', 'Pendentes')
-      await expect(authedPage.getByText(pendingDisplay)).toBeVisible()
-      await expect(listItem(authedPage, 'Profissional 1')).toHaveCount(0)
+      await expect(teamRow(authedPage, 'Profissional 1')).toBeVisible()
+      await expect(teamRow(authedPage, pendingDisplay)).toContainText('Pendente')
     })
 
     test('o convite não afunda abaixo da lista de membros', async ({ authedPage }) => {
       await authedPage.goto('/team')
 
       const convidar = authedPage.getByRole('button', { name: 'Convidar' })
-      const firstMember = listItem(authedPage, 'Profissional 1')
+      const firstMember = teamRow(authedPage, 'Profissional 1')
       await expect(convidar).toBeVisible()
       await expect(firstMember).toBeVisible()
 
@@ -111,19 +103,15 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
   test.describe('baseline — só o owner (#17)', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
 
-    test('render + empty: abre com Convidar no topo, filtro Status, sem convites', async ({
-      authedPage,
-    }) => {
+    test('render: abre com Convidar no topo e só o owner, sem convites', async ({ authedPage }) => {
       await authedPage.goto('/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
       await expect(authedPage.getByRole('button', { name: 'Convidar' })).toBeVisible()
 
-      await expect(listItem(authedPage, '(você)')).toBeVisible()
-
-      await chooseOption(authedPage, 'Status', 'Pendentes')
-      await expect(authedPage.getByText('Nenhum convite pendente.')).toBeVisible()
+      await expect(teamRow(authedPage, '(você)')).toBeVisible()
+      await expect(teamRow(authedPage, 'Pendente')).toHaveCount(0)
     })
   })
 })

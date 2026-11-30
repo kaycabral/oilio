@@ -2,6 +2,7 @@ import type { MessageTemplate } from '@/domain'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/features/settings/adapters/notifications.actions', () => ({
   updateMessageTemplate: vi.fn(() => Promise.resolve({ ok: true })),
 }))

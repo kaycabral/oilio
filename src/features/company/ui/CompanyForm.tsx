@@ -2,9 +2,8 @@
 
 import { ORG_DESCRIPTION_MAX, VERTICALS, type Org, type Vertical } from '@/domain'
 import { updateCompany } from '@/features/company/adapters/company.actions'
-import { useFormValidity } from '@/hooks/use-form-validity'
+import { useAutosaveForm } from '@/hooks/use-autosave-form'
 import {
-  Button,
   Input,
   Select,
   SelectContent,
@@ -15,8 +14,6 @@ import {
   SettingsItem,
   Textarea,
 } from '@cbrl/design'
-import { useState, useTransition } from 'react'
-import { toast } from 'sonner'
 
 const VERTICAL_LABELS: Record<Vertical, string> = {
   barbershop: 'Barbearia',
@@ -26,38 +23,21 @@ const VERTICAL_LABELS: Record<Vertical, string> = {
 }
 
 export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }) {
-  const [pending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
-  const { formRef, isValid, refresh } = useFormValidity()
-
-  function onSubmit(formData: FormData) {
-    setError(null)
-    startTransition(async () => {
-      const res = await updateCompany(formData)
-      if (!res.ok) setError(res.error)
-      else toast.success('Negócio atualizado')
-    })
-  }
+  const { formProps, error, pending, saveSoon } = useAutosaveForm(
+    updateCompany,
+    'Negócio atualizado',
+  )
 
   return (
-    <form ref={formRef} action={onSubmit} onInput={refresh} onChange={refresh} className="contents">
-      <fieldset disabled={!canManage || pending} className="contents">
-        <SettingsGroup
-          title="Negócio"
-          action={
-            canManage ? (
-              <Button type="submit" size="sm" disabled={pending || !isValid}>
-                {pending ? 'Salvando…' : 'Salvar'}
-              </Button>
-            ) : undefined
-          }
-        >
-          <SettingsItem htmlFor="company-name" label="Nome">
+    <form {...formProps} className="contents" aria-busy={pending}>
+      <fieldset disabled={!canManage} className="contents">
+        <SettingsGroup title="Negócio">
+          <SettingsItem htmlFor="company-name" label="Nome" description={error ?? undefined}>
             <Input id="company-name" name="name" defaultValue={org.name} required minLength={2} />
           </SettingsItem>
 
           <SettingsItem htmlFor="company-vertical" label="Segmento">
-            <Select name="vertical" defaultValue={org.vertical} required>
+            <Select name="vertical" defaultValue={org.vertical} required onValueChange={saveSoon}>
               <SelectTrigger id="company-vertical">
                 <SelectValue />
               </SelectTrigger>
@@ -127,8 +107,6 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
             />
           </SettingsItem>
         </SettingsGroup>
-
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
       </fieldset>
     </form>
   )

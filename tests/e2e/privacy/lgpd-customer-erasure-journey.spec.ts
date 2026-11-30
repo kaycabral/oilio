@@ -146,7 +146,7 @@ test.describe(
       await page.goto('/settings/profile')
       await expect(page.getByRole('heading', { name: 'Perfil' })).toBeVisible()
       await page.getByRole('textbox', { name: 'Nome completo' }).fill(newName)
-      await page.getByRole('button', { name: 'Salvar alterações' }).click()
+      await page.getByRole('textbox', { name: 'Nome completo' }).blur()
       await expect(page.getByText('Perfil atualizado.')).toBeVisible()
 
       await page.goto('/team')

@@ -183,7 +183,7 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       await authedPage.goto('/units')
       await expect(authedPage).toHaveURL(/#settings\/organizations$/)
       await expect(
-        authedPage.getByRole('dialog').getByRole('region', { name: 'Negócios' }),
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Negócio' }),
       ).toBeVisible()
 
       await authedPage.getByRole('button', { name: '+ Nova unidade' }).click()

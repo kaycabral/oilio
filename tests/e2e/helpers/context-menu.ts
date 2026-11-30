@@ -7,7 +7,7 @@ export async function expectContextSwitch(page: Page, interactive: boolean): Pro
   const menu = page.getByRole('menu')
   await expect(menu.getByRole('menuitem', { name: /Configurações/ })).toBeVisible()
   const switchers = menu
-    .getByRole('menuitemradio')
+    .getByRole('menuitemradio', { disabled: false })
     .or(menu.getByRole('menuitem', { name: 'Trocar negócio' }))
   if (interactive) await expect(switchers.first()).toBeVisible()
   else await expect(switchers).toHaveCount(0)

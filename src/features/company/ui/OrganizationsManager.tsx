@@ -1,19 +1,15 @@
 'use client'
 
 import { RowActions, type RowAction } from '@/components/RowActions'
-import { OrgAvatar } from '@/components/org-unit-menu-items'
 import { isCompanyUnitFiscal, type Org, type Unit, type UnitHoursMode } from '@/domain'
 import { CompanyForm } from '@/features/company/ui/CompanyForm'
-import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
 import { deleteUnit } from '@/features/units/adapters/units.actions'
 import { UnitFormDialog } from '@/features/units/ui/UnitFormDialog'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
-import type { OrgOption } from '@/shared/org/org-context'
-import { useCapability, useOrg } from '@/shared/org/org-context'
+import { useCapability } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import { Badge, Button, SettingsEmpty, SettingsGroup, SettingsItem } from '@cbrl/design'
 import Link from 'next/link'
-import { useTransition } from 'react'
 
 const HOURS_MODE_LABELS: Record<UnitHoursMode, string> = {
   fixed: 'Horário fixo',
@@ -29,18 +25,14 @@ function formatAddress(unit: Unit): string {
 export function OrganizationsManager({
   org,
   units,
-  orgs,
   canManage,
   canDelete,
 }: {
   org: Org
   units: WithCanDelete<Unit>[]
-  orgs: OrgOption[]
   canManage: boolean
   canDelete: boolean
 }) {
-  const { setActiveOrg } = useOrg()
-  const otherOrgs = orgs.filter((o) => o.id !== org.id)
   const canAddUnit = useCapability('units.unlimited') || units.length === 0
 
   return (
@@ -60,18 +52,6 @@ export function OrganizationsManager({
           units.map((unit) => (
             <UnitRow key={unit.id} unit={unit} canManage={canManage} canDelete={canDelete} />
           ))
-        )}
-      </SettingsGroup>
-
-      <SettingsGroup
-        title="Outros negócios"
-        action={canManage ? <NewOrgDialog /> : undefined}
-        listLabel={otherOrgs.length > 0 ? 'Outros negócios' : undefined}
-      >
-        {otherOrgs.length === 0 ? (
-          <SettingsEmpty>Você só tem este negócio.</SettingsEmpty>
-        ) : (
-          otherOrgs.map((o) => <OtherOrgRow key={o.id} orgOption={o} onOpen={setActiveOrg} />)
         )}
       </SettingsGroup>
     </>
@@ -131,32 +111,6 @@ function UnitRow({
         {formalized ? 'Formalizada' : 'Informal'}
       </Badge>
       {canManage ? <RowActions actions={actions} label={`Ações da unidade ${unit.name}`} /> : null}
-    </SettingsItem>
-  )
-}
-
-function OtherOrgRow({
-  orgOption,
-  onOpen,
-}: {
-  orgOption: OrgOption
-  onOpen: (orgId: string) => Promise<void>
-}) {
-  const [pending, startTransition] = useTransition()
-  return (
-    <SettingsItem
-      as="li"
-      leading={<OrgAvatar orgId={orgOption.id} name={orgOption.name} size="sm" />}
-      label={orgOption.name}
-    >
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={pending}
-        onClick={() => startTransition(() => void onOpen(orgOption.id))}
-      >
-        {pending ? 'Abrindo…' : 'Abrir'}
-      </Button>
     </SettingsItem>
   )
 }

@@ -79,7 +79,7 @@ test.describe('Units — baseline (#17)', () => {
     await authedPage.goto('/units')
     await dismissUnitInterstitialIfPresent(authedPage)
     await expect(
-      authedPage.getByRole('dialog').getByRole('region', { name: 'Negócios' }),
+      authedPage.getByRole('dialog').getByRole('region', { name: 'Negócio' }),
     ).toBeVisible()
     await expect(authedPage.getByText('Unidade Legada')).toBeVisible()
 

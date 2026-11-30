@@ -1,4 +1,4 @@
-import { EditProfileForm } from '@/features/settings/ui/EditProfileForm'
+import { AccountProfile } from '@/features/settings/ui/AccountProfile'
 import { getSessionUser } from '@/shared/auth/session'
 import { getUserDoc } from '@/shared/org/membership'
 import { Main } from '@cbrl/design'
@@ -26,13 +26,14 @@ export default async function MeProfilePage() {
         </p>
       </header>
 
-      <section className="rounded-lg border p-6">
-        <EditProfileForm
-          defaultName={user.displayName ?? ''}
-          defaultMobile={user.mobile ?? ''}
-          defaultBirthDate={user.birthDate ?? ''}
-        />
-      </section>
+      <AccountProfile
+        account={{ name: user.displayName, email: user.email, avatarUrl: user.avatarUrl }}
+        defaults={{
+          name: user.displayName ?? '',
+          mobile: user.mobile ?? '',
+          birthDate: user.birthDate ?? '',
+        }}
+      />
     </Main>
   )
 }

@@ -5,13 +5,11 @@ import {
   loadNotificationsSection,
   loadOrganizationsSection,
   loadPrivacySection,
-  loadProfileSection,
   loadTeamSection,
   type BillingSectionData,
   type NotificationsSectionData,
   type OrganizationsSectionData,
   type PrivacySectionData,
-  type ProfileSectionData,
   type TeamSectionData,
 } from '@/features/settings/adapters/settings-loaders'
 import {
@@ -21,12 +19,12 @@ import {
   type SettingsModalKey,
   type SettingsSectionKey,
 } from '@/features/settings/core/settings-sections'
+import { AccountProfile } from '@/features/settings/ui/AccountProfile'
 import {
   BillingPanelSection,
   NotificationsPanel,
   OrganizationsPanel,
   PrivacyPanel,
-  ProfilePanel,
   TeamPanel,
 } from '@/features/settings/ui/section-panels'
 import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-context'
@@ -34,7 +32,6 @@ import { isFeatureEnabled } from '@/shared/flags'
 import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
-  AccountSettings,
   SettingsDialog,
   SettingsGroup,
   SettingsItem,
@@ -43,16 +40,7 @@ import {
   useHashSection,
   type SettingsDialogSection,
 } from '@cbrl/design'
-import {
-  Bell,
-  Building2,
-  CircleUser,
-  CreditCard,
-  Palette,
-  ShieldCheck,
-  UserPen,
-  Users,
-} from 'lucide-react'
+import { Bell, Building2, CircleUser, CreditCard, Palette, ShieldCheck, Users } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -65,7 +53,16 @@ const ACCOUNT_SECTION: SettingsDialogSection<SettingsModalKey> = {
   label: 'Conta',
   icon: CircleUser,
   group: 'account',
-  keywords: ['perfil', 'foto', 'nome', 'e-mail'],
+  keywords: [
+    'perfil',
+    'foto',
+    'nome',
+    'e-mail',
+    'celular',
+    'telefone',
+    'nascimento',
+    'dados pessoais',
+  ],
 }
 
 const APPEARANCE_SECTION: SettingsDialogSection<SettingsModalKey> = {
@@ -77,7 +74,6 @@ const APPEARANCE_SECTION: SettingsDialogSection<SettingsModalKey> = {
 }
 
 const SECTION_ICONS: Record<SettingsSectionKey, SettingsDialogSection['icon']> = {
-  profile: UserPen,
   billing: CreditCard,
   notifications: Bell,
   privacy: ShieldCheck,
@@ -86,7 +82,6 @@ const SECTION_ICONS: Record<SettingsSectionKey, SettingsDialogSection['icon']> =
 }
 
 type LoadedSection =
-  | { section: 'profile'; data: ProfileSectionData }
   | { section: 'privacy'; data: PrivacySectionData }
   | { section: 'billing'; data: BillingSectionData }
   | { section: 'notifications'; data: NotificationsSectionData }
@@ -101,10 +96,6 @@ function isLoadedSection(key: SettingsModalKey): key is SettingsSectionKey {
 
 async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
   switch (target) {
-    case 'profile': {
-      const r = await loadProfileSection()
-      return r.ok ? { ok: true, loaded: { section: 'profile', data: r.data } } : r
-    }
     case 'privacy': {
       const r = await loadPrivacySection()
       return r.ok ? { ok: true, loaded: { section: 'privacy', data: r.data } } : r
@@ -130,8 +121,6 @@ async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
 
 function SectionPanel({ loaded }: { loaded: LoadedSection }) {
   switch (loaded.section) {
-    case 'profile':
-      return <ProfilePanel data={loaded.data} />
     case 'privacy':
       return <PrivacyPanel data={loaded.data} />
     case 'notifications':
@@ -217,8 +206,13 @@ export function SettingsModal() {
       onValueChange={open}
     >
       {section === 'account' ? (
-        <AccountSettings
+        <AccountProfile
           account={{ name: user.displayName, email: user.email, avatarUrl: user.avatarUrl }}
+          defaults={{
+            name: user.displayName ?? '',
+            mobile: user.mobile ?? '',
+            birthDate: user.birthDate ?? '',
+          }}
         />
       ) : null}
       {section === 'appearance' ? <AppearanceSettings /> : null}

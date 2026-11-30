@@ -1,8 +1,7 @@
 import type { Membership } from '@/domain'
 import { canManageOrg, operatesCrossUnit } from '@/domain'
 
-export type SettingsSectionKey =
-  'profile' | 'organizations' | 'team' | 'privacy' | 'billing' | 'notifications'
+export type SettingsSectionKey = 'organizations' | 'team' | 'privacy' | 'billing' | 'notifications'
 
 export type SettingsModalKey = 'account' | 'appearance' | SettingsSectionKey
 
@@ -19,19 +18,20 @@ export type SettingsSection = {
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
-    key: 'profile',
-    href: '/settings/profile',
-    label: 'Perfil',
-    description: 'Seus dados pessoais, usados em todas as telas.',
-    keywords: ['nome', 'telefone', 'dados pessoais', 'editar perfil'],
-    access: 'member',
-  },
-  {
     key: 'organizations',
     href: '/organizations',
-    label: 'Negócios',
-    description: 'Seus negócios e as unidades de cada um.',
-    keywords: ['negócio', 'empresa', 'unidades', 'lojas', 'cnpj', 'endereço', 'segmento'],
+    label: 'Negócio',
+    description: 'O negócio selecionado e as unidades dele.',
+    keywords: [
+      'empresa',
+      'unidades',
+      'lojas',
+      'site',
+      'identidade pública',
+      'logo',
+      'banner',
+      'segmento',
+    ],
     access: 'crossUnit',
   },
   {
@@ -84,7 +84,8 @@ export function settingsHash(section: SettingsModalKey): string {
   return `${SETTINGS_HASH_PREFIX}${section}`
 }
 
-export const SETTINGS_HOST_ROUTE = '/dashboard'
+// Open to every role (/dashboard needs manageOrg), so anyone can reach their own settings.
+export const SETTINGS_HOST_ROUTE = '/agenda'
 
 export function settingsUrl(section: SettingsModalKey): string {
   return `${SETTINGS_HOST_ROUTE}${settingsHash(section)}`

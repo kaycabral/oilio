@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures'
-import { listItem, rowAction } from '../helpers/list'
 import { seedAuthUser, seedMembershipFor, seedService } from '../helpers/session'
+import { openMember, teamRow } from '../helpers/team'
 import { MemberOperationsPage } from '../pages'
 
 test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () => {
@@ -17,7 +17,7 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
-      await rowAction(authedPage, 'Profissional 1', 'Editar')
+      await openMember(authedPage, 'Profissional 1')
       await expect(authedPage).toHaveURL(new RegExp(`/team/${proUid}$`))
 
       const pros = new MemberOperationsPage(authedPage)
@@ -100,9 +100,9 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
 
-      const ownerRow = listItem(authedPage, '(você)')
+      const ownerRow = teamRow(authedPage, '(você)')
       await expect(ownerRow).toBeVisible()
-      await expect(ownerRow.getByRole('button', { name: /^Ações\b/ })).toHaveCount(0)
+      await expect(ownerRow.getByRole('link')).toHaveCount(0)
 
       const pros = new MemberOperationsPage(authedPage)
       await pros.gotoByUserId(org.uid)

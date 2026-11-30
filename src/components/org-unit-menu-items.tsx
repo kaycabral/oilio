@@ -1,9 +1,10 @@
 'use client'
 
-import { canManageOrg } from '@/domain'
+import { canManageOrg, operatesCrossUnit } from '@/domain'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
 import { settingsHash } from '@/features/settings/core/settings-sections'
-import { useOrg } from '@/shared/org/org-context'
+import { UnitFormDialog } from '@/features/units/ui/UnitFormDialog'
+import { useCapability, useOrg } from '@/shared/org/org-context'
 import {
   Avatar,
   AvatarFallback,
@@ -21,21 +22,27 @@ import {
 import { ArrowLeftRight, Plus, Store } from 'lucide-react'
 import { createContext, useContext, useState, useTransition, type ReactNode } from 'react'
 
-const NewOrgContext = createContext<(() => void) | null>(null)
+type OrgMenuActions = { openNewOrg: () => void; openNewUnit: () => void }
+
+const OrgMenuContext = createContext<OrgMenuActions | null>(null)
 
 export function OrgMenuProvider({ children }: { children: ReactNode }) {
-  const [creating, setCreating] = useState(false)
+  const [creatingOrg, setCreatingOrg] = useState(false)
+  const [creatingUnit, setCreatingUnit] = useState(false)
   return (
-    <NewOrgContext.Provider value={() => setCreating(true)}>
+    <OrgMenuContext.Provider
+      value={{ openNewOrg: () => setCreatingOrg(true), openNewUnit: () => setCreatingUnit(true) }}
+    >
       {children}
       <NewOrgDialog
-        open={creating}
-        onOpenChange={setCreating}
+        open={creatingOrg}
+        onOpenChange={setCreatingOrg}
         onCreated={() => {
           window.location.hash = settingsHash('organizations')
         }}
       />
-    </NewOrgContext.Provider>
+      <UnitFormDialog open={creatingUnit} onOpenChange={setCreatingUnit} />
+    </OrgMenuContext.Provider>
   )
 }
 
@@ -70,11 +77,14 @@ export function useOrgUnitContext() {
 export function OrgUnitMenuItems() {
   const { org, orgs, units, activeUnitId, membership, setActiveUnit, setActiveOrg } = useOrg()
   const { canSwitchOrg, canSwitchUnit } = useOrgUnitContext()
-  const openNewOrg = useContext(NewOrgContext)
+  const actions = useContext(OrgMenuContext)
   const [pending, startTransition] = useTransition()
-  const canCreateOrg = openNewOrg !== null && canManageOrg(membership.role)
+  const unitsUnlimited = useCapability('units.unlimited')
+  const canCreateOrg = actions !== null && canManageOrg(membership.role)
+  const canCreateUnit = actions !== null && operatesCrossUnit(membership)
+  const unitNeedsUpgrade = !unitsUnlimited && units.length > 0
 
-  if (!canSwitchOrg && !canSwitchUnit && !canCreateOrg) return null
+  if (!canSwitchOrg && !canSwitchUnit && !canCreateOrg && !canCreateUnit) return null
 
   function onSelectUnit(unitId: string) {
     if (unitId === activeUnitId) return
@@ -92,17 +102,22 @@ export function OrgUnitMenuItems() {
 
   return (
     <>
-      {canSwitchUnit ? (
+      {canSwitchUnit || canCreateUnit ? (
         <>
           <DropdownMenuLabel>Unidades</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={activeUnitId ?? ''} onValueChange={onSelectUnit}>
-            {units.map((u) => (
-              <DropdownMenuRadioItem key={u.id} value={u.id} disabled={pending}>
-                <Store aria-hidden="true" />
-                <span className="truncate">{u.name}</span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
+          {units.length > 0 ? (
+            <DropdownMenuRadioGroup value={activeUnitId ?? ''} onValueChange={onSelectUnit}>
+              {units.map((u) => (
+                <DropdownMenuRadioItem key={u.id} value={u.id} disabled={pending || !canSwitchUnit}>
+                  <Store aria-hidden="true" />
+                  <span className="truncate">{u.name}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          ) : null}
+          {canCreateUnit ? (
+            <NewUnitItem needsUpgrade={unitNeedsUpgrade} onOpen={() => actions?.openNewUnit()} />
+          ) : null}
           <DropdownMenuSeparator />
         </>
       ) : null}
@@ -125,12 +140,31 @@ export function OrgUnitMenuItems() {
         </DropdownMenuSub>
       ) : null}
       {canCreateOrg ? (
-        <DropdownMenuItem variant="highlight" onSelect={() => openNewOrg()}>
+        <DropdownMenuItem variant="highlight" onSelect={() => actions?.openNewOrg()}>
           <Plus aria-hidden="true" />
-          Novo negócio…
+          Novo negócio
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuSeparator />
     </>
+  )
+}
+
+function NewUnitItem({ needsUpgrade, onOpen }: { needsUpgrade: boolean; onOpen: () => void }) {
+  if (needsUpgrade) {
+    return (
+      <DropdownMenuItem variant="highlight" asChild>
+        <a href={settingsHash('billing')}>
+          <Plus aria-hidden="true" />
+          Nova unidade
+        </a>
+      </DropdownMenuItem>
+    )
+  }
+  return (
+    <DropdownMenuItem variant="highlight" onSelect={onOpen}>
+      <Plus aria-hidden="true" />
+      Nova unidade
+    </DropdownMenuItem>
   )
 }

@@ -38,7 +38,7 @@ export async function loadOrganizationsSection(): Promise<
     section: 'organizations',
   })
 
-  const data = await loadOrganizationsData(auth.ctx.membership, auth.session.uid)
+  const data = await loadOrganizationsData(auth.ctx.membership)
   return data ? { ok: true, data } : { ok: false, redirectTo: '/onboarding' }
 }
 
@@ -66,32 +66,6 @@ async function requireMemberContext() {
   const ctx = await getActiveOrgContext(session.uid)
   if (!ctx) return { ok: false as const, redirectTo: '/onboarding' }
   return { ok: true as const, session, ctx }
-}
-
-export type ProfileSectionData = {
-  defaultName: string
-  defaultMobile: string
-  defaultBirthDate: string
-}
-
-export async function loadProfileSection(): Promise<SettingsLoadResult<ProfileSectionData>> {
-  const auth = await requireMemberContext()
-  if (!auth.ok) return auth
-
-  track('settings_section_viewed', {
-    org_id: auth.ctx.membership.orgId,
-    user_id: auth.session.uid,
-    section: 'profile',
-  })
-
-  return {
-    ok: true,
-    data: {
-      defaultName: auth.ctx.user.displayName ?? '',
-      defaultMobile: auth.ctx.user.mobile ?? '',
-      defaultBirthDate: auth.ctx.user.birthDate ?? '',
-    },
-  }
 }
 
 export type PrivacySectionData = {
