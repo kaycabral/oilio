@@ -8,13 +8,16 @@
 // no dual-writes, no `SecurityContext` bypass — the RLS GUC is derived per-write
 // from each `AggregateRef.orgId`.
 //
-// It seeds five isolated orgs (paridade with the old seed):
+// It seeds the isolated orgs (paridade with the old seed) plus a second one for
+// the default dev login:
 //   • Barbearia do Zé   — the rich org (units across all agenda modes, catalog,
 //                          member operations via the invite cascade, customers,
 //                          subscription, appointments, agenda blocks, cash).
 //   • Pizzaria do Tonho  — retail isolation org with closed sales.
 //   • Comércio Esquina   — retail isolation org with closed sales.
 //   • Studio Ana Informal + Ana Fiscal ME — the informal vs formalized fiscal pair.
+//   • Zé Tattoo Studio  — Zé Owner's second business (two units), so the
+//                          account menu's org and unit switcher has both levels.
 //
 // The whole run is idempotent: it TRUNCATEs the local DB first (guarded to
 // localhost) and uses fixed ids + a frozen clock, so re-running reproduces the
@@ -27,6 +30,7 @@ import { seedFormalizacao } from './seed/formalizacao'
 import { seedComercio, seedPizzaria } from './seed/pizzaria-comercio'
 import { resetEventStore } from './seed/reset'
 import { bootSeed, shutdownSeed } from './seed/runtime'
+import { seedZeSegundoNegocio } from './seed/ze-segundo-negocio'
 
 async function main(): Promise<void> {
   const pool = bootSeed()
@@ -36,6 +40,9 @@ async function main(): Promise<void> {
 
   console.log('▸ seeding Barbearia do Zé (rich org)…')
   await seedBarbearia()
+
+  console.log("▸ seeding Zé Tattoo Studio (Zé Owner's second business)…")
+  await seedZeSegundoNegocio()
 
   console.log('▸ seeding Pizzaria do Tonho (isolation)…')
   await seedPizzaria()
@@ -52,11 +59,11 @@ async function main(): Promise<void> {
   console.log(
     [
       '',
-      '✓ seed complete — 6 orgs.',
+      '✓ seed complete — 7 orgs.',
       '  Login (local stack only, ENABLE_TEST_AUTH=true): POST /api/e2e-signin with one',
       '  of the emails below and password "oilio-local-dev" (see README § Scripts).',
       '  Each maps to a fixed seeded uid:',
-      '    • dev@cbrl.local        — Zé Owner (Barbearia, owner)',
+      '    • dev@cbrl.local        — Zé Owner (Barbearia + Zé Tattoo Studio, owner)',
       '    • ze.pro@cbrl.local     — Zé Barbeiro (member operator)',
       '    • recep@cbrl.local      — Paula (receptionist)',
       '    • cliente@cbrl.local    — Cliente Demo (customer)',

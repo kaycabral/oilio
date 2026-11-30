@@ -2,7 +2,12 @@
 
 import { signOutClient } from '@/shared/auth/sign-out'
 import { toRoute } from '@/shared/routes'
-import { DropdownMenuItem, DropdownMenuSeparator, UserMenu as UserMenuShell } from '@cbrl/design'
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  UserMenu as UserMenuShell,
+} from '@cbrl/design'
 import { CircleHelp, LogOut, type LucideIcon, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -29,7 +34,9 @@ export function UserMenu({
   helpHref,
   trigger,
   align,
+  context,
 }: {
+  context?: React.ReactNode
   name: string | null
   secondary: string | null
   avatarUrl: string | null
@@ -66,11 +73,13 @@ export function UserMenu({
       trigger={trigger}
       align={align}
     >
+      {context}
       {settings ? (
         <DropdownMenuItem asChild>
-          <a href={settings.hash}>
+          <a href={settings.hash} aria-keyshortcuts="Control+Comma">
             <Settings aria-hidden="true" />
             {settings.label}
+            <DropdownMenuShortcut aria-hidden>Ctrl+,</DropdownMenuShortcut>
           </a>
         </DropdownMenuItem>
       ) : null}

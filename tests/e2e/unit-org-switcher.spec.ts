@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { accountMenuTrigger, chooseOrg, expectContextSwitch } from './helpers/context-menu'
 import {
   pgQueryProjection,
   seedAdditionalOrg,
@@ -20,21 +21,39 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await authedPage.getByRole('button', { name: 'Unidade 2' }).click()
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
-      const switcher = authedPage.getByLabel('Contexto da unidade')
+      const switcher = accountMenuTrigger(authedPage)
       await expect(switcher).toContainText('Unidade 2')
-      await expect(switcher).toHaveAttribute('data-interactive', 'true')
+      await expectContextSwitch(authedPage, true)
 
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
-      await expect(authedPage.getByLabel('Contexto da unidade')).toContainText('Unidade 2')
+      await expect(accountMenuTrigger(authedPage)).toContainText('Unidade 2')
 
       await switcher.click()
-      const unit3Item = authedPage.getByRole('menuitem', { name: 'Unidade 3' })
+      const unit3Item = authedPage.getByRole('menuitemradio', { name: 'Unidade 3' })
       await expect(unit3Item).toBeVisible()
       await unit3Item.click()
-      await expect(authedPage.getByLabel('Contexto da unidade')).toContainText('Unidade 3')
+      await expect(accountMenuTrigger(authedPage)).toContainText('Unidade 3')
 
       await expect(authedPage.getByLabel('Unidade ativa')).toHaveCount(0)
+    })
+
+    test('nova sessão volta direto à última unidade, sem interstitial', async ({
+      authedPage,
+      org,
+      context,
+      baseURL,
+    }) => {
+      await authedPage.goto('/agenda')
+      await authedPage.getByRole('button', { name: 'Unidade 3' }).click()
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+
+      await context.clearCookies()
+      await signInAndAttachSession(context, org.email, org.password, baseURL ?? undefined)
+
+      await authedPage.goto('/agenda')
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+      await expect(accountMenuTrigger(authedPage)).toContainText('Unidade 3')
     })
   })
 
@@ -46,9 +65,9 @@ test.describe('Seletor de contexto (unidade + org)', () => {
     }) => {
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
-      const switcher = authedPage.getByLabel('Contexto da unidade')
+      const switcher = accountMenuTrigger(authedPage)
       await expect(switcher).toContainText('Unidade 1')
-      await expect(switcher).toHaveAttribute('data-interactive', 'false')
+      await expectContextSwitch(authedPage, false)
     })
   })
 
@@ -61,9 +80,9 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
-      const switcher = authedPage.getByLabel('Contexto da unidade')
+      const switcher = accountMenuTrigger(authedPage)
       await expect(switcher).toContainText('Unidade 1')
-      await expect(switcher).toHaveAttribute('data-interactive', 'false')
+      await expectContextSwitch(authedPage, false)
 
       await authedPage.goto('/select-unit')
       await expect(authedPage).toHaveURL(/\/agenda$/)
@@ -86,25 +105,64 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
-      const switcher = authedPage.getByLabel('Contexto da unidade')
-      await expect(switcher).toHaveAttribute('data-interactive', 'true')
+      const switcher = accountMenuTrigger(authedPage)
+      await expectContextSwitch(authedPage, true)
       await expect(switcher).toContainText('Unidade 1')
 
       await switcher.click()
-      await authedPage.getByRole('menuitem', { name: 'Segundo Negócio' }).click()
+      await chooseOrg(authedPage, 'Segundo Negócio')
 
-      await expect(authedPage).toHaveURL(/\/select-unit$/)
-      await expect(authedPage.getByText('Escolha a unidade')).toBeVisible()
-      await expect(
-        authedPage.getByRole('button', { name: 'Segundo Negócio Unidade 1' }),
-      ).toBeVisible()
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+      await expect(switcher).toContainText('Segundo Negócio Unidade 1')
 
       const [user] = await pgQueryProjection('users', 'uid', org.uid)
       expect(user?.current_org_id).toBe(second.orgId)
 
-      await authedPage.getByRole('button', { name: 'Segundo Negócio Unidade 2' }).click()
+      await switcher.click()
+      await authedPage.getByRole('menuitemradio', { name: 'Segundo Negócio Unidade 2' }).click()
+      await expect(switcher).toContainText('Segundo Negócio Unidade 2')
+
+      const [firstOrg] = await pgQueryProjection('orgs', 'id', org.orgId)
+      const firstOrgName = String(firstOrg?.name)
+      await switcher.click()
+      await chooseOrg(authedPage, firstOrgName)
       await expect(authedPage).toHaveURL(/\/agenda$/)
-      await expect(authedPage.getByLabel('Contexto da unidade')).toContainText('Segundo Negócio')
+      await expect(switcher).toContainText(firstOrgName)
+
+      await switcher.click()
+      await chooseOrg(authedPage, 'Segundo Negócio')
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+      await expect(switcher).toContainText('Segundo Negócio Unidade 2')
+      await expect(
+        authedPage.getByText('Agora em Segundo Negócio · Segundo Negócio Unidade 2'),
+      ).toBeVisible()
+    })
+  })
+
+  test.describe('Novo negócio pelo menu da conta', () => {
+    test.use({ orgInput: { unitCount: 1 } })
+
+    test('cria o negócio, troca para ele e abre Negócios para criar a 1ª unidade', async ({
+      authedPage,
+    }) => {
+      await authedPage.goto('/agenda')
+      await accountMenuTrigger(authedPage).click()
+      await authedPage.getByRole('menuitem', { name: 'Novo negócio' }).click()
+
+      const dialog = authedPage.getByRole('dialog', { name: 'Novo negócio' })
+      await dialog.getByLabel('Nome do negócio').fill('Estúdio Recém-Criado')
+      await dialog.getByRole('combobox', { name: 'Segmento' }).click()
+      await authedPage.getByRole('option', { name: 'Barbearia' }).click()
+      await dialog.getByRole('button', { name: 'Criar negócio' }).click()
+
+      await expect(authedPage).toHaveURL(/#settings\/organizations$/)
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Negócio' }),
+      ).toBeVisible()
+      await expect(authedPage.getByText('Agora em Estúdio Recém-Criado')).toBeVisible()
+      await authedPage.keyboard.press('Escape')
+      await expect(authedPage.getByRole('dialog')).toHaveCount(0)
+      await expect(accountMenuTrigger(authedPage)).toContainText('Estúdio Recém-Criado')
     })
   })
 })

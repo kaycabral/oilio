@@ -1,44 +1,70 @@
-import type { Role } from '@/domain'
-import { canManageOrg } from '@/domain'
+import type { Membership } from '@/domain'
+import { canManageOrg, operatesCrossUnit } from '@/domain'
 
-export type SettingsSectionKey = 'profile' | 'privacy' | 'billing' | 'notifications'
+export type SettingsSectionKey = 'organizations' | 'team' | 'privacy' | 'billing' | 'notifications'
+
+export type SettingsModalKey = 'account' | 'appearance' | SettingsSectionKey
+
+export type SettingsSectionAccess = 'member' | 'manage' | 'crossUnit'
 
 export type SettingsSection = {
   key: SettingsSectionKey
   href: string
   label: string
   description: string
-  requiresManage: boolean
+  keywords: readonly string[]
+  access: SettingsSectionAccess
 }
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
-    key: 'profile',
-    href: '/settings/profile',
-    label: 'Perfil',
-    description: 'Seus dados pessoais, usados em todas as telas.',
-    requiresManage: false,
+    key: 'organizations',
+    href: '/organizations',
+    label: 'Negócio',
+    description: 'O negócio selecionado e as unidades dele.',
+    keywords: [
+      'empresa',
+      'unidades',
+      'lojas',
+      'site',
+      'identidade pública',
+      'logo',
+      'banner',
+      'segmento',
+    ],
+    access: 'crossUnit',
+  },
+  {
+    key: 'team',
+    href: '/team',
+    label: 'Equipe',
+    description: 'Membros, papéis e convites.',
+    keywords: ['membros', 'convites', 'profissionais', 'funcionários', 'papéis', 'permissões'],
+    access: 'manage',
   },
   {
     key: 'billing',
     href: '/settings/billing',
     label: 'Cobrança',
     description: 'Seu plano, unidades cobradas e assinatura do Oilio.',
-    requiresManage: true,
+    keywords: ['plano', 'assinatura', 'pagamento', 'fatura', 'unidades'],
+    access: 'manage',
   },
   {
     key: 'notifications',
     href: '/settings/notifications',
     label: 'Notificações',
     description: 'As mensagens automáticas enviadas por WhatsApp.',
-    requiresManage: true,
+    keywords: ['whatsapp', 'mensagens', 'lembretes', 'modelos'],
+    access: 'manage',
   },
   {
     key: 'privacy',
     href: '/settings/privacy',
     label: 'Privacidade',
     description: 'Seus direitos de dados (LGPD): exportar e excluir.',
-    requiresManage: false,
+    keywords: ['lgpd', 'dados', 'exportar', 'excluir'],
+    access: 'member',
   },
 ]
 
@@ -54,19 +80,35 @@ export function toSettingsSectionKey(value: string | null): SettingsSectionKey |
 
 export const SETTINGS_HASH_PREFIX = '#settings/'
 
-export function settingsHash(section: SettingsSectionKey): string {
+export function settingsHash(section: SettingsModalKey): string {
   return `${SETTINGS_HASH_PREFIX}${section}`
+}
+
+export const SETTINGS_HOST_ROUTE = '/orders'
+
+export function settingsUrl(section: SettingsModalKey): string {
+  return `${SETTINGS_HOST_ROUTE}${settingsHash(section)}`
 }
 
 export type SettingsSectionFlags = { notifications: boolean }
 
+function hasAccess(membership: Membership, access: SettingsSectionAccess): boolean {
+  switch (access) {
+    case 'member':
+      return true
+    case 'manage':
+      return canManageOrg(membership.role)
+    case 'crossUnit':
+      return operatesCrossUnit(membership)
+  }
+}
+
 export function visibleSettingsSections(
-  role: Role,
+  membership: Membership,
   flags: SettingsSectionFlags,
 ): SettingsSection[] {
-  const canManage = canManageOrg(role)
   return SETTINGS_SECTIONS.filter((section) => {
-    if (section.requiresManage && !canManage) return false
+    if (!hasAccess(membership, section.access)) return false
     if (section.key === 'notifications' && !flags.notifications) return false
     return true
   })

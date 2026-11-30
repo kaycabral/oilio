@@ -1,0 +1,21 @@
+import { expect, type Page } from '@playwright/test'
+
+export const accountMenuTrigger = (page: Page) => page.getByRole('button', { name: 'Conta' })
+
+export async function expectContextSwitch(page: Page, interactive: boolean): Promise<void> {
+  await accountMenuTrigger(page).click()
+  const menu = page.getByRole('menu')
+  await expect(menu.getByRole('menuitem', { name: /Configurações/ })).toBeVisible()
+  const switchers = menu
+    .getByRole('menuitemradio', { disabled: false })
+    .or(menu.getByRole('menuitem', { name: 'Trocar negócio' }))
+  if (interactive) await expect(switchers.first()).toBeVisible()
+  else await expect(switchers).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+}
+
+export async function chooseOrg(page: Page, name: string): Promise<void> {
+  await page.getByRole('menuitem', { name: 'Trocar negócio' }).click()
+  await page.getByRole('menuitemradio', { name }).click()
+}

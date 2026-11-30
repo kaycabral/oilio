@@ -19,7 +19,6 @@ export function MeShell({
 
   return (
     <BaseAppShell
-      brand={<span className="text-base font-semibold">Minha conta</span>}
       sections={ME_NAV_SECTIONS}
       pathname={pathname}
       renderNavLink={(item, { onNavigate, children: content }) => (

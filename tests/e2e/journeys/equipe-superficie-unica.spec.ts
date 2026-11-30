@@ -3,7 +3,6 @@ import { MembershipConfig } from '@/domain/aggregates'
 import { aggregateRef } from '@/domain/effect'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { expect, test } from '../fixtures'
-import { listItem, rowAction } from '../helpers/list'
 import { expectNotFound } from '../helpers/not-found'
 import { chooseOption } from '../helpers/select'
 import {
@@ -15,6 +14,7 @@ import {
   seedService,
   uniqueWhatsapp,
 } from '../helpers/session'
+import { openMember, teamRow } from '../helpers/team'
 import { MemberOperationsPage } from '../pages'
 
 test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
@@ -29,8 +29,10 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       const pros = new MemberOperationsPage(authedPage)
 
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
-      await rowAction(authedPage, 'Profissional 1', 'Editar')
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
+      await openMember(authedPage, 'Profissional 1')
       await expect(authedPage).toHaveURL(new RegExp(`/team/${proUid}$`))
 
       await expect(authedPage.getByRole('button', { name: 'Editar' })).toHaveCount(0)
@@ -170,7 +172,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
   test.describe('Cenário 4 — hierarquia do /team', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 3 } })
 
-    test('Convidar no topo (não afunda) + filtro Status (Pendentes mostra convite); modal mostra descrição do papel', async ({
+    test('Convidar no topo (não afunda) + convite pendente na tabela; modal mostra descrição do papel', async ({
       org,
       authedPage,
     }) => {
@@ -184,10 +186,12 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       })
 
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
 
       const convidar = authedPage.getByRole('button', { name: 'Convidar' })
-      const firstMember = listItem(authedPage, 'Profissional 1')
+      const firstMember = teamRow(authedPage, 'Profissional 1')
       await expect(convidar).toBeVisible()
       await expect(firstMember).toBeVisible()
       const convidarBox = await convidar.boundingBox()
@@ -198,10 +202,6 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
 
       await expect(authedPage.getByText(pendingDisplay)).toBeVisible()
       await expect(firstMember).toBeVisible()
-
-      await chooseOption(authedPage, 'Status', 'Pendentes')
-      await expect(authedPage.getByText(pendingDisplay)).toBeVisible()
-      await expect(listItem(authedPage, 'Profissional 1')).toHaveCount(0)
 
       await authedPage.getByRole('button', { name: 'Convidar' }).click()
       const dialog = authedPage.getByRole('dialog')
@@ -221,15 +221,14 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       authedPage,
     }) => {
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
       await expect(authedPage.getByRole('button', { name: 'Convidar' })).toBeVisible()
 
-      const ownerRow = listItem(authedPage, '(você)')
+      const ownerRow = teamRow(authedPage, '(você)')
       await expect(ownerRow).toBeVisible()
-      await expect(ownerRow.getByRole('button', { name: /^Ações\b/ })).toHaveCount(0)
-
-      await chooseOption(authedPage, 'Status', 'Pendentes')
-      await expect(authedPage.getByText('Nenhum convite pendente.')).toBeVisible()
+      await expect(ownerRow.getByRole('link')).toHaveCount(0)
 
       const pros = new MemberOperationsPage(authedPage)
       await pros.gotoByUserId(org.uid)

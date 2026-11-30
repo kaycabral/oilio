@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "last_unit_ids" jsonb DEFAULT '{}'::jsonb NOT NULL;

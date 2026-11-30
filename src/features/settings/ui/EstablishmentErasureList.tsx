@@ -14,6 +14,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  SettingsEmpty,
+  SettingsGroup,
+  SettingsItem,
 } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
@@ -24,23 +27,28 @@ export function EstablishmentErasureList({
 }: {
   establishments: LinkedEstablishment[]
 }) {
+  const title = 'Estabelecimentos onde você é cliente'
   if (establishments.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
-        Você não é cliente de nenhum estabelecimento no momento.
-      </p>
+      <SettingsGroup title={title}>
+        <SettingsEmpty>Você não é cliente de nenhum estabelecimento no momento.</SettingsEmpty>
+      </SettingsGroup>
     )
   }
 
   return (
-    <ul className="divide-y rounded-md border" aria-label="Estabelecimentos">
+    <SettingsGroup title={title} listLabel="Estabelecimentos">
       {establishments.map((est) => (
-        <li key={est.orgId} className="flex items-center justify-between gap-4 p-4">
-          <span className="font-medium">{est.name}</span>
+        <SettingsItem
+          key={est.orgId}
+          as="li"
+          label={est.name}
+          description="Exclui seus dados só neste estabelecimento; a conta segue nos demais."
+        >
           <EraseInEstablishment establishment={est} />
-        </li>
+        </SettingsItem>
       ))}
-    </ul>
+    </SettingsGroup>
   )
 }
 
@@ -95,7 +103,7 @@ function EraseInEstablishment({ establishment }: { establishment: LinkedEstablis
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(true)}>
+      <Button type="button" variant="secondary" size="sm" onClick={() => onOpenChange(true)}>
         Excluir meus dados deste estabelecimento
       </Button>
       <DialogContent>

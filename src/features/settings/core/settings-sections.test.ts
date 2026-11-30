@@ -1,8 +1,10 @@
+import { defaultPermissionsForRole, type Membership, type Role } from '@/domain'
 import { describe, expect, it } from 'vitest'
 
 import {
   SETTINGS_SECTIONS,
   settingsSectionMeta,
+  settingsUrl,
   toSettingsSectionKey,
   visibleSettingsSections,
 } from './settings-sections'
@@ -10,44 +12,58 @@ import {
 const FLAG_ON = { notifications: true }
 const FLAG_OFF = { notifications: false }
 
+function membership(role: Role, rlsUnitScope: string | null = null): Membership {
+  return {
+    id: `org_${role}`,
+    orgId: 'org',
+    userId: role,
+    role,
+    status: 'active',
+    invitedBy: null,
+    joinedAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    rlsUnitScope,
+    permissions: defaultPermissionsForRole(role),
+  }
+}
+
 describe('visibleSettingsSections', () => {
-  it('shows every section to a role that manages the org', () => {
+  it('shows every section to a cross-unit manager', () => {
     for (const role of ['owner', 'manager'] as const) {
-      const keys = visibleSettingsSections(role, FLAG_ON).map((s) => s.key)
-      expect(keys).toEqual(['profile', 'billing', 'notifications', 'privacy'])
+      const keys = visibleSettingsSections(membership(role), FLAG_ON).map((s) => s.key)
+      expect(keys).toEqual(['organizations', 'team', 'billing', 'notifications', 'privacy'])
     }
   })
 
-  it('hides Cobrança + Notificações from a non-managing role', () => {
+  it('hides Negócios from a manager locked to one unit, keeping Equipe', () => {
+    const keys = visibleSettingsSections(membership('manager', 'unit-1'), FLAG_ON).map((s) => s.key)
+    expect(keys).not.toContain('organizations')
+    expect(keys).toContain('team')
+  })
+
+  it('shows only Privacidade to a non-managing role', () => {
     for (const role of ['receptionist', 'member_operator'] as const) {
-      const keys = visibleSettingsSections(role, FLAG_ON).map((s) => s.key)
-      expect(keys).toEqual(['profile', 'privacy'])
-      expect(keys).not.toContain('billing')
-      expect(keys).not.toContain('notifications')
+      const keys = visibleSettingsSections(membership(role), FLAG_ON).map((s) => s.key)
+      expect(keys).toEqual(['privacy'])
     }
   })
 
   it('hides Notificações when its dark-launch flag is off, even for a manager', () => {
-    for (const role of ['owner', 'manager'] as const) {
-      const keys = visibleSettingsSections(role, FLAG_OFF).map((s) => s.key)
-      expect(keys).toEqual(['profile', 'billing', 'privacy'])
-      expect(keys).not.toContain('notifications')
-    }
+    const keys = visibleSettingsSections(membership('owner'), FLAG_OFF).map((s) => s.key)
+    expect(keys).not.toContain('notifications')
   })
 
-  it('keeps the nav order (Privacidade last) and pt-BR labels over English routes', () => {
-    expect(SETTINGS_SECTIONS.map((s) => s.label)).toEqual([
-      'Perfil',
-      'Cobrança',
-      'Notificações',
-      'Privacidade',
-    ])
-    expect(SETTINGS_SECTIONS.map((s) => s.href)).toEqual([
-      '/settings/profile',
-      '/settings/billing',
-      '/settings/notifications',
-      '/settings/privacy',
-    ])
+  it('gives every section search keywords', () => {
+    for (const section of SETTINGS_SECTIONS) {
+      expect(section.keywords.length).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('settingsUrl', () => {
+  it('points the old full-page routes at the modal section', () => {
+    expect(settingsUrl('team')).toBe('/orders#settings/team')
+    expect(settingsUrl('organizations')).toBe('/orders#settings/organizations')
   })
 })
 
@@ -72,9 +88,5 @@ describe('settingsSectionMeta', () => {
       expect(meta.label.length).toBeGreaterThan(0)
       expect(meta.description.length).toBeGreaterThan(0)
     }
-  })
-
-  it('is the same object referenced in SETTINGS_SECTIONS', () => {
-    expect(settingsSectionMeta('billing').label).toEqual('Cobrança')
   })
 })

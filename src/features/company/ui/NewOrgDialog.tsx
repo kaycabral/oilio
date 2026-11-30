@@ -11,7 +11,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   Input,
   Label,
   Select,
@@ -29,9 +28,16 @@ const VERTICAL_LABELS: Record<Vertical, string> = {
   other: 'Outro',
 }
 
-export function NewOrgDialog() {
+export function NewOrgDialog({
+  open,
+  onOpenChange: setOpen,
+  onCreated,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onCreated?: () => void
+}) {
   const { setActiveOrg } = useOrg()
-  const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const { formRef, isValid, refresh } = useFormValidity()
@@ -46,14 +52,12 @@ export function NewOrgDialog() {
       }
       await setActiveOrg(res.orgId)
       setOpen(false)
+      onCreated?.()
     })
   }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>+ Novo negócio</Button>
-      </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Novo negócio</DialogTitle>

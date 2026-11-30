@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures'
+import { accountMenuTrigger } from '../helpers/context-menu'
 import { listItem, rowAction, rowActionsTrigger } from '../helpers/list'
 import {
   deleteCategory,
@@ -212,9 +213,11 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
 
       await authedPage.getByRole('button', { name: 'Unidade 1', exact: true }).click()
       await expect(authedPage).toHaveURL(/\/agenda/)
-      await authedPage.getByLabel('Contexto da unidade').click()
-      await expect(authedPage.getByRole('menuitem', { name: 'Unidade 2' })).toBeVisible()
-      await expect(authedPage.getByRole('menuitem', { name: `Unidade Morta ${ts}` })).toHaveCount(0)
+      await accountMenuTrigger(authedPage).click()
+      await expect(authedPage.getByRole('menuitemradio', { name: 'Unidade 2' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('menuitemradio', { name: `Unidade Morta ${ts}` }),
+      ).toHaveCount(0)
     })
   })
 

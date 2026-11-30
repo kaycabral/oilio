@@ -14,7 +14,7 @@ test.describe('Units — baseline (#17)', () => {
 
     test('render + empty state (/units → /organizations)', async ({ authedPage }) => {
       await authedPage.goto('/units')
-      await expect(authedPage).toHaveURL(/\/organizations(\/|\?|$)/)
+      await expect(authedPage).toHaveURL(/#settings\/organizations$/)
       await expect(
         authedPage.getByText('Nenhuma unidade ainda. Crie a primeira para começar a atender.'),
       ).toBeVisible()
@@ -50,7 +50,7 @@ test.describe('Units — baseline (#17)', () => {
       number: '123',
     })
     await dismissUnitInterstitialIfPresent(authedPage)
-    await expect(authedPage).toHaveURL(/\/organizations(\/|\?|$)/)
+    await expect(authedPage).toHaveURL(/#settings\/organizations$/)
     await expect(authedPage.getByText(name, { exact: true })).toBeVisible({ timeout: 5000 })
 
     await rowAction(authedPage, new RegExp(ts), 'Editar')
@@ -58,7 +58,7 @@ test.describe('Units — baseline (#17)', () => {
     await authedPage.getByRole('textbox', { name: /^Nome\*?$/ }).fill(edited)
     await authedPage.getByRole('button', { name: 'Salvar' }).click()
     await dismissUnitInterstitialIfPresent(authedPage)
-    await expect(authedPage).toHaveURL(/\/organizations(\/|\?|$)/)
+    await expect(authedPage).toHaveURL(/#settings\/organizations$/)
     await expect(authedPage.getByText(edited, { exact: true })).toBeVisible({ timeout: 5000 })
 
     await rowAction(authedPage, new RegExp(ts), 'Excluir')
@@ -78,7 +78,9 @@ test.describe('Units — baseline (#17)', () => {
 
     await authedPage.goto('/units')
     await dismissUnitInterstitialIfPresent(authedPage)
-    await expect(authedPage.getByRole('heading', { name: 'Negócios' })).toBeVisible()
+    await expect(
+      authedPage.getByRole('dialog').getByRole('region', { name: 'Negócio' }),
+    ).toBeVisible()
     await expect(authedPage.getByText('Unidade Legada')).toBeVisible()
 
     await rowAction(authedPage, /Unidade Legada/, 'Excluir')
@@ -132,7 +134,7 @@ test.describe('Units — baseline (#17)', () => {
       number: '123',
     })
     await dismissUnitInterstitialIfPresent(authedPage)
-    await expect(authedPage).toHaveURL(/\/organizations(\/|\?|$)/)
+    await expect(authedPage).toHaveURL(/#settings\/organizations$/)
     await expect(authedPage.getByText(name, { exact: true })).toBeVisible({ timeout: 5000 })
 
     await rowAction(authedPage, new RegExp(ts), 'Excluir')

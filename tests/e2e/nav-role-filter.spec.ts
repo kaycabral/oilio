@@ -14,14 +14,14 @@ test.describe('Navegação filtrada por papel (AC-08)', () => {
     const nav = sidebar(authedPage)
     await expect(nav.getByText('Operação', { exact: true })).toBeVisible()
     await expect(nav.getByText('Cadastros', { exact: true })).toBeVisible()
-    await expect(nav.getByText('Administração', { exact: true })).toBeVisible()
+    await expect(nav.getByText('Administração', { exact: true })).toHaveCount(0)
 
     await expect(nav.getByRole('link', { name: 'Relatórios' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Dashboard' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Caixa' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Comissões' })).toHaveCount(0)
-    await expect(nav.getByRole('link', { name: 'Negócios' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Equipe' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Negócios' })).toHaveCount(0)
+    await expect(nav.getByRole('link', { name: 'Equipe' })).toHaveCount(0)
 
     await expect(nav.getByRole('link', { name: 'Perfil' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Privacidade' })).toHaveCount(0)
@@ -38,8 +38,10 @@ test.describe('Navegação filtrada por papel (AC-08)', () => {
     await authedPage.getByRole('menuitem', { name: /Configurações/ }).click()
 
     await expect(authedPage.getByRole('dialog')).toBeVisible()
-    await expect(authedPage.getByRole('heading', { name: 'Perfil' })).toBeVisible()
-    await expect(authedPage).toHaveURL(/\/agenda#settings\/profile$/)
+    await expect(
+      authedPage.getByRole('dialog').getByRole('region', { name: 'Conta' }),
+    ).toBeVisible()
+    await expect(authedPage).toHaveURL(/\/agenda#settings\/account$/)
   })
 
   test('recepção não vê Administração nem Comissões', async ({ authedPage, org }) => {

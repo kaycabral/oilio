@@ -1,21 +1,13 @@
-import { loadOrganizationsPage } from '@/features/company/adapters/load-organizations'
-import { OrganizationsManager } from '@/features/company/ui/OrganizationsManager'
-import { Main } from '@cbrl/design'
+import { operatesCrossUnit } from '@/domain'
+import { settingsUrl } from '@/features/settings/core/settings-sections'
+import { requireManagerPage } from '@/shared/org/membership'
+import { toRoute } from '@/shared/routes'
+import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 
-export default async function OrganizationsPage() {
+export default async function Page() {
   await connection()
-  const { org, units, orgs, canManage, canDelete } = await loadOrganizationsPage()
-
-  return (
-    <Main width="default">
-      <OrganizationsManager
-        org={org}
-        units={units}
-        orgs={orgs}
-        canManage={canManage}
-        canDelete={canDelete}
-      />
-    </Main>
-  )
+  const ctx = await requireManagerPage()
+  if (!operatesCrossUnit(ctx.membership)) redirect('/agenda')
+  redirect(toRoute(settingsUrl('organizations')))
 }

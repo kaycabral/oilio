@@ -46,6 +46,6 @@ export async function updateCompany(formData: FormData): Promise<UpdateCompanyRe
   })
   if (!updated.ok) return { ok: false, error: updated.error }
 
-  revalidatePath('/organizations')
+  revalidatePath('/', 'layout')
   return { ok: true }
 }

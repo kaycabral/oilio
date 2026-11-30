@@ -13,8 +13,20 @@ import {
 } from '@cbrl/design'
 import { useLayoutEffect, useState } from 'react'
 
-export function UnitFormDialog() {
-  const [open, setOpen] = useState(false)
+export function UnitFormDialog({
+  open: controlledOpen,
+  onOpenChange: onControlledOpenChange,
+}: {
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+} = {}) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const controlled = controlledOpen !== undefined
+  const open = controlled ? controlledOpen : uncontrolledOpen
+  const setOpen = (next: boolean) => {
+    if (!controlled) setUncontrolledOpen(next)
+    onControlledOpenChange?.(next)
+  }
   const [dirty, setDirty] = useState(false)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
 
@@ -45,9 +57,13 @@ export function UnitFormDialog() {
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogTrigger asChild>
-          <Button variant="outline">+ Nova unidade</Button>
-        </DialogTrigger>
+        {controlled ? null : (
+          <DialogTrigger asChild>
+            <Button variant="secondary" size="sm">
+              + Nova unidade
+            </Button>
+          </DialogTrigger>
+        )}
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Nova unidade</DialogTitle>

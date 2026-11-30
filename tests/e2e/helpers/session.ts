@@ -1935,12 +1935,14 @@ export async function setActiveUnitCookie(
 }
 
 export async function enterUnitsAfterCreate(page: Page): Promise<void> {
-  await expect(page.getByRole('dialog')).toBeHidden({ timeout: 10000 })
-  await page.waitForURL(/\/(organizations|units|select-unit|agenda)$/, { timeout: 10000 })
+  await page.waitForURL(/\/(organizations|units|select-unit|agenda|dashboard)(#.*)?$/, {
+    timeout: 10000,
+  })
   await page.goto('/organizations')
   await expect(
     page
-      .getByRole('heading', { name: 'Negócios', level: 1 })
+      .getByRole('dialog')
+      .getByRole('region', { name: 'Negócio' })
       .or(page.getByText('Escolha a unidade')),
   ).toBeVisible()
   if (/\/select-unit$/.test(new URL(page.url()).pathname)) {
@@ -1951,8 +1953,8 @@ export async function enterUnitsAfterCreate(page: Page): Promise<void> {
     if (unitId) await setActiveUnitCookie(page.context(), unitId, page.url())
     await page.goto('/organizations')
   }
-  await expect(page).toHaveURL(/\/organizations(\/|\?|$)/)
-  await expect(page.getByRole('heading', { name: 'Negócios', level: 1 })).toBeVisible()
+  await expect(page).toHaveURL(/#settings\/organizations$/)
+  await expect(page.getByRole('dialog').getByRole('region', { name: 'Negócio' })).toBeVisible()
 }
 
 export async function seedProductBase(opts: {

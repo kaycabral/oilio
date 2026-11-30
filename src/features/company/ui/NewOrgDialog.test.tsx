@@ -1,6 +1,7 @@
 import type { CreateOrgResult } from '@/features/onboarding/adapters/onboarding.actions'
 import type { OrgContextValue } from '@/shared/org/org-context'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewOrgDialog } from './NewOrgDialog'
 
@@ -20,9 +21,13 @@ beforeEach(() => {
   setActiveOrg.mockResolvedValue(undefined)
 })
 
+function OpenDialog() {
+  const [open, setOpen] = useState(true)
+  return <NewOrgDialog open={open} onOpenChange={setOpen} />
+}
+
 function openDialog() {
-  render(<NewOrgDialog />)
-  fireEvent.click(screen.getByRole('button', { name: '+ Novo negócio' }))
+  render(<OpenDialog />)
 }
 
 function submitForm() {

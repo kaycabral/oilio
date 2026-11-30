@@ -1,12 +1,13 @@
 'use server'
 
 import { getSessionUser } from '@/shared/auth/session'
-import { patchUser } from '@/shared/db/pg/users-store'
-import { ACTIVE_UNIT_COOKIE_NAME } from '@/shared/org/active-unit'
+import { patchUser, rememberLastUnit } from '@/shared/db/pg/users-store'
+import { setActiveUnitCookie, unitForOrgSwitch } from '@/shared/org/active-unit'
 import { getUserMemberships } from '@/shared/org/membership'
-import { cookies } from 'next/headers'
+import { getOrg } from '@/shared/org/org'
 
-export type SetActiveOrgResult = { ok: true } | { ok: false; error: string }
+export type SetActiveOrgResult =
+  { ok: true; orgName: string; unitName: string | null } | { ok: false; error: string }
 
 export async function setActiveOrg(orgId: string): Promise<SetActiveOrgResult> {
   const session = await getSessionUser()
@@ -14,14 +15,17 @@ export async function setActiveOrg(orgId: string): Promise<SetActiveOrgResult> {
   if (!session.emailVerified) return { ok: false, error: 'Email not verified' }
 
   const memberships = await getUserMemberships(session.uid)
-  if (!memberships.some((m) => m.orgId === orgId)) {
+  const membership = memberships.find((m) => m.orgId === orgId)
+  if (!membership) {
     return { ok: false, error: 'Org not accessible' }
   }
 
   await patchUser(session.uid, { current_org_id: orgId }, new Date().toISOString())
 
-  const cookieStore = await cookies()
-  cookieStore.delete(ACTIVE_UNIT_COOKIE_NAME)
+  const unit = await unitForOrgSwitch(membership)
+  await setActiveUnitCookie(unit?.id ?? null)
+  if (unit) await rememberLastUnit(session.uid, orgId, unit.id)
 
-  return { ok: true }
+  const org = await getOrg(orgId)
+  return { ok: true, orgName: org?.name ?? '', unitName: unit?.name ?? null }
 }

@@ -3,6 +3,7 @@ import { MembershipConfig } from '@/domain/aggregates'
 import { aggregateRef } from '@/domain/effect'
 import { type Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
+import { accountMenuTrigger, chooseOrg, expectContextSwitch } from '../helpers/context-menu'
 import { twoUnits } from '../helpers/rest-json'
 import {
   pgQueryProjection,
@@ -15,7 +16,7 @@ import {
 } from '../helpers/session'
 
 const sidebar = (page: Page) => page.locator('[data-sidebar="content"]')
-const switcher = (page: Page) => page.getByLabel('Contexto da unidade')
+const switcher = accountMenuTrigger
 
 test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () => {
   test.describe('Cenário 1 — gerente multi-unidade troca contexto', () => {
@@ -49,7 +50,7 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
       await expect(switcher(authedPage)).toContainText('Unidade 1')
 
       await switcher(authedPage).click()
-      await authedPage.getByRole('menuitem', { name: 'Unidade 2' }).click()
+      await authedPage.getByRole('menuitemradio', { name: 'Unidade 2' }).click()
       await expect(switcher(authedPage)).toContainText('Unidade 2')
 
       await authedPage.goto('/agenda')
@@ -74,7 +75,7 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
       await expect(authedPage).toHaveURL(/\/agenda$/)
       await expect(switcher(authedPage)).toContainText('Unidade 1')
 
-      await expect(switcher(authedPage)).toHaveAttribute('data-interactive', 'false')
+      await expectContextSwitch(authedPage, false)
 
       await authedPage.goto('/select-unit')
       await expect(authedPage).toHaveURL(/\/agenda$/)
@@ -171,24 +172,18 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
 
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
-      await expect(switcher(authedPage)).toHaveAttribute('data-interactive', 'true')
+      await expectContextSwitch(authedPage, true)
       await expect(switcher(authedPage)).toContainText('Unidade 1')
 
       await switcher(authedPage).click()
-      await authedPage.getByRole('menuitem', { name: 'Segundo Negócio' }).click()
+      await chooseOrg(authedPage, 'Segundo Negócio')
 
-      await expect(authedPage).toHaveURL(/\/select-unit$/)
-      await expect(authedPage.getByText('Escolha a unidade')).toBeVisible()
-      await expect(
-        authedPage.getByRole('button', { name: 'Segundo Negócio Unidade 1' }),
-      ).toBeVisible()
+      await expect(authedPage).toHaveURL(/\/agenda$/)
+      await expect(switcher(authedPage)).toContainText('Segundo Negócio')
+      await expect(switcher(authedPage)).toContainText('Segundo Negócio Unidade 1')
 
       const [user] = await pgQueryProjection('users', 'uid', org.uid)
       expect(user?.current_org_id).toBe(second.orgId)
-
-      await authedPage.getByRole('button', { name: 'Segundo Negócio Unidade 2' }).click()
-      await expect(authedPage).toHaveURL(/\/agenda$/)
-      await expect(switcher(authedPage)).toContainText('Segundo Negócio')
     })
   })
 

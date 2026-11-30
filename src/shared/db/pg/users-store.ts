@@ -159,6 +159,21 @@ export async function patchUser(
   return (res.rowCount ?? 0) > 0
 }
 
+export async function getLastUnitId(uid: string, orgId: string): Promise<string | null> {
+  const res = await getEventStorePool().query<{ unit_id: string | null }>(
+    'SELECT last_unit_ids ->> $2 AS unit_id FROM users WHERE uid = $1',
+    [uid, orgId],
+  )
+  return res.rows[0]?.unit_id ?? null
+}
+
+export async function rememberLastUnit(uid: string, orgId: string, unitId: string): Promise<void> {
+  await getEventStorePool().query(
+    'UPDATE users SET last_unit_ids = last_unit_ids || jsonb_build_object($2::text, $3::text) WHERE uid = $1',
+    [uid, orgId, unitId],
+  )
+}
+
 function serializePatchValue(value: unknown): unknown {
   if (value !== null && typeof value === 'object') return JSON.stringify(value)
   return value

@@ -1,67 +1,58 @@
 'use client'
 
 import { BillingPanel } from '@/features/billing/ui/BillingPanel'
+import { OrganizationsManager } from '@/features/company/ui/OrganizationsManager'
 import type {
   BillingSectionData,
   NotificationsSectionData,
+  OrganizationsSectionData,
   PrivacySectionData,
-  ProfileSectionData,
+  TeamSectionData,
 } from '@/features/settings/adapters/settings-loaders'
 import { DeleteMyDataForm } from '@/features/settings/ui/DeleteMyDataForm'
-import { EditProfileForm } from '@/features/settings/ui/EditProfileForm'
 import { EstablishmentErasureList } from '@/features/settings/ui/EstablishmentErasureList'
 import { NotificationTemplatesForm } from '@/features/settings/ui/NotificationTemplatesForm'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@cbrl/design'
-
-export function ProfilePanel({ data }: { data: ProfileSectionData }) {
-  return (
-    <Card>
-      <CardContent>
-        <EditProfileForm
-          defaultName={data.defaultName}
-          defaultMobile={data.defaultMobile}
-          defaultBirthDate={data.defaultBirthDate}
-        />
-      </CardContent>
-    </Card>
-  )
-}
+import { InviteDialog } from '@/features/team/ui/InviteDialog'
+import { TeamTable } from '@/features/team/ui/TeamTable'
+import { SettingsGroup } from '@cbrl/design'
 
 export function PrivacyPanel({ data }: { data: PrivacySectionData }) {
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle asChild>
-            <h2>Estabelecimentos onde você é cliente</h2>
-          </CardTitle>
-          <CardDescription>
-            Você pode excluir seus dados de um estabelecimento específico (mantendo sua conta nos
-            demais) ou excluir sua conta inteira de uma vez.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <EstablishmentErasureList establishments={data.establishments} />
-        </CardContent>
-      </Card>
+    <>
+      <EstablishmentErasureList establishments={data.establishments} />
 
-      <Card className="ring-destructive/30">
-        <CardHeader>
-          <CardTitle asChild className="text-destructive">
-            <h2>Excluir minha conta inteira</h2>
-          </CardTitle>
-          <CardDescription>
-            Seus dados pessoais (nome, WhatsApp, e-mail, data de nascimento) serão{' '}
-            <strong>anonimizados de forma irreversível</strong> em todos os estabelecimentos. Seu
-            histórico (vendas, comissões, agendamentos) é mantido por obrigação legal, mas passa a
-            aparecer com um rótulo neutro. Esta ação não pode ser desfeita.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DeleteMyDataForm />
-        </CardContent>
-      </Card>
-    </div>
+      <SettingsGroup title="Excluir minha conta inteira">
+        <DeleteMyDataForm />
+      </SettingsGroup>
+    </>
+  )
+}
+
+export function OrganizationsPanel({ data }: { data: OrganizationsSectionData }) {
+  return (
+    <OrganizationsManager
+      org={data.org}
+      units={data.units}
+      canManage={data.canManage}
+      canDelete={data.canDelete}
+    />
+  )
+}
+
+export function TeamPanel({ data }: { data: TeamSectionData }) {
+  return (
+    <SettingsGroup
+      title="Membros"
+      action={<InviteDialog orgId={data.orgId} baseUrl={data.baseUrl} />}
+    >
+      <TeamTable
+        entries={data.entries}
+        currentUserId={data.currentUserId}
+        displayNameByUserId={data.displayNameByUserId}
+        birthDateByUserId={data.birthDateByUserId}
+        operationalByUserId={data.operationalByUserId}
+      />
+    </SettingsGroup>
   )
 }
 

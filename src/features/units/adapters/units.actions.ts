@@ -10,6 +10,7 @@ import {
 } from '@/domain'
 import { UnitConfig } from '@/domain/aggregates'
 import { aggregateRef } from '@/domain/effect'
+import { settingsUrl } from '@/features/settings/core/settings-sections'
 import { assertActiveUnitQuota } from '@/features/units/adapters/units-quota'
 import {
   computeUnitPublishReadiness,
@@ -35,6 +36,7 @@ import { canDeleteUnit } from '@/shared/org/delete-guard'
 import { hasOperationalMemberOperationInUnit } from '@/shared/org/member-operation-read'
 import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'
 import { deleteUnitPii, getUnitById, listUnitSlugs, writeUnitPii } from '@/shared/org/unit-read'
+import { toRoute } from '@/shared/routes'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -130,9 +132,8 @@ export async function createUnit(formData: FormData): Promise<UnitMutationResult
   )
   if (!created.ok) return { ok: false, error: created.error }
   await syncStripeSubscriptionQuantity(orgId)
-  revalidatePath('/organizations')
   revalidatePath('/', 'layout')
-  redirect('/organizations')
+  redirect(toRoute(settingsUrl('organizations')))
 }
 
 export async function updateUnit(unitId: string, formData: FormData): Promise<UnitMutationResult> {
@@ -186,9 +187,8 @@ export async function updateUnit(unitId: string, formData: FormData): Promise<Un
     },
   )
   if (!updated.ok) return { ok: false, error: updated.error }
-  revalidatePath('/organizations')
   revalidatePath('/', 'layout')
-  redirect('/organizations')
+  redirect(toRoute(settingsUrl('organizations')))
 }
 
 export type SlugCheck =
@@ -295,7 +295,7 @@ export async function deleteUnit(unitId: string): Promise<UnitMutationResult> {
   }
   await deleteUnitPii(orgId, unitId)
   await syncStripeSubscriptionQuantity(orgId)
-  revalidatePath('/organizations')
+  revalidatePath('/', 'layout')
   return { ok: true }
 }
 
@@ -319,7 +319,7 @@ export async function archiveUnit(unitId: string, archived = true): Promise<Unit
   )
   if (!res.ok) return { ok: false, error: res.error }
   await syncStripeSubscriptionQuantity(r.ctx.membership.orgId)
-  revalidatePath('/organizations')
+  revalidatePath('/', 'layout')
   return { ok: true }
 }
 

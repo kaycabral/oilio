@@ -1,12 +1,13 @@
 import type { Org, Unit, UnitAgendaConfig } from '@/domain'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
-import type { OrgContextValue, OrgOption } from '@/shared/org/org-context'
+import type { OrgContextValue } from '@/shared/org/org-context'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { OrganizationsManager } from './OrganizationsManager'
 
 const setActiveOrg = vi.fn<(orgId: string) => Promise<void>>()
 const useCapability = vi.fn<(cap: string) => boolean>(() => true)
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/shared/org/org-context', () => ({
   useOrg: (): Pick<OrgContextValue, 'setActiveOrg'> => ({ setActiveOrg }),
   useCapability: (cap: string) => useCapability(cap),
@@ -80,37 +81,10 @@ function buildUnit(overrides: Partial<Unit> = {}): WithCanDelete<Unit> {
 }
 
 describe('OrganizationsManager — Negócios surface (PRD Identidade v2, F5)', () => {
-  it('renders the single fixed "Negócios" heading and the org card (single Negócio)', () => {
-    render(
-      <OrganizationsManager
-        org={buildOrg()}
-        units={[buildUnit()]}
-        orgs={[{ id: 't1', name: 'Barbearia do Bairro' }]}
-        canManage
-        canDelete
-      />,
-    )
-    expect(screen.getByRole('heading', { name: 'Negócios' })).toBeInTheDocument()
+  it('shows only the selected Negócio — no list of other businesses', () => {
+    render(<OrganizationsManager org={buildOrg()} units={[buildUnit()]} canManage canDelete />)
     expect(screen.queryByText('Outros negócios')).not.toBeInTheDocument()
-  })
-
-  it('lists the other Negócios when the user belongs to multiple', () => {
-    const orgs: OrgOption[] = [
-      { id: 't1', name: 'Barbearia do Bairro' },
-      { id: 't2', name: 'Lava Rápido' },
-    ]
-    render(
-      <OrganizationsManager
-        org={buildOrg()}
-        units={[buildUnit()]}
-        orgs={orgs}
-        canManage
-        canDelete
-      />,
-    )
-    expect(screen.getByRole('heading', { name: 'Negócios' })).toBeInTheDocument()
-    expect(screen.getByText('Outros negócios')).toBeInTheDocument()
-    expect(screen.getByText('Lava Rápido')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Novo negócio/ })).not.toBeInTheDocument()
   })
 
   it('lists the unit with its agenda mode + fiscal badge', () => {
@@ -118,7 +92,6 @@ describe('OrganizationsManager — Negócios surface (PRD Identidade v2, F5)', (
       <OrganizationsManager
         org={buildOrg()}
         units={[buildUnit({ name: 'Unidade Centro' })]}
-        orgs={[{ id: 't1', name: 'Barbearia do Bairro' }]}
         canManage
         canDelete
       />,
@@ -148,30 +121,13 @@ describe('OrganizationsManager — Negócios surface (PRD Identidade v2, F5)', (
         },
       },
     })
-    render(
-      <OrganizationsManager
-        org={buildOrg()}
-        units={[formalized]}
-        orgs={[{ id: 't1', name: 'Barbearia do Bairro' }]}
-        canManage
-        canDelete
-      />,
-    )
+    render(<OrganizationsManager org={buildOrg()} units={[formalized]} canManage canDelete />)
     expect(screen.getByText('Formalizada')).toBeInTheDocument()
   })
 
-  it('exposes the create affordances to a manager (both inline dialogs)', () => {
-    render(
-      <OrganizationsManager
-        org={buildOrg()}
-        units={[buildUnit()]}
-        orgs={[{ id: 't1', name: 'Barbearia do Bairro' }]}
-        canManage
-        canDelete
-      />,
-    )
+  it('exposes the unit create affordance to a manager', () => {
+    render(<OrganizationsManager org={buildOrg()} units={[buildUnit()]} canManage canDelete />)
     expect(screen.getByRole('button', { name: '+ Nova unidade' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '+ Novo negócio' })).toBeInTheDocument()
   })
 
   it('hides the create affordances when the member cannot manage', () => {
@@ -179,26 +135,16 @@ describe('OrganizationsManager — Negócios surface (PRD Identidade v2, F5)', (
       <OrganizationsManager
         org={buildOrg()}
         units={[buildUnit()]}
-        orgs={[{ id: 't1', name: 'Barbearia do Bairro' }]}
         canManage={false}
         canDelete={false}
       />,
     )
     expect(screen.queryByRole('button', { name: '+ Nova unidade' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '+ Novo negócio' })).not.toBeInTheDocument()
   })
 
   it('shows the upgrade CTA (not the unit dialog) when Free already has a unit', () => {
     useCapability.mockReturnValue(false)
-    render(
-      <OrganizationsManager
-        org={buildOrg()}
-        units={[buildUnit()]}
-        orgs={[{ id: 't1', name: 'Barbearia do Bairro' }]}
-        canManage
-        canDelete
-      />,
-    )
+    render(<OrganizationsManager org={buildOrg()} units={[buildUnit()]} canManage canDelete />)
     expect(screen.queryByRole('button', { name: '+ Nova unidade' })).not.toBeInTheDocument()
     const cta = screen.getByRole('link', { name: /Fazer upgrade/ })
     expect(cta).toHaveAttribute('href', '/settings/billing')
@@ -207,15 +153,7 @@ describe('OrganizationsManager — Negócios surface (PRD Identidade v2, F5)', (
 
   it('still offers "+ Nova unidade" for a Free org with zero units (1st is free)', () => {
     useCapability.mockReturnValue(false)
-    render(
-      <OrganizationsManager
-        org={buildOrg()}
-        units={[]}
-        orgs={[{ id: 't1', name: 'Barbearia do Bairro' }]}
-        canManage
-        canDelete
-      />,
-    )
+    render(<OrganizationsManager org={buildOrg()} units={[]} canManage canDelete />)
     expect(screen.getByRole('button', { name: '+ Nova unidade' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Fazer upgrade/ })).not.toBeInTheDocument()
     useCapability.mockReturnValue(true)

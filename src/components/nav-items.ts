@@ -5,14 +5,12 @@ import { isFeatureEnabled, type FeatureFlag } from '@/shared/flags'
 import type { NavItem, NavSection } from '@cbrl/design'
 import {
   BarChart3,
-  Building,
   CalendarDays,
   CreditCard,
   LayoutDashboard,
   PackageOpen,
   Receipt,
   Repeat,
-  ShieldCheck,
   Target,
   Users,
   Wallet,
@@ -114,25 +112,6 @@ const ALL_NAV_SECTIONS: readonly GatedNavSection[] = [
         match: 'prefix',
         requires: 'canManagePlans',
         requiresTier: 'plans.recurring',
-      },
-    ],
-  },
-  {
-    label: 'Administração',
-    items: [
-      {
-        href: '/organizations',
-        label: 'Negócios',
-        icon: Building,
-        match: 'prefix',
-        requires: 'manageOrg',
-      },
-      {
-        href: '/team',
-        label: 'Equipe',
-        icon: ShieldCheck,
-        match: 'prefix',
-        requires: 'manageOrg',
       },
     ],
   },
