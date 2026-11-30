@@ -64,6 +64,7 @@ describe('reconcileBillingQuantities (brief 0074, AC-04)', () => {
     await pool.query(
       `GRANT SELECT, INSERT, UPDATE, DELETE ON orgs, org_billing, org_billing_stripe_index TO ${APP_ROLE}`,
     )
+    await pool.query(`GRANT oilio_app TO ${APP_ROLE}`)
   })
 
   beforeEach(async () => {

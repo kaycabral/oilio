@@ -59,6 +59,7 @@ describe('Postgres RLS + CHECK — org_billing (brief 0071, AC-02)', () => {
     await pool.query(
       `GRANT SELECT, INSERT, UPDATE, DELETE ON orgs, org_billing, org_billing_stripe_index TO ${APP_ROLE}`,
     )
+    await pool.query(`GRANT oilio_app TO ${APP_ROLE}`)
     const base = process.env.OILIO_DATABASE_URL
     if (!base) throw new Error('OILIO_DATABASE_URL is required for the RLS isolation proof')
     appUrl = base.replace(/\/\/[^@]+@/, `//${APP_ROLE}:${APP_PASSWORD}@`)
