@@ -64,11 +64,8 @@ test.describe('PWA — UserMenu sobrevive ao reload no tablet', { tag: '@critica
     await authedPage.goto('/agenda')
     await expect(authedPage).toHaveURL(/\/agenda$/)
 
-    await openAccountEntry(authedPage)
-    await expect(
-      authedPage
-        .getByRole('menuitem', { name: /Configurações/ })
-        .or(authedPage.getByRole('dialog', { name: /Configurações/ })),
-    ).toBeVisible()
+    await authedPage.getByRole('button', { name: 'Abrir menu' }).click()
+    await authedPage.getByRole('button', { name: 'Configurações' }).click()
+    await expect(authedPage.getByRole('dialog', { name: /Configurações/ })).toBeVisible()
   })
 })
