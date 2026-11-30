@@ -3,12 +3,16 @@
 import {
   loadBillingSection,
   loadNotificationsSection,
+  loadOrganizationsSection,
   loadPrivacySection,
   loadProfileSection,
+  loadTeamSection,
   type BillingSectionData,
   type NotificationsSectionData,
+  type OrganizationsSectionData,
   type PrivacySectionData,
   type ProfileSectionData,
+  type TeamSectionData,
 } from '@/features/settings/adapters/settings-loaders'
 import {
   SETTINGS_HASH_PREFIX,
@@ -20,8 +24,10 @@ import {
 import {
   BillingPanelSection,
   NotificationsPanel,
+  OrganizationsPanel,
   PrivacyPanel,
   ProfilePanel,
+  TeamPanel,
 } from '@/features/settings/ui/section-panels'
 import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-context'
 import { isFeatureEnabled } from '@/shared/flags'
@@ -37,7 +43,16 @@ import {
   useHashSection,
   type SettingsDialogSection,
 } from '@cbrl/design'
-import { Bell, CircleUser, CreditCard, Palette, ShieldCheck, UserPen } from 'lucide-react'
+import {
+  Bell,
+  Building2,
+  CircleUser,
+  CreditCard,
+  Palette,
+  ShieldCheck,
+  UserPen,
+  Users,
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -66,6 +81,8 @@ const SECTION_ICONS: Record<SettingsSectionKey, SettingsDialogSection['icon']> =
   billing: CreditCard,
   notifications: Bell,
   privacy: ShieldCheck,
+  organizations: Building2,
+  team: Users,
 }
 
 type LoadedSection =
@@ -73,6 +90,8 @@ type LoadedSection =
   | { section: 'privacy'; data: PrivacySectionData }
   | { section: 'billing'; data: BillingSectionData }
   | { section: 'notifications'; data: NotificationsSectionData }
+  | { section: 'organizations'; data: OrganizationsSectionData }
+  | { section: 'team'; data: TeamSectionData }
 
 type LoadOutcome = { ok: true; loaded: LoadedSection } | { ok: false; redirectTo: string }
 
@@ -94,6 +113,14 @@ async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
       const r = await loadBillingSection()
       return r.ok ? { ok: true, loaded: { section: 'billing', data: r.data } } : r
     }
+    case 'organizations': {
+      const r = await loadOrganizationsSection()
+      return r.ok ? { ok: true, loaded: { section: 'organizations', data: r.data } } : r
+    }
+    case 'team': {
+      const r = await loadTeamSection()
+      return r.ok ? { ok: true, loaded: { section: 'team', data: r.data } } : r
+    }
     case 'notifications': {
       const r = await loadNotificationsSection()
       return r.ok ? { ok: true, loaded: { section: 'notifications', data: r.data } } : r
@@ -111,17 +138,22 @@ function SectionPanel({ loaded }: { loaded: LoadedSection }) {
       return <NotificationsPanel data={loaded.data} />
     case 'billing':
       return <BillingPanelSection data={loaded.data} />
+    case 'organizations':
+      return <OrganizationsPanel data={loaded.data} />
+    case 'team':
+      return <TeamPanel data={loaded.data} />
   }
 }
 
 export function SettingsModal() {
   const router = useRouter()
-  const { membership, user } = useOrg()
+  const orgContext = useOrg()
+  const { membership, user } = orgContext
   const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(
     () => [
       ACCOUNT_SECTION,
       APPEARANCE_SECTION,
-      ...visibleSettingsSections(membership.role, {
+      ...visibleSettingsSections(membership, {
         notifications: isFeatureEnabled('notifications'),
       }).map((s) => ({
         key: s.key,
@@ -131,7 +163,7 @@ export function SettingsModal() {
         keywords: s.keywords,
       })),
     ],
-    [membership.role],
+    [membership],
   )
   const visibleKeys = useMemo(() => sections.map((s) => s.key), [sections])
   const { section, open, close } = useHashSection<SettingsModalKey>(
@@ -140,13 +172,11 @@ export function SettingsModal() {
   )
 
   const [loaded, setLoaded] = useState<LoadedSection | null>(null)
-  const [loading, setLoading] = useState(false)
   const requestId = useRef(0)
 
   const load = useCallback(
     async (target: SettingsSectionKey) => {
       const id = ++requestId.current
-      setLoading(true)
       const result = await loadSection(target)
       if (id !== requestId.current) return
       if (!result.ok) {
@@ -155,7 +185,6 @@ export function SettingsModal() {
         return
       }
       setLoaded(result.loaded)
-      setLoading(false)
     },
     [router, close],
   )
@@ -167,7 +196,7 @@ export function SettingsModal() {
       return
     }
     void load(section)
-  }, [section, load])
+  }, [section, load, orgContext])
 
   const reload = useCallback(() => {
     if (section && isLoadedSection(section)) void load(section)
@@ -194,7 +223,7 @@ export function SettingsModal() {
       ) : null}
       {section === 'appearance' ? <AppearanceSettings /> : null}
       {isLoadedSection(section) ? (
-        <AppSection section={section} loaded={loading ? null : loaded} reload={reload} />
+        <AppSection section={section} loaded={loaded} reload={reload} />
       ) : null}
     </SettingsDialog>
   )

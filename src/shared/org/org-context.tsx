@@ -7,6 +7,7 @@ import { setActiveOrg as setActiveOrgAction } from '@/shared/org/active-org-acti
 import { setActiveUnit as setActiveUnitAction } from '@/shared/org/active-unit-actions'
 import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
+import { toast } from 'sonner'
 
 export type OrgOption = { id: string; name: string }
 
@@ -27,6 +28,14 @@ const OrgContext = createContext<OrgContextValue | null>(null)
 
 export type OrgProviderValue = Omit<OrgContextValue, 'setActiveUnit' | 'setActiveOrg'>
 
+function contextLabel(orgName: string, unitName: string | null): string {
+  return unitName ? `${orgName} · ${unitName}` : orgName
+}
+
+function announceContext(orgName: string, unitName: string | null): void {
+  toast(`Agora em ${contextLabel(orgName, unitName)}`, { id: 'active-context', duration: 3000 })
+}
+
 export function OrgProvider({ value, children }: { value: OrgProviderValue; children: ReactNode }) {
   const router = useRouter()
 
@@ -36,9 +45,11 @@ export function OrgProvider({ value, children }: { value: OrgProviderValue; chil
       const result = await setActiveUnitAction(unitId)
       if (result.ok) {
         router.refresh()
+        const unitName = value.units.find((u) => u.id === unitId)?.name ?? null
+        announceContext(value.org.name, unitName)
       }
     },
-    [router, value.activeUnitId],
+    [router, value.activeUnitId, value.units, value.org.name],
   )
 
   const setActiveOrg = useCallback(
@@ -47,6 +58,7 @@ export function OrgProvider({ value, children }: { value: OrgProviderValue; chil
       const result = await setActiveOrgAction(orgId)
       if (result.ok) {
         router.refresh()
+        announceContext(result.orgName, result.unitName)
       }
     },
     [router, value.org.id],

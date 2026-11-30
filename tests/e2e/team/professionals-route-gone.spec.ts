@@ -19,6 +19,8 @@ test.describe('`/memberOperations` removida (#1085 AC-01)', () => {
   test('a nav não oferece mais "Profissionais"', async ({ authedPage }) => {
     await authedPage.goto('/team')
     await expect(authedPage.getByRole('link', { name: 'Profissionais' })).toHaveCount(0)
-    await expect(authedPage.getByRole('link', { name: 'Equipe' }).first()).toBeVisible()
+    await expect(
+      authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+    ).toBeVisible()
   })
 })

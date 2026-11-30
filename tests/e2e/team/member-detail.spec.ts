@@ -14,7 +14,9 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       const proUid = `e2e-prof-user-${org.memberOperationIds[0]!}`
 
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
       await rowAction(authedPage, 'Profissional 1', 'Editar')
       await expect(authedPage).toHaveURL(new RegExp(`/team/${proUid}$`))
 
@@ -94,7 +96,9 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
 
     test('owner não é link na lista e seu detalhe é read-only', async ({ org, authedPage }) => {
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
 
       const ownerRow = listItem(authedPage, '(você)')
       await expect(ownerRow).toBeVisible()
@@ -116,7 +120,9 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       authedPage,
     }) => {
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
 
       const pros = new MemberOperationsPage(authedPage)
       await pros.gotoByUserId(org.uid)

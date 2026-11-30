@@ -4,14 +4,7 @@ import { expectHttpNotFound } from '../helpers/not-found'
 import { linkMemberOperationToServices, seedService } from '../helpers/session'
 import { PublicBookingPage, orgSlug } from '../pages'
 
-const INTERNAL_ROUTES = [
-  '/dashboard',
-  '/organizations',
-  '/catalog',
-  '/team',
-  '/customers',
-  '/plans',
-] as const
+const INTERNAL_ROUTES = ['/dashboard', '/catalog', '/customers', '/plans'] as const
 
 test.describe('Feature 0008 — Definition of Done (onboarding just-in-time)', () => {
   test.describe('org mínimo (1ª unidade criada, sem mais cadastros)', () => {

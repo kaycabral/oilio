@@ -29,9 +29,23 @@ const VERTICAL_LABELS: Record<Vertical, string> = {
   other: 'Outro',
 }
 
-export function NewOrgDialog() {
+export function NewOrgDialog({
+  open: controlledOpen,
+  onOpenChange,
+  onCreated,
+}: {
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  onCreated?: () => void
+} = {}) {
   const { setActiveOrg } = useOrg()
-  const [open, setOpen] = useState(false)
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const controlled = controlledOpen !== undefined
+  const open = controlled ? controlledOpen : uncontrolledOpen
+  const setOpen = (next: boolean) => {
+    if (!controlled) setUncontrolledOpen(next)
+    onOpenChange?.(next)
+  }
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const { formRef, isValid, refresh } = useFormValidity()
@@ -46,14 +60,17 @@ export function NewOrgDialog() {
       }
       await setActiveOrg(res.orgId)
       setOpen(false)
+      onCreated?.()
     })
   }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>+ Novo negócio</Button>
-      </DialogTrigger>
+      {controlled ? null : (
+        <DialogTrigger asChild>
+          <Button>+ Novo negócio</Button>
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Novo negócio</DialogTitle>

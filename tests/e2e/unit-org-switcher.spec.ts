@@ -133,6 +133,34 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await chooseOrg(authedPage, 'Segundo Negócio')
       await expect(authedPage).toHaveURL(/\/agenda$/)
       await expect(switcher).toContainText('Segundo Negócio Unidade 2')
+      await expect(
+        authedPage.getByText('Agora em Segundo Negócio · Segundo Negócio Unidade 2'),
+      ).toBeVisible()
+    })
+  })
+
+  test.describe('Novo negócio pelo menu da conta', () => {
+    test.use({ orgInput: { unitCount: 1 } })
+
+    test('cria o negócio, troca para ele e abre Negócios para criar a 1ª unidade', async ({
+      authedPage,
+    }) => {
+      await authedPage.goto('/agenda')
+      await accountMenuTrigger(authedPage).click()
+      await authedPage.getByRole('menuitem', { name: 'Novo negócio…' }).click()
+
+      const dialog = authedPage.getByRole('dialog', { name: 'Novo negócio' })
+      await dialog.getByLabel('Nome do negócio').fill('Estúdio Recém-Criado')
+      await dialog.getByRole('combobox', { name: 'Segmento' }).click()
+      await authedPage.getByRole('option', { name: 'Barbearia' }).click()
+      await dialog.getByRole('button', { name: 'Criar negócio' }).click()
+
+      await expect(authedPage).toHaveURL(/#settings\/organizations$/)
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Negócios' }),
+      ).toBeVisible()
+      await expect(accountMenuTrigger(authedPage)).toContainText('Estúdio Recém-Criado')
+      await expect(authedPage.getByText('Agora em Estúdio Recém-Criado')).toBeVisible()
     })
   })
 })

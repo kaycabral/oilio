@@ -1,5 +1,7 @@
+import { settingsUrl } from '@/features/settings/core/settings-sections'
+import { toRoute } from '@/shared/routes'
 import { redirect } from 'next/navigation'
 
 export default function UnitsPage() {
-  redirect('/organizations')
+  redirect(toRoute(settingsUrl('organizations')))
 }

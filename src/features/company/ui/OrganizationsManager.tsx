@@ -68,8 +68,7 @@ export function OrganizationsManager({
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Negócios</h1>
+      <header className="flex items-center justify-end gap-2">
         {canManage ? (
           <div className="flex items-center gap-2">
             {canAddUnit ? (

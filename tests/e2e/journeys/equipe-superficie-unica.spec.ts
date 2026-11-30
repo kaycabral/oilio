@@ -29,7 +29,9 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       const pros = new MemberOperationsPage(authedPage)
 
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
       await rowAction(authedPage, 'Profissional 1', 'Editar')
       await expect(authedPage).toHaveURL(new RegExp(`/team/${proUid}$`))
 
@@ -184,7 +186,9 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       })
 
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
 
       const convidar = authedPage.getByRole('button', { name: 'Convidar' })
       const firstMember = listItem(authedPage, 'Profissional 1')
@@ -221,7 +225,9 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       authedPage,
     }) => {
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
       await expect(authedPage.getByRole('button', { name: 'Convidar' })).toBeVisible()
 
       const ownerRow = listItem(authedPage, '(você)')

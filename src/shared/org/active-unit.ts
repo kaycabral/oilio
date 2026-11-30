@@ -84,8 +84,9 @@ export async function resolveActiveUnit(membership: Membership): Promise<ActiveU
   return { units, activeUnitId: preferred ?? units[0]?.id ?? null }
 }
 
-export async function unitForOrgSwitch(membership: Membership): Promise<string | null> {
+export async function unitForOrgSwitch(membership: Membership): Promise<Unit | null> {
   const units = await listAccessibleUnits(membership)
   const lastUnitId = await getLastUnitId(membership.userId, membership.orgId)
-  return pickRememberedUnit(units, [lastUnitId]) ?? units[0]?.id ?? null
+  const chosenId = pickRememberedUnit(units, [lastUnitId]) ?? units[0]?.id
+  return units.find((u) => u.id === chosenId) ?? null
 }

@@ -4,8 +4,10 @@ import { getSessionUser } from '@/shared/auth/session'
 import { patchUser, rememberLastUnit } from '@/shared/db/pg/users-store'
 import { setActiveUnitCookie, unitForOrgSwitch } from '@/shared/org/active-unit'
 import { getUserMemberships } from '@/shared/org/membership'
+import { getOrg } from '@/shared/org/org'
 
-export type SetActiveOrgResult = { ok: true } | { ok: false; error: string }
+export type SetActiveOrgResult =
+  { ok: true; orgName: string; unitName: string | null } | { ok: false; error: string }
 
 export async function setActiveOrg(orgId: string): Promise<SetActiveOrgResult> {
   const session = await getSessionUser()
@@ -20,9 +22,10 @@ export async function setActiveOrg(orgId: string): Promise<SetActiveOrgResult> {
 
   await patchUser(session.uid, { current_org_id: orgId }, new Date().toISOString())
 
-  const unitId = await unitForOrgSwitch(membership)
-  await setActiveUnitCookie(unitId)
-  if (unitId) await rememberLastUnit(session.uid, orgId, unitId)
+  const unit = await unitForOrgSwitch(membership)
+  await setActiveUnitCookie(unit?.id ?? null)
+  if (unit) await rememberLastUnit(session.uid, orgId, unit.id)
 
-  return { ok: true }
+  const org = await getOrg(orgId)
+  return { ok: true, orgName: org?.name ?? '', unitName: unit?.name ?? null }
 }

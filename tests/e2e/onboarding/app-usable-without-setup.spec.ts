@@ -2,14 +2,7 @@ import { expect, test } from '../fixtures'
 
 //   global gate).
 
-const INTERNAL_ROUTES = [
-  '/dashboard',
-  '/organizations',
-  '/catalog',
-  '/team',
-  '/customers',
-  '/plans',
-] as const
+const INTERNAL_ROUTES = ['/dashboard', '/catalog', '/customers', '/plans'] as const
 
 test.describe('Onboarding — app usable without setup (#986)', { tag: '@critical' }, () => {
   test.use({

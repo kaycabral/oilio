@@ -129,7 +129,7 @@ export async function createInvite(formData: FormData): Promise<CreateInviteResu
     role,
   })
 
-  revalidatePath('/team')
+  revalidatePath('/', 'layout')
   return { ok: true, inviteLink, whatsappHref: wa.href }
 }
 
@@ -164,7 +164,7 @@ export async function updateMemberOperation(
   )
   if (!updated.ok) return { ok: false, error: updated.error }
 
-  revalidatePath('/team')
+  revalidatePath('/', 'layout')
   return { ok: true }
 }
 
@@ -196,7 +196,7 @@ export async function deleteMemberOperation(
     return { ok: false as const, error: messageForCategory(classifyError(err)) }
   }
   await deleteMemberOperationPii(r.ctx.membership.orgId, memberOperationId)
-  revalidatePath('/team')
+  revalidatePath('/', 'layout')
   return { ok: true }
 }
 
@@ -264,7 +264,7 @@ export async function changeMemberRole(
   if (proStep.kind === 'create') {
     await writeMemberOperationPii(orgId, proStep.proId, { taxIdentity: null })
   }
-  revalidatePath('/team')
+  revalidatePath('/', 'layout')
   revalidatePath(`/team/${targetUserId}`)
   return { ok: true }
 }
@@ -304,7 +304,7 @@ export async function setMemberStatus(
   )
   if (!updated.ok) return { ok: false, error: updated.error }
 
-  revalidatePath('/team')
+  revalidatePath('/', 'layout')
   revalidatePath(`/team/${targetUserId}`)
   return { ok: true }
 }
@@ -326,7 +326,7 @@ export async function removeMemberFromTeam(targetUserId: string): Promise<Remove
   if (!result.ok) return result
 
   if (result.warnings.length === 0) {
-    revalidatePath('/team')
+    revalidatePath('/', 'layout')
     revalidatePath(`/team/${targetUserId}`)
   }
   return { ok: true, warnings: result.warnings }

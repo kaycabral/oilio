@@ -23,7 +23,9 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
       })
 
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
 
       const convidar = authedPage.getByRole('button', { name: 'Convidar' })
       await expect(convidar).toBeVisible()
@@ -113,7 +115,9 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
       authedPage,
     }) => {
       await authedPage.goto('/team')
-      await expect(authedPage.getByRole('heading', { name: 'Equipe' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
+      ).toBeVisible()
       await expect(authedPage.getByRole('button', { name: 'Convidar' })).toBeVisible()
 
       await expect(listItem(authedPage, '(você)')).toBeVisible()

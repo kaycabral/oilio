@@ -1,7 +1,12 @@
 'use client'
 
+import { OrgAvatar } from '@/components/org-avatar'
+import { canManageOrg, operatesCrossUnit } from '@/domain'
+import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
+import { settingsHash } from '@/features/settings/core/settings-sections'
 import { useOrg } from '@/shared/org/org-context'
 import {
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -10,13 +15,32 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '@cbrl/design'
-import { Building2, Store } from 'lucide-react'
-import { useTransition } from 'react'
+import { ArrowLeftRight, Pencil, Plus, Store } from 'lucide-react'
+import { createContext, useContext, useState, useTransition, type ReactNode } from 'react'
+
+const NewOrgContext = createContext<(() => void) | null>(null)
+
+export function OrgMenuProvider({ children }: { children: ReactNode }) {
+  const [creating, setCreating] = useState(false)
+  return (
+    <NewOrgContext.Provider value={() => setCreating(true)}>
+      {children}
+      <NewOrgDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={() => {
+          window.location.hash = settingsHash('organizations')
+        }}
+      />
+    </NewOrgContext.Provider>
+  )
+}
 
 export function useOrgUnitContext() {
   const { org, orgs, units, activeUnitId, unitLocked } = useOrg()
   const activeUnit = units.find((u) => u.id === activeUnitId) ?? null
   return {
+    orgId: org.id,
     orgName: org.name,
     unitLabel: activeUnit?.name ?? 'Sem unidade',
     canSwitchOrg: orgs.length >= 2,
@@ -25,11 +49,14 @@ export function useOrgUnitContext() {
 }
 
 export function OrgUnitMenuItems() {
-  const { org, orgs, units, activeUnitId, setActiveUnit, setActiveOrg } = useOrg()
+  const { org, orgs, units, activeUnitId, membership, setActiveUnit, setActiveOrg } = useOrg()
   const { canSwitchOrg, canSwitchUnit } = useOrgUnitContext()
+  const openNewOrg = useContext(NewOrgContext)
   const [pending, startTransition] = useTransition()
+  const canCreateOrg = openNewOrg !== null && canManageOrg(membership.role)
+  const canEditOrg = operatesCrossUnit(membership)
 
-  if (!canSwitchOrg && !canSwitchUnit) return null
+  if (!canSwitchOrg && !canSwitchUnit && !canCreateOrg && !canEditOrg) return null
 
   function onSelectUnit(unitId: string) {
     if (unitId === activeUnitId) return
@@ -60,24 +87,40 @@ export function OrgUnitMenuItems() {
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
         </>
       ) : null}
       {canSwitchOrg ? (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger disabled={pending}>
-            <Building2 aria-hidden="true" />
+            <ArrowLeftRight aria-hidden="true" />
             Trocar negócio
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-56">
+          <DropdownMenuSubContent className="w-60">
             <DropdownMenuRadioGroup value={org.id} onValueChange={onSelectOrg}>
               {orgs.map((t) => (
                 <DropdownMenuRadioItem key={t.id} value={t.id}>
+                  <OrgAvatar orgId={t.id} name={t.name} size="sm" />
                   <span className="truncate">{t.name}</span>
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+      ) : null}
+      {canCreateOrg ? (
+        <DropdownMenuItem onSelect={() => openNewOrg()}>
+          <Plus aria-hidden="true" />
+          Novo negócio…
+        </DropdownMenuItem>
+      ) : null}
+      {canEditOrg ? (
+        <DropdownMenuItem asChild>
+          <a href={settingsHash('organizations')}>
+            <Pencil aria-hidden="true" />
+            Editar negócio…
+          </a>
+        </DropdownMenuItem>
       ) : null}
       <DropdownMenuSeparator />
     </>

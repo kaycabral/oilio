@@ -32,25 +32,22 @@ function labels(role: Role, signals?: NavOrgSignals, tier?: Tier): string[] {
 describe('getNavSections', () => {
   it('shows every operational section + manageOrg item to an owner', () => {
     const sections = sectionsFor('owner')
-    expect(sections.map((s) => s.label)).toEqual(['Operação', 'Cadastros', 'Administração'])
-    expect(labels('owner')).toEqual(
-      expect.arrayContaining(['Relatórios', 'Copiloto', 'Dashboard', 'Equipe']),
-    )
+    expect(sections.map((s) => s.label)).toEqual(['Operação', 'Cadastros'])
+    expect(labels('owner')).toEqual(expect.arrayContaining(['Relatórios', 'Copiloto', 'Dashboard']))
     expect(labels('owner')).not.toEqual(
       expect.arrayContaining(['Perfil', 'Privacidade', 'Plano e cobrança']),
     )
   })
 
-  it('surfaces the v2 "Negócios" entry and drops the old "Empresa" label', () => {
+  it('keeps Negócios and Equipe out of the sidebar (they live in Configurações)', () => {
     const flat = labels('owner')
-    expect(flat).toContain('Negócios')
+    expect(flat).not.toContain('Negócios')
+    expect(flat).not.toContain('Equipe')
     expect(flat).not.toContain('Empresa')
     expect(flat).not.toContain('Unidades')
   })
 
-  it('drops the Administração section + manageOrg items for a receptionist', () => {
-    const sections = sectionsFor('receptionist')
-    expect(sections.map((s) => s.label)).not.toContain('Administração')
+  it('drops manageOrg items for a receptionist', () => {
     const flat = labels('receptionist')
     expect(flat).not.toContain('Relatórios')
     expect(flat).not.toContain('Dashboard')
@@ -83,9 +80,7 @@ describe('getNavSections', () => {
 
     it('keeps ungated surfaces for a Free owner', () => {
       const free = labels('owner', withAgenda, 'free')
-      expect(free).toEqual(
-        expect.arrayContaining(['Agenda', 'Vendas', 'Clientes', 'Catálogo', 'Negócios']),
-      )
+      expect(free).toEqual(expect.arrayContaining(['Agenda', 'Vendas', 'Clientes', 'Catálogo']))
     })
 
     it('shows every plan-gated surface to a Pro owner', () => {

@@ -181,8 +181,10 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       authedPage,
     }) => {
       await authedPage.goto('/units')
-      await expect(authedPage).toHaveURL(/\/organizations(\/|\?|$)/)
-      await expect(authedPage.getByRole('heading', { name: 'Negócios' })).toBeVisible()
+      await expect(authedPage).toHaveURL(/#settings\/organizations$/)
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Negócios' }),
+      ).toBeVisible()
 
       await authedPage.getByRole('button', { name: '+ Nova unidade' }).click()
       const dialog = authedPage.getByRole('dialog')
@@ -202,7 +204,7 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       await authedPage.getByRole('button', { name: 'Unidade 1' }).click()
       await expect(authedPage).toHaveURL(/\/agenda$/)
       await authedPage.goto('/units')
-      await expect(authedPage).toHaveURL(/\/organizations(\/|\?|$)/)
+      await expect(authedPage).toHaveURL(/#settings\/organizations$/)
       await expect(listItem(authedPage, /Filial Centro Velho/)).toBeVisible()
 
       const membershipId = membershipDocId(org.orgId, org.uid)

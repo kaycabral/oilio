@@ -80,7 +80,7 @@ function buildUnit(overrides: Partial<Unit> = {}): WithCanDelete<Unit> {
 }
 
 describe('OrganizationsManager — Negócios surface (PRD Identidade v2, F5)', () => {
-  it('renders the single fixed "Negócios" heading and the org card (single Negócio)', () => {
+  it('renders the org card without other Negócios (single Negócio)', () => {
     render(
       <OrganizationsManager
         org={buildOrg()}
@@ -90,7 +90,6 @@ describe('OrganizationsManager — Negócios surface (PRD Identidade v2, F5)', (
         canDelete
       />,
     )
-    expect(screen.getByRole('heading', { name: 'Negócios' })).toBeInTheDocument()
     expect(screen.queryByText('Outros negócios')).not.toBeInTheDocument()
   })
 
@@ -108,7 +107,6 @@ describe('OrganizationsManager — Negócios surface (PRD Identidade v2, F5)', (
         canDelete
       />,
     )
-    expect(screen.getByRole('heading', { name: 'Negócios' })).toBeInTheDocument()
     expect(screen.getByText('Outros negócios')).toBeInTheDocument()
     expect(screen.getByText('Lava Rápido')).toBeInTheDocument()
   })

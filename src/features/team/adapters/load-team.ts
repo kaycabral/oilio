@@ -1,25 +1,16 @@
 import type { Membership } from '@/domain'
-import {
-  ROLE_SUBJECT_NOUN,
-  resolveSubjectName,
-  type Invite,
-  type OperationalStatus,
-} from '@/domain'
+import { ROLE_SUBJECT_NOUN, resolveSubjectName, type OperationalStatus } from '@/domain'
+import type { TeamEntry } from '@/features/team/core/team-view'
 import { getUsersByIds } from '@/shared/db/pg/users-store'
-import { filterBySearch } from '@/shared/list/filter-by-search'
-import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
 import { listInvitesForOrg } from '@/shared/org/invite-read'
 import { listMemberOperationStatuses } from '@/shared/org/member-operation-read'
-import { listMembershipsForOrg, requireManagerPage } from '@/shared/org/membership'
+import { listMembershipsForOrg } from '@/shared/org/membership'
 import { resolveBaseUrl } from '@/shared/site-url'
 import 'server-only'
 
-export type TeamEntry = { kind: 'member'; member: Membership } | { kind: 'invite'; invite: Invite }
+export type { TeamEntry, TeamViewFilter } from '@/features/team/core/team-view'
 
-export type TeamViewFilter = 'all' | 'active' | 'pending'
-
-export type TeamPageData = {
-  canManage: boolean
+export type TeamSnapshot = {
   currentUserId: string
   orgId: string
   baseUrl: string
@@ -28,14 +19,7 @@ export type TeamPageData = {
   mobileByUserId: Record<string, string>
   birthDateByUserId: Record<string, string>
   operationalByUserId: Record<string, OperationalStatus>
-  viewFilter: TeamViewFilter
   pendingCount: number
-  searchQuery: string
-  state: ListSurfaceState
-}
-
-function normalizeViewFilter(value: string | undefined): TeamViewFilter {
-  return value === 'active' || value === 'pending' ? value : 'all'
 }
 
 async function loadMemberIdentities(members: Membership[]): Promise<{
@@ -58,15 +42,10 @@ async function loadMemberIdentities(members: Membership[]): Promise<{
   return { displayNameByUserId, mobileByUserId, birthDateByUserId }
 }
 
-export async function loadTeamPage(
-  rawParams: { q?: string; view?: string } = {},
-): Promise<TeamPageData> {
-  const ctx = await requireManagerPage()
-
-  const searchQuery = rawParams.q ?? ''
-  const viewFilter: TeamViewFilter = normalizeViewFilter(rawParams.view)
-
-  const orgId = ctx.membership.orgId
+export async function loadTeamSnapshot(
+  orgId: string,
+  currentUserId: string,
+): Promise<TeamSnapshot> {
   const baseUrl = await resolveBaseUrl()
 
   const [allMemberships, invites, memberOperations] = await Promise.all([
@@ -80,42 +59,24 @@ export async function loadTeamPage(
     if (pro.userId) operationalByUserId[pro.userId] = pro.operationalStatus
   }
 
-  const allMembers = allMemberships.filter((m) => m.status !== 'revoked')
+  const members = allMemberships.filter((m) => m.status !== 'revoked')
   const pendingInvites = invites.filter((i) => i.status === 'pending')
-  const pendingCount = pendingInvites.length
 
   const { displayNameByUserId, mobileByUserId, birthDateByUserId } =
-    await loadMemberIdentities(allMembers)
-
-  const memberEntries: TeamEntry[] = allMembers.map((member) => ({ kind: 'member', member }))
-  const inviteEntries: TeamEntry[] = pendingInvites.map((invite) => ({ kind: 'invite', invite }))
-  let viewEntries: TeamEntry[]
-  if (viewFilter === 'active') viewEntries = memberEntries
-  else if (viewFilter === 'pending') viewEntries = inviteEntries
-  else viewEntries = [...memberEntries, ...inviteEntries]
-
-  const entries = filterBySearch(viewEntries, searchQuery, (entry) =>
-    entry.kind === 'member' ? [displayNameByUserId[entry.member.userId]] : [entry.invite.mobile],
-  )
-
-  const state = resolveListSurfaceState({
-    hasAnyData: allMembers.length + pendingInvites.length > 0,
-    visibleCount: entries.length,
-  })
+    await loadMemberIdentities(members)
 
   return {
-    canManage: true,
-    currentUserId: ctx.session.uid,
+    currentUserId,
     orgId,
     baseUrl,
-    entries,
+    entries: [
+      ...members.map((member): TeamEntry => ({ kind: 'member', member })),
+      ...pendingInvites.map((invite): TeamEntry => ({ kind: 'invite', invite })),
+    ],
     displayNameByUserId,
     mobileByUserId,
     birthDateByUserId,
     operationalByUserId,
-    viewFilter,
-    pendingCount,
-    searchQuery,
-    state,
+    pendingCount: pendingInvites.length,
   }
 }

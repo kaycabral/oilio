@@ -1,8 +1,14 @@
 'use server'
 
 import type { MessageTemplate } from '@/domain'
+import { canManageOrg, operatesCrossUnit } from '@/domain'
 import type { BillingCycle, Tier } from '@/domain/billing/tiers'
+import {
+  loadOrganizationsData,
+  type OrganizationsData,
+} from '@/features/company/adapters/load-organizations'
 import { listMessageTemplates } from '@/features/notifications/adapters/message-templates'
+import { loadTeamSnapshot, type TeamSnapshot } from '@/features/team/adapters/load-team'
 import { getSessionUser } from '@/shared/auth/session'
 import type { InvoiceSummary, PaymentMethodSummary } from '@/shared/billing/billing-details'
 import { getDefaultPaymentMethod, listRecentInvoices } from '@/shared/billing/billing-details'
@@ -16,6 +22,42 @@ import { listUnitsForOrg } from '@/shared/org/unit-read'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 
 export type SettingsLoadResult<T> = { ok: true; data: T } | { ok: false; redirectTo: string }
+
+export type OrganizationsSectionData = OrganizationsData
+
+export async function loadOrganizationsSection(): Promise<
+  SettingsLoadResult<OrganizationsSectionData>
+> {
+  const auth = await requireMemberContext()
+  if (!auth.ok) return auth
+  if (!operatesCrossUnit(auth.ctx.membership)) return { ok: false, redirectTo: '/agenda' }
+
+  track('settings_section_viewed', {
+    org_id: auth.ctx.membership.orgId,
+    user_id: auth.session.uid,
+    section: 'organizations',
+  })
+
+  const data = await loadOrganizationsData(auth.ctx.membership, auth.session.uid)
+  return data ? { ok: true, data } : { ok: false, redirectTo: '/onboarding' }
+}
+
+export type TeamSectionData = TeamSnapshot
+
+export async function loadTeamSection(): Promise<SettingsLoadResult<TeamSectionData>> {
+  const auth = await requireMemberContext()
+  if (!auth.ok) return auth
+  if (!canManageOrg(auth.ctx.membership.role)) return { ok: false, redirectTo: '/agenda' }
+
+  track('settings_section_viewed', {
+    org_id: auth.ctx.membership.orgId,
+    user_id: auth.session.uid,
+    section: 'team',
+  })
+
+  const data = await loadTeamSnapshot(auth.ctx.membership.orgId, auth.session.uid)
+  return { ok: true, data }
+}
 
 async function requireMemberContext() {
   if (!isSupabaseConfigured()) return { ok: false as const, redirectTo: '/' }

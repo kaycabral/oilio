@@ -20,8 +20,8 @@ test.describe('Navegação filtrada por papel (AC-08)', () => {
     await expect(nav.getByRole('link', { name: 'Dashboard' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Caixa' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Comissões' })).toHaveCount(0)
-    await expect(nav.getByRole('link', { name: 'Negócios' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Equipe' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Negócios' })).toHaveCount(0)
+    await expect(nav.getByRole('link', { name: 'Equipe' })).toHaveCount(0)
 
     await expect(nav.getByRole('link', { name: 'Perfil' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Privacidade' })).toHaveCount(0)

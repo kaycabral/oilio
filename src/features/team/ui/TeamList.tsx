@@ -4,11 +4,10 @@ import { BirthdayIndicator } from '@/components/BirthdayIndicator'
 import { RowActions, type RowAction } from '@/components/RowActions'
 import { WhatsappAction } from '@/components/WhatsappAction'
 import { isOperational, roleLabel, type MembershipStatus, type OperationalStatus } from '@/domain'
-import type { TeamEntry, TeamViewFilter } from '@/features/team/adapters/load-team'
+import type { TeamEntry, TeamViewFilter } from '@/features/team/core/team-view'
 import { isBirthdayToday } from '@/shared/birthday'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
-import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { toRoute } from '@/shared/routes'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Avatar, AvatarFallback, Badge, List, type ListItemDescriptor } from '@cbrl/design'
@@ -55,6 +54,10 @@ function memberBadges(
   )
 }
 
+function toViewFilter(value: string): TeamViewFilter {
+  return value === 'active' || value === 'pending' ? value : 'all'
+}
+
 export function TeamList({
   entries,
   header,
@@ -68,7 +71,11 @@ export function TeamList({
   mobileByUserId,
   birthDateByUserId,
   operationalByUserId,
+  onSearch,
+  onViewChange,
 }: {
+  onSearch: (query: string) => void
+  onViewChange: (view: TeamViewFilter) => void
   entries: TeamEntry[]
   header?: ReactNode
   currentUserId: string
@@ -82,7 +89,6 @@ export function TeamList({
   birthDateByUserId: Record<string, string>
   operationalByUserId: Record<string, OperationalStatus>
 }) {
-  const { setParams } = useListUrlControls()
   const { page, pageCount, pageItems, onPageChange } = useClientPagination(entries, {
     resetKey: `${searchQuery}|${viewFilter}`,
   })
@@ -100,7 +106,7 @@ export function TeamList({
       header={header}
       search={{
         value: searchQuery,
-        onSearch: (value) => setParams({ q: value || null }),
+        onSearch,
         placeholder: 'Buscar por nome…',
       }}
       filters={
@@ -111,7 +117,7 @@ export function TeamList({
                 label: 'Status',
                 allLabel: 'Todos',
                 value: viewFilter,
-                onChange: (value) => setParams({ view: value === 'all' ? null : value }),
+                onChange: (value) => onViewChange(toViewFilter(value)),
                 options: [
                   { value: 'active', label: 'Ativos' },
                   {

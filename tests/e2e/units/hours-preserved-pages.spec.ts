@@ -18,7 +18,7 @@ test.describe('Unidade — horários com páginas mantidas (#85)', () => {
     await expect(authedPage.getByRole('switch', { name: 'Segunda', exact: true })).toBeChecked()
 
     await authedPage.goBack()
-    await expect(authedPage).toHaveURL(/\/organizations/)
+    await expect(authedPage).toHaveURL(/#settings\/organizations$/)
     await rowAction(authedPage, 'Unidade 2', 'Editar')
     await expect(authedPage).toHaveURL(new RegExp(`/units/${org.unitIds[1]}`))
 
