@@ -49,7 +49,6 @@ export function AppShell({
         footer={
           <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
         }
-        // Phones: the round initials open the settings straight away (Claude app).
         mobileAccount={{
           name: user.name,
           secondary: user.secondary,

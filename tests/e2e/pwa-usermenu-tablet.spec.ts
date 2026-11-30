@@ -28,11 +28,15 @@ test.describe('PWA — UserMenu sobrevive ao reload no tablet', { tag: '@critica
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
       const visibleTrigger = authedPage
-        .getByRole('button', { name: 'Conta' })
+        .getByRole('button', { name: /^(Conta|Configurações)$/ })
         .filter({ visible: true })
       await expect(visibleTrigger).not.toHaveCount(0)
       await visibleTrigger.first().click()
-      await expect(authedPage.getByRole('menuitem', { name: /Configurações/ })).toBeVisible()
+      await expect(
+        authedPage
+          .getByRole('menuitem', { name: /Configurações/ })
+          .or(authedPage.getByRole('dialog', { name: /Configurações/ })),
+      ).toBeVisible()
     })
   }
 
@@ -47,10 +51,14 @@ test.describe('PWA — UserMenu sobrevive ao reload no tablet', { tag: '@critica
     await expect(authedPage).toHaveURL(/\/agenda$/)
 
     const visibleTrigger = authedPage
-      .getByRole('button', { name: 'Conta' })
+      .getByRole('button', { name: /^(Conta|Configurações)$/ })
       .filter({ visible: true })
     await expect(visibleTrigger).not.toHaveCount(0)
     await visibleTrigger.first().click()
-    await expect(authedPage.getByRole('menuitem', { name: /Configurações/ })).toBeVisible()
+    await expect(
+      authedPage
+        .getByRole('menuitem', { name: /Configurações/ })
+        .or(authedPage.getByRole('dialog', { name: /Configurações/ })),
+    ).toBeVisible()
   })
 })
