@@ -3,7 +3,7 @@ import { isCatalogService } from '@/domain'
 import { loadEditCatalogItemPage } from '@/features/catalog/adapters/load-catalog'
 import { CatalogItemForm } from '@/features/catalog/ui/CatalogItemForm'
 import { ServiceMemberOperationsForm } from '@/features/catalog/ui/ServiceMemberOperationsForm'
-import { Main } from '@cbrl/design'
+import { Main, PageHeader } from '@cbrl/design'
 import { connection } from 'next/server'
 
 export default async function EditCatalogItemPage({ params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +20,7 @@ export default async function EditCatalogItemPage({ params }: { params: Promise<
             { label: item.name, href: null },
           ]}
         />
-        <h1 className="text-2xl font-semibold max-md:sr-only">Editar item</h1>
+        <PageHeader title="Editar item" />
         <CatalogItemForm
           key={item.updatedAt}
           kind={item.kind}

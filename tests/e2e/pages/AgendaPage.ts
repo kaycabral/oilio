@@ -37,7 +37,7 @@ export class AgendaPage {
   }
 
   newAppointmentButton(): Locator {
-    return this.page.getByRole('button', { name: '+ Novo' })
+    return this.page.getByRole('button', { name: 'Novo agendamento' })
   }
 
   newAppointmentDialog(): Locator {

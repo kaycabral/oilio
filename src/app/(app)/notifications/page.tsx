@@ -1,7 +1,7 @@
 import { loadNotificationsPage } from '@/features/notifications/adapters/load-notifications'
 import { NotificationsList } from '@/features/notifications/ui/NotificationsList'
 import { isFeatureEnabled } from '@/shared/flags'
-import { Main } from '@cbrl/design'
+import { Main, PageHeader } from '@cbrl/design'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 
@@ -19,9 +19,7 @@ export default async function NotificationsPage({
   return (
     <Main width="default">
       <div className="space-y-6">
-        <header className="max-md:sr-only">
-          <h1 className="text-2xl font-semibold">Notificações</h1>
-        </header>
+        <PageHeader title="Notificações" />
         <NotificationsList notifications={notifications} activeType={activeType} />
       </div>
     </Main>

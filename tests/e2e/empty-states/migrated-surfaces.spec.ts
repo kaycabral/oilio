@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures'
+import { expectFilterValue } from '../helpers/select'
 import { seedCatalogItem } from '../helpers/session'
 
 test.describe('Migrated surfaces — filtered-empty keeps the filters (#1073)', () => {
@@ -19,7 +20,7 @@ test.describe('Migrated surfaces — filtered-empty keeps the filters (#1073)', 
 
     await authedPage.goto('/orders?status=closed')
     await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()
-    await expect(authedPage.getByRole('combobox', { name: 'Status' })).toHaveText('Fechadas')
+    await expectFilterValue(authedPage, 'Status', 'Fechadas')
     await expect(authedPage.getByText(/nenhuma venda para o filtro/i)).toBeVisible()
     await expect(authedPage.getByText('Nenhuma venda registrada')).toBeHidden()
   })

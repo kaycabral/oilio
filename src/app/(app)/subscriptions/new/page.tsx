@@ -4,7 +4,7 @@ import { isCapabilityLocked } from '@/features/billing/adapters/capability-lock'
 import { loadCustomersAndPlans } from '@/features/subscriptions/adapters/load-subscription-form'
 import { SubscriptionForm } from '@/features/subscriptions/ui/SubscriptionForm'
 import { requireCapabilityPage } from '@/shared/org/membership'
-import { Button, Main } from '@cbrl/design'
+import { Button, Main, PageHeader } from '@cbrl/design'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
@@ -27,7 +27,7 @@ export default async function NewSubscriptionPage() {
               { label: 'Nova', href: null },
             ]}
           />
-          <h1 className="text-2xl font-semibold max-md:sr-only">Nova assinatura</h1>
+          <PageHeader title="Nova assinatura" />
           <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
             <p>Nenhum plano ativo cadastrado.</p>
             <Button asChild variant="outline" className="mt-3">
@@ -49,7 +49,7 @@ export default async function NewSubscriptionPage() {
               { label: 'Nova', href: null },
             ]}
           />
-          <h1 className="text-2xl font-semibold max-md:sr-only">Nova assinatura</h1>
+          <PageHeader title="Nova assinatura" />
           <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
             <p>Nenhum cliente cadastrado.</p>
             <Button asChild variant="outline" className="mt-3">
@@ -70,7 +70,7 @@ export default async function NewSubscriptionPage() {
             { label: 'Nova', href: null },
           ]}
         />
-        <h1 className="text-2xl font-semibold max-md:sr-only">Nova assinatura</h1>
+        <PageHeader title="Nova assinatura" />
         <ResetAfterSubmit>
           <SubscriptionForm customers={customers} plans={plans} />
         </ResetAfterSubmit>

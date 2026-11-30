@@ -16,6 +16,7 @@ import {
 import { patchUser } from '@/shared/db/pg/users-store'
 import { Schema, SchemaTransformation } from 'effect'
 import { expect, test } from '../fixtures'
+import { filterOptions } from '../helpers/select'
 import {
   pgReadProjection,
   seedClosedOrder,
@@ -223,8 +224,8 @@ test.describe(
       await expect(anonRow.getByText(realName)).toBeVisible()
       await expect(anonRow.getByText(neutralLabel)).toHaveCount(0)
 
-      await authedPage.getByRole('combobox', { name: 'Membro' }).click()
-      await expect(authedPage.getByRole('option', { name: neutralLabel })).toBeAttached()
+      const memberOptions = await filterOptions(authedPage, 'Membro')
+      await expect(memberOptions.filter({ hasText: neutralLabel })).toBeAttached()
       await authedPage.keyboard.press('Escape')
     })
   },

@@ -1,5 +1,6 @@
 'use client'
 
+import { FiltersMenu } from '@/components/filters-menu'
 import { RowActions } from '@/components/RowActions'
 import type { BillingCycle, Customer, Subscription, SubscriptionStatus } from '@/domain'
 import { SUBSCRIPTION_STATUS_LABEL } from '@/domain'
@@ -10,7 +11,7 @@ import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, Button, FloatingAction, List, PageHeader } from '@cbrl/design'
+import { Badge, List, PageHeader } from '@cbrl/design'
 import { CreditCard, Plus, RotateCw } from 'lucide-react'
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
@@ -77,44 +78,44 @@ export function SubscriptionsList({
       getKey={(s) => s.id}
       isFiltered={isFiltered}
       header={
-        <>
-          <PageHeader
-            title="Assinaturas"
-            actions={
-              canManage ? (
-                <Button asChild className="max-md:hidden">
-                  <Link href={toRoute('/subscriptions/new')}>Nova assinatura</Link>
-                </Button>
-              ) : null
-            }
-          />
-          {canManage ? (
-            <FloatingAction asChild>
-              <Link href={toRoute('/subscriptions/new')}>
-                <Plus aria-hidden /> Nova assinatura
-              </Link>
-            </FloatingAction>
-          ) : null}
-        </>
+        <PageHeader
+          title="Assinaturas"
+          primaryAction={
+            canManage
+              ? {
+                  label: 'Nova assinatura',
+                  icon: Plus,
+                  render: (children) => (
+                    <Link href={toRoute('/subscriptions/new')}>{children}</Link>
+                  ),
+                }
+              : undefined
+          }
+        />
       }
       search={{
         value: searchQuery,
         onSearch: (value) => setParams({ q: value || null }),
         placeholder: 'Buscar por cliente…',
       }}
-      filters={[
-        {
-          key: 'status',
-          label: 'Status',
-          allLabel: 'Todas',
-          value: filter,
-          onChange: (value) => setParams({ status: value === 'all' ? null : value }),
-          options: [
-            { value: 'open', label: 'Em aberto' },
-            { value: 'cancelled', label: 'Encerradas' },
-          ],
-        },
-      ]}
+      toolbarExtra={
+        <FiltersMenu
+          onClear={() => setParams({ status: null })}
+          choices={[
+            {
+              key: 'status',
+              label: 'Status',
+              allLabel: 'Todas',
+              value: filter,
+              onChange: (value) => setParams({ status: value === 'all' ? null : value }),
+              options: [
+                { value: 'open', label: 'Em aberto' },
+                { value: 'cancelled', label: 'Encerradas' },
+              ],
+            },
+          ]}
+        />
+      }
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
       empty={{
         icon: <CreditCard />,

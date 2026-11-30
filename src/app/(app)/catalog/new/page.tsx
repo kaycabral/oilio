@@ -2,7 +2,7 @@ import { Breadcrumbs } from '@/components/breadcrumbs'
 import { ResetAfterSubmit } from '@/components/reset-after-submit'
 import { loadNewCatalogItemPage } from '@/features/catalog/adapters/load-catalog'
 import { CatalogItemForm } from '@/features/catalog/ui/CatalogItemForm'
-import { Main } from '@cbrl/design'
+import { Main, PageHeader } from '@cbrl/design'
 import { connection } from 'next/server'
 
 export default async function NewCatalogItemPage({
@@ -23,7 +23,7 @@ export default async function NewCatalogItemPage({
             { label: 'Novo', href: null },
           ]}
         />
-        <h1 className="text-2xl font-semibold max-md:sr-only">Novo item</h1>
+        <PageHeader title="Novo item" />
         <ResetAfterSubmit>
           <CatalogItemForm kind={kind} units={units} categories={categories} />
         </ResetAfterSubmit>

@@ -1,16 +1,17 @@
 'use client'
 
 import { RowActions } from '@/components/RowActions'
+import { FiltersMenu } from '@/components/filters-menu'
 import type { Customer, Order, OrderStatus } from '@/domain'
 import { createOrderFormAction } from '@/features/orders/adapters/orders.actions'
-import { NewSaleButton, NewSaleFloatingAction } from '@/features/orders/ui/NewSaleButton'
+import { NewSaleButton, NewSaleSubmit } from '@/features/orders/ui/NewSaleButton'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
 import { toRoute } from '@/shared/routes'
 import { Badge, EmptyState, List, PageHeader } from '@cbrl/design'
-import { Clock, Receipt } from 'lucide-react'
+import { Clock, Plus, Receipt } from 'lucide-react'
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
 
@@ -67,49 +68,49 @@ export function OrdersList({
       getKey={(o) => o.id}
       isFiltered={isFiltered}
       header={
-        <>
-          <PageHeader
-            title="Vendas"
-            actions={
-              <div className="flex items-center gap-3 max-md:hidden">
-                {isAgendaVertical ? (
-                  <span className="text-muted-foreground hidden text-sm sm:inline">
-                    Ou inicie um atendimento na{' '}
-                    <Link href={toRoute('/agenda')} className="underline underline-offset-2">
-                      Agenda
-                    </Link>
-                    .
-                  </span>
-                ) : null}
-                <form action={createOrderFormAction}>
-                  <NewSaleButton />
-                </form>
-              </div>
-            }
-          />
-          <form action={createOrderFormAction}>
-            <NewSaleFloatingAction />
-          </form>
-        </>
+        <PageHeader
+          title="Vendas"
+          description={
+            isAgendaVertical ? (
+              <>
+                Ou inicie um atendimento na{' '}
+                <Link href={toRoute('/agenda')} className="underline underline-offset-2">
+                  Agenda
+                </Link>
+                .
+              </>
+            ) : undefined
+          }
+          primaryAction={{
+            label: 'Nova venda',
+            icon: Plus,
+            render: (children) => <NewSaleSubmit>{children}</NewSaleSubmit>,
+          }}
+        />
       }
       search={{
         value: searchQuery,
         onSearch: (value) => setParams({ q: value || null }),
         placeholder: 'Buscar por cliente…',
       }}
-      filters={[
-        {
-          key: 'status',
-          label: 'Status',
-          allLabel: 'Todas',
-          value: filter,
-          onChange: (value) => setParams({ status: value === 'all' ? null : value }),
-          options: [
-            { value: 'open', label: 'Abertas' },
-            { value: 'closed', label: 'Fechadas' },
-          ],
-        },
-      ]}
+      toolbarExtra={
+        <FiltersMenu
+          onClear={() => setParams({ status: null })}
+          choices={[
+            {
+              key: 'status',
+              label: 'Status',
+              allLabel: 'Todas',
+              value: filter,
+              onChange: (value) => setParams({ status: value === 'all' ? null : value }),
+              options: [
+                { value: 'open', label: 'Abertas' },
+                { value: 'closed', label: 'Fechadas' },
+              ],
+            },
+          ]}
+        />
+      }
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
       empty={
         <div className="flex flex-col items-center gap-4">

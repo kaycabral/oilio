@@ -1,7 +1,7 @@
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { loadEditPlanPage } from '@/features/plans/adapters/load-plans'
 import { PlanForm } from '@/features/plans/ui/PlanForm'
-import { Main } from '@cbrl/design'
+import { Main, PageHeader } from '@cbrl/design'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 
@@ -23,7 +23,7 @@ export default async function EditPlanPage({ params }: { params: Promise<{ id: s
             { label: plan.name, href: null },
           ]}
         />
-        <h1 className="text-2xl font-semibold max-md:sr-only">Editar plano</h1>
+        <PageHeader title="Editar plano" />
         <PlanForm
           key={plan.updatedAt}
           plan={plan}

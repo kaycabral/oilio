@@ -1,18 +1,23 @@
 'use client'
 
+import { FiltersMenu } from '@/components/filters-menu'
 import {
   DASHBOARD_PERIODS,
+  DEFAULT_PERIOD,
   type DashboardPeriod,
   periodLabel,
 } from '@/features/dashboard/core/filters'
+import { toRoute } from '@/shared/routes'
 import {
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Button,
+  DateField,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+  FieldLabel,
 } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -23,85 +28,114 @@ export type DashboardFiltersProps = {
   toDate: string
 }
 
+function dashboardHref(period: DashboardPeriod, from: string, to: string): string {
+  const sp = new URLSearchParams()
+  if (period !== DEFAULT_PERIOD) sp.set('period', period)
+  if (period === 'custom') {
+    if (from) sp.set('from', from)
+    if (to) sp.set('to', to)
+  }
+  const qs = sp.toString()
+  return qs ? `/dashboard?${qs}` : '/dashboard'
+}
+
 export function DashboardFilters({ selectedPeriod, fromDate, toDate }: DashboardFiltersProps) {
   const router = useRouter()
-  const [customFrom, setCustomFrom] = useState(fromDate)
-  const [customTo, setCustomTo] = useState(toDate)
+  const [customOpen, setCustomOpen] = useState(false)
 
-  function navigate(next: { period?: DashboardPeriod; from?: string; to?: string }) {
-    const sp = new URLSearchParams()
-    const period = next.period ?? selectedPeriod
-    if (period && period !== '30d') sp.set('period', period)
-    if (period === 'custom') {
-      const from = next.from ?? customFrom
-      const to = next.to ?? customTo
-      if (from) sp.set('from', from)
-      if (to) sp.set('to', to)
-    }
-    const qs = sp.toString()
-    router.push(qs ? `/dashboard?${qs}` : '/dashboard')
+  function navigate(period: DashboardPeriod, from = fromDate, to = toDate) {
+    router.push(toRoute(dashboardHref(period, from, to)))
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3" aria-label="Filtros do dashboard">
-      <div className="flex flex-col gap-1 text-xs">
-        <Label htmlFor="dashboard-period" className="text-muted-foreground">
-          Período
-        </Label>
-        <Select
-          value={selectedPeriod}
-          onValueChange={(value) => {
-            const period = DASHBOARD_PERIODS.find((p) => p === value)
-            if (period) navigate({ period })
-          }}
-        >
-          <SelectTrigger id="dashboard-period">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {DASHBOARD_PERIODS.map((p) => (
-              <SelectItem key={p} value={p}>
-                {periodLabel(p)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {selectedPeriod === 'custom' ? (
-        <>
-          <label htmlFor="dashboard-filter-from" className="flex flex-col gap-1 text-xs">
-            <span className="text-muted-foreground">De</span>
-            <Input
-              id="dashboard-filter-from"
-              type="date"
-              aria-label="Data inicial"
-              value={customFrom}
-              max={customTo || undefined}
-              onChange={(e) => {
-                setCustomFrom(e.target.value)
-                if (e.target.value && customTo) navigate({ from: e.target.value, to: customTo })
-              }}
-              className="h-9 w-auto"
-            />
-          </label>
-          <label htmlFor="dashboard-filter-to" className="flex flex-col gap-1 text-xs">
-            <span className="text-muted-foreground">Até</span>
-            <Input
-              id="dashboard-filter-to"
-              type="date"
-              aria-label="Data final"
-              value={customTo}
-              min={customFrom || undefined}
-              onChange={(e) => {
-                setCustomTo(e.target.value)
-                if (customFrom && e.target.value) navigate({ from: customFrom, to: e.target.value })
-              }}
-              className="h-9 w-auto"
-            />
-          </label>
-        </>
+    <>
+      <FiltersMenu
+        onClear={() => navigate(DEFAULT_PERIOD)}
+        choices={[
+          {
+            key: 'period',
+            label: 'Período',
+            allValue: DEFAULT_PERIOD,
+            value: selectedPeriod,
+            onChange: (value) => {
+              if (value === 'custom') return setCustomOpen(true)
+              const period = DASHBOARD_PERIODS.find((p) => p === value)
+              if (period) navigate(period)
+            },
+            options: DASHBOARD_PERIODS.map((p) => ({
+              value: p,
+              label: p === 'custom' ? 'Personalizado…' : periodLabel(p),
+            })),
+          },
+        ]}
+      />
+      {customOpen ? (
+        <CustomPeriodDialog
+          fromDate={fromDate}
+          toDate={toDate}
+          onOpenChange={setCustomOpen}
+          onApply={(from, to) => navigate('custom', from, to)}
+        />
       ) : null}
-    </div>
+    </>
+  )
+}
+
+function CustomPeriodDialog({
+  fromDate,
+  toDate,
+  onOpenChange,
+  onApply,
+}: {
+  fromDate: string
+  toDate: string
+  onOpenChange: (open: boolean) => void
+  onApply: (from: string, to: string) => void
+}) {
+  const [from, setFrom] = useState(fromDate)
+  const [to, setTo] = useState(toDate)
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Período</DialogTitle>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          <Field>
+            <FieldLabel htmlFor="dashboard-filter-from">De</FieldLabel>
+            <DateField
+              id="dashboard-filter-from"
+              aria-label="Data inicial"
+              value={from}
+              max={to || undefined}
+              placeholder="Início"
+              onValueChange={setFrom}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="dashboard-filter-to">Até</FieldLabel>
+            <DateField
+              id="dashboard-filter-to"
+              aria-label="Data final"
+              value={to}
+              min={from || undefined}
+              placeholder="Fim"
+              onValueChange={setTo}
+            />
+          </Field>
+        </div>
+        <DialogFooter>
+          <Button
+            disabled={!from || !to}
+            onClick={() => {
+              onApply(from, to)
+              onOpenChange(false)
+            }}
+          >
+            Aplicar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

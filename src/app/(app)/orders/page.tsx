@@ -1,6 +1,6 @@
 import { loadOrdersPage } from '@/features/orders/adapters/load-orders'
 import { OrdersList } from '@/features/orders/ui/OrdersList'
-import { EmptyState, Main } from '@cbrl/design'
+import { EmptyState, Main, PageHeader } from '@cbrl/design'
 import { Store } from 'lucide-react'
 import Link from 'next/link'
 import { connection } from 'next/server'
@@ -17,7 +17,7 @@ export default async function OrdersPage({
     return (
       <Main width="default">
         <div className="space-y-6">
-          <h1 className="text-2xl font-semibold max-md:sr-only">Vendas</h1>
+          <PageHeader title="Vendas" />
           <EmptyState
             icon={<Store />}
             title="Nenhuma unidade ativa"

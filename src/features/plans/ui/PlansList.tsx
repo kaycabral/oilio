@@ -1,5 +1,6 @@
 'use client'
 
+import { FiltersMenu } from '@/components/filters-menu'
 import { RowActions, type RowAction } from '@/components/RowActions'
 import { type BillingCycle, type SubscriptionPlan } from '@/domain'
 import type { PlanStatusFilter } from '@/features/plans/adapters/load-plans'
@@ -11,7 +12,7 @@ import type { WithCanDelete } from '@/shared/org/delete-guard'
 import { useCapability } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, Button, FloatingAction, List, PageHeader } from '@cbrl/design'
+import { Badge, List, PageHeader } from '@cbrl/design'
 import { CreditCard, Plus } from 'lucide-react'
 import Link from 'next/link'
 
@@ -57,57 +58,55 @@ export function PlansList({
       getKey={(p) => p.id}
       isFiltered={isFiltered}
       header={
-        <>
-          <PageHeader
-            title="Planos de assinatura"
-            actions={
-              showCreate ? (
-                <Button asChild className="max-md:hidden">
-                  <Link href={toRoute('/plans/new')}>Novo plano</Link>
-                </Button>
-              ) : null
-            }
-          />
-          {showCreate ? (
-            <FloatingAction asChild>
-              <Link href={toRoute('/plans/new')}>
-                <Plus aria-hidden /> Novo plano
-              </Link>
-            </FloatingAction>
-          ) : null}
-        </>
+        <PageHeader
+          title="Planos de assinatura"
+          primaryAction={
+            showCreate
+              ? {
+                  label: 'Novo plano',
+                  icon: Plus,
+                  render: (children) => <Link href={toRoute('/plans/new')}>{children}</Link>,
+                }
+              : undefined
+          }
+        />
       }
       search={{
         value: searchQuery,
         onSearch: (value) => setParams({ q: value || null }),
         placeholder: 'Buscar por nome…',
       }}
-      filters={[
-        {
-          key: 'cycle',
-          label: 'Ciclo',
-          allLabel: 'Todos',
-          value: cycleFilter,
-          onChange: (value) => setParams({ cycle: value === 'all' ? null : value }),
-          options: [
-            { value: 'monthly', label: CYCLE_LABELS.monthly },
-            { value: 'quarterly', label: CYCLE_LABELS.quarterly },
-            { value: 'semiannual', label: CYCLE_LABELS.semiannual },
-            { value: 'annual', label: CYCLE_LABELS.annual },
-          ],
-        },
-        {
-          key: 'status',
-          label: 'Status',
-          allLabel: 'Todos',
-          value: statusFilter,
-          onChange: (value) => setParams({ status: value === 'all' ? null : value }),
-          options: [
-            { value: 'active', label: 'Ativos' },
-            { value: 'inactive', label: 'Inativos' },
-          ],
-        },
-      ]}
+      toolbarExtra={
+        <FiltersMenu
+          onClear={() => setParams({ cycle: null, status: null })}
+          choices={[
+            {
+              key: 'cycle',
+              label: 'Ciclo',
+              allLabel: 'Todos',
+              value: cycleFilter,
+              onChange: (value) => setParams({ cycle: value === 'all' ? null : value }),
+              options: [
+                { value: 'monthly', label: CYCLE_LABELS.monthly },
+                { value: 'quarterly', label: CYCLE_LABELS.quarterly },
+                { value: 'semiannual', label: CYCLE_LABELS.semiannual },
+                { value: 'annual', label: CYCLE_LABELS.annual },
+              ],
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              allLabel: 'Todos',
+              value: statusFilter,
+              onChange: (value) => setParams({ status: value === 'all' ? null : value }),
+              options: [
+                { value: 'active', label: 'Ativos' },
+                { value: 'inactive', label: 'Inativos' },
+              ],
+            },
+          ]}
+        />
+      }
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
       empty={{
         icon: <CreditCard />,

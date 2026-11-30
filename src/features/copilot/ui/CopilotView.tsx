@@ -2,6 +2,7 @@ import type { Goal } from '@/domain'
 import type { CopilotPageProps } from '@/features/copilot/adapters/load-copilot'
 import { formatPeriodLabel } from '@/features/copilot/core/period'
 import type { GoalTracking } from '@/features/copilot/core/tracking'
+import { PageHeader } from '@cbrl/design'
 import { GoalForm } from './GoalForm'
 import { GoalTrackingPanel } from './GoalTrackingPanel'
 
@@ -32,12 +33,10 @@ export function CopilotView(props: CopilotPageProps) {
 function CopilotShell({ period, children }: { period: string; children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-1 max-md:sr-only">
-        <h1 className="text-2xl font-semibold">Copiloto</h1>
-        <p className="text-muted-foreground text-sm">
-          Sua meta de lucro de {formatPeriodLabel(period)} e a distância até ela.
-        </p>
-      </header>
+      <PageHeader
+        title="Copiloto"
+        description={`Sua meta de lucro de ${formatPeriodLabel(period)} e a distância até ela.`}
+      />
       {children}
     </div>
   )

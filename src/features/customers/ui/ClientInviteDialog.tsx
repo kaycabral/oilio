@@ -11,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  FloatingAction,
 } from '@cbrl/design'
 import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
@@ -19,12 +18,17 @@ import { ClientInviteForm } from './ClientInviteForm'
 
 export function ClientInviteDialog({
   trigger,
-  floating = false,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   trigger?: React.ReactNode
-  floating?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const controlled = controlledOpen !== undefined
+  const open = controlled ? controlledOpen : ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   const { org, user, units, activeUnitId } = useOrg()
 
   const activeUnit = units.find((u) => u.id === activeUnitId) ?? null
@@ -32,19 +36,16 @@ export function ClientInviteDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button className={floating ? 'max-md:hidden' : undefined}>
-            <UserPlus className="h-4 w-4" />
-            Convidar cliente
-          </Button>
-        )}
-      </DialogTrigger>
-      {floating ? (
-        <FloatingAction onClick={() => setOpen(true)}>
-          <UserPlus aria-hidden /> Convidar cliente
-        </FloatingAction>
-      ) : null}
+      {controlled && trigger === undefined ? null : (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button>
+              <UserPlus className="h-4 w-4" />
+              Convidar cliente
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Convidar cliente</DialogTitle>

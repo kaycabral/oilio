@@ -16,7 +16,8 @@ import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { toRoute } from '@/shared/routes'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Avatar, AvatarFallback, AvatarImage, List, PageHeader } from '@cbrl/design'
-import { Users } from 'lucide-react'
+import { UserPlus, Users } from 'lucide-react'
+import { useState } from 'react'
 import { ClientInviteDialog } from './ClientInviteDialog'
 
 function buildImpact(c: Customer): () => Promise<DeletionImpact> {
@@ -70,13 +71,26 @@ export function CustomersList({
   const { page, pageCount, pageItems, onPageChange } = useClientPagination(customers, {
     resetKey: searchQuery,
   })
+  const [inviteOpen, setInviteOpen] = useState(false)
 
   return (
     <List
       items={pageItems}
       getKey={(c) => c.id}
       isFiltered={isFiltered}
-      header={<PageHeader title="Clientes" actions={<ClientInviteDialog floating />} />}
+      header={
+        <>
+          <PageHeader
+            title="Clientes"
+            primaryAction={{
+              label: 'Convidar cliente',
+              icon: UserPlus,
+              onSelect: () => setInviteOpen(true),
+            }}
+          />
+          <ClientInviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+        </>
+      }
       search={{
         value: searchQuery,
         onSearch: (value) => setParams({ q: value || null }),
