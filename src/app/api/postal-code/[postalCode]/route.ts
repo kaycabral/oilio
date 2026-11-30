@@ -1,3 +1,4 @@
+import { getSessionUser } from '@/shared/auth/session'
 import { lookupPostalCode } from '@cbrl/br/postal-code'
 import { withRequestContext } from '@cbrl/log'
 import { NextResponse } from 'next/server'
@@ -11,6 +12,9 @@ const FAILURE = {
 } as const
 
 async function getHandler(_req: Request, { params }: { params: Promise<{ postalCode: string }> }) {
+  const session = await getSessionUser()
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
   const { postalCode } = await params
   const result = await lookupPostalCode(postalCode, { init: { next: { revalidate } } })
   if (!result.ok) {

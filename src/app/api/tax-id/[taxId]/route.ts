@@ -1,4 +1,5 @@
 import { normalizeTaxId } from '@/domain'
+import { getSessionUser } from '@/shared/auth/session'
 import { BrasilApiCnpjResponse, normalizeCompanyLookup } from '@/shared/company/company-lookup'
 import { readJson } from '@/shared/http'
 import { isValidCnpj } from '@cbrl/br/tax-id'
@@ -7,6 +8,9 @@ import { Schema } from 'effect'
 import { NextResponse } from 'next/server'
 
 async function getHandler(_req: Request, { params }: { params: Promise<{ taxId: string }> }) {
+  const session = await getSessionUser()
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
   const { taxId: rawParam } = await params
   const taxId = normalizeTaxId(rawParam)
   if (!isValidCnpj(taxId)) {
