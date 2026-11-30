@@ -62,8 +62,8 @@ describe('visibleSettingsSections', () => {
 
 describe('settingsUrl', () => {
   it('points the old full-page routes at the modal section', () => {
-    expect(settingsUrl('team')).toBe('/agenda#settings/team')
-    expect(settingsUrl('organizations')).toBe('/agenda#settings/organizations')
+    expect(settingsUrl('team')).toBe('/orders#settings/team')
+    expect(settingsUrl('organizations')).toBe('/orders#settings/organizations')
   })
 })
 

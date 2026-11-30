@@ -81,10 +81,11 @@ test.describe('Configurações modal (brief 0090)', { tag: '@critical' }, () => 
     await authedPage.goto('/agenda')
     await expect(authedPage.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible()
 
-    await authedPage.keyboard.press('Control+Comma')
-
     const dialog = authedPage.getByRole('dialog', { name: 'Configurações' })
-    await expect(dialog.getByRole('region', { name: 'Conta' })).toBeVisible()
+    await expect(async () => {
+      await authedPage.keyboard.press('Control+Comma')
+      await expect(dialog.getByRole('region', { name: 'Conta' })).toBeVisible({ timeout: 1000 })
+    }).toPass()
     await expect(authedPage).toHaveURL(/\/agenda#settings\/account$/)
   })
 

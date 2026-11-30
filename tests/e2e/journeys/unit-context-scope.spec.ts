@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures'
+import { expectContextSwitch } from '../helpers/context-menu'
 import {
   seedOpenOrder as centralSeedOpenOrder,
   seedBlock,
@@ -113,10 +114,7 @@ test.describe('Active-unit operating context (#1050)', { tag: '@critical' }, () 
       await authedPage.goto('/agenda')
       await expect(authedPage.getByRole('heading', { name: 'Agenda' })).toBeVisible()
       await expect(authedPage.getByRole('combobox', { name: 'Unidade ativa' })).toHaveCount(0)
-      await expect(authedPage.getByLabel('Contexto da unidade')).toHaveAttribute(
-        'data-interactive',
-        'false',
-      )
+      await expectContextSwitch(authedPage, false)
     })
   })
 

@@ -41,7 +41,7 @@ import {
   type SettingsDialogSection,
 } from '@cbrl/design'
 import { Bell, Building2, CircleUser, CreditCard, Palette, ShieldCheck, Users } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 const HASH_SECTION_PREFIX = SETTINGS_HASH_PREFIX.slice(1, -1)
@@ -159,6 +159,20 @@ export function SettingsModal() {
     HASH_SECTION_PREFIX,
     visibleKeys,
   )
+
+  const pathname = usePathname()
+  const lastPathname = useRef(pathname)
+  useEffect(() => {
+    if (lastPathname.current === pathname) return
+    lastPathname.current = pathname
+    const timer = setTimeout(() => {
+      const { hash } = window.location
+      const target = visibleKeys.find((key) => hash === `${SETTINGS_HASH_PREFIX}${key}`)
+      if (target) open(target)
+      else close()
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [pathname, close, open, visibleKeys])
 
   const [loaded, setLoaded] = useState<LoadedSection | null>(null)
   const requestId = useRef(0)

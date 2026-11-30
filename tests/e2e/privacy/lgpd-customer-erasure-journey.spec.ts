@@ -18,6 +18,7 @@ import {
   signInAndAttachSession,
   timestamptzToIso,
 } from '../helpers/session'
+import { teamRow } from '../helpers/team'
 
 const asStr = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
 
@@ -138,9 +139,8 @@ test.describe(
       await signInAndAttachSession(context, owner.email, owner.password)
       const page = await context.newPage()
 
-      const main = page.getByRole('main')
       await page.goto('/team')
-      await expect(main.getByText('E2E Owner', { exact: true })).toBeVisible()
+      await expect(teamRow(page, 'E2E Owner')).toBeVisible()
 
       const newName = `Retificado C3 ${Date.now()}`
       await page.goto('/settings/profile')
@@ -150,8 +150,8 @@ test.describe(
       await expect(page.getByText('Perfil atualizado.')).toBeVisible()
 
       await page.goto('/team')
-      await expect(main.getByText(newName, { exact: true })).toBeVisible()
-      await expect(main.getByText('E2E Owner', { exact: true })).toHaveCount(0)
+      await expect(teamRow(page, newName)).toBeVisible()
+      await expect(teamRow(page, 'E2E Owner')).toHaveCount(0)
       const updated = (await pgQueryProjection('users', 'uid', owner.uid))[0] ?? null
       expect(asStr(updated?.display_name)).toEqual(newName)
       await page.close()

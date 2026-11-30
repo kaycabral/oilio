@@ -159,8 +159,10 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Negócio' }),
       ).toBeVisible()
-      await expect(accountMenuTrigger(authedPage)).toContainText('Estúdio Recém-Criado')
       await expect(authedPage.getByText('Agora em Estúdio Recém-Criado')).toBeVisible()
+      await authedPage.keyboard.press('Escape')
+      await expect(authedPage.getByRole('dialog')).toHaveCount(0)
+      await expect(accountMenuTrigger(authedPage)).toContainText('Estúdio Recém-Criado')
     })
   })
 })

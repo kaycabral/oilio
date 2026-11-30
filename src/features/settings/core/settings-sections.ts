@@ -84,7 +84,7 @@ export function settingsHash(section: SettingsModalKey): string {
   return `${SETTINGS_HASH_PREFIX}${section}`
 }
 
-export const SETTINGS_HOST_ROUTE = '/agenda'
+export const SETTINGS_HOST_ROUTE = '/orders'
 
 export function settingsUrl(section: SettingsModalKey): string {
   return `${SETTINGS_HOST_ROUTE}${settingsHash(section)}`

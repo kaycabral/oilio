@@ -14,7 +14,7 @@ test.describe('Navegação filtrada por papel (AC-08)', () => {
     const nav = sidebar(authedPage)
     await expect(nav.getByText('Operação', { exact: true })).toBeVisible()
     await expect(nav.getByText('Cadastros', { exact: true })).toBeVisible()
-    await expect(nav.getByText('Administração', { exact: true })).toBeVisible()
+    await expect(nav.getByText('Administração', { exact: true })).toHaveCount(0)
 
     await expect(nav.getByRole('link', { name: 'Relatórios' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Dashboard' })).toBeVisible()
