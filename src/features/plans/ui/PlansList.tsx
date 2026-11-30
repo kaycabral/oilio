@@ -57,8 +57,8 @@ export function PlansList({
       getKey={(p) => p.id}
       isFiltered={isFiltered}
       header={
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold">Planos de assinatura</h1>
+        <header className="flex items-center justify-between max-md:justify-end">
+          <h1 className="text-2xl font-semibold max-md:sr-only">Planos de assinatura</h1>
           {showCreate ? (
             <Button asChild>
               <Link href={toRoute('/plans/new')}>Novo plano</Link>

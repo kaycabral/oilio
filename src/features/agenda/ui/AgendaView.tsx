@@ -116,8 +116,8 @@ export function AgendaView({
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Agenda</h1>
+      <header className="flex flex-wrap items-center justify-between gap-3 max-md:justify-end">
+        <h1 className="text-2xl font-semibold max-md:sr-only">Agenda</h1>
         <div className="flex items-center gap-2">
           <Button
             size="sm"

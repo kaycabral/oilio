@@ -22,7 +22,7 @@ export default async function EditPlanPage({ params }: { params: Promise<{ id: s
           { label: plan.name, href: null },
         ]}
       />
-      <h1 className="text-2xl font-semibold">Editar plano</h1>
+      <h1 className="text-2xl font-semibold max-md:sr-only">Editar plano</h1>
       <PlanForm
         key={plan.updatedAt}
         plan={plan}

@@ -67,8 +67,8 @@ export function OrdersList({
       getKey={(o) => o.id}
       isFiltered={isFiltered}
       header={
-        <header className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold">Vendas</h1>
+        <header className="flex items-center justify-between gap-3 max-md:justify-end">
+          <h1 className="text-2xl font-semibold max-md:sr-only">Vendas</h1>
           <div className="flex items-center gap-3">
             {isAgendaVertical ? (
               <span className="text-muted-foreground hidden text-sm sm:inline">

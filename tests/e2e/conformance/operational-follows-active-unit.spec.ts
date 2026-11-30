@@ -126,7 +126,7 @@ test.describe(
       await expect(switcher).toContainText('Unidade 1')
 
       await authedPage.goto('/dashboard')
-      await expect(authedPage.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+      await expect(authedPage.getByRole('heading', { name: 'Painel' })).toBeVisible()
       await expect(authedPage.getByText('R$ 111,00')).toBeVisible()
       await expect(authedPage.getByText('R$ 222,00')).toBeHidden()
       await expect(authedPage.getByRole('combobox', { name: 'Unidade' })).toHaveCount(0)

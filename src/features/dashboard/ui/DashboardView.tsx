@@ -15,8 +15,8 @@ export function DashboardView({
 }: DashboardPageProps) {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4 max-md:justify-end">
+        <h1 className="text-2xl font-semibold max-md:sr-only">Painel</h1>
         <div className="flex flex-wrap items-end gap-4">
           <DashboardFilters
             selectedPeriod={filters.period}

@@ -1,5 +1,7 @@
 'use client'
 
+import { useOrgMenuActions } from '@/components/org-unit-menu-items'
+import { canManageOrg, operatesCrossUnit } from '@/domain'
 import {
   loadBillingSection,
   loadNotificationsSection,
@@ -28,8 +30,9 @@ import {
   TeamPanel,
 } from '@/features/settings/ui/section-panels'
 import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-context'
+import { signOutClient } from '@/shared/auth/sign-out'
 import { isFeatureEnabled } from '@/shared/flags'
-import { useOrg } from '@/shared/org/org-context'
+import { useCapability, useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
   SettingsDialog,
@@ -39,11 +42,9 @@ import {
   ThemeSetting,
   useHashSection,
   type SettingsDialogSection,
+  type SettingsWorkspaces,
 } from '@cbrl/design'
 import { Bell, Building2, CircleUser, CreditCard, Palette, ShieldCheck, Users } from 'lucide-react'
-import { useOrgMenuActions } from '@/components/org-unit-menu-items'
-import { canManageOrg } from '@/domain'
-import { signOutClient } from '@/shared/auth/sign-out'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -142,6 +143,7 @@ export function SettingsModal() {
   const orgContext = useOrg()
   const { membership, user } = orgContext
   const orgActions = useOrgMenuActions()
+  const unitsSwitcher = useUnitsSwitcher()
   const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(
     () => [
       ACCOUNT_SECTION,
@@ -222,12 +224,14 @@ export function SettingsModal() {
       sections={sections}
       value={section}
       onValueChange={open}
-      // Phones (Claude app): the business switcher on top, theme tiles and
-      // "Sair" at the end.
       groupLabels={{ account: 'Conta', oilio: 'Oilio' }}
       appearance="appearance"
       workspaces={{
-        items: orgContext.orgs.map((o) => ({ id: o.id, name: o.name, description: user.email ?? undefined })),
+        items: orgContext.orgs.map((o) => ({
+          id: o.id,
+          name: o.name,
+          description: user.email ?? undefined,
+        })),
         current: orgContext.org.id,
         onSelect: (id) => {
           if (id !== orgContext.org.id) void orgContext.setActiveOrg(id)
@@ -238,6 +242,7 @@ export function SettingsModal() {
             : undefined,
         addLabel: 'Novo negócio',
       }}
+      units={unitsSwitcher}
       signOut={{
         onSelect: () => {
           void signOutClient().then(() => {
@@ -263,6 +268,31 @@ export function SettingsModal() {
       ) : null}
     </SettingsDialog>
   )
+}
+
+function useUnitsSwitcher(): SettingsWorkspaces | undefined {
+  const { units, activeUnitId, unitLocked, membership, setActiveUnit } = useOrg()
+  const orgActions = useOrgMenuActions()
+  const unitsUnlimited = useCapability('units.unlimited')
+  const canSwitchUnit = !unitLocked && units.length >= 2
+  const canCreateUnit = orgActions !== null && operatesCrossUnit(membership)
+  if (!canSwitchUnit && !canCreateUnit) return undefined
+  const needsUpgrade = !unitsUnlimited && units.length > 0
+  return {
+    title: 'Unidades',
+    items: units.map((u) => ({ id: u.id, name: u.name })),
+    current: activeUnitId ?? '',
+    onSelect: (id) => {
+      if (canSwitchUnit && id !== activeUnitId) void setActiveUnit(id)
+    },
+    onAdd: canCreateUnit
+      ? () => {
+          if (needsUpgrade) window.location.hash = settingsHash('billing')
+          else orgActions.openNewUnit()
+        }
+      : undefined,
+    addLabel: 'Nova unidade',
+  }
 }
 
 function AppearanceSettings() {
