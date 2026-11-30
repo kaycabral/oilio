@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures'
-import { chooseOption } from '../helpers/select'
+import { chooseFilter } from '../helpers/select'
 import {
   seedClosedOrder as seedClosedOrderHelper,
   seedCommission as seedCommissionDoc,
@@ -176,8 +176,8 @@ test.describe('Relatório de comissões (#998)', () => {
     await expect(authedPage.getByText('Servico Pago')).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Por membro' })).toBeVisible()
 
-    await chooseOption(authedPage, 'Status', 'Pago')
-    await authedPage.getByRole('button', { name: 'Filtrar' }).click()
+    await chooseFilter(authedPage, 'Status', 'Pago')
+    await expect(authedPage).toHaveURL(/status=pago/)
     await expect(authedPage.getByText('Servico Pago')).toBeVisible({ timeout: 5000 })
     await expect(authedPage.getByText('Servico Pendente')).toBeHidden()
     await expect(authedPage.getByText('R$ 25,00').first()).toBeVisible()

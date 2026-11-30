@@ -1,7 +1,8 @@
 'use client'
 
-import { Button, FloatingAction } from '@cbrl/design'
-import { Plus } from 'lucide-react'
+import { createOrderFormAction } from '@/features/orders/adapters/orders.actions'
+import { Button } from '@cbrl/design'
+import type { ComponentProps } from 'react'
 import { useFormStatus } from 'react-dom'
 
 export function NewSaleButton() {
@@ -13,11 +14,15 @@ export function NewSaleButton() {
   )
 }
 
-export function NewSaleFloatingAction() {
+function PendingSubmit(props: ComponentProps<'button'>) {
   const { pending } = useFormStatus()
+  return <button {...props} type="submit" disabled={pending} aria-busy={pending} />
+}
+
+export function NewSaleSubmit(props: ComponentProps<'button'>) {
   return (
-    <FloatingAction type="submit" disabled={pending}>
-      <Plus aria-hidden /> {pending ? 'Abrindo…' : 'Nova venda'}
-    </FloatingAction>
+    <form action={createOrderFormAction} className="contents">
+      <PendingSubmit {...props} />
+    </form>
   )
 }

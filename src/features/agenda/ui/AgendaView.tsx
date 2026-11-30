@@ -12,8 +12,8 @@ import {
   getTodayInOrgTz,
   shiftDateInOrgTz,
 } from '@/domain'
-import { Button, EmptyState, Input } from '@cbrl/design'
-import { CalendarDays } from 'lucide-react'
+import { Button, EmptyState, Input, PageHeader } from '@cbrl/design'
+import { CalendarDays, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -116,58 +116,64 @@ export function AgendaView({
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3 max-md:justify-end">
-        <h1 className="text-2xl font-semibold max-md:sr-only">Agenda</h1>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            onClick={openCreateDialog}
-            disabled={!canCreate}
-            title={
-              canCreate ? undefined : 'Cadastre uma unidade com profissional e serviço primeiro.'
-            }
-          >
-            + Novo
-          </Button>
-          <Button
-            variant={showCancelled ? 'secondary' : 'outline'}
-            size="sm"
-            aria-pressed={showCancelled}
-            onClick={() => navigate({ showCancelled: !showCancelled })}
-            title="Exibir também os agendamentos cancelados na grade"
-          >
-            {showCancelled ? 'Ocultar cancelados' : 'Mostrar cancelados'}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate({ date: shiftDateInOrgTz(date, -1, timezone) })}
-          >
-            ←
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate({ date: today })}
-            disabled={date === today}
-          >
-            Hoje
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate({ date: shiftDateInOrgTz(date, 1, timezone) })}
-          >
-            →
-          </Button>
-          <Input
-            type="date"
-            value={date}
-            onChange={(e) => navigate({ date: e.target.value })}
-            className="h-9 w-auto"
-          />
-        </div>
-      </header>
+      <PageHeader
+        title="Agenda"
+        primaryAction={
+          canCreate
+            ? { label: 'Novo agendamento', icon: Plus, onSelect: openCreateDialog }
+            : undefined
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {canCreate ? null : (
+              <Button
+                size="lg"
+                disabled
+                title="Cadastre uma unidade com profissional e serviço primeiro."
+              >
+                <Plus aria-hidden /> Novo agendamento
+              </Button>
+            )}
+            <Button
+              variant={showCancelled ? 'secondary' : 'outline'}
+              size="sm"
+              aria-pressed={showCancelled}
+              onClick={() => navigate({ showCancelled: !showCancelled })}
+              title="Exibir também os agendamentos cancelados na grade"
+            >
+              {showCancelled ? 'Ocultar cancelados' : 'Mostrar cancelados'}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate({ date: shiftDateInOrgTz(date, -1, timezone) })}
+            >
+              ←
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate({ date: today })}
+              disabled={date === today}
+            >
+              Hoje
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate({ date: shiftDateInOrgTz(date, 1, timezone) })}
+            >
+              →
+            </Button>
+            <Input
+              type="date"
+              value={date}
+              onChange={(e) => navigate({ date: e.target.value })}
+              className="h-9 w-auto"
+            />
+          </div>
+        }
+      />
 
       <p className="text-muted-foreground text-sm capitalize">{formatDateLabel(date)}</p>
 

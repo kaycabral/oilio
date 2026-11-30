@@ -1,9 +1,20 @@
 import type { DashboardPageProps } from '@/features/dashboard/adapters/load-dashboard'
+import { type DashboardFilters as Filters, periodLabel } from '@/features/dashboard/core/filters'
 import { formatBRLFromCents } from '@cbrl/br/money'
+import { PageHeader } from '@cbrl/design'
 import { DashboardFilters } from './DashboardFilters'
 import { KpiCard, deltaPctFor, formatCount, formatPercent } from './KpiCard'
 import { PendenciesPanel } from './PendenciesPanel'
 import { TrendChart } from './TrendChart'
+
+function shortDate(iso: string): string {
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
+}
+
+function filterSummary(filters: Filters): string {
+  if (filters.period !== 'custom') return periodLabel(filters.period)
+  return `${shortDate(filters.fromDate)} – ${shortDate(filters.toDate)}`
+}
 
 export function DashboardView({
   filters,
@@ -15,16 +26,17 @@ export function DashboardView({
 }: DashboardPageProps) {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 max-md:justify-end">
-        <h1 className="text-2xl font-semibold max-md:sr-only">Painel</h1>
-        <div className="flex flex-wrap items-end gap-4">
+      <PageHeader
+        title="Painel"
+        description={filterSummary(filters)}
+        actions={
           <DashboardFilters
             selectedPeriod={filters.period}
             fromDate={filters.fromDate}
             toDate={filters.toDate}
           />
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard

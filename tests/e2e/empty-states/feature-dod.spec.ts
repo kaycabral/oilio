@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures'
-import { chooseOptionByIndex } from '../helpers/select'
+import { chooseOptionByIndex, expectFilterValue } from '../helpers/select'
 import { seedCustomer, seedSubscriptionPlan } from '../helpers/session'
 
 test.describe('Empty-state protagonista — Feature DoD (brief 0034 · #1071)', () => {
@@ -11,7 +11,7 @@ test.describe('Empty-state protagonista — Feature DoD (brief 0034 · #1071)', 
     await expect(authedPage.getByText('Nenhuma assinatura cadastrada')).toBeVisible()
     await expect(authedPage.getByRole('link', { name: 'Nova assinatura' })).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Assinaturas' })).toBeHidden()
-    await expect(authedPage.getByRole('combobox', { name: 'Status' })).toBeHidden()
+    await expect(authedPage.getByRole('button', { name: /^Filtros/ })).toBeHidden()
     await expect(authedPage.getByRole('searchbox')).toBeHidden()
 
     await authedPage.goto('/customers')
@@ -54,12 +54,12 @@ test.describe('Empty-state protagonista — Feature DoD (brief 0034 · #1071)', 
 
     await authedPage.goto('/subscriptions?status=open')
     await expect(authedPage.getByRole('heading', { name: 'Assinaturas' })).toBeVisible()
-    await expect(authedPage.getByRole('combobox', { name: 'Status' })).toHaveText('Em aberto')
+    await expectFilterValue(authedPage, 'Status', 'Em aberto')
     await expect(authedPage.getByText(planLabel)).toBeVisible({ timeout: 5000 })
 
     await authedPage.goto('/subscriptions?status=cancelled')
     await expect(authedPage.getByRole('heading', { name: 'Assinaturas' })).toBeVisible()
-    await expect(authedPage.getByRole('combobox', { name: 'Status' })).toHaveText('Encerradas')
+    await expectFilterValue(authedPage, 'Status', 'Encerradas')
     await expect(authedPage.getByText(/nenhuma assinatura para/i)).toBeVisible()
     await expect(authedPage.getByText('Nenhuma assinatura cadastrada')).toBeHidden()
   })

@@ -1,6 +1,7 @@
 'use client'
 
 import { RowActions, type RowAction } from '@/components/RowActions'
+import { FiltersMenu } from '@/components/filters-menu'
 import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
 import { isCatalogService } from '@/domain'
 import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
@@ -10,7 +11,7 @@ import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, Button, FloatingAction, List, PageHeader } from '@cbrl/design'
+import { Badge, List, PageHeader } from '@cbrl/design'
 import { Handshake, Package, PackageOpen, Plus } from 'lucide-react'
 import Link from 'next/link'
 
@@ -50,55 +51,56 @@ export function CatalogList({
       getKey={(it) => it.id}
       isFiltered={isFiltered}
       header={
-        <>
-          <PageHeader
-            title="Catálogo"
-            actions={
-              canManage ? (
-                <Button asChild className="max-md:hidden">
-                  <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>Novo item</Link>
-                </Button>
-              ) : null
-            }
-          />
-          {canManage ? (
-            <FloatingAction asChild>
-              <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>
-                <Plus aria-hidden /> Novo item
-              </Link>
-            </FloatingAction>
-          ) : null}
-        </>
+        <PageHeader
+          title="Catálogo"
+          primaryAction={
+            canManage
+              ? {
+                  label: 'Novo item',
+                  icon: Plus,
+                  render: (children) => (
+                    <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>{children}</Link>
+                  ),
+                }
+              : undefined
+          }
+        />
       }
       search={{
         value: searchQuery,
         onSearch: (value) => setParams({ q: value || null }),
         placeholder: 'Buscar por nome…',
       }}
-      filters={[
-        {
-          key: 'kind',
-          label: 'Tipo',
-          allLabel: 'Todos',
-          value: kindFilter,
-          onChange: (value) => setParams({ kind: value === 'all' ? null : value }),
-          options: [
-            { value: 'service', label: 'Serviços' },
-            { value: 'product', label: 'Produtos' },
-          ],
-        },
-        {
-          key: 'category',
-          label: 'Categoria',
-          allLabel: 'Todas',
-          value: categoryFilter === '' ? ALL_CATEGORIES : categoryFilter,
-          onChange: (value) => setParams({ categoryId: value === ALL_CATEGORIES ? null : value }),
-          options: [
-            ...categories.map((c) => ({ value: c.id, label: c.name })),
-            { value: '__none', label: 'Sem categoria' },
-          ],
-        },
-      ]}
+      toolbarExtra={
+        <FiltersMenu
+          onClear={() => setParams({ kind: null, categoryId: null })}
+          choices={[
+            {
+              key: 'kind',
+              label: 'Tipo',
+              allLabel: 'Todos',
+              value: kindFilter,
+              onChange: (value) => setParams({ kind: value === 'all' ? null : value }),
+              options: [
+                { value: 'service', label: 'Serviços' },
+                { value: 'product', label: 'Produtos' },
+              ],
+            },
+            {
+              key: 'category',
+              label: 'Categoria',
+              allLabel: 'Todas',
+              value: categoryFilter === '' ? ALL_CATEGORIES : categoryFilter,
+              onChange: (value) =>
+                setParams({ categoryId: value === ALL_CATEGORIES ? null : value }),
+              options: [
+                ...categories.map((c) => ({ value: c.id, label: c.name })),
+                { value: '__none', label: 'Sem categoria' },
+              ],
+            },
+          ]}
+        />
+      }
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
       empty={{
         icon: <PackageOpen />,

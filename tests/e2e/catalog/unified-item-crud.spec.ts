@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures'
 import { fillCatalogName } from '../helpers/forms'
 import { listItem, rowAction, rowActionsTrigger } from '../helpers/list'
 import { expectNotFound } from '../helpers/not-found'
-import { chooseOption } from '../helpers/select'
+import { chooseFilter, chooseOption } from '../helpers/select'
 import { seedCatalogItem, seedCategory } from '../helpers/session'
 
 test.describe('Catálogo unificado — UI (#1005)', () => {
@@ -65,22 +65,22 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
     await expect(authedPage.getByText(svcName, { exact: true })).toBeVisible()
     await expect(authedPage.getByText(prodName, { exact: true })).toBeVisible()
 
-    await chooseOption(authedPage, 'Tipo', 'Produtos')
+    await chooseFilter(authedPage, 'Tipo', 'Produtos')
     await expect(authedPage).toHaveURL(/kind=product/)
     await expect(authedPage.getByText(prodName, { exact: true })).toBeVisible()
     await expect(authedPage.getByText(svcName, { exact: true })).toBeHidden()
 
-    await chooseOption(authedPage, 'Tipo', 'Serviços')
+    await chooseFilter(authedPage, 'Tipo', 'Serviços')
     await expect(authedPage.getByText(svcName, { exact: true })).toBeVisible()
     await expect(authedPage.getByText(prodName, { exact: true })).toBeHidden()
 
-    await chooseOption(authedPage, 'Tipo', 'Todos')
-    await chooseOption(authedPage, 'Categoria', categoryName)
+    await chooseFilter(authedPage, 'Tipo', 'Todos')
+    await chooseFilter(authedPage, 'Categoria', categoryName)
     await expect(authedPage).toHaveURL(new RegExp(`categoryId=${categoryId}`))
     await expect(authedPage.getByText(svcName, { exact: true })).toBeVisible()
     await expect(authedPage.getByText(prodName, { exact: true })).toBeHidden()
 
-    await chooseOption(authedPage, 'Categoria', 'Todas')
+    await chooseFilter(authedPage, 'Categoria', 'Todas')
 
     await rowAction(authedPage, new RegExp(svcName), 'Editar')
     await expect(authedPage).toHaveURL(/\/catalog\/.+/)

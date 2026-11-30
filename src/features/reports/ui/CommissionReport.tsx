@@ -1,5 +1,6 @@
 'use client'
 
+import { FiltersMenu } from '@/components/filters-menu'
 import {
   liquidationStatusOf,
   type Commission,
@@ -15,16 +16,7 @@ import {
 import { formString } from '@/shared/form-data'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import {
-  Button,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@cbrl/design'
+import { Button, Input, Label } from '@cbrl/design'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useActionState, useId, useTransition } from 'react'
 
@@ -85,12 +77,10 @@ export function CommissionReport({
   const pendingCount = commissions.filter((c) => liquidationStatusOf(c) === 'pendente').length
   const canBatchPay = canMarkPaid && memberFilter !== null && pendingCount > 0
 
-  function applyFilters(formData: FormData) {
+  function pushParams(updates: Record<string, string>) {
     const next = new URLSearchParams(searchParams.toString())
-    for (const key of ['from', 'to', 'member', 'status'] as const) {
-      const raw = formString(formData, key).trim()
-      const value = raw === ALL ? '' : raw
-      if (value) next.set(key, value)
+    for (const [key, value] of Object.entries(updates)) {
+      if (value && value !== ALL) next.set(key, value)
       else next.delete(key)
     }
     startTransition(() => {
@@ -98,10 +88,17 @@ export function CommissionReport({
     })
   }
 
+  function applyFilters(formData: FormData) {
+    pushParams({
+      from: formString(formData, 'from').trim(),
+      to: formString(formData, 'to').trim(),
+    })
+  }
+
   return (
     <div className="space-y-6">
-      <header className="space-y-1 max-md:sr-only">
-        <h1 className="text-2xl font-semibold">Relatório de comissões</h1>
+      <header className="space-y-1">
+        <h2 className="text-lg font-semibold">Relatório de comissões</h2>
         <p className="text-muted-foreground text-sm">
           Comissões do período, por membro e status de liquidação.
         </p>
@@ -130,41 +127,32 @@ export function CommissionReport({
             className="w-40"
           />
         </div>
-        <div className="flex flex-col gap-1 text-sm">
-          <Label htmlFor="commission-member">Membro</Label>
-          <Select name="member" defaultValue={memberFilter ?? ALL}>
-            <SelectTrigger id="commission-member">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>Todos</SelectItem>
-              {members.map((m) => (
-                <SelectItem key={m.userId} value={m.userId}>
-                  {m.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1 text-sm">
-          <Label htmlFor="commission-status">Status</Label>
-          <Select name="status" defaultValue={statusFilter ?? ALL}>
-            <SelectTrigger id="commission-status">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>Todos</SelectItem>
-              {STATUS_ORDER.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
         <Button type="submit" disabled={pending}>
           {pending ? 'Filtrando…' : 'Filtrar'}
         </Button>
+        <FiltersMenu
+          onClear={() => pushParams({ member: '', status: '' })}
+          choices={[
+            {
+              key: 'member',
+              label: 'Membro',
+              allLabel: 'Todos',
+              allValue: ALL,
+              value: memberFilter ?? ALL,
+              onChange: (member) => pushParams({ member }),
+              options: members.map((m) => ({ value: m.userId, label: m.name })),
+            },
+            {
+              key: 'status',
+              label: 'Status',
+              allLabel: 'Todos',
+              allValue: ALL,
+              value: statusFilter ?? ALL,
+              onChange: (status) => pushParams({ status }),
+              options: STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABEL[s] })),
+            },
+          ]}
+        />
       </form>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
