@@ -41,6 +41,9 @@ import {
   type SettingsDialogSection,
 } from '@cbrl/design'
 import { Bell, Building2, CircleUser, CreditCard, Palette, ShieldCheck, Users } from 'lucide-react'
+import { useOrgMenuActions } from '@/components/org-unit-menu-items'
+import { canManageOrg } from '@/domain'
+import { signOutClient } from '@/shared/auth/sign-out'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -138,6 +141,7 @@ export function SettingsModal() {
   const router = useRouter()
   const orgContext = useOrg()
   const { membership, user } = orgContext
+  const orgActions = useOrgMenuActions()
   const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(
     () => [
       ACCOUNT_SECTION,
@@ -218,6 +222,30 @@ export function SettingsModal() {
       sections={sections}
       value={section}
       onValueChange={open}
+      // Phones (Claude app): the business switcher on top, theme tiles and
+      // "Sair" at the end.
+      groupLabels={{ account: 'Conta', oilio: 'Oilio' }}
+      appearance="appearance"
+      workspaces={{
+        items: orgContext.orgs.map((o) => ({ id: o.id, name: o.name, description: user.email ?? undefined })),
+        current: orgContext.org.id,
+        onSelect: (id) => {
+          if (id !== orgContext.org.id) void orgContext.setActiveOrg(id)
+        },
+        onAdd:
+          orgActions !== null && canManageOrg(membership.role)
+            ? () => orgActions.openNewOrg()
+            : undefined,
+        addLabel: 'Novo negócio',
+      }}
+      signOut={{
+        onSelect: () => {
+          void signOutClient().then(() => {
+            router.replace('/login')
+            router.refresh()
+          })
+        },
+      }}
     >
       {section === 'account' ? (
         <AccountProfile
