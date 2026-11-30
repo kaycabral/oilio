@@ -6,7 +6,6 @@ import { useFormValidity } from '@/hooks/use-form-validity'
 import {
   Button,
   Input,
-  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -41,13 +40,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
   }
 
   return (
-    <form
-      ref={formRef}
-      action={onSubmit}
-      onInput={refresh}
-      onChange={refresh}
-      className="grid gap-8"
-    >
+    <form ref={formRef} action={onSubmit} onInput={refresh} onChange={refresh} className="contents">
       <fieldset disabled={!canManage || pending} className="contents">
         <SettingsGroup
           title="Negócio"
@@ -59,11 +52,11 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
             ) : undefined
           }
         >
-          <SettingsItem label={<Label htmlFor="company-name">Nome</Label>}>
+          <SettingsItem htmlFor="company-name" label="Nome">
             <Input id="company-name" name="name" defaultValue={org.name} required minLength={2} />
           </SettingsItem>
 
-          <SettingsItem label={<Label htmlFor="company-vertical">Segmento</Label>}>
+          <SettingsItem htmlFor="company-vertical" label="Segmento">
             <Select name="vertical" defaultValue={org.vertical} required>
               <SelectTrigger id="company-vertical">
                 <SelectValue />
@@ -79,7 +72,8 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
           </SettingsItem>
 
           <SettingsItem
-            label={<Label htmlFor="company-website">Site</Label>}
+            htmlFor="company-website"
+            label="Site"
             description="Site ou domínio da marca (opcional)."
           >
             <Input
@@ -95,7 +89,8 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
 
         <SettingsGroup title="Identidade pública">
           <SettingsItem
-            label={<Label htmlFor="company-brandingLogoUrl">URL do logo</Label>}
+            htmlFor="company-brandingLogoUrl"
+            label="URL do logo"
             description={`Aparece na página pública app/${org.slug || 'sua-empresa'}.`}
           >
             <Input
@@ -107,7 +102,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
               maxLength={2048}
             />
           </SettingsItem>
-          <SettingsItem label={<Label htmlFor="company-brandingBannerUrl">URL do banner</Label>}>
+          <SettingsItem htmlFor="company-brandingBannerUrl" label="URL do banner">
             <Input
               id="company-brandingBannerUrl"
               name="brandingBannerUrl"
@@ -118,7 +113,8 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
             />
           </SettingsItem>
           <SettingsItem
-            label={<Label htmlFor="company-brandingDescription">Descrição curta</Label>}
+            htmlFor="company-brandingDescription"
+            label="Descrição curta"
             description={`Até ${ORG_DESCRIPTION_MAX} caracteres.`}
           >
             <Textarea

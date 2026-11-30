@@ -9,7 +9,7 @@ import { useSettingsReload } from '@/features/settings/ui/settings-modal-context
 import {
   Button,
   HighlightedTextarea,
-  Label,
+  SettingsEmpty,
   SettingsGroup,
   SettingsItem,
   Switch,
@@ -22,6 +22,11 @@ const TYPE_LABELS: Record<string, string> = {
   subscription_expired: 'Assinatura vencida',
   subscription_overdue_followup: 'Lembrete de renovação',
   new_customer: 'Novo cliente',
+}
+
+function resultMessage(result: UpdateTemplateResult | null): string | undefined {
+  if (!result) return undefined
+  return result.ok ? 'Salvo!' : result.error
 }
 
 function templateLabel(type: string): string {
@@ -40,7 +45,7 @@ export function NotificationTemplatesForm({
   const reloadSection = useSettingsReload()
 
   return (
-    <div className="grid gap-8">
+    <>
       <SettingsGroup title="Campos disponíveis">
         <SettingsItem
           label="Digite um destes na mensagem"
@@ -53,13 +58,15 @@ export function NotificationTemplatesForm({
           <TemplateCard key={t.type} template={t} canManage={canManage} onSaved={reloadSection} />
         ))
       ) : (
-        <SettingsItem label="Nenhuma notificação ativa. Reative uma das opções abaixo para configurá-la." />
+        <SettingsEmpty>
+          Nenhuma notificação ativa. Reative uma das opções abaixo para configurá-la.
+        </SettingsEmpty>
       )}
 
       {disabled.length > 0 && (
         <DisabledTemplates templates={disabled} canManage={canManage} onSaved={reloadSection} />
       )}
-    </div>
+    </>
   )
 }
 
@@ -100,7 +107,7 @@ function TemplateCard({
           </Button>
         }
       >
-        <SettingsItem label={<Label htmlFor={`enabled-${template.type}`}>Ativo</Label>}>
+        <SettingsItem htmlFor={`enabled-${template.type}`} label="Ativo">
           <Switch
             id={`enabled-${template.type}`}
             name="enabled"
@@ -109,19 +116,22 @@ function TemplateCard({
             disabled={!canManage}
           />
         </SettingsItem>
-        <fieldset disabled={!canManage || pending} className="grid gap-2 py-2.5">
+        <SettingsItem
+          layout="stacked"
+          htmlFor={`body-${template.type}`}
+          label="Mensagem"
+          description={resultMessage(result)}
+        >
           <HighlightedTextarea
             id={`body-${template.type}`}
             name="body"
-            aria-label="Mensagem"
             value={body}
             onChange={(e) => setBody(e.target.value)}
             tokens={NOTIFICATION_TEMPLATE_PLACEHOLDERS}
             rows={4}
+            disabled={!canManage || pending}
           />
-          {result && !result.ok && <p className="text-destructive text-sm">{result.error}</p>}
-          {result && result.ok && <p className="text-muted-foreground text-sm">Salvo!</p>}
-        </fieldset>
+        </SettingsItem>
       </SettingsGroup>
     </form>
   )

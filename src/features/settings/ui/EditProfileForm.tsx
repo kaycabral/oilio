@@ -4,7 +4,7 @@ import { PhoneInput } from '@/components/PhoneInput'
 import { updateProfile } from '@/features/settings/adapters/profile.actions'
 import { useSettingsReload } from '@/features/settings/ui/settings-modal-context'
 import { useFormValidity } from '@/hooks/use-form-validity'
-import { Button, DateField, Input, Label, SettingsGroup, SettingsItem } from '@cbrl/design'
+import { Button, DateField, Input, SettingsGroup, SettingsItem } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -53,7 +53,8 @@ export function EditProfileForm({
         }
       >
         <SettingsItem
-          label={<Label htmlFor={`${uid}-profile-name`}>Nome completo</Label>}
+          htmlFor={`${uid}-profile-name`}
+          label="Nome completo"
           description="Como você aparece para sua equipe"
         >
           <Input
@@ -66,7 +67,8 @@ export function EditProfileForm({
         </SettingsItem>
 
         <SettingsItem
-          label={<Label htmlFor={`${uid}-profile-mobile`}>Celular</Label>}
+          htmlFor={`${uid}-profile-mobile`}
+          label="Celular"
           description="Usado para login e notificações"
         >
           <PhoneInput
@@ -77,9 +79,7 @@ export function EditProfileForm({
           />
         </SettingsItem>
 
-        <SettingsItem
-          label={<Label htmlFor={`${uid}-profile-birthDate`}>Data de nascimento</Label>}
-        >
+        <SettingsItem htmlFor={`${uid}-profile-birthDate`} label="Data de nascimento">
           <DateField
             id={`${uid}-profile-birthDate`}
             name="birthDate"

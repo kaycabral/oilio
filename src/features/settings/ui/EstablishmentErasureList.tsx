@@ -14,6 +14,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  SettingsEmpty,
+  SettingsGroup,
   SettingsItem,
 } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
@@ -25,23 +27,28 @@ export function EstablishmentErasureList({
 }: {
   establishments: LinkedEstablishment[]
 }) {
+  const title = 'Estabelecimentos onde você é cliente'
   if (establishments.length === 0) {
-    return <SettingsItem label="Você não é cliente de nenhum estabelecimento no momento." />
+    return (
+      <SettingsGroup title={title}>
+        <SettingsEmpty>Você não é cliente de nenhum estabelecimento no momento.</SettingsEmpty>
+      </SettingsGroup>
+    )
   }
 
   return (
-    <ul aria-label="Estabelecimentos">
+    <SettingsGroup title={title} listLabel="Estabelecimentos">
       {establishments.map((est) => (
-        <li key={est.orgId}>
-          <SettingsItem
-            label={est.name}
-            description="Exclui seus dados só neste estabelecimento; a conta segue nos demais."
-          >
-            <EraseInEstablishment establishment={est} />
-          </SettingsItem>
-        </li>
+        <SettingsItem
+          key={est.orgId}
+          as="li"
+          label={est.name}
+          description="Exclui seus dados só neste estabelecimento; a conta segue nos demais."
+        >
+          <EraseInEstablishment establishment={est} />
+        </SettingsItem>
       ))}
-    </ul>
+    </SettingsGroup>
   )
 }
 

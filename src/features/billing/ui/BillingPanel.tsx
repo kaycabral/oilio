@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
   Badge,
   Button,
+  SettingsEmpty,
   SettingsGroup,
   SettingsItem,
   Table,
@@ -157,17 +158,10 @@ export function BillingPanel({
     .join(' · ')
 
   return (
-    <div className="grid gap-8">
+    <>
       <SettingsGroup title="Plano">
         <SettingsItem
-          label={
-            <span className="flex flex-wrap items-center gap-2">
-              Plano {TIER_LABEL[tier]}
-              <Badge variant={cancelAtPeriodEnd ? 'outline' : 'default'}>
-                {cancelAtPeriodEnd ? 'Cancela no fim do ciclo' : (STATUS_LABEL[status] ?? status)}
-              </Badge>
-            </span>
-          }
+          label={`Plano ${TIER_LABEL[tier]}`}
           description={
             <>
               {contextLine}
@@ -181,11 +175,14 @@ export function BillingPanel({
             </>
           }
         >
+          <Badge variant={cancelAtPeriodEnd ? 'outline' : 'default'}>
+            {cancelAtPeriodEnd ? 'Cancela no fim do ciclo' : (STATUS_LABEL[status] ?? status)}
+          </Badge>
           {canManageBilling ? (
             <Button variant="secondary" size="sm" onClick={openPortal} disabled={pending}>
               {pending ? 'Abrindo…' : 'Ajustar plano'}
             </Button>
-          ) : undefined}
+          ) : null}
         </SettingsItem>
       </SettingsGroup>
 
@@ -199,7 +196,7 @@ export function BillingPanel({
       <InvoicesGroup invoices={invoices} />
 
       {canCancel && <CancellationZone tier={tier} periodEnd={periodEnd} />}
-    </div>
+    </>
   )
 }
 
@@ -228,12 +225,10 @@ function PaymentGroup({
           ) : undefined}
         </SettingsItem>
       ) : (
-        <SettingsItem
-          label="Nenhum cartão salvo."
-          description={
-            canManageBilling ? 'Adicione um pelo portal de cobrança ("Ajustar plano").' : undefined
-          }
-        />
+        <SettingsEmpty>
+          Nenhum cartão salvo.
+          {canManageBilling ? ' Adicione um pelo portal de cobrança ("Ajustar plano").' : ''}
+        </SettingsEmpty>
       )}
     </SettingsGroup>
   )
@@ -281,7 +276,7 @@ function InvoicesGroup({ invoices }: { invoices: InvoiceSummary[] }) {
           </TableBody>
         </Table>
       ) : (
-        <SettingsItem label="Nenhuma fatura ainda." />
+        <SettingsEmpty>Nenhuma fatura ainda.</SettingsEmpty>
       )}
     </SettingsGroup>
   )
@@ -303,33 +298,28 @@ function SubscribeCard({
   return (
     <SettingsGroup title="Assinar um plano">
       <SettingsItem
-        label={
-          <span className="flex flex-wrap items-center gap-2">
-            Plano Grátis
-            <Badge variant="outline">Ativo</Badge>
-          </span>
-        }
+        label="Plano Grátis"
         description="Desbloqueie assinaturas, comissões, copiloto e relatórios. Você só paga pelas unidades que usar."
-      />
+      >
+        <Badge variant="outline">Ativo</Badge>
+      </SettingsItem>
       {canManageBilling ? (
         <>
           <SettingsItem label="Ciclo">
-            <span className="flex gap-2">
-              <Button
-                variant={cycle === 'monthly' ? 'default' : 'secondary'}
-                size="sm"
-                onClick={() => onCycle('monthly')}
-              >
-                Mensal
-              </Button>
-              <Button
-                variant={cycle === 'annual' ? 'default' : 'secondary'}
-                size="sm"
-                onClick={() => onCycle('annual')}
-              >
-                Anual (2 meses grátis)
-              </Button>
-            </span>
+            <Button
+              variant={cycle === 'monthly' ? 'default' : 'secondary'}
+              size="sm"
+              onClick={() => onCycle('monthly')}
+            >
+              Mensal
+            </Button>
+            <Button
+              variant={cycle === 'annual' ? 'default' : 'secondary'}
+              size="sm"
+              onClick={() => onCycle('annual')}
+            >
+              Anual (2 meses grátis)
+            </Button>
           </SettingsItem>
           <SettingsItem label="Pro">
             <Button size="sm" onClick={() => onSubscribe('pro')} disabled={pending}>
@@ -348,7 +338,7 @@ function SubscribeCard({
           </SettingsItem>
         </>
       ) : (
-        <SettingsItem label="Peça ao dono do Negócio para assinar um plano." />
+        <SettingsEmpty>Peça ao dono do Negócio para assinar um plano.</SettingsEmpty>
       )}
     </SettingsGroup>
   )
@@ -393,10 +383,8 @@ function CancellationZone({ tier, periodEnd }: { tier: Tier; periodEnd: string |
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Manter meu Plano {TIER_LABEL[tier]}</AlertDialogCancel>
-              <AlertDialogAction asChild>
-                <Button variant="destructive" onClick={confirmCancel} disabled={pending}>
-                  {pending ? 'Cancelando…' : 'Cancelar plano'}
-                </Button>
+              <AlertDialogAction onClick={confirmCancel} disabled={pending}>
+                {pending ? 'Cancelando…' : 'Cancelar plano'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

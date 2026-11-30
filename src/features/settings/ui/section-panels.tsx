@@ -32,15 +32,13 @@ export function ProfilePanel({ data }: { data: ProfileSectionData }) {
 
 export function PrivacyPanel({ data }: { data: PrivacySectionData }) {
   return (
-    <div className="grid gap-8">
-      <SettingsGroup title="Estabelecimentos onde você é cliente">
-        <EstablishmentErasureList establishments={data.establishments} />
-      </SettingsGroup>
+    <>
+      <EstablishmentErasureList establishments={data.establishments} />
 
       <SettingsGroup title="Excluir minha conta inteira">
         <DeleteMyDataForm />
       </SettingsGroup>
-    </div>
+    </>
   )
 }
 

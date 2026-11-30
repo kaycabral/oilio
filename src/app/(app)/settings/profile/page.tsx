@@ -3,7 +3,7 @@ import { EditProfileForm } from '@/features/settings/ui/EditProfileForm'
 import { getSessionUser } from '@/shared/auth/session'
 import { track } from '@/shared/lib/track'
 import { getActiveOrgContext } from '@/shared/org/membership'
-import { Card, CardContent, SettingsSection } from '@cbrl/design'
+import { SettingsSection } from '@cbrl/design'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
@@ -27,15 +27,11 @@ export default async function ProfileSettingsPage() {
   const meta = settingsSectionMeta('profile')
   return (
     <SettingsSection title={meta.label} description={meta.description}>
-      <Card>
-        <CardContent>
-          <EditProfileForm
-            defaultName={ctx.user.displayName ?? ''}
-            defaultMobile={ctx.user.mobile ?? ''}
-            defaultBirthDate={ctx.user.birthDate ?? ''}
-          />
-        </CardContent>
-      </Card>
+      <EditProfileForm
+        defaultName={ctx.user.displayName ?? ''}
+        defaultMobile={ctx.user.mobile ?? ''}
+        defaultBirthDate={ctx.user.birthDate ?? ''}
+      />
     </SettingsSection>
   )
 }

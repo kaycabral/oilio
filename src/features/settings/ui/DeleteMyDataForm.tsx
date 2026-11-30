@@ -2,7 +2,7 @@
 
 import { deleteMyDataAction } from '@/features/settings/adapters/privacy.actions'
 import { signOutClient } from '@/shared/auth/sign-out'
-import { Button, Input, Label, SettingsItem } from '@cbrl/design'
+import { Button, Input, SettingsItem } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -50,24 +50,23 @@ export function DeleteMyDataForm() {
         }
       />
       <SettingsItem
+        htmlFor="delete-confirm"
         label={
-          <Label htmlFor="delete-confirm">
+          <>
             Digite <strong>{CONFIRM_WORD}</strong> para confirmar
-          </Label>
+          </>
         }
       >
-        <span className="flex items-center gap-2">
-          <Input
-            id="delete-confirm"
-            name="confirm"
-            autoComplete="off"
-            value={confirmText}
-            onChange={(e) => setConfirmText(e.target.value)}
-          />
-          <Button type="submit" variant="destructive" size="sm" disabled={pending || !canSubmit}>
-            {pending ? 'Anonimizando…' : 'Excluir meus dados'}
-          </Button>
-        </span>
+        <Input
+          id="delete-confirm"
+          name="confirm"
+          autoComplete="off"
+          value={confirmText}
+          onChange={(e) => setConfirmText(e.target.value)}
+        />
+        <Button type="submit" variant="destructive" size="sm" disabled={pending || !canSubmit}>
+          {pending ? 'Anonimizando…' : 'Excluir meus dados'}
+        </Button>
       </SettingsItem>
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
     </form>

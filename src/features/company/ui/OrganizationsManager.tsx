@@ -11,7 +11,7 @@ import type { WithCanDelete } from '@/shared/org/delete-guard'
 import type { OrgOption } from '@/shared/org/org-context'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
-import { Badge, Button, SettingsGroup, SettingsItem } from '@cbrl/design'
+import { Badge, Button, SettingsEmpty, SettingsGroup, SettingsItem } from '@cbrl/design'
 import Link from 'next/link'
 import { useTransition } from 'react'
 
@@ -44,35 +44,37 @@ export function OrganizationsManager({
   const canAddUnit = useCapability('units.unlimited') || units.length === 0
 
   return (
-    <div className="grid gap-8">
+    <>
       <CompanyForm org={org} canManage={canManage} />
 
       <SettingsGroup
         title="Unidades"
         action={canManage ? <AddUnitAction canAddUnit={canAddUnit} /> : undefined}
+        listLabel={units.length > 0 ? 'Unidades do negócio' : undefined}
       >
         {units.length === 0 ? (
-          <SettingsItem
-            label="Nenhuma unidade ainda."
-            description="Crie a primeira para começar a atender."
-          />
+          <SettingsEmpty>
+            Nenhuma unidade ainda. Crie a primeira para começar a atender.
+          </SettingsEmpty>
         ) : (
-          <ul aria-label="Unidades do negócio">
-            {units.map((unit) => (
-              <UnitRow key={unit.id} unit={unit} canManage={canManage} canDelete={canDelete} />
-            ))}
-          </ul>
+          units.map((unit) => (
+            <UnitRow key={unit.id} unit={unit} canManage={canManage} canDelete={canDelete} />
+          ))
         )}
       </SettingsGroup>
 
-      <SettingsGroup title="Outros negócios" action={canManage ? <NewOrgDialog /> : undefined}>
+      <SettingsGroup
+        title="Outros negócios"
+        action={canManage ? <NewOrgDialog /> : undefined}
+        listLabel={otherOrgs.length > 0 ? 'Outros negócios' : undefined}
+      >
         {otherOrgs.length === 0 ? (
-          <SettingsItem label="Você só tem este negócio." />
+          <SettingsEmpty>Você só tem este negócio.</SettingsEmpty>
         ) : (
           otherOrgs.map((o) => <OtherOrgRow key={o.id} orgOption={o} onOpen={setActiveOrg} />)
         )}
       </SettingsGroup>
-    </div>
+    </>
   )
 }
 
@@ -111,30 +113,25 @@ function UnitRow({
   }
 
   return (
-    <li>
-      <SettingsItem
-        label={
-          canManage ? (
-            <Link href={toRoute(`/units/${unit.id}`)} className="hover:underline">
-              {unit.name}
-            </Link>
-          ) : (
-            unit.name
-          )
-        }
-        description={formatAddress(unit)}
-      >
-        <span className="flex items-center gap-2">
-          <Badge variant="outline">{HOURS_MODE_LABELS[unit.agenda.mode]}</Badge>
-          <Badge variant={formalized ? 'default' : 'secondary'}>
-            {formalized ? 'Formalizada' : 'Informal'}
-          </Badge>
-          {canManage ? (
-            <RowActions actions={actions} label={`Ações da unidade ${unit.name}`} />
-          ) : null}
-        </span>
-      </SettingsItem>
-    </li>
+    <SettingsItem
+      as="li"
+      label={
+        canManage ? (
+          <Link href={toRoute(`/units/${unit.id}`)} className="hover:underline">
+            {unit.name}
+          </Link>
+        ) : (
+          unit.name
+        )
+      }
+      description={formatAddress(unit)}
+    >
+      <Badge variant="outline">{HOURS_MODE_LABELS[unit.agenda.mode]}</Badge>
+      <Badge variant={formalized ? 'default' : 'secondary'}>
+        {formalized ? 'Formalizada' : 'Informal'}
+      </Badge>
+      {canManage ? <RowActions actions={actions} label={`Ações da unidade ${unit.name}`} /> : null}
+    </SettingsItem>
   )
 }
 
@@ -148,6 +145,7 @@ function OtherOrgRow({
   const [pending, startTransition] = useTransition()
   return (
     <SettingsItem
+      as="li"
       label={
         <span className="flex items-center gap-2">
           <OrgAvatar orgId={orgOption.id} name={orgOption.name} size="sm" />
