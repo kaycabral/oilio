@@ -18,8 +18,11 @@ import {
 import { ChevronsUpDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect } from 'react'
 import { getNavSections } from './nav-items'
 import { UnitOrgSwitcher } from './unit-org-switcher'
+
+const SETTINGS_ENTRY_HASH = settingsHash('account')
 
 export function AppShell({
   orgName,
@@ -34,6 +37,7 @@ export function AppShell({
   const { membership, units, tier } = useOrg()
   const usesAgenda = units.some((u) => unitUsesAgenda(u))
   const sections = getNavSections(membership, { usesAgenda }, tier)
+  useSettingsShortcut()
 
   return (
     <BaseAppShell
@@ -60,7 +64,7 @@ export function AppShell({
           name={user.name}
           secondary={user.secondary}
           avatarUrl={user.avatarUrl}
-          settings={{ hash: settingsHash('profile'), label: 'Configurações' }}
+          settings={{ hash: SETTINGS_ENTRY_HASH, label: 'Configurações' }}
           align="end"
         />
       }
@@ -87,7 +91,7 @@ function SidebarUserMenu({
       name={name}
       secondary={secondary}
       avatarUrl={avatarUrl}
-      settings={{ hash: settingsHash('profile'), label: 'Configurações' }}
+      settings={{ hash: SETTINGS_ENTRY_HASH, label: 'Configurações' }}
       align="start"
       trigger={
         <SidebarMenuButton
@@ -111,20 +115,18 @@ function SidebarUserMenu({
 }
 
 function Brand({ orgName }: { orgName: string }) {
-  const initials = computeInitials(orgName)
-  return (
-    <>
-      <span className="text-base font-semibold group-data-[collapsible=icon]:hidden">
-        {orgName}
-      </span>
-      <span className="hidden text-base font-semibold group-data-[collapsible=icon]:block">
-        {initials}
-      </span>
-    </>
-  )
+  return <span className="truncate text-base font-semibold">{orgName}</span>
 }
 
-function computeInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).slice(0, 2)
-  return parts.map((p) => p[0]?.toUpperCase() ?? '').join('') || 'S'
+function useSettingsShortcut() {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === ',' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault()
+        window.location.hash = SETTINGS_ENTRY_HASH
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 }

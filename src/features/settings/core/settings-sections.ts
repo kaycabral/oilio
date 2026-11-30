@@ -3,11 +3,14 @@ import { canManageOrg } from '@/domain'
 
 export type SettingsSectionKey = 'profile' | 'privacy' | 'billing' | 'notifications'
 
+export type SettingsModalKey = 'account' | 'appearance' | SettingsSectionKey
+
 export type SettingsSection = {
   key: SettingsSectionKey
   href: string
   label: string
   description: string
+  keywords: readonly string[]
   requiresManage: boolean
 }
 
@@ -17,6 +20,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     href: '/settings/profile',
     label: 'Perfil',
     description: 'Seus dados pessoais, usados em todas as telas.',
+    keywords: ['nome', 'telefone', 'dados pessoais', 'editar perfil'],
     requiresManage: false,
   },
   {
@@ -24,6 +28,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     href: '/settings/billing',
     label: 'Cobrança',
     description: 'Seu plano, unidades cobradas e assinatura do Oilio.',
+    keywords: ['plano', 'assinatura', 'pagamento', 'fatura', 'unidades'],
     requiresManage: true,
   },
   {
@@ -31,6 +36,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     href: '/settings/notifications',
     label: 'Notificações',
     description: 'As mensagens automáticas enviadas por WhatsApp.',
+    keywords: ['whatsapp', 'mensagens', 'lembretes', 'modelos'],
     requiresManage: true,
   },
   {
@@ -38,6 +44,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     href: '/settings/privacy',
     label: 'Privacidade',
     description: 'Seus direitos de dados (LGPD): exportar e excluir.',
+    keywords: ['lgpd', 'dados', 'exportar', 'excluir'],
     requiresManage: false,
   },
 ]
@@ -54,7 +61,7 @@ export function toSettingsSectionKey(value: string | null): SettingsSectionKey |
 
 export const SETTINGS_HASH_PREFIX = '#settings/'
 
-export function settingsHash(section: SettingsSectionKey): string {
+export function settingsHash(section: SettingsModalKey): string {
   return `${SETTINGS_HASH_PREFIX}${section}`
 }
 

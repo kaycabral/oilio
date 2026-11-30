@@ -38,8 +38,10 @@ test.describe('Navegação filtrada por papel (AC-08)', () => {
     await authedPage.getByRole('menuitem', { name: /Configurações/ }).click()
 
     await expect(authedPage.getByRole('dialog')).toBeVisible()
-    await expect(authedPage.getByRole('heading', { name: 'Perfil' })).toBeVisible()
-    await expect(authedPage).toHaveURL(/\/agenda#settings\/profile$/)
+    await expect(
+      authedPage.getByRole('dialog').getByRole('region', { name: 'Conta' }),
+    ).toBeVisible()
+    await expect(authedPage).toHaveURL(/\/agenda#settings\/account$/)
   })
 
   test('recepção não vê Administração nem Comissões', async ({ authedPage, org }) => {

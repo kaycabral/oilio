@@ -14,6 +14,7 @@ import {
   SETTINGS_HASH_PREFIX,
   settingsHash,
   visibleSettingsSections,
+  type SettingsModalKey,
   type SettingsSectionKey,
 } from '@/features/settings/core/settings-sections'
 import {
@@ -26,13 +27,46 @@ import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-con
 import { isFeatureEnabled } from '@/shared/flags'
 import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
-import { SettingsDialog, Skeleton, useHashSection } from '@cbrl/design'
+import {
+  AccountSettings,
+  SettingsDialog,
+  SettingsGroup,
+  SettingsItem,
+  Skeleton,
+  ThemeSetting,
+  useHashSection,
+  type SettingsDialogSection,
+} from '@cbrl/design'
+import { Bell, CircleUser, CreditCard, Palette, ShieldCheck, UserPen } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 const HASH_SECTION_PREFIX = SETTINGS_HASH_PREFIX.slice(1, -1)
 
 export { settingsHash }
+
+const ACCOUNT_SECTION: SettingsDialogSection<SettingsModalKey> = {
+  key: 'account',
+  label: 'Conta',
+  icon: CircleUser,
+  group: 'account',
+  keywords: ['perfil', 'foto', 'nome', 'e-mail'],
+}
+
+const APPEARANCE_SECTION: SettingsDialogSection<SettingsModalKey> = {
+  key: 'appearance',
+  label: 'Aparência',
+  icon: Palette,
+  group: 'appearance',
+  keywords: ['tema', 'claro', 'escuro', 'modo escuro', 'sistema'],
+}
+
+const SECTION_ICONS: Record<SettingsSectionKey, SettingsDialogSection['icon']> = {
+  profile: UserPen,
+  billing: CreditCard,
+  notifications: Bell,
+  privacy: ShieldCheck,
+}
 
 type LoadedSection =
   | { section: 'profile'; data: ProfileSectionData }
@@ -41,6 +75,10 @@ type LoadedSection =
   | { section: 'notifications'; data: NotificationsSectionData }
 
 type LoadOutcome = { ok: true; loaded: LoadedSection } | { ok: false; redirectTo: string }
+
+function isLoadedSection(key: SettingsModalKey): key is SettingsSectionKey {
+  return key !== 'account' && key !== 'appearance'
+}
 
 async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
   switch (target) {
@@ -78,16 +116,28 @@ function SectionPanel({ loaded }: { loaded: LoadedSection }) {
 
 export function SettingsModal() {
   const router = useRouter()
-  const { membership } = useOrg()
-  const sections = useMemo(
-    () =>
-      visibleSettingsSections(membership.role, {
+  const { membership, user } = useOrg()
+  const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(
+    () => [
+      ACCOUNT_SECTION,
+      APPEARANCE_SECTION,
+      ...visibleSettingsSections(membership.role, {
         notifications: isFeatureEnabled('notifications'),
-      }),
+      }).map((s) => ({
+        key: s.key,
+        label: s.label,
+        icon: SECTION_ICONS[s.key],
+        group: 'oilio',
+        keywords: s.keywords,
+      })),
+    ],
     [membership.role],
   )
   const visibleKeys = useMemo(() => sections.map((s) => s.key), [sections])
-  const { section, open, close } = useHashSection(HASH_SECTION_PREFIX, visibleKeys)
+  const { section, open, close } = useHashSection<SettingsModalKey>(
+    HASH_SECTION_PREFIX,
+    visibleKeys,
+  )
 
   const [loaded, setLoaded] = useState<LoadedSection | null>(null)
   const [loading, setLoading] = useState(false)
@@ -111,7 +161,7 @@ export function SettingsModal() {
   )
 
   useEffect(() => {
-    if (!section) {
+    if (!section || !isLoadedSection(section)) {
       setLoaded(null)
       requestId.current++
       return
@@ -120,7 +170,7 @@ export function SettingsModal() {
   }, [section, load])
 
   const reload = useCallback(() => {
-    if (section) void load(section)
+    if (section && isLoadedSection(section)) void load(section)
   }, [section, load])
 
   function onOpenChange(next: boolean) {
@@ -136,16 +186,44 @@ export function SettingsModal() {
       sections={sections}
       value={section}
       onValueChange={open}
-      navLabel="Seções de configuração"
     >
-      {loading || loaded === null || loaded.section !== section ? (
-        <SectionSkeleton />
-      ) : (
-        <SettingsModalProvider value={{ reload }}>
-          <SectionPanel loaded={loaded} />
-        </SettingsModalProvider>
-      )}
+      {section === 'account' ? (
+        <AccountSettings
+          account={{ name: user.displayName, email: user.email, avatarUrl: user.avatarUrl }}
+        />
+      ) : null}
+      {section === 'appearance' ? <AppearanceSettings /> : null}
+      {isLoadedSection(section) ? (
+        <AppSection section={section} loaded={loading ? null : loaded} reload={reload} />
+      ) : null}
     </SettingsDialog>
+  )
+}
+
+function AppearanceSettings() {
+  return (
+    <SettingsGroup title="Geral">
+      <SettingsItem label="Tema">
+        <ThemeSetting />
+      </SettingsItem>
+    </SettingsGroup>
+  )
+}
+
+function AppSection({
+  section,
+  loaded,
+  reload,
+}: {
+  section: SettingsSectionKey
+  loaded: LoadedSection | null
+  reload: () => void
+}) {
+  if (loaded === null || loaded.section !== section) return <SectionSkeleton />
+  return (
+    <SettingsModalProvider value={{ reload }}>
+      <SectionPanel loaded={loaded} />
+    </SettingsModalProvider>
   )
 }
 
