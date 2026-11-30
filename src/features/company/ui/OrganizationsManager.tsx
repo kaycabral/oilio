@@ -146,12 +146,8 @@ function OtherOrgRow({
   return (
     <SettingsItem
       as="li"
-      label={
-        <span className="flex items-center gap-2">
-          <OrgAvatar orgId={orgOption.id} name={orgOption.name} size="sm" />
-          {orgOption.name}
-        </span>
-      }
+      leading={<OrgAvatar orgId={orgOption.id} name={orgOption.name} size="sm" />}
+      label={orgOption.name}
     >
       <Button
         variant="secondary"
