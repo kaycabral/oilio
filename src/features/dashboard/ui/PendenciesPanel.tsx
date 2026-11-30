@@ -1,7 +1,9 @@
+'use client'
+
 import type { DashboardPendencies } from '@/features/dashboard/core/pendencies'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Card, CardContent, CardDescription, CardTitle } from '@cbrl/design'
-import { ArrowRight } from 'lucide-react'
+import { Card, CardContent, CardDescription, CardTitle, List } from '@cbrl/design'
+import { Receipt, UserRound } from 'lucide-react'
 import Link from 'next/link'
 
 export type PendenciesPanelProps = {
@@ -53,32 +55,21 @@ export function PendenciesPanel({ pendencies, unitsById, customersById }: Penden
                 >
                   Vendas em aberto
                 </h3>
-                <ul className="divide-border divide-y">
-                  {openOrders.map((c) => (
-                    <li key={c.id}>
-                      <Link
-                        href={{ pathname: `/orders/${c.id}` }}
-                        className="hover:bg-accent/50 -mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-2 text-sm"
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate font-medium">
-                            {c.customerId
-                              ? (customersById[c.customerId] ?? 'Cliente desconhecido')
-                              : 'Venda avulsa'}
-                          </div>
-                          <div className="text-muted-foreground text-xs">
-                            {unitsById[c.unitId] ?? '—'} · {formatHoursOpen(c.hoursOpen)} ·{' '}
-                            {formatBRLFromCents(c.totalCents)}
-                          </div>
-                        </div>
-                        <ArrowRight
-                          className="text-muted-foreground h-4 w-4 shrink-0"
-                          aria-hidden
-                        />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <List
+                  bordered={false}
+                  items={openOrders}
+                  getKey={(c) => c.id}
+                  linkComponent={Link}
+                  renderItem={(c) => ({
+                    icon: <Receipt />,
+                    title: c.customerId
+                      ? (customersById[c.customerId] ?? 'Cliente desconhecido')
+                      : 'Venda avulsa',
+                    description: `${unitsById[c.unitId] ?? '—'} · ${formatHoursOpen(c.hoursOpen)}`,
+                    trailing: formatBRLFromCents(c.totalCents),
+                    href: `/orders/${c.id}`,
+                  })}
+                />
               </section>
             ) : null}
 
@@ -90,27 +81,18 @@ export function PendenciesPanel({ pendencies, unitsById, customersById }: Penden
                 >
                   Clientes inativos
                 </h3>
-                <ul className="divide-border divide-y">
-                  {inactiveCustomers.map((c) => (
-                    <li key={c.id}>
-                      <Link
-                        href={{ pathname: `/customers/${c.id}` }}
-                        className="hover:bg-accent/50 -mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-2 text-sm"
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate font-medium">{c.name}</div>
-                          <div className="text-muted-foreground text-xs">
-                            {formatDaysInactive(c.daysInactive)}
-                          </div>
-                        </div>
-                        <ArrowRight
-                          className="text-muted-foreground h-4 w-4 shrink-0"
-                          aria-hidden
-                        />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <List
+                  bordered={false}
+                  items={inactiveCustomers}
+                  getKey={(c) => c.id}
+                  linkComponent={Link}
+                  renderItem={(c) => ({
+                    icon: <UserRound />,
+                    title: c.name,
+                    description: formatDaysInactive(c.daysInactive),
+                    href: `/customers/${c.id}`,
+                  })}
+                />
               </section>
             ) : null}
           </div>

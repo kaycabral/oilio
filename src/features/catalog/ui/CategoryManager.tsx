@@ -7,7 +7,8 @@ import {
   deleteCategory,
   getCategoryDeletionImpactAction,
 } from '@/features/categories/adapters/categories.actions'
-import { Button, Input, Label } from '@cbrl/design'
+import { Button, Input, Label, List } from '@cbrl/design'
+import { Tag } from 'lucide-react'
 import { useState, useTransition } from 'react'
 
 function buildCategoryImpact(categoryId: string): () => Promise<DeletionImpact> {
@@ -54,21 +55,23 @@ export function CategoryManager({
       {categories.length === 0 ? (
         <p className="text-muted-foreground text-sm">Nenhuma categoria cadastrada ainda.</p>
       ) : (
-        <ul className="divide-border divide-y text-sm">
-          {categories.map((c) => (
-            <li key={c.id} className="flex items-center justify-between py-2">
-              <span>{c.name}</span>
-              {canDelete ? (
-                <DeleteAction
-                  action={() => deleteCategory(c.id)}
-                  title={`Excluir categoria "${c.name}"?`}
-                  description="Os itens desta categoria passam a aparecer como “Sem categoria”. Pedidos, relatórios e assinaturas não são afetados."
-                  loadImpact={buildCategoryImpact(c.id)}
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <List
+          bordered={false}
+          items={categories}
+          getKey={(c) => c.id}
+          renderItem={(c) => ({
+            icon: <Tag />,
+            title: c.name,
+            actions: canDelete ? (
+              <DeleteAction
+                action={() => deleteCategory(c.id)}
+                title={`Excluir categoria "${c.name}"?`}
+                description="Os itens desta categoria passam a aparecer como “Sem categoria”. Pedidos, relatórios e assinaturas não são afetados."
+                loadImpact={buildCategoryImpact(c.id)}
+              />
+            ) : undefined,
+          })}
+        />
       )}
 
       {canManage ? (

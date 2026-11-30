@@ -10,7 +10,19 @@ import type { CashReportPeriod } from '@/features/cash/core/range'
 import { formString } from '@/shared/form-data'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents, formatSignedBRLFromCents } from '@cbrl/br/money'
-import { Button, Input, Label } from '@cbrl/design'
+import {
+  Button,
+  Input,
+  Label,
+  List,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@cbrl/design'
+import { Wallet } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useId, useMemo, useTransition } from 'react'
 
@@ -182,14 +194,16 @@ export function SalesReport({
         {salesByMethodEntries.length === 0 ? (
           <p className="text-muted-foreground">Nenhuma venda no período.</p>
         ) : (
-          <ul className="space-y-1">
-            {salesByMethodEntries.map(([pm, v]) => (
-              <li key={pm} className="flex justify-between gap-2">
-                <span className="text-muted-foreground">{PAYMENT_LABEL[pm]}</span>
-                <span className="font-medium tabular-nums">{formatBRLFromCents(v)}</span>
-              </li>
-            ))}
-          </ul>
+          <List
+            bordered={false}
+            items={salesByMethodEntries}
+            getKey={([pm]) => pm}
+            renderItem={([pm, v]) => ({
+              icon: <Wallet />,
+              title: PAYMENT_LABEL[pm],
+              trailing: formatBRLFromCents(v),
+            })}
+          />
         )}
       </section>
 
@@ -198,39 +212,37 @@ export function SalesReport({
         {movements.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nenhuma venda no período.</p>
         ) : (
-          <div className="border-border overflow-x-auto rounded-md border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/30">
-                <tr>
-                  <th className="px-3 py-2 text-left font-medium">Data</th>
-                  <th className="px-3 py-2 text-left font-medium">Tipo</th>
-                  <th className="px-3 py-2 text-left font-medium">Forma</th>
-                  <th className="px-3 py-2 text-right font-medium">Valor</th>
-                </tr>
-              </thead>
-              <tbody className="divide-border divide-y">
-                {movements.map((m) => {
-                  const detail = m.paymentMethod ? PAYMENT_LABEL[m.paymentMethod] : '—'
-                  return (
-                    <tr key={m.id}>
-                      <td className="px-3 py-2">{formatDateTime(m.createdAt)}</td>
-                      <td className="px-3 py-2">{KIND_LABEL[m.kind] ?? m.kind}</td>
-                      <td className="text-muted-foreground px-3 py-2">{detail}</td>
-                      <td
-                        className={`px-3 py-2 text-right font-medium tabular-nums ${
-                          m.direction === 'in' ? 'text-positive' : 'text-destructive'
-                        }`}
-                      >
-                        {formatSignedBRLFromCents(
-                          m.direction === 'in' ? m.amountCents : -m.amountCents,
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Data</TableHead>
+                <TableHead>Tipo</TableHead>
+                <TableHead>Forma</TableHead>
+                <TableHead className="text-right">Valor</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {movements.map((m) => {
+                const detail = m.paymentMethod ? PAYMENT_LABEL[m.paymentMethod] : '—'
+                return (
+                  <TableRow key={m.id}>
+                    <TableCell>{formatDateTime(m.createdAt)}</TableCell>
+                    <TableCell>{KIND_LABEL[m.kind] ?? m.kind}</TableCell>
+                    <TableCell className="text-muted-foreground">{detail}</TableCell>
+                    <TableCell
+                      className={`text-right font-medium tabular-nums ${
+                        m.direction === 'in' ? 'text-positive' : 'text-destructive'
+                      }`}
+                    >
+                      {formatSignedBRLFromCents(
+                        m.direction === 'in' ? m.amountCents : -m.amountCents,
+                      )}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
         )}
       </section>
     </div>

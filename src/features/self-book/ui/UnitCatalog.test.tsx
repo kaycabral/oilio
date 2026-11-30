@@ -74,7 +74,11 @@ function serviceNamesInOrder(): string[] {
   const list = screen.getByRole('list')
   return within(list)
     .getAllByRole('listitem')
-    .map((li) => within(li).getByRole('link').querySelector('span')?.textContent ?? '')
+    .map(
+      (li) =>
+        within(li).getByRole('link').querySelector('[data-slot="list-item-title"]')?.textContent ??
+        '',
+    )
 }
 
 describe('UnitCatalog — plan coverage (brief 0079)', () => {

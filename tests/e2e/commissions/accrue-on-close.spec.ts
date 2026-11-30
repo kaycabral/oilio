@@ -85,12 +85,12 @@ test.describe('Comissão — accrual no fechamento (#999)', { tag: '@critical' }
       .locator('section')
       .filter({ has: authedPage.getByRole('heading', { name: 'Comissões geradas' }) })
     await expect(section).toBeVisible()
-    await expect(section.getByText('· Corte Comissionado')).toBeVisible()
+    await expect(section.getByText('Corte Comissionado', { exact: false })).toBeVisible()
     await expect(section.getByText('R$ 25,00').first()).toBeVisible()
     await expect(section.getByText('Pomada Sem Comissao')).toBeHidden()
 
     await authedPage.goto('/reports/commissions')
-    await expect(authedPage.getByText('· Corte Comissionado')).toBeVisible()
+    await expect(authedPage.getByText('Corte Comissionado', { exact: false })).toBeVisible()
     const commissionRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte Comissionado' })
     await expect(commissionRow.getByText('Pendente')).toBeVisible()
     await expect(authedPage.getByText('Pomada Sem Comissao')).toBeHidden()
@@ -108,6 +108,6 @@ test.describe('Comissão — accrual no fechamento (#999)', { tag: '@critical' }
     await expect(authedPage.getByText('Comissões geradas')).toBeHidden()
 
     await authedPage.goto('/reports/commissions')
-    await expect(authedPage.getByText('· Corte Comissionado')).toBeHidden()
+    await expect(authedPage.getByText('Corte Comissionado', { exact: false })).toBeHidden()
   })
 })
