@@ -62,7 +62,6 @@ describe('SONDA: RLS na events vs. caminho de replay (sem GUC)', () => {
       .query(`DROP POLICY IF EXISTS events_org_isolation_probe ON events`)
       .catch(() => undefined)
     await pool.query(`ALTER TABLE events NO FORCE ROW LEVEL SECURITY`).catch(() => undefined)
-    await pool.query(`ALTER TABLE events DISABLE ROW LEVEL SECURITY`).catch(() => undefined)
     await pool.query(`DROP OWNED BY ${APP_ROLE}`).catch(() => undefined)
     await pool.query(`DROP ROLE IF EXISTS ${APP_ROLE}`).catch(() => undefined)
     await closeEventStoreDb()
