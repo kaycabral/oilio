@@ -78,7 +78,7 @@ test.describe('Comissão 0022 — Definition of Done', () => {
     const section = authedPage
       .locator('section')
       .filter({ has: authedPage.getByRole('heading', { name: 'Comissões geradas' }) })
-    await expect(section.getByText('· Corte Comissionado')).toBeVisible()
+    await expect(section.getByText('Corte Comissionado', { exact: false })).toBeVisible()
     await expect(section.getByText('R$ 25,00').first()).toBeVisible()
     await expect(section.getByText('Pomada Sem Comissao')).toBeHidden()
 

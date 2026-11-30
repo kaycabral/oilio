@@ -9,6 +9,7 @@ import { Schema } from 'effect'
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '../fixtures'
 import { parseJson } from '../helpers/rest-json'
+import { chooseFilter } from '../helpers/select'
 import {
   pgReadProjection,
   seedCustomer,
@@ -157,12 +158,12 @@ test.describe.serial('Brief 0018 — Definition of Done (Feature-level)', () => 
     await expect(list.getByText('Aniversário')).toBeVisible()
     await expect(list.getByText('Vencida')).toBeVisible()
 
-    await authedPage.getByRole('button', { name: 'Vencida' }).click()
+    await chooseFilter(authedPage, 'Tipo', 'Vencida')
     await authedPage.waitForURL(/type=subscription_expired/)
     await expect(list.getByText('Vencida')).toBeVisible()
     await expect(list.getByText('Aniversário')).toBeHidden()
 
-    await authedPage.getByRole('button', { name: 'Follow-up' }).click()
+    await chooseFilter(authedPage, 'Tipo', 'Follow-up')
     await authedPage.waitForURL(/type=subscription_overdue_followup/)
     await expect(authedPage.getByText('Nenhuma notificação encontrada')).toBeVisible()
   })

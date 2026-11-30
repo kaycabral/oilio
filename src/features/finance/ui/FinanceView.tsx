@@ -2,25 +2,22 @@ import type { FinancePageProps } from '@/features/finance/adapters/load-finance'
 import type { BreakEven } from '@/features/finance/core/cuts'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
-  Badge,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
   EmptyState,
+  PageHeader,
   Typography,
 } from '@cbrl/design'
-import { FIXED_COST_CATEGORY_LABELS, FixedCostForm } from './FixedCostForm'
-import { FixedCostRowActions } from './FixedCostRowActions'
+import { FixedCostForm } from './FixedCostForm'
+import { FixedCostList } from './FixedCostList'
 
 export function FinanceView(props: FinancePageProps) {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Typography variant="pageTitle">Financeiro</Typography>
-        <Typography variant="muted">Custos fixos e ponto de equilíbrio da unidade.</Typography>
-      </div>
+      <PageHeader title="Financeiro" description="Custos fixos e ponto de equilíbrio da unidade." />
 
       {props.hasActiveUnit ? (
         <>
@@ -75,46 +72,6 @@ function BreakEvenCard({ breakEven }: { breakEven: BreakEven }) {
               Custo fixo cadastrado: {formatBRLFromCents(breakEven.fixedCostCents)}.
             </Typography>
           </div>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function FixedCostList({
-  fixedCosts,
-}: {
-  fixedCosts: Extract<FinancePageProps, { hasActiveUnit: true }>['fixedCosts']
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Custos fixos</CardTitle>
-        <CardDescription>Vigentes na unidade.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {fixedCosts.length === 0 ? (
-          <EmptyState
-            title="Nenhum custo fixo"
-            description="Adicione o primeiro custo fixo para ver o ponto de equilíbrio."
-          />
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {fixedCosts.map((cost) => (
-              <li key={cost.id} className="flex items-center justify-between gap-3 py-2">
-                <div className="flex flex-col">
-                  <span className="font-medium">{cost.name}</span>
-                  <Badge variant="secondary" className="w-fit">
-                    {FIXED_COST_CATEGORY_LABELS[cost.category]}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="tabular-nums">{formatBRLFromCents(cost.amountCents)}</span>
-                  <FixedCostRowActions cost={cost} />
-                </div>
-              </li>
-            ))}
-          </ul>
         )}
       </CardContent>
     </Card>

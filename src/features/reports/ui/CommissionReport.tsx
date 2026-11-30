@@ -16,7 +16,20 @@ import {
 import { formString } from '@/shared/form-data'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Button, Input, Label } from '@cbrl/design'
+import {
+  Badge,
+  Button,
+  Input,
+  Label,
+  List,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@cbrl/design'
+import { HandCoins } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useActionState, useId, useTransition } from 'react'
 
@@ -27,6 +40,11 @@ function formatDate(iso: string): string {
 const STATUS_LABEL: Record<LiquidationStatus, string> = {
   pendente: 'Pendente',
   pago: 'Pago',
+}
+
+const STATUS_TONE: Record<LiquidationStatus, 'warning' | 'success'> = {
+  pendente: 'warning',
+  pago: 'success',
 }
 
 const STATUS_ORDER: LiquidationStatus[] = ['pendente', 'pago']
@@ -177,32 +195,34 @@ export function CommissionReport({
       {byMember.length > 0 ? (
         <section className="space-y-2">
           <h2 className="text-sm font-medium">Por membro</h2>
-          <table className="w-full border-separate border-spacing-y-1 text-sm">
-            <thead>
-              <tr className="text-muted-foreground text-left text-xs">
-                <th className="font-normal">Membro</th>
-                <th className="text-right font-normal">Pendente</th>
-                <th className="text-right font-normal">Pago</th>
-                <th className="text-right font-normal">Total</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Membro</TableHead>
+                <TableHead className="text-right">Pendente</TableHead>
+                <TableHead className="text-right">Pago</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {byMember.map((row) => (
-                <tr key={row.attributedUserId} className="border-border">
-                  <td className="font-medium">{memberNameByUserId[row.attributedUserId] ?? '—'}</td>
-                  <td className="text-right tabular-nums">
+                <TableRow key={row.attributedUserId}>
+                  <TableCell className="font-medium">
+                    {memberNameByUserId[row.attributedUserId] ?? '—'}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatBRLFromCents(row.byStatus.pendente.totalCents)}
-                  </td>
-                  <td className="text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatBRLFromCents(row.byStatus.pago.totalCents)}
-                  </td>
-                  <td className="text-right font-medium tabular-nums">
+                  </TableCell>
+                  <TableCell className="text-right font-medium tabular-nums">
                     {formatBRLFromCents(row.totalCents)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </section>
       ) : null}
 
@@ -215,28 +235,28 @@ export function CommissionReport({
         {coveredByMember.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nenhum atendimento coberto no período.</p>
         ) : (
-          <table className="w-full border-separate border-spacing-y-1 text-sm">
-            <thead>
-              <tr className="text-muted-foreground text-left text-xs">
-                <th className="font-normal">Profissional</th>
-                <th className="text-right font-normal">Atendimentos</th>
-                <th className="text-right font-normal">Valor de catálogo</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Profissional</TableHead>
+                <TableHead className="text-right">Atendimentos</TableHead>
+                <TableHead className="text-right">Valor de catálogo</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {coveredByMember.map((row) => (
-                <tr key={row.memberOperationId}>
-                  <td className="font-medium">
+                <TableRow key={row.memberOperationId}>
+                  <TableCell className="font-medium">
                     {memberNameByUserId[row.memberOperationId] ?? '—'}
-                  </td>
-                  <td className="text-right tabular-nums">{row.count}</td>
-                  <td className="text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{row.count}</TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatBRLFromCents(row.catalogValueCents)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
 
@@ -284,25 +304,20 @@ export function CommissionReport({
         {commissions.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nenhuma comissão no período.</p>
         ) : (
-          <ul className="divide-border border-border divide-y rounded-md border text-sm">
-            {commissions.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-2">
-                <div className="min-w-0">
-                  <span className="font-medium">
-                    {memberNameByUserId[c.attributedUserId] ?? '—'}
-                  </span>
-                  <span className="text-muted-foreground"> · {c.itemName}</span>
-                  <div className="text-muted-foreground text-xs">{formatDate(c.createdAt)}</div>
-                </div>
-                <span className="text-muted-foreground text-xs">
-                  {STATUS_LABEL[liquidationStatusOf(c)]}
-                </span>
-                <span className="w-24 text-right font-medium tabular-nums">
-                  {formatBRLFromCents(c.amountCents)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <List
+            items={commissions}
+            getKey={(c) => c.id}
+            renderItem={(c) => {
+              const status = liquidationStatusOf(c)
+              return {
+                icon: <HandCoins />,
+                title: memberNameByUserId[c.attributedUserId] ?? '—',
+                badge: <Badge variant={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>,
+                description: `${c.itemName} · ${formatDate(c.createdAt)}`,
+                trailing: formatBRLFromCents(c.amountCents),
+              }
+            }}
+          />
         )}
       </section>
     </div>

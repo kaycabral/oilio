@@ -117,7 +117,7 @@ test.describe('Snapshot do agendamento', () => {
       .locator('section')
       .filter({ has: authedPage.getByRole('heading', { name: 'Comissões geradas' }) })
     await expect(commissionSection).toBeVisible()
-    await expect(commissionSection.getByText('· Corte Sem Drift')).toBeVisible()
+    await expect(commissionSection.getByText('Corte Sem Drift', { exact: false })).toBeVisible()
     await expect(commissionSection.getByText('R$ 25,00').first()).toBeVisible()
     await expect(authedPage.getByText('R$ 99,90')).toHaveCount(0)
     await expect(authedPage.getByText('R$ 999,00')).toHaveCount(0)

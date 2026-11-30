@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
   Label,
+  List,
   Select,
   SelectContent,
   SelectItem,
@@ -105,22 +106,17 @@ export function OrderClosePanel({
             </DialogDescription>
           </DialogHeader>
 
-          <ul className="divide-border border-border max-h-60 divide-y overflow-auto rounded-md border text-sm">
-            {order.items.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                <div className="min-w-0">
-                  <span className="font-medium">{item.name}</span>
-                  <span className="text-muted-foreground">
-                    {' · '}
-                    {memberByUserId[item.attributedUserId]?.name ?? '—'}
-                  </span>
-                </div>
-                <span className="tabular-nums">
-                  {item.quantity} × {formatBRLFromCents(item.unitPriceCents)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="max-h-60 overflow-auto">
+            <List
+              items={order.items}
+              getKey={(item) => item.id}
+              renderItem={(item) => ({
+                title: item.name,
+                description: memberByUserId[item.attributedUserId]?.name ?? '—',
+                trailing: `${item.quantity} × ${formatBRLFromCents(item.unitPriceCents)}`,
+              })}
+            />
+          </div>
 
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Forma de pagamento</span>

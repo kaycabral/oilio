@@ -1,10 +1,10 @@
 import type { MemberOperation, Org, PublicCatalogItem, Unit } from '@/domain'
-import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import { Button } from '@cbrl/design'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { PublicServiceList } from './PublicServiceList'
 
 const EMPTY_COVERED: ReadonlySet<string> = new Set()
 
@@ -138,42 +138,25 @@ export function UnitCatalog({
               : 'Nenhum serviço público publicado ainda.'}
           </p>
         ) : (
-          <ul className="border-border divide-border divide-y rounded-md border">
-            {sortedServiceItems.map((s) => {
-              const href =
+          <PublicServiceList
+            rows={sortedServiceItems.map((s) => ({
+              id: s.id,
+              name: s.name,
+              href:
                 `/${slug}/${unit.slug}/availability?service=${encodeURIComponent(s.id)}` +
                 (memberOperation
                   ? `&memberOperation=${encodeURIComponent(memberOperation.id)}`
-                  : '')
-              const isCovered = covered.has(s.id)
-              return (
-                <li key={s.id}>
-                  <Link
-                    href={toRoute(href)}
-                    className="hover:bg-muted/40 flex items-center justify-between gap-3 px-4 py-3 transition"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">{s.name}</span>
-                        {isCovered ? (
-                          <span className="bg-success-muted text-success-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-xs">
-                            no seu plano
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="text-muted-foreground text-xs">
-                        {s.durationMinutes !== null ? formatDuration(s.durationMinutes) : ''}
-                        {s.categoryName ? ` · ${s.categoryName}` : ''}
-                      </div>
-                    </div>
-                    <div className="text-right text-sm font-medium tabular-nums">
-                      {formatPrice(s.priceCents)}
-                    </div>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+                  : ''),
+              detail: [
+                s.durationMinutes !== null ? formatDuration(s.durationMinutes) : null,
+                s.categoryName,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              price: formatPrice(s.priceCents),
+              covered: covered.has(s.id),
+            }))}
+          />
         )}
       </section>
 

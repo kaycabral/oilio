@@ -23,15 +23,18 @@ import {
 } from '@/features/subscriptions/adapters/subscriptions.actions'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
+  Badge,
   Button,
   Input,
   Label,
+  List,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@cbrl/design'
+import { Receipt } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
@@ -58,13 +61,24 @@ const CHARGE_LABEL: Record<ChargeStatus, string> = {
   cancelled: 'Cancelada',
 }
 
-const CHARGE_CLASS: Record<ChargeStatus, string> = {
-  scheduled: 'bg-muted text-muted-foreground',
-  paid: 'bg-success-muted text-success-muted-foreground',
-  failed: 'bg-destructive/10 text-destructive',
-  recovering: 'bg-warning-muted text-warning-muted-foreground',
-  refunded: 'bg-muted text-muted-foreground',
-  cancelled: 'bg-muted text-muted-foreground',
+const CHARGE_TONE: Record<ChargeStatus, 'secondary' | 'success' | 'destructive' | 'warning'> = {
+  scheduled: 'secondary',
+  paid: 'success',
+  failed: 'destructive',
+  recovering: 'warning',
+  refunded: 'secondary',
+  cancelled: 'secondary',
+}
+
+function chargeDetails(c: Charge): string {
+  return [
+    `Período: ${formatDate(c.periodStartAt)} → ${formatDate(c.periodEndAt)}`,
+    c.attempts > 0 ? `Tentativas: ${c.attempts}` : null,
+    c.paidAt ? `Paga em ${formatDateTime(c.paidAt)}` : null,
+    c.failureReason ? `Motivo: ${c.failureReason}` : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ')
 }
 
 function formatDate(iso: string | null): string {
@@ -280,33 +294,21 @@ export function SubscriptionDetail({
         {charges.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nenhuma cobrança ainda.</p>
         ) : (
-          <ul className="divide-border border-border divide-y rounded-md border">
-            {charges.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium tabular-nums">
-                      {formatBRLFromCents(c.amountCents)}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${CHARGE_CLASS[c.status]}`}
-                    >
-                      {CHARGE_LABEL[c.status]}
-                    </span>
-                  </div>
-                  <div className="text-muted-foreground mt-0.5 text-xs">
-                    Vencimento: {formatDate(c.dueDate)} · Período: {formatDate(c.periodStartAt)} →{' '}
-                    {formatDate(c.periodEndAt)}
-                    {c.attempts > 0 ? ` · Tentativas: ${c.attempts}` : ''}
-                    {c.paidAt ? ` · Paga em ${formatDateTime(c.paidAt)}` : ''}
-                    {c.failureReason ? ` · Motivo: ${c.failureReason}` : ''}
-                  </div>
-                </div>
-                {canManage &&
+          <List
+            items={charges}
+            getKey={(c) => c.id}
+            renderItem={(c) => ({
+              icon: <Receipt />,
+              title: `Vencimento: ${formatDate(c.dueDate)}`,
+              badge: <Badge variant={CHARGE_TONE[c.status]}>{CHARGE_LABEL[c.status]}</Badge>,
+              description: chargeDetails(c),
+              trailing: formatBRLFromCents(c.amountCents),
+              actions:
+                canManage &&
                 c.status !== 'paid' &&
                 c.status !== 'refunded' &&
                 c.status !== 'cancelled' ? (
-                  <div className="flex gap-2">
+                  <>
                     <Button
                       size="sm"
                       variant="outline"
@@ -325,11 +327,10 @@ export function SubscriptionDetail({
                     >
                       Marcar falha
                     </Button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+                  </>
+                ) : undefined,
+            })}
+          />
         )}
       </section>
     </div>

@@ -1,8 +1,8 @@
 import { type Org, type Unit } from '@/domain'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import Image from 'next/image'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { PublicUnitList } from './PublicUnitList'
 
 export function UnitPicker({
   org,
@@ -61,30 +61,23 @@ export function UnitPicker({
 
       <section className="space-y-3 px-4 pt-8">
         <h2 className="text-lg font-semibold">Escolha uma unidade</h2>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {units.map((u) => (
-            <li key={u.id}>
-              <Link
-                href={`/${slug}/${u.slug}`}
-                className="hover:bg-muted/40 block rounded-md border p-4 transition"
-              >
-                <div className="text-sm font-medium">{u.name}</div>
-                {u.address ? (
-                  <p className="text-muted-foreground pt-1 text-xs">
-                    {[u.address.street, u.address.neighborhood, u.address.city]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </p>
-                ) : null}
-                {u.mobile ? (
-                  <p className="text-muted-foreground text-xs">
-                    WhatsApp · {formatBrazilPhone(u.mobile)}
-                  </p>
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <PublicUnitList
+          rows={units.map((u) => ({
+            id: u.id,
+            name: u.name,
+            href: `/${slug}/${u.slug}`,
+            detail: [
+              u.address
+                ? [u.address.street, u.address.neighborhood, u.address.city]
+                    .filter(Boolean)
+                    .join(', ')
+                : null,
+              u.mobile ? `WhatsApp ${formatBrazilPhone(u.mobile)}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          }))}
+        />
       </section>
 
       <footer className="text-muted-foreground px-4 pt-12 text-center text-xs">
