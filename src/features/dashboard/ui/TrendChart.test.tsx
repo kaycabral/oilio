@@ -9,9 +9,12 @@ const POINTS = [
 ]
 
 describe('TrendChart', () => {
-  it('renders a labelled SVG with header and totals', () => {
+  it('renders a labelled SVG with header and totals', async () => {
     render(<TrendChart points={POINTS} />)
-    expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Gráfico de tendência diária')
+    expect(await screen.findByRole('img')).toHaveAttribute(
+      'aria-label',
+      'Gráfico de tendência diária',
+    )
     expect(screen.getByText('Faturamento × novos assinantes')).toBeInTheDocument()
     expect(screen.getByText(/Faturamento.*R\$\s?350,00/)).toBeInTheDocument()
     expect(screen.getByText(/Novos assinantes.*3/)).toBeInTheDocument()

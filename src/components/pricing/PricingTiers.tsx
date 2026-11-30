@@ -1,12 +1,8 @@
-'use client'
-
 import { TIERS as BILLING_TIERS, type Tier as BillingTier } from '@/domain/billing/tiers'
-import { Badge, Button, Card, Tabs, TabsList, TabsTrigger, Typography, cn } from '@cbrl/design'
+import { Badge, Button, Card, Typography, cn } from '@cbrl/design'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { Check, Clock } from 'lucide-react'
-import { useState } from 'react'
-
-type BillingCycle = 'monthly' | 'annual'
+import { PricingCycleToggle, type BillingCycle } from './PricingCycleToggle'
 
 type TierPrice = {
   priceLabel: string
@@ -127,6 +123,44 @@ export function tiersMatchDomain(): boolean {
   return fromUi.length === fromDomain.length && fromUi.every((slug, i) => slug === fromDomain[i])
 }
 
+const CYCLES: readonly BillingCycle[] = ['monthly', 'annual']
+
+const CYCLE_VISIBILITY: Record<BillingCycle, string> = {
+  monthly: 'group-data-[cycle=annual]/pricing:hidden',
+  annual: 'group-data-[cycle=monthly]/pricing:hidden',
+}
+
+const CYCLE_LABEL: Record<BillingCycle, string> = {
+  monthly: 'Preço mensal',
+  annual: 'Preço anual',
+}
+
+function TierPriceBlock({ cycle, price }: { cycle: BillingCycle; price: TierPrice }) {
+  return (
+    <div
+      role="group"
+      aria-label={CYCLE_LABEL[cycle]}
+      className={cn('flex flex-col gap-3', CYCLE_VISIBILITY[cycle])}
+    >
+      <div className="flex flex-wrap items-baseline gap-x-1">
+        <Typography as="span" variant="h1" className="text-4xl">
+          {price.priceLabel}
+        </Typography>
+        {price.priceSuffix && (
+          <Typography as="span" variant="muted" className="text-sm">
+            {price.priceSuffix}
+          </Typography>
+        )}
+      </div>
+      {price.priceNote && (
+        <Typography as="span" variant="muted" className="text-xs text-pretty">
+          {price.priceNote}
+        </Typography>
+      )}
+    </div>
+  )
+}
+
 function ctaHref(tier?: BillingTier): string {
   if (!tier || tier === 'free') return '/signup/business'
   return `/signup/business?intent=${tier}`
@@ -134,36 +168,15 @@ function ctaHref(tier?: BillingTier): string {
 
 export function PricingTiers() {
   const authEnabled = isSupabaseConfigured()
-  const [cycle, setCycle] = useState<BillingCycle>('annual')
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col items-center gap-2">
-        <Tabs
-          value={cycle}
-          onValueChange={(value) => {
-            if (value === 'monthly' || value === 'annual') setCycle(value)
-          }}
-        >
-          <TabsList>
-            <TabsTrigger value="monthly">Mensal</TabsTrigger>
-            <TabsTrigger value="annual">
-              Anual
-              <Badge variant="secondary" className="ml-2">
-                2 meses grátis
-              </Badge>
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-
+    <PricingCycleToggle>
       <div
         role="list"
         aria-label="Planos"
         className="grid gap-6 md:grid-cols-2 md:grid-rows-[auto_auto_auto_1fr] lg:grid-cols-4"
       >
         {TIERS.map((tier) => {
-          const price = tier.pricing[cycle]
           return (
             <Card
               key={tier.name}
@@ -178,21 +191,9 @@ export function PricingTiers() {
                   <Typography variant="large">{tier.name}</Typography>
                   {tier.highlighted && <Badge>Recomendado</Badge>}
                 </div>
-                <div className="flex flex-wrap items-baseline gap-x-1">
-                  <Typography as="span" variant="h1" className="text-4xl">
-                    {price.priceLabel}
-                  </Typography>
-                  {price.priceSuffix && (
-                    <Typography as="span" variant="muted" className="text-sm">
-                      {price.priceSuffix}
-                    </Typography>
-                  )}
-                </div>
-                {price.priceNote && (
-                  <Typography as="span" variant="muted" className="text-xs text-pretty">
-                    {price.priceNote}
-                  </Typography>
-                )}
+                {CYCLES.map((cycle) => (
+                  <TierPriceBlock key={cycle} cycle={cycle} price={tier.pricing[cycle]} />
+                ))}
               </div>
 
               <div className="px-6 pt-3">
@@ -256,6 +257,6 @@ export function PricingTiers() {
           )
         })}
       </div>
-    </div>
+    </PricingCycleToggle>
   )
 }
