@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   getUserById: vi.fn(),
-  readUnderRls: vi.fn<() => Promise<Record<string, unknown>[]>>(),
+  readRows: vi.fn<() => Promise<Record<string, unknown>[]>>(),
   isSupabaseConfigured: vi.fn(() => true),
 }))
 
@@ -16,7 +16,7 @@ vi.mock('@/shared/db/users', () => ({
 }))
 vi.mock('@/shared/db/client', async () => {
   const { fakeDb } = await import('@/shared/db/test/fake-db')
-  return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readUnderRls())) }
+  return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readRows())) }
 })
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
@@ -48,7 +48,7 @@ function membershipRow(role: Role): Record<string, unknown> {
 function signedInAs(role: Role): void {
   mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
   mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
-  mocks.readUnderRls.mockResolvedValue([membershipRow(role)])
+  mocks.readRows.mockResolvedValue([membershipRow(role)])
 }
 
 beforeEach(() => {

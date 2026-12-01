@@ -1,8 +1,8 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from './fixtures'
 import { rowRef } from './helpers/admin-db'
 import {
-  pgReadProjection,
+  readRow,
   seedAppointment,
   seedAuthUser,
   seedCustomerShadowForUser,
@@ -12,10 +12,10 @@ import {
 } from './helpers/session'
 import { MeAppointmentsPage } from './pages'
 
-const TrackingSchema = Schema.Struct({
-  cancelledBy: Schema.optional(Schema.String),
+const TrackingSchema = z.object({
+  cancelledBy: z.string().optional(),
 })
-const decodeTracking = Schema.decodeUnknownSync(TrackingSchema)
+const decodeTracking = (value: unknown) => TrackingSchema.parse(value)
 
 test.describe('Me — auto-cancelamento de cliente', { tag: '@critical' }, () => {
   test('cliente cancela seu agendamento dentro da janela', async ({ context, page, baseURL }) => {
@@ -55,7 +55,7 @@ test.describe('Me — auto-cancelamento de cliente', { tag: '@critical' }, () =>
     await me.cancelButton().click()
     await expect(page.getByText(/cancelado/i).first()).toBeVisible()
 
-    const apptRow = await pgReadProjection('appointments', rowRef(seed.orgId, apptId))
+    const apptRow = await readRow('appointments', rowRef(seed.orgId, apptId))
     expect(apptRow).not.toBeNull()
     expect(apptRow?.status).toBe('cancelled')
     expect(decodeTracking(apptRow?.tracking).cancelledBy).toBe('customer')

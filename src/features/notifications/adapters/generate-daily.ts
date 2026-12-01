@@ -11,12 +11,12 @@ import {
 import { createNotification } from '@/features/notifications/adapters/create-notification'
 import type { OilioClient } from '@/shared/db/client'
 import { must, uniqueIds } from '@/shared/db/query'
-import { Schema } from 'effect'
+import { z } from 'zod'
 
-const decodeAgenda = Schema.decodeUnknownSync(UnitAgendaConfig)
+const decodeAgenda = (value: unknown) => UnitAgendaConfig.parse(value)
 
-const CurrentPeriod = Schema.Struct({ endAt: Schema.String })
-const decodeCurrentPeriod = Schema.decodeUnknownOption(CurrentPeriod)
+const CurrentPeriod = z.object({ endAt: z.string() })
+const decodeCurrentPeriod = (value: unknown) => CurrentPeriod.safeParse(value)
 
 type DailyUnit = { id: string; timezone: string; agenda: UnitAgendaConfig }
 
@@ -129,9 +129,9 @@ async function generateSubscriptionTouchNotifications(
 
   for (const sub of subscriptions) {
     const period = decodeCurrentPeriod(sub.current_period)
-    if (period._tag === 'None' || !period.value.endAt) continue
+    if (!period.success || !period.data.endAt) continue
 
-    const endDate = toOrgTime(period.value.endAt, unit.timezone).dateISO
+    const endDate = toOrgTime(period.data.endAt, unit.timezone).dateISO
     for (const touch of matchSubscriptionTouches(endDate, tomorrow, yesterday, sevenDaysAgo)) {
       const made = await createNotification(db, {
         orgId,

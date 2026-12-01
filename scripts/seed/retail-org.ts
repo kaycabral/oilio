@@ -1,7 +1,7 @@
 // A simple retail org (Pizzaria, Comércio): 1 fixed-hours unit with no agenda,
 // a handful of products, customers, and closed sales. Used to prove multi-org
 // ISOLATION — each retail org is fully self-contained under its own orgId, and
-// no read/write crosses orgs (the RLS GUC is derived per-write from the ref).
+// no read/write crosses orgs (every row carries its own org_id).
 //
 // Built from the same primitives as the rich org; the retail shape just omits
 // services / appointments / subscriptions.

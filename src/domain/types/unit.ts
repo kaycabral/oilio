@@ -1,23 +1,23 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import type { WhatsappTemplates } from '../utils/whatsapp'
 import { isValidSlug, slugify } from './slug'
 import { INFORMAL_UNIT_FISCAL, UnitFiscal } from './tax'
 
 export const UNIT_HOURS_MODES = ['fixed', 'always_open', 'appointment'] as const
-export const UnitHoursMode = Schema.Literals(UNIT_HOURS_MODES)
-export type UnitHoursMode = typeof UnitHoursMode.Type
+export const UnitHoursMode = z.literal(UNIT_HOURS_MODES)
+export type UnitHoursMode = z.infer<typeof UnitHoursMode>
 
-export const HoursRange = Schema.Struct({
-  open: Schema.String,
-  close: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type HoursRange = typeof HoursRange.Type
+export const HoursRange = z.object({
+  open: z.string(),
+  close: z.string(),
+})
+export type HoursRange = z.infer<typeof HoursRange>
 
-export const DayHours = Schema.Union([HoursRange, Schema.Array(HoursRange), Schema.Null])
-export type DayHours = typeof DayHours.Type
+export const DayHours = z.union([HoursRange, z.array(HoursRange), z.null()])
+export type DayHours = z.infer<typeof DayHours>
 
-export const BusinessHours = Schema.Struct({
+export const BusinessHours = z.object({
   monday: DayHours,
   tuesday: DayHours,
   wednesday: DayHours,
@@ -25,8 +25,8 @@ export const BusinessHours = Schema.Struct({
   friday: DayHours,
   saturday: DayHours,
   sunday: DayHours,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type BusinessHours = typeof BusinessHours.Type
+})
+export type BusinessHours = z.infer<typeof BusinessHours>
 
 export const EMPTY_BUSINESS_HOURS: BusinessHours = {
   monday: null,
@@ -47,8 +47,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-export const SlotMinutes = Schema.Literals([5, 10, 15, 30])
-export type SlotMinutes = typeof SlotMinutes.Type
+export const SlotMinutes = z.literal([5, 10, 15, 30])
+export type SlotMinutes = z.infer<typeof SlotMinutes>
 
 export const SLOT_MINUTES_OPTIONS = [5, 10, 15, 30] as const satisfies readonly SlotMinutes[]
 
@@ -58,11 +58,11 @@ export function isValidSlotMinutes(v: unknown): v is SlotMinutes {
 
 export const DEFAULT_SLOT_MINUTES: SlotMinutes = 15
 
-export const CancellationPolicy = Schema.Struct({
-  enabled: Schema.Boolean,
-  minNoticeMinutes: Schema.Number,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type CancellationPolicy = typeof CancellationPolicy.Type
+export const CancellationPolicy = z.object({
+  enabled: z.boolean(),
+  minNoticeMinutes: z.number(),
+})
+export type CancellationPolicy = z.infer<typeof CancellationPolicy>
 
 export const DEFAULT_CANCELLATION_POLICY: CancellationPolicy = {
   enabled: false,
@@ -93,46 +93,46 @@ export function normalizeCancellationPolicy(raw: unknown): CancellationPolicy {
   }
 }
 
-const ConfirmationTemplatesSchema = Schema.Struct({
-  confirmation: Schema.String,
-  reminder: Schema.String,
-  cancellation: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
+const ConfirmationTemplatesSchema = z.object({
+  confirmation: z.string(),
+  reminder: z.string(),
+  cancellation: z.string(),
+})
 export const ConfirmationTemplates = ConfirmationTemplatesSchema
-export type ConfirmationTemplates = typeof ConfirmationTemplatesSchema.Type
+export type ConfirmationTemplates = z.infer<typeof ConfirmationTemplatesSchema>
 type _ProofConfirmationTemplates = [
-  typeof ConfirmationTemplatesSchema.Type extends WhatsappTemplates ? true : false,
-  WhatsappTemplates extends typeof ConfirmationTemplatesSchema.Type ? true : false,
+  z.infer<typeof ConfirmationTemplatesSchema> extends WhatsappTemplates ? true : false,
+  WhatsappTemplates extends z.infer<typeof ConfirmationTemplatesSchema> ? true : false,
 ]
 const _proofConfirmationTemplates: _ProofConfirmationTemplates = [true, true]
 void _proofConfirmationTemplates
 
-export const UnitAgendaFixed = Schema.Struct({
-  mode: Schema.Literal('fixed'),
+export const UnitAgendaFixed = z.object({
+  mode: z.literal('fixed'),
   businessHours: BusinessHours,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type UnitAgendaFixed = typeof UnitAgendaFixed.Type
+})
+export type UnitAgendaFixed = z.infer<typeof UnitAgendaFixed>
 
-export const UnitAgendaAlwaysOpen = Schema.Struct({
-  mode: Schema.Literal('always_open'),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type UnitAgendaAlwaysOpen = typeof UnitAgendaAlwaysOpen.Type
+export const UnitAgendaAlwaysOpen = z.object({
+  mode: z.literal('always_open'),
+})
+export type UnitAgendaAlwaysOpen = z.infer<typeof UnitAgendaAlwaysOpen>
 
-export const UnitAgendaAppointment = Schema.Struct({
-  mode: Schema.Literal('appointment'),
+export const UnitAgendaAppointment = z.object({
+  mode: z.literal('appointment'),
   businessHours: BusinessHours,
   slotMinutes: SlotMinutes,
   cancellationPolicy: CancellationPolicy,
   confirmationTemplates: ConfirmationTemplates,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type UnitAgendaAppointment = typeof UnitAgendaAppointment.Type
+})
+export type UnitAgendaAppointment = z.infer<typeof UnitAgendaAppointment>
 
-export const UnitAgendaConfig = Schema.Union([
+export const UnitAgendaConfig = z.union([
   UnitAgendaFixed,
   UnitAgendaAlwaysOpen,
   UnitAgendaAppointment,
 ])
-export type UnitAgendaConfig = typeof UnitAgendaConfig.Type
+export type UnitAgendaConfig = z.infer<typeof UnitAgendaConfig>
 
 export const EMPTY_AGENDA_CONFIG: UnitAgendaConfig = {
   mode: 'fixed',
@@ -164,16 +164,16 @@ export function unitCancellationPolicySnapshot(agenda: UnitAgendaConfig): Cancel
   return normalizeCancellationPolicy(appointment?.cancellationPolicy ?? DEFAULT_CANCELLATION_POLICY)
 }
 
-export const Address = Schema.Struct({
-  postalCode: Schema.String,
-  state: Schema.String,
-  city: Schema.String,
-  neighborhood: Schema.String,
-  street: Schema.String,
-  number: Schema.NullOr(Schema.String),
-  complement: Schema.NullOr(Schema.String),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type Address = typeof Address.Type
+export const Address = z.object({
+  postalCode: z.string(),
+  state: z.string(),
+  city: z.string(),
+  neighborhood: z.string(),
+  street: z.string(),
+  number: z.string().nullable(),
+  complement: z.string().nullable(),
+})
+export type Address = z.infer<typeof Address>
 
 export function isAddressComplete(address: Address): boolean {
   return (
@@ -185,15 +185,10 @@ export function isAddressComplete(address: Address): boolean {
   )
 }
 
-export const CompleteAddress = Address.pipe(
-  Schema.check(
-    Schema.makeFilter(isAddressComplete, {
-      identifier: 'CompleteAddress',
-      message: 'address must be complete (postalCode, state, city, neighborhood, street)',
-    }),
-  ),
-)
-export type CompleteAddress = typeof CompleteAddress.Type
+export const CompleteAddress = Address.refine(isAddressComplete, {
+  message: 'address must be complete (postalCode, state, city, neighborhood, street)',
+})
+export type CompleteAddress = z.infer<typeof CompleteAddress>
 
 export const EMPTY_ADDRESS: Address = {
   postalCode: '',
@@ -207,28 +202,28 @@ export const EMPTY_ADDRESS: Address = {
 
 export const DEFAULT_UNIT_TIMEZONE = 'America/Sao_Paulo'
 
-export const Unit = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  name: Schema.String,
-  slug: Schema.String,
-  mobile: Schema.String,
-  email: Schema.NullOr(Schema.String),
+export const Unit = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  mobile: z.string(),
+  email: z.string().nullable(),
   address: Address,
-  timezone: Schema.String,
+  timezone: z.string(),
   agenda: UnitAgendaConfig,
-  archivedAt: Schema.NullOr(Schema.String),
+  archivedAt: z.string().nullable(),
   fiscal: UnitFiscal,
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type Unit = typeof Unit.Type
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type Unit = z.infer<typeof Unit>
 
-export const StoredUnit = Unit.mapFields(Struct.omit(['mobile', 'email']))
-export type StoredUnit = typeof StoredUnit.Type
+export const StoredUnit = Unit.omit({ mobile: true, email: true })
+export type StoredUnit = z.infer<typeof StoredUnit>
 
-export const UnitPii = Unit.mapFields(Struct.pick(['mobile', 'email']))
-export type UnitPii = typeof UnitPii.Type
+export const UnitPii = Unit.pick({ mobile: true, email: true })
+export type UnitPii = z.infer<typeof UnitPii>
 
 export const DEFAULT_UNIT_FISCAL: UnitFiscal = INFORMAL_UNIT_FISCAL
 

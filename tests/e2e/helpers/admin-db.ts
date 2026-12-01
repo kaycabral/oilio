@@ -1,7 +1,7 @@
 import type { Database } from '@/shared/db/database.types'
 import { must } from '@/shared/db/query'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { e2eSupabase } from './app-env'
 
 export type AdminDb = SupabaseClient<Database>
@@ -27,19 +27,6 @@ export function adminDb(): AdminDb {
   return cached
 }
 
-/** @remarks A user-scoped client signed in with email/password, for SQL functions that read `auth.uid()`. */
-export async function userDb(email: string, password: string): Promise<AdminDb> {
-  const { apiUrl } = e2eSupabase()
-  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-  if (!publishableKey) throw new Error('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is not set')
-  const client = createClient<Database>(apiUrl, publishableKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-  const { error } = await client.auth.signInWithPassword({ email, password })
-  if (error) throw error
-  return client
-}
-
 export type RowRef = { orgId: string; id: string }
 
 export function rowRef(orgId: string, id: string): RowRef {
@@ -48,9 +35,7 @@ export function rowRef(orgId: string, id: string): RowRef {
 
 export type TableName = keyof Database['public']['Tables']
 
-const decodeRows = Schema.decodeUnknownSync(
-  Schema.Array(Schema.Record(Schema.String, Schema.Unknown)),
-)
+const decodeRows = (value: unknown) => z.array(z.record(z.string(), z.unknown())).parse(value)
 
 /** @remarks Rows of `table` where every `match` column equals its value, as plain records. */
 export async function selectRows(

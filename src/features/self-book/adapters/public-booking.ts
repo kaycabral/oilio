@@ -9,7 +9,6 @@ import {
 } from '@/domain'
 import { anonDb } from '@/shared/db/client'
 import { must } from '@/shared/db/query'
-import { Option, Schema } from 'effect'
 import 'server-only'
 
 /** @remarks
@@ -29,12 +28,12 @@ export type PublicUnit = {
 
 export type PublicProfessional = { id: string; name: string; catalogServiceIds: string[] }
 
-const decodeAddress = Schema.decodeUnknownSync(Address)
-const decodeAgenda = Schema.decodeUnknownSync(UnitAgendaConfig)
-const decodeService = Schema.decodeUnknownSync(CatalogServiceItem)
-const decodeMemberOperation = Schema.decodeUnknownSync(MemberOperation)
-const decodeAppointment = Schema.decodeUnknownSync(Appointment)
-const decodeBlock = Schema.decodeUnknownOption(AgendaBlock)
+const decodeAddress = (value: unknown) => Address.parse(value)
+const decodeAgenda = (value: unknown) => UnitAgendaConfig.parse(value)
+const decodeService = (value: unknown) => CatalogServiceItem.parse(value)
+const decodeMemberOperation = (value: unknown) => MemberOperation.parse(value)
+const decodeAppointment = (value: unknown) => Appointment.parse(value)
+const decodeBlock = (value: unknown) => AgendaBlock.safeParse(value)
 
 const PUBLIC_UNIT_COLUMNS = 'org_id, id, name, slug, timezone, address, agenda'
 
@@ -186,23 +185,22 @@ export async function listPublicBusy(
 export async function listPublicBlocks(orgId: string, unitId: string): Promise<AgendaBlock[]> {
   const db = await anonDb()
   const rows = must(await db.rpc('public_unit_blocks', { p_org_id: orgId, p_unit_id: unitId }))
-  return rows.flatMap((row) =>
-    Option.toArray(
-      decodeBlock({
-        id: row.id,
-        orgId,
-        unitId,
-        memberOperationId: row.member_operation_id,
-        kind: row.kind,
-        reason: '',
-        weekday: row.weekday,
-        open: row.open,
-        close: row.close,
-        startAt: row.start_at,
-        endAt: row.end_at,
-        createdAt: '',
-        updatedAt: '',
-      }),
-    ),
-  )
+  return rows.flatMap((row) => {
+    const decoded = decodeBlock({
+      id: row.id,
+      orgId,
+      unitId,
+      memberOperationId: row.member_operation_id,
+      kind: row.kind,
+      reason: '',
+      weekday: row.weekday,
+      open: row.open,
+      close: row.close,
+      startAt: row.start_at,
+      endAt: row.end_at,
+      createdAt: '',
+      updatedAt: '',
+    })
+    return decoded.success ? [decoded.data] : []
+  })
 }

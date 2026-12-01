@@ -1,9 +1,8 @@
 import { Appointment } from '@/domain/types/appointment'
 import type { Json, Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, toJson, toJsonOrNull } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeAppointment = Schema.decodeUnknownSync(Appointment)
+const decodeAppointment = (value: unknown) => Appointment.parse(value)
 
 const TRACKING_KEYS = [
   'cancelledAt',

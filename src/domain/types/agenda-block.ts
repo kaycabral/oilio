@@ -1,53 +1,55 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { WEEKDAYS } from '../utils/business-hours'
 
 const AgendaBlockBaseFields = {
-  id: Schema.String,
-  orgId: Schema.String,
-  unitId: Schema.String,
-  memberOperationId: Schema.NullOr(Schema.String),
-  reason: Schema.String,
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
+  id: z.string(),
+  orgId: z.string(),
+  unitId: z.string(),
+  memberOperationId: z.string().nullable(),
+  reason: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 }
 
-export const RecurringAgendaBlock = Schema.Struct({
+export const RecurringAgendaBlock = z.object({
   ...AgendaBlockBaseFields,
-  kind: Schema.Literal('recurring'),
-  weekday: Schema.Literals(WEEKDAYS),
-  open: Schema.String,
-  close: Schema.String,
-  startAt: Schema.Null,
-  endAt: Schema.Null,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type RecurringAgendaBlock = typeof RecurringAgendaBlock.Type
+  kind: z.literal('recurring'),
+  weekday: z.literal(WEEKDAYS),
+  open: z.string(),
+  close: z.string(),
+  startAt: z.null(),
+  endAt: z.null(),
+})
+export type RecurringAgendaBlock = z.infer<typeof RecurringAgendaBlock>
 
-export const OneOffAgendaBlock = Schema.Struct({
+export const OneOffAgendaBlock = z.object({
   ...AgendaBlockBaseFields,
-  kind: Schema.Literal('one_off'),
-  weekday: Schema.Null,
-  open: Schema.Null,
-  close: Schema.Null,
-  startAt: Schema.String,
-  endAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type OneOffAgendaBlock = typeof OneOffAgendaBlock.Type
+  kind: z.literal('one_off'),
+  weekday: z.null(),
+  open: z.null(),
+  close: z.null(),
+  startAt: z.string(),
+  endAt: z.string(),
+})
+export type OneOffAgendaBlock = z.infer<typeof OneOffAgendaBlock>
 
-export const AgendaBlock = Schema.Union([RecurringAgendaBlock, OneOffAgendaBlock])
-export type AgendaBlock = typeof AgendaBlock.Type
+export const AgendaBlock = z.union([RecurringAgendaBlock, OneOffAgendaBlock])
+export type AgendaBlock = z.infer<typeof AgendaBlock>
 
-export const AgendaBlockChanges = Schema.Struct({
-  ...AgendaBlockBaseFields,
-  kind: Schema.Literals(['recurring', 'one_off']),
-  weekday: Schema.NullOr(Schema.Literals(WEEKDAYS)),
-  open: Schema.NullOr(Schema.String),
-  close: Schema.NullOr(Schema.String),
-  startAt: Schema.NullOr(Schema.String),
-  endAt: Schema.NullOr(Schema.String),
-}).mapFields(Struct.map(Schema.optional))
-export type AgendaBlockChanges = typeof AgendaBlockChanges.Type
+export const AgendaBlockChanges = z
+  .object({
+    ...AgendaBlockBaseFields,
+    kind: z.literal(['recurring', 'one_off']),
+    weekday: z.literal(WEEKDAYS).nullable(),
+    open: z.string().nullable(),
+    close: z.string().nullable(),
+    startAt: z.string().nullable(),
+    endAt: z.string().nullable(),
+  })
+  .partial()
+export type AgendaBlockChanges = z.infer<typeof AgendaBlockChanges>
 
 export const AGENDA_BLOCK_KINDS = ['recurring', 'one_off'] as const
-export const AgendaBlockKind = Schema.Literals(AGENDA_BLOCK_KINDS)
-export type AgendaBlockKind = typeof AgendaBlockKind.Type
+export const AgendaBlockKind = z.literal(AGENDA_BLOCK_KINDS)
+export type AgendaBlockKind = z.infer<typeof AgendaBlockKind>

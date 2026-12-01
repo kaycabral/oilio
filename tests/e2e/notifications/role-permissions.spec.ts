@@ -1,7 +1,6 @@
 import { Notification } from '@/domain'
 import { notificationToRow } from '@/shared/db/mappers/notification'
 import { must } from '@/shared/db/query'
-import { Schema } from 'effect'
 import { expect, test } from '../fixtures'
 import { adminDb } from '../helpers/admin-db'
 import {
@@ -15,7 +14,7 @@ async function setCurrentOrg(uid: string, orgId: string): Promise<void> {
   await patchUser(uid, { current_org_id: orgId }, new Date().toISOString())
 }
 
-const decodeNotificationType = Schema.decodeUnknownSync(Notification.fields.type)
+const decodeNotificationType = (value: unknown) => Notification.shape.type.parse(value)
 
 async function seedNotification(orgId: string, unitId: string, type: string): Promise<void> {
   const notifId = `e2e-notif-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`

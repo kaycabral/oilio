@@ -10,11 +10,11 @@ Plataforma B2B pra negócios de serviço recorrente: um app Next.js na raiz do r
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `src/app`, `src/features`, `src/components`, `src/hooks` | App Next.js (App Router, feature slices)                                               |
 | `src/domain`, `src/shared`                               | Tipos e regras puras de domínio; infra do app (Data API em `@/shared/db`)              |
-| `src/product`                                            | Base soberana de produtos (`@/product`): GTIN, schema, Port + adapter Postgres, engine |
+| `src/product`                                            | Base soberana de produtos (`@/product`): GTIN, schema, Port + adapter Data API, engine |
 | `supabase/migrations/`, `supabase/tests/database/`       | Migrations SQL (Supabase CLI) e pgTAP do acesso e das funções                          |
-| `scripts/`                                               | Migrate (prod/local), env local, seed, runner E2E, runners de integração               |
+| `scripts/`                                               | Env local, seed, runner E2E, sync do catálogo Stripe                                   |
 | `tests/e2e/`, `tests/smoke/`                             | Playwright (E2E contra o stack local; smoke pós-deploy)                                |
-| `supabase/`, `docker/`                                   | Config do stack Supabase local; Postgres efêmero e `stripe-mock` (compose)             |
+| `supabase/`, `docker/`                                   | Config do stack Supabase local; `stripe-mock` do E2E (compose)                         |
 
 ## Regras invioláveis
 
@@ -72,7 +72,7 @@ Toda rota autenticada vive sob `(app)/` e o layout resolve o org via `getActiveO
 
 **Invariantes não-negociáveis** (ver ADR [`docs/decisions/0004-multi-org-model.md`](docs/decisions/0004-multi-org-model.md) pra contexto e alternativas).
 
-O **princípio** de isolamento é estável desde o V0; a **implementação** migrou de Firestore pra Postgres no cutover (#1202, ADRs [`0010`](docs/decisions/0010-event-sourcing-seletivo.md)/[`0012`](docs/decisions/0012-relational-event-store-persistence-port.md)). Os dois separados abaixo.
+O **princípio** de isolamento é estável desde o V0; a **implementação** hoje é RLS no Postgres do Supabase ([ADR 0022](docs/decisions/0022-sem-event-sourcing-data-api.md)). Os dois separados abaixo.
 
 _Princípio (estável):_
 
@@ -114,7 +114,7 @@ Detalhes (helpers, invariants, limitações) em [`docs/timezone.md`](docs/timezo
 
 Canal normalizado para **WhatsApp** (brief 0084) — o convite de membro concede papel (privilégio), então o **token assinado permanece** a trava (ao contrário do convite de cliente, público não-assinado).
 
-1. Owner/manager cria invite via `/(app)/team` → informa só o **WhatsApp**; a server action gera token random e persiste o invite (hash sha256 + role + `expiresAt = now + 48h`) escopado por `org_id`; o **WhatsApp** (PII) vai no sidecar apagável `invites_pii`, fora do payload de evento (ADR 0010 D2). Entrega via `wa.me` (reusa `@/features/team/core/member-invite`).
+1. Owner/manager cria invite via `/(app)/team` → informa só o **WhatsApp**; a server action gera token random e persiste o invite (hash sha256 + role + `expiresAt = now + 48h`) escopado por `org_id`; o **WhatsApp** (PII) fica na própria linha do convite e é zerado na anonimização (§ Dados — LGPD). Entrega via `wa.me` (reusa `@/features/team/core/member-invite`).
 2. Link: `/invites/{orgId}/{inviteId}?token={raw}`.
 3. Aceitar valida hash + expiry (+ `emailVerified` da conta Google, higiene) e cria Membership server-side. **Sem match por email/telefone** — identidade é **first-accept-wins**: o primeiro Google que aceita com token válido fica amarrado (`acceptedByUid` write-once, 1-uso), garantido pela CHECK `invites_acceptance_consistency`. O WhatsApp é canal de entrega, não chave de aceite.
 4. Telemetria de funil PII-zero (`member_invite_issued`/`_opened`/`_accepted`, tabela `member_funnel_events`).

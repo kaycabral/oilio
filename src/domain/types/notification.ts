@@ -1,6 +1,6 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 
-export const NotificationType = Schema.Literals([
+export const NotificationType = z.literal([
   'birthday',
   'subscription_expiring_tomorrow',
   'subscription_expired',
@@ -10,28 +10,28 @@ export const NotificationType = Schema.Literals([
   'new_customer',
   'payment_failure',
 ])
-export type NotificationType = typeof NotificationType.Type
+export type NotificationType = z.infer<typeof NotificationType>
 
-export const NotificationSource = Schema.Literals(['cron', 'event'])
-export type NotificationSource = typeof NotificationSource.Type
+export const NotificationSource = z.literal(['cron', 'event'])
+export type NotificationSource = z.infer<typeof NotificationSource>
 
-export const Notification = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  unitId: Schema.String,
+export const Notification = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  unitId: z.string(),
   type: NotificationType,
-  customerId: Schema.NullOr(Schema.String),
-  appointmentId: Schema.NullOr(Schema.String),
-  subscriptionId: Schema.NullOr(Schema.String),
-  payload: Schema.Record(Schema.String, Schema.Unknown),
+  customerId: z.string().nullable(),
+  appointmentId: z.string().nullable(),
+  subscriptionId: z.string().nullable(),
+  payload: z.record(z.string(), z.unknown()),
   source: NotificationSource,
-  eventKey: Schema.String,
-  createdAt: Schema.NullOr(Schema.String),
-  readAt: Schema.NullOr(Schema.String),
-  dispatchedAt: Schema.NullOr(Schema.String),
-  dispatchedChannel: Schema.NullOr(Schema.String),
-  dispatchedBody: Schema.NullOr(Schema.String),
-  validUntil: Schema.NullOr(Schema.String),
-  snoozedUntil: Schema.NullOr(Schema.String),
+  eventKey: z.string(),
+  createdAt: z.string().nullable(),
+  readAt: z.string().nullable(),
+  dispatchedAt: z.string().nullable(),
+  dispatchedChannel: z.string().nullable(),
+  dispatchedBody: z.string().nullable(),
+  validUntil: z.string().nullable(),
+  snoozedUntil: z.string().nullable(),
 })
-export type Notification = typeof Notification.Type
+export type Notification = z.infer<typeof Notification>

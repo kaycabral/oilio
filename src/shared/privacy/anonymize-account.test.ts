@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<(orgId: string, userId: string) => Promise<{ hadActiveSubscription: boolean }>>(),
   deleteMemberOperationPii: vi.fn<(orgId: string, id: string) => Promise<void>>(),
   deleteInvitePii: vi.fn<(orgId: string, id: string) => Promise<void>>(),
-  emitPiiEvent: vi.fn<(event: string, payload: unknown) => Promise<void>>(),
+  logPiiAudit: vi.fn<(event: string, payload: unknown) => void>(),
   rows: vi.fn<(table: string) => Record<string, unknown>[]>(),
 }))
 
@@ -29,7 +29,7 @@ vi.mock('@/shared/org/member-operation-read', () => ({
   deleteMemberOperationPii: mocks.deleteMemberOperationPii,
 }))
 vi.mock('@/shared/org/invite-read', () => ({ deleteInvitePii: mocks.deleteInvitePii }))
-vi.mock('@/shared/privacy/pii-events', () => ({ emitPiiEvent: mocks.emitPiiEvent }))
+vi.mock('@/shared/privacy/pii-audit', () => ({ logPiiAudit: mocks.logPiiAudit }))
 
 import { anonymizationColumnPatch, anonymizeAccount } from './anonymize-account'
 
@@ -92,7 +92,7 @@ describe('anonymizeAccount', () => {
     const [uid, patch] = mocks.patchUser.mock.calls[0] ?? []
     expect(uid).toBe('user-1')
     expect(patch).toMatchObject({ mobile: null, email: null, birth_date: null })
-    expect(mocks.emitPiiEvent).toHaveBeenCalledWith('pii_anonymized', {
+    expect(mocks.logPiiAudit).toHaveBeenCalledWith('pii_anonymized', {
       orgId: null,
       subjectRef: 'user-1',
       scope: 'account',
@@ -108,6 +108,6 @@ describe('anonymizeAccount', () => {
     mocks.patchUser.mockResolvedValue(false)
     const result = await anonymizeAccount('user-1')
     expect(result.scrubbedAccount).toBe(false)
-    expect(mocks.emitPiiEvent).not.toHaveBeenCalled()
+    expect(mocks.logPiiAudit).not.toHaveBeenCalled()
   })
 })

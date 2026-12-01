@@ -6,9 +6,8 @@ import type { TablesUpdate } from '@/shared/db/database.types'
 import { catalogItemToRow, catalogItemUnitRows } from '@/shared/db/mappers/catalog-item'
 import { toJsonValue } from '@/shared/db/mappers/json'
 import { must } from '@/shared/db/query'
-import { Schema } from 'effect'
 
-const decodeCatalogItem = Schema.decodeUnknownSync(CatalogItem)
+const decodeCatalogItem = (value: unknown) => CatalogItem.parse(value)
 
 /** @remarks Validates a merged (possibly kind-switched) item before it is written. */
 export function toCatalogItem(value: unknown): CatalogItem {

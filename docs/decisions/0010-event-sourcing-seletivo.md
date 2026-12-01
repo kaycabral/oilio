@@ -1,6 +1,6 @@
 # ADR 0010 — Event Sourcing seletivo (núcleo) + CRUD com snapshot-on-use
 
-- **Status**: accepted
+- **Status**: superseded by [0022](0022-sem-event-sourcing-data-api.md)
 - **Date**: 2026-06-01
 - **Deciders**: kaycabral
 - **Brief**: [`0025-es-conformidade-total`](https://gitlab.com/cbrl/cbrl/-/wikis/Funcionalidades/0025-es-conformidade-total)

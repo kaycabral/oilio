@@ -1,27 +1,27 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
-import { pgReadProjection, seedCatalogItem, seedCategory } from '../helpers/session'
+import { readRow, seedCatalogItem, seedCategory } from '../helpers/session'
 
-const ServiceRow = Schema.Struct({
-  kind: Schema.String,
-  name: Schema.String,
-  duration_minutes: Schema.Union([Schema.String, Schema.Number, Schema.Null]),
+const ServiceRow = z.object({
+  kind: z.string(),
+  name: z.string(),
+  duration_minutes: z.union([z.string(), z.number(), z.null()]),
 })
-const ProductRow = Schema.Struct({
-  kind: Schema.String,
-  sku: Schema.Union([Schema.String, Schema.Null]),
-  stock: Schema.Union([Schema.String, Schema.Number, Schema.Null]),
+const ProductRow = z.object({
+  kind: z.string(),
+  sku: z.union([z.string(), z.null()]),
+  stock: z.union([z.string(), z.number(), z.null()]),
 })
-const DegenerateRow = Schema.Struct({
-  kind: Schema.String,
-  category_id: Schema.Union([Schema.String, Schema.Null]),
-  commission: Schema.Unknown,
+const DegenerateRow = z.object({
+  kind: z.string(),
+  category_id: z.union([z.string(), z.null()]),
+  commission: z.unknown(),
 })
 
-const decodeService = Schema.decodeUnknownSync(ServiceRow)
-const decodeProduct = Schema.decodeUnknownSync(ProductRow)
-const decodeDegenerate = Schema.decodeUnknownSync(DegenerateRow)
+const decodeService = (value: unknown) => ServiceRow.parse(value)
+const decodeProduct = (value: unknown) => ProductRow.parse(value)
+const decodeDegenerate = (value: unknown) => DegenerateRow.parse(value)
 
 function asNumber(value: string | number | null): number | null {
   return value === null ? null : Number(value)
@@ -29,7 +29,7 @@ function asNumber(value: string | number | null): number | null {
 
 test.describe('CatalogItem — baseline (#1002)', () => {
   test('coleção vazia: projeção ausente lê como null', async ({ org }) => {
-    const row = await pgReadProjection('catalog_items', rowRef(org.orgId, 'inexistente'))
+    const row = await readRow('catalog_items', rowRef(org.orgId, 'inexistente'))
     expect(row).toBeNull()
   })
 
@@ -55,13 +55,13 @@ test.describe('CatalogItem — baseline (#1002)', () => {
       unitIds: org.unitIds,
     })
 
-    const svcRow = await pgReadProjection('catalog_items', rowRef(org.orgId, serviceId))
+    const svcRow = await readRow('catalog_items', rowRef(org.orgId, serviceId))
     const svc = decodeService(svcRow)
     expect(svc.kind).toBe('service')
     expect(svc.name).toBe('Corte Baseline')
     expect(asNumber(svc.duration_minutes)).toBe(30)
 
-    const prodRow = await pgReadProjection('catalog_items', rowRef(org.orgId, productId))
+    const prodRow = await readRow('catalog_items', rowRef(org.orgId, productId))
     const prod = decodeProduct(prodRow)
     expect(prod.kind).toBe('product')
     expect(prod.sku).toBe('POM-1')
@@ -80,7 +80,7 @@ test.describe('CatalogItem — baseline (#1002)', () => {
       unitIds: org.unitIds,
       active: false,
     })
-    const row = await pgReadProjection('catalog_items', rowRef(org.orgId, id))
+    const row = await readRow('catalog_items', rowRef(org.orgId, id))
     const degenerate = decodeDegenerate(row)
     expect(degenerate.category_id).toBeNull()
     expect(degenerate.commission).toBeNull()

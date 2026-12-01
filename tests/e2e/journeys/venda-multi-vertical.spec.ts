@@ -1,10 +1,10 @@
 import { liquidationStatusOf } from '@/domain'
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
 import {
-  pgListByOrg,
+  rowsByOrg,
   seedAppointment,
   seedCatalogItem,
   seedCustomer,
@@ -15,22 +15,22 @@ import {
 } from '../helpers/session'
 import { AgendaPage } from '../pages'
 
-const OrderItemRow = Schema.Struct({ attributedUserId: Schema.String })
-const OrderRow = Schema.Struct({
-  id: Schema.String,
-  status: Schema.String,
-  customer_id: Schema.NullOr(Schema.String),
-  appointment_id: Schema.NullOr(Schema.String),
-  items: Schema.Array(OrderItemRow),
+const OrderItemRow = z.object({ attributedUserId: z.string() })
+const OrderRow = z.object({
+  id: z.string(),
+  status: z.string(),
+  customer_id: z.string().nullable(),
+  appointment_id: z.string().nullable(),
+  items: z.array(OrderItemRow),
 })
-const decodeOrderRow = Schema.decodeUnknownSync(OrderRow)
+const decodeOrderRow = (value: unknown) => OrderRow.parse(value)
 
-const CommissionRow = Schema.Struct({
-  attributed_user_id: Schema.NullOr(Schema.String),
-  item_name: Schema.NullOr(Schema.String),
-  liquidation_status: Schema.optional(Schema.String),
+const CommissionRow = z.object({
+  attributed_user_id: z.string().nullable(),
+  item_name: z.string().nullable(),
+  liquidation_status: z.string().optional(),
 })
-const decodeCommissionRow = Schema.decodeUnknownSync(CommissionRow)
+const decodeCommissionRow = (value: unknown) => CommissionRow.parse(value)
 
 type ReadOrder = {
   id: string
@@ -41,7 +41,7 @@ type ReadOrder = {
 }
 
 async function readOrders(orgId: string): Promise<ReadOrder[]> {
-  const rows = await pgListByOrg('orders', orgId)
+  const rows = await rowsByOrg('orders', orgId)
   return rows.map((raw) => {
     const row = decodeOrderRow(raw)
     return {
@@ -61,7 +61,7 @@ type ReadCommission = {
 }
 
 async function readCommissions(orgId: string): Promise<ReadCommission[]> {
-  const rows = await pgListByOrg('commissions', orgId)
+  const rows = await rowsByOrg('commissions', orgId)
   return rows.map((raw) => {
     const row = decodeCommissionRow(raw)
     return {

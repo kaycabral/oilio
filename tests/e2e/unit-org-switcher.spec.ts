@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import { accountMenuTrigger, chooseOrg, expectContextSwitch } from './helpers/context-menu'
 import {
-  pgQueryProjection,
+  rowsWhere,
   seedAdditionalOrg,
   setMembershipUnitId,
   signInAndAttachSession,
@@ -115,14 +115,14 @@ test.describe('Seletor de contexto (unidade + org)', () => {
       await expect(authedPage).toHaveURL(/\/agenda$/)
       await expect(switcher).toContainText('Segundo Negócio Unidade 1')
 
-      const [user] = await pgQueryProjection('users', 'uid', org.uid)
+      const [user] = await rowsWhere('users', 'uid', org.uid)
       expect(user?.current_org_id).toBe(second.orgId)
 
       await switcher.click()
       await authedPage.getByRole('menuitemradio', { name: 'Segundo Negócio Unidade 2' }).click()
       await expect(switcher).toContainText('Segundo Negócio Unidade 2')
 
-      const [firstOrg] = await pgQueryProjection('orgs', 'id', org.orgId)
+      const [firstOrg] = await rowsWhere('orgs', 'id', org.orgId)
       const firstOrgName = String(firstOrg?.name)
       await switcher.click()
       await chooseOrg(authedPage, firstOrgName)

@@ -33,7 +33,7 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: ['src/**/*.test.ts'],
-          exclude: ['src/**/*.integration.test.ts', 'node_modules/**'],
+          exclude: ['node_modules/**'],
         },
       },
       {
@@ -66,14 +66,14 @@ export default defineConfig({
     ],
     // Unit-coverage gate (piso anti-regressão, PINADO). O número é baixo DE
     // PROPÓSITO: a lógica do web é majoritariamente server-side (server
-    // actions/components) e sua rede real são os testes de integration + e2e
-    // no emulator (exigidos no DoD), não unit. Este gate é só um piso
+    // actions/components) e sua rede real são o pgTAP + e2e contra o stack
+    // Supabase local (exigidos no DoD), não unit. Este gate é só um piso
     // anti-regressão da fatia unit-testável (helpers puros, componentes,
     // reducers de UI).
     coverage: {
       ...coverageBase(),
-      // `src/product` modules proven only by the Postgres integration suite (pool,
-      // schema, port, barrels) stay out of the unit coverage run.
+      // `src/product` I/O and wiring (Data API repository, schema, port, barrels)
+      // are proven by pgTAP and E2E, so they stay out of the unit coverage run.
       exclude: [
         ...coverageBase().exclude,
         'src/product/db/**',
@@ -101,13 +101,6 @@ export default defineConfig({
         // cravar o floor no pico exato faz o gate falhar no run mais baixo. O
         // buffer absorve o ruído sem mascarar cobertura real. Medido local:
         // 31.75/30.86/33.18/32.92 (stmts/branches/funcs/lines).
-        //
-        // B1 (#1155): remover os aggregates ES dead-code product/service —
-        // funções (reducers/config/event creators) que TINHAM cobertura —
-        // encolheu o numerador de `functions`, ameaçando o floor 32.93. Em vez
-        // de baixar o floor (proibido pelo `coverage-ratchet` do monorepo), a
-        // função pura viva `normalizeServicePublicVisible` (até então sem teste)
-        // ganhou cobertura em `service.test.ts`, mantendo `functions` ≥ 32.93.
         statements: 31.5,
         branches: 30.61,
         functions: 32.93,

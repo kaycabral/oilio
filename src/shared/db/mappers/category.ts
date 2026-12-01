@@ -1,9 +1,8 @@
 import { Category } from '@/domain/types/category'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeCategory = Schema.decodeUnknownSync(Category)
+const decodeCategory = (value: unknown) => Category.parse(value)
 
 export function categoryFromRow(row: Tables<'categories'>): Category {
   return decodeCategory({

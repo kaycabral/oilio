@@ -1,5 +1,4 @@
 export {
-  AggregateVersion,
   Money,
   MoneySchema,
   NonEmptyString,

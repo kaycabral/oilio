@@ -1,8 +1,8 @@
 import { membershipDocId } from '@/domain'
 import { expect, test } from '../fixtures'
 import {
-  pgQueryProjection,
   readMembership,
+  rowsWhere,
   seedAuthUser,
   seedInvite,
   seedOrg,
@@ -12,7 +12,7 @@ import {
 type StoredPro = { id: string; userId: string | null }
 
 async function listMemberOperations(orgId: string): Promise<StoredPro[]> {
-  const rows = await pgQueryProjection('member_operations', 'org_id', orgId)
+  const rows = await rowsWhere('member_operations', 'org_id', orgId)
   return rows.map((row) => ({
     id: typeof row.id === 'string' ? row.id : '',
     userId: typeof row.user_id === 'string' ? row.user_id : null,
@@ -51,7 +51,7 @@ test.describe('MemberOperation materializa pelo aceite (#1045)', { tag: '@critic
     expect(pros[0]!.userId).not.toBeNull()
   })
 
-  test('aceite com role manager NÃO materializa MemberOperation (saga só dispara pra memberOperation)', async ({
+  test('aceite com role manager NÃO materializa MemberOperation (só o papel memberOperation materializa)', async ({
     context,
     page,
     baseURL,

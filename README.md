@@ -16,7 +16,7 @@ Docs técnicos locais:
 ## Pré-requisitos
 
 - **Node** na versão do `.nvmrc` (26 LTS) e **pnpm** na versão do `packageManager` (o Node 26 não traz Corepack: instale o pnpm à parte). Depois: `pnpm install` na raiz.
-- **Docker** — o stack Supabase local (Postgres + Auth) e as suítes de integração rodam em containers.
+- **Docker** — o stack Supabase local (Postgres + Auth) e o `stripe-mock` do E2E rodam em containers.
 - **Supabase CLI** (`supabase`) no `PATH` — usado pelo `db:start`/`db:stop`.
 
 ## Scripts
@@ -25,16 +25,19 @@ Todos rodam da raiz do repositório.
 
 ```bash
 # Stack Supabase local (Docker): API 55321, Postgres 55322, Studio 55323.
-# Config em supabase/config.toml. Aplica as migrations e dá login
-# local ao role oilio_app (o app conecta como ele, então o RLS vale em dev).
+# Config em supabase/config.toml. Aplica as migrations; o app fala com o
+# Data API como anon/authenticated, então o RLS vale em dev como em prod.
 pnpm db:start
 
 # Grava URL/chaves do stack local no .env.local (cria a partir do
 # .env.example se faltar; preserva as outras linhas).
 pnpm db:env
 
-# Reaplica as migrations no stack local (event store + base de produtos).
-pnpm db:migrate:local
+# Recria o banco local e reaplica as migrations.
+pnpm db:reset
+
+# Regenera os tipos do banco (src/shared/db/database.types.ts).
+pnpm db:types
 
 # Derruba o stack.
 pnpm db:stop
@@ -61,13 +64,11 @@ pnpm test
 ```
 
 ```bash
-# Integração Postgres (Postgres efêmero em docker, docker/postgres.compose.yaml;
-# cada suíte cria o próprio banco e role de runtime)
-pnpm test:integration          # base de produtos (+ gate do app)
-pnpm test:integration:events   # event store (+ gate do app)
+# pgTAP: RLS, grants e funções SQL contra o stack local (exige db:start)
+pnpm exec supabase test db --workdir .
 ```
 
-**O `test:e2e` exige o stack local no ar** (`db:start`). O runner (`scripts/e2e.ts`) aplica as migrations, sobe um `stripe-mock` efêmero (Docker; o billing fala com ele no lugar do Stripe), builda e sobe o Next em modo produção conectado como `oilio_app` (o RLS vale como em prod) e roda o Playwright. O login nos specs passa pela rota de teste `/api/e2e-signin`, que só existe com `ENABLE_TEST_AUTH=true` — setado apenas pelo `webServer` do Playwright.
+**O `test:e2e` exige o stack local no ar** (`db:start`). O runner (`scripts/e2e.ts`) sobe um `stripe-mock` efêmero (Docker; o billing fala com ele no lugar do Stripe), builda e sobe o Next em modo produção apontado pro Data API do stack local (o RLS vale como em prod) e roda o Playwright. O login nos specs passa pela rota de teste `/api/e2e-signin`, que só existe com `ENABLE_TEST_AUTH=true` — setado apenas pelo `webServer` do Playwright.
 
 ```bash
 # Playwright (E2E) — chromium é o único projeto ativo.
@@ -109,7 +110,7 @@ Produção (Vercel + Supabase, migrations só pelo CI): ver [`docs/production.md
 
 ## Origem e pendências
 
-Extraído do monorepo `cbrl` em 2026-11-17 com histórico (`git filter-repo`): `apps/oilio/web` → `apps/web`, `apps/oilio/docs` → `docs`, `packages/product` mantido; em 2026-11 o repo foi achatado (`apps/web` → raiz, `packages/product` → `src/product`, sem workspaces nem turbo). As cópias vendorizadas (`@oilio/{tsconfig,eslint-config,env,testing,design,db}`) foram substituídas pelos pacotes publicados no npm `@cbrl/{tsconfig,eslint-config,prettier-config,commitlint-config,env,testing,design,pg}` (fonte: `kaycabral/toolkit`). Depois, as cópias de auth Supabase, headers/CSP, logger, utilitários BR e helpers de Postgres também foram trocadas por `@cbrl/{supabase,next,log,br}` e `@cbrl/pg/drizzle`.
+Extraído do monorepo `cbrl` em 2026-11-17 com histórico (`git filter-repo`): `apps/oilio/web` → `apps/web`, `apps/oilio/docs` → `docs`, `packages/product` mantido; em 2026-11 o repo foi achatado (`apps/web` → raiz, `packages/product` → `src/product`, sem workspaces nem turbo). As cópias vendorizadas (`@oilio/{tsconfig,eslint-config,env,testing,design}`) foram substituídas pelos pacotes publicados no npm `@cbrl/{tsconfig,eslint-config,prettier-config,commitlint-config,env,testing,design}` (fonte: `kaycabral/toolkit`). Depois, as cópias de auth Supabase, headers/CSP, logger e utilitários BR também foram trocadas por `@cbrl/{supabase,next,log,br}`. Em 2026-12 o event sourcing saiu e o acesso ao banco passou a ser só pelo Data API ([ADR 0022](./docs/decisions/0022-sem-event-sourcing-data-api.md)).
 
 Em 2026-11-18 a produção saiu de GCP/Firebase pra Supabase + Vercel ([ADR 0020](./docs/decisions/0020-supabase-vercel.md)), e o CI/CD foi portado pro GitHub Actions (`.github/workflows/`): um pipeline reutilizável (`checks.yml`) chamado por PR, `main` e nightly, com `Deploy (migrate database)` e o smoke pós-deploy (`smoke.yml`, `Smoke (production)`) como gates do deploy da Vercel. Fluxo em [`docs/production.md`](./docs/production.md#fluxo-de-uma-mudança).
 

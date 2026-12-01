@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import { rowRef } from './helpers/admin-db'
 import {
-  pgReadProjection,
+  readRow,
   seedAppointment,
   seedAuthUser,
   seedCustomerShadowForUser,
@@ -69,7 +69,7 @@ test.describe('Me — reagendamento self-service do cliente', { tag: '@critical'
     await expect(me.appointmentByService('Corte Reagendável')).toBeVisible()
     await expect(page.getByText(/atualize a página/i)).toHaveCount(0)
 
-    const apptRow = await pgReadProjection('appointments', rowRef(seed.orgId, apptId))
+    const apptRow = await readRow('appointments', rowRef(seed.orgId, apptId))
     expect(apptRow).not.toBeNull()
     expect(apptRow?.status).toBe('scheduled')
     expect(new Date(String(apptRow?.start_at)).toISOString()).not.toBe(startAt)

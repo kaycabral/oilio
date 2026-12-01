@@ -1,4 +1,4 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { NonNegativeInt } from '@/domain/value-objects'
 import { CommissionRule } from './member-operation'
@@ -9,63 +9,65 @@ import {
 } from './service'
 
 export const CATALOG_ITEM_KINDS = ['service', 'product'] as const
-export const CatalogItemKind = Schema.Literals(CATALOG_ITEM_KINDS)
-export type CatalogItemKind = typeof CatalogItemKind.Type
+export const CatalogItemKind = z.literal(CATALOG_ITEM_KINDS)
+export type CatalogItemKind = z.infer<typeof CatalogItemKind>
 
 export const CatalogItemUnitOverride = ServiceUnitOverride
-export type CatalogItemUnitOverride = typeof CatalogItemUnitOverride.Type
+export type CatalogItemUnitOverride = z.infer<typeof CatalogItemUnitOverride>
 
 const CatalogItemBaseFields = {
-  id: Schema.String,
-  orgId: Schema.String,
-  name: Schema.String,
-  categoryId: Schema.NullOr(Schema.String),
+  id: z.string(),
+  orgId: z.string(),
+  name: z.string(),
+  categoryId: z.string().nullable(),
   priceCents: NonNegativeInt,
-  commission: Schema.NullOr(CommissionRule),
-  unitIds: Schema.mutable(Schema.Array(Schema.String)),
-  unitOverrides: Schema.NullOr(Schema.Record(Schema.String, CatalogItemUnitOverride)),
-  publicVisible: Schema.Boolean,
+  commission: CommissionRule.nullable(),
+  unitIds: z.array(z.string()),
+  unitOverrides: z.record(z.string(), CatalogItemUnitOverride).nullable(),
+  publicVisible: z.boolean(),
   priceVisibility: ServicePriceVisibility,
-  active: Schema.Boolean,
-  archivedAt: Schema.NullOr(Schema.String),
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
+  active: z.boolean(),
+  archivedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 }
 
-export const CatalogServiceItem = Schema.Struct({
+export const CatalogServiceItem = z.object({
   ...CatalogItemBaseFields,
-  kind: Schema.Literal('service'),
+  kind: z.literal('service'),
   durationMinutes: NonNegativeInt,
-  requiredResources: Schema.mutable(Schema.Array(Schema.String)),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type CatalogServiceItem = typeof CatalogServiceItem.Type
+  requiredResources: z.array(z.string()),
+})
+export type CatalogServiceItem = z.infer<typeof CatalogServiceItem>
 
-export const CatalogProductItem = Schema.Struct({
+export const CatalogProductItem = z.object({
   ...CatalogItemBaseFields,
-  kind: Schema.Literal('product'),
-  sku: Schema.NullOr(Schema.String),
-  stock: Schema.Number,
-  gtin14: Schema.NullOr(Schema.String),
-  reconciliationPending: Schema.optional(Schema.Boolean),
-  reconciliationLastAttempt: Schema.optional(Schema.String),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type CatalogProductItem = typeof CatalogProductItem.Type
+  kind: z.literal('product'),
+  sku: z.string().nullable(),
+  stock: z.number(),
+  gtin14: z.string().nullable(),
+  reconciliationPending: z.boolean().optional(),
+  reconciliationLastAttempt: z.string().optional(),
+})
+export type CatalogProductItem = z.infer<typeof CatalogProductItem>
 
-export const CatalogItem = Schema.Union([CatalogServiceItem, CatalogProductItem])
-export type CatalogItem = typeof CatalogItem.Type
+export const CatalogItem = z.union([CatalogServiceItem, CatalogProductItem])
+export type CatalogItem = z.infer<typeof CatalogItem>
 
-export const CatalogItemChanges = Schema.Struct({
-  ...CatalogItemBaseFields,
-  kind: CatalogItemKind,
-  durationMinutes: NonNegativeInt,
-  requiredResources: Schema.mutable(Schema.Array(Schema.String)),
-  sku: Schema.NullOr(Schema.String),
-  stock: Schema.Number,
-  gtin14: Schema.NullOr(Schema.String),
-  reconciliationPending: Schema.Boolean,
-  reconciliationLastAttempt: Schema.String,
-}).mapFields(Struct.map(Schema.optional))
-export type CatalogItemChanges = typeof CatalogItemChanges.Type
+export const CatalogItemChanges = z
+  .object({
+    ...CatalogItemBaseFields,
+    kind: CatalogItemKind,
+    durationMinutes: NonNegativeInt,
+    requiredResources: z.array(z.string()),
+    sku: z.string().nullable(),
+    stock: z.number(),
+    gtin14: z.string().nullable(),
+    reconciliationPending: z.boolean(),
+    reconciliationLastAttempt: z.string(),
+  })
+  .partial()
+export type CatalogItemChanges = z.infer<typeof CatalogItemChanges>
 
 export function isCatalogService(item: CatalogItem): item is CatalogServiceItem {
   return item.kind === 'service'
@@ -96,17 +98,17 @@ export function resolveCatalogItemForUnit(
   }
 }
 
-export const PublicCatalogItem = Schema.Struct({
-  id: Schema.String,
+export const PublicCatalogItem = z.object({
+  id: z.string(),
   kind: CatalogItemKind,
-  name: Schema.String,
-  categoryId: Schema.NullOr(Schema.String),
-  categoryName: Schema.NullOr(Schema.String),
-  requiredResources: Schema.mutable(Schema.Array(Schema.String)),
-  priceCents: Schema.NullOr(Schema.Number),
-  durationMinutes: Schema.NullOr(Schema.Number),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type PublicCatalogItem = typeof PublicCatalogItem.Type
+  name: z.string(),
+  categoryId: z.string().nullable(),
+  categoryName: z.string().nullable(),
+  requiredResources: z.array(z.string()),
+  priceCents: z.number().nullable(),
+  durationMinutes: z.number().nullable(),
+})
+export type PublicCatalogItem = z.infer<typeof PublicCatalogItem>
 
 export function toPublicCatalogItem(
   item: CatalogItem,

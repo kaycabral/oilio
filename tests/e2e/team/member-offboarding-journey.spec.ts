@@ -4,10 +4,10 @@ import { rowRef, updateRows } from '../helpers/admin-db'
 import {
   blockedSubjectMarkerExists,
   patchUser,
-  pgProjectionExists,
-  pgReadProjection,
   readMemberOperationByUserId,
+  readRow,
   readUser,
+  rowExists,
   seedAppointment,
   seedBlock,
   seedClosedOrder,
@@ -25,40 +25,40 @@ async function memberOperationPiiExists(
   orgId: string,
   memberOperationId: string,
 ): Promise<boolean> {
-  return pgProjectionExists('member_operations', rowRef(orgId, memberOperationId))
+  return rowExists('member_operations', rowRef(orgId, memberOperationId))
 }
 
 async function inviteStillExists(orgId: string, inviteId: string): Promise<boolean> {
-  return pgProjectionExists('invites', rowRef(orgId, inviteId))
+  return rowExists('invites', rowRef(orgId, inviteId))
 }
 
 async function readMembershipStatus(orgId: string, membershipId: string): Promise<string | null> {
-  const row = await pgReadProjection('memberships', rowRef(orgId, membershipId))
+  const row = await readRow('memberships', rowRef(orgId, membershipId))
   const status = row?.status
   return typeof status === 'string' ? status : null
 }
 
 async function readAppointmentStatus(orgId: string, appointmentId: string): Promise<string | null> {
-  const row = await pgReadProjection('appointments', rowRef(orgId, appointmentId))
+  const row = await readRow('appointments', rowRef(orgId, appointmentId))
   const status = row?.status
   return typeof status === 'string' ? status : null
 }
 
 async function appointmentExists(orgId: string, appointmentId: string): Promise<boolean> {
-  return pgProjectionExists('appointments', rowRef(orgId, appointmentId))
+  return rowExists('appointments', rowRef(orgId, appointmentId))
 }
 
 async function readCommissionLiquidationStatus(
   orgId: string,
   commissionId: string,
 ): Promise<string | null> {
-  const row = await pgReadProjection('commissions', rowRef(orgId, commissionId))
+  const row = await readRow('commissions', rowRef(orgId, commissionId))
   const status = row?.liquidation_status
   return typeof status === 'string' ? status : null
 }
 
 async function blockExists(orgId: string, blockId: string): Promise<boolean> {
-  return pgProjectionExists('agenda_blocks', rowRef(orgId, blockId))
+  return rowExists('agenda_blocks', rowRef(orgId, blockId))
 }
 
 async function anonymizeUser(uid: string): Promise<void> {

@@ -1,9 +1,8 @@
 import { Charge } from '@/domain/types/charge'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeCharge = Schema.decodeUnknownSync(Charge)
+const decodeCharge = (value: unknown) => Charge.parse(value)
 
 export function chargeFromRow(row: Tables<'charges'>): Charge {
   return decodeCharge({

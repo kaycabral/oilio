@@ -1,8 +1,8 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import type { NotificationType } from '@/domain/types/notification'
 
-const NotificationTypeSchema = Schema.Literals([
+const NotificationTypeSchema = z.literal([
   'birthday',
   'subscription_expiring_tomorrow',
   'subscription_expired',
@@ -13,22 +13,22 @@ const NotificationTypeSchema = Schema.Literals([
   'payment_failure',
 ])
 type _ProofNotificationType = [
-  typeof NotificationTypeSchema.Type extends NotificationType ? true : false,
-  NotificationType extends typeof NotificationTypeSchema.Type ? true : false,
+  z.infer<typeof NotificationTypeSchema> extends NotificationType ? true : false,
+  NotificationType extends z.infer<typeof NotificationTypeSchema> ? true : false,
 ]
 const _proofNotificationType: _ProofNotificationType = [true, true]
 void _proofNotificationType
 
-export const MessageTemplate = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
+export const MessageTemplate = z.object({
+  id: z.string(),
+  orgId: z.string(),
   type: NotificationTypeSchema,
-  body: Schema.String,
-  enabled: Schema.Boolean,
-  updatedAt: Schema.String,
-  lastActorUid: Schema.NullOr(Schema.String),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type MessageTemplate = typeof MessageTemplate.Type
+  body: z.string(),
+  enabled: z.boolean(),
+  updatedAt: z.string(),
+  lastActorUid: z.string().nullable(),
+})
+export type MessageTemplate = z.infer<typeof MessageTemplate>
 
 export const DISPATCHABLE_NOTIFICATION_TYPES = [
   'birthday',
@@ -51,13 +51,13 @@ export const NOTIFICATION_TEMPLATE_PLACEHOLDERS = [
   '{voucher_atual}',
 ] as const
 
-export const NotificationTemplateVars = Schema.Struct({
-  cliente_nome: Schema.optional(Schema.String),
-  servico: Schema.optional(Schema.String),
-  valor: Schema.optional(Schema.String),
-  voucher_atual: Schema.optional(Schema.String),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type NotificationTemplateVars = typeof NotificationTemplateVars.Type
+export const NotificationTemplateVars = z.object({
+  cliente_nome: z.string().optional(),
+  servico: z.string().optional(),
+  valor: z.string().optional(),
+  voucher_atual: z.string().optional(),
+})
+export type NotificationTemplateVars = z.infer<typeof NotificationTemplateVars>
 
 export const DEFAULT_NOTIFICATION_TEMPLATES: Record<DispatchableNotificationType, string> = {
   birthday:

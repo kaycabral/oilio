@@ -1,17 +1,17 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
-export const Category = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  name: Schema.String,
-  icon: Schema.NullOr(Schema.String),
-  color: Schema.NullOr(Schema.String),
-  active: Schema.Boolean,
-  archivedAt: Schema.NullOr(Schema.String),
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type Category = typeof Category.Type
+export const Category = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  name: z.string(),
+  icon: z.string().nullable(),
+  color: z.string().nullable(),
+  active: z.boolean(),
+  archivedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type Category = z.infer<typeof Category>
 
 export const CATEGORY_NAME_MIN = 2
 export const CATEGORY_NAME_MAX = 40

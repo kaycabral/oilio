@@ -1,9 +1,9 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { NonNegativeInt } from '@/domain/value-objects'
 
-export const BillingCycle = Schema.Literals(['monthly', 'quarterly', 'semiannual', 'annual'])
-export type BillingCycle = typeof BillingCycle.Type
+export const BillingCycle = z.literal(['monthly', 'quarterly', 'semiannual', 'annual'])
+export type BillingCycle = z.infer<typeof BillingCycle>
 
 export const BILLING_CYCLES: readonly BillingCycle[] = [
   'monthly',
@@ -12,48 +12,42 @@ export const BILLING_CYCLES: readonly BillingCycle[] = [
   'annual',
 ]
 
-export const UsageLimit = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal('unlimited') }).mapFields(Struct.map(Schema.mutableKey)),
-  Schema.Struct({ kind: Schema.Literal('count'), quantity: Schema.Number }).mapFields(
-    Struct.map(Schema.mutableKey),
-  ),
+export const UsageLimit = z.union([
+  z.object({ kind: z.literal('unlimited') }),
+  z.object({ kind: z.literal('count'), quantity: z.number() }),
 ])
-export type UsageLimit = typeof UsageLimit.Type
+export type UsageLimit = z.infer<typeof UsageLimit>
 
-export const AllowedTimeScope = Schema.Struct({
-  daysOfWeek: Schema.optional(Schema.mutable(Schema.Array(Schema.Number))),
-  hourRange: Schema.optional(
-    Schema.Struct({ start: Schema.String, end: Schema.String }).mapFields(
-      Struct.map(Schema.mutableKey),
-    ),
-  ),
-  advanceBookingDays: Schema.optional(Schema.Number),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type AllowedTimeScope = typeof AllowedTimeScope.Type
+export const AllowedTimeScope = z.object({
+  daysOfWeek: z.array(z.number()).optional(),
+  hourRange: z.object({ start: z.string(), end: z.string() }).optional(),
+  advanceBookingDays: z.number().optional(),
+})
+export type AllowedTimeScope = z.infer<typeof AllowedTimeScope>
 
-export const BookingLimits = Schema.Struct({
-  maxPerDay: Schema.optional(Schema.Number),
-  maxConcurrent: Schema.optional(Schema.Number),
-  requireCompleteBeforeNext: Schema.optional(Schema.Boolean),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type BookingLimits = typeof BookingLimits.Type
+export const BookingLimits = z.object({
+  maxPerDay: z.number().optional(),
+  maxConcurrent: z.number().optional(),
+  requireCompleteBeforeNext: z.boolean().optional(),
+})
+export type BookingLimits = z.infer<typeof BookingLimits>
 
-export const SubscriptionPlan = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  name: Schema.String,
-  description: Schema.NullOr(Schema.String),
+export const SubscriptionPlan = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
   priceCents: NonNegativeInt,
   billingCycle: BillingCycle,
-  includedItemIds: Schema.mutable(Schema.Array(Schema.String)),
-  includedCategoryIds: Schema.mutable(Schema.Array(Schema.String)),
+  includedItemIds: z.array(z.string()),
+  includedCategoryIds: z.array(z.string()),
   usageLimit: UsageLimit,
-  unitAllowlist: Schema.optional(Schema.NullOr(Schema.mutable(Schema.Array(Schema.String)))),
-  allowedTimeScope: Schema.optional(Schema.NullOr(AllowedTimeScope)),
-  bookingLimits: Schema.optional(Schema.NullOr(BookingLimits)),
-  active: Schema.Boolean,
-  archivedAt: Schema.NullOr(Schema.String),
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type SubscriptionPlan = typeof SubscriptionPlan.Type
+  unitAllowlist: z.array(z.string()).nullable().optional(),
+  allowedTimeScope: AllowedTimeScope.nullable().optional(),
+  bookingLimits: BookingLimits.nullable().optional(),
+  active: z.boolean(),
+  archivedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type SubscriptionPlan = z.infer<typeof SubscriptionPlan>

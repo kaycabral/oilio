@@ -4,7 +4,7 @@
 // PII (user identity) lands in the `users` table.
 //
 // The multi-row cascades (member-operation onboarding, closed sale) live in
-// their own helpers (`member-operation-saga.ts`, `closed-sale.ts`).
+// their own helpers (`member-operation.ts`, `closed-sale.ts`).
 
 import {
   buildPlanSnapshot,

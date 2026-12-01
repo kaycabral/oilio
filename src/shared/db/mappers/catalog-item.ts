@@ -1,9 +1,8 @@
 import { CatalogItem, isCatalogProduct } from '@/domain/types/catalog-item'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull, toJsonOrNull, toJsonValue } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeCatalogItem = Schema.decodeUnknownSync(CatalogItem)
+const decodeCatalogItem = (value: unknown) => CatalogItem.parse(value)
 
 type CatalogItemRow = Tables<'catalog_items'>
 

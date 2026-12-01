@@ -1,17 +1,17 @@
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import {
-  pgListByOrg,
-  pgProjectionExists,
-  pgQueryProjection,
-  pgReadProjection,
+  readRow,
+  rowExists,
+  rowsByOrg,
+  rowsWhere,
   seedCatalogItem,
   seedCategory,
   seedSubscriptionPlan,
 } from '../helpers/session'
 
 async function planRefCount(orgId: string, categoryId: string): Promise<number> {
-  const rows = await pgListByOrg('subscription_plans', orgId)
+  const rows = await rowsByOrg('subscription_plans', orgId)
   return rows.filter((r) => {
     const ids = r.included_category_ids
     return Array.isArray(ids) && ids.includes(categoryId)
@@ -20,7 +20,7 @@ async function planRefCount(orgId: string, categoryId: string): Promise<number> 
 
 test.describe('Category — baseline (#1003)', () => {
   test('projeção ausente: leitura não falha (retorna null)', async ({ org }) => {
-    const exists = await pgProjectionExists('categories', rowRef(org.orgId, 'inexistente'))
+    const exists = await rowExists('categories', rowRef(org.orgId, 'inexistente'))
     expect(exists).toBe(false)
   })
 
@@ -31,7 +31,7 @@ test.describe('Category — baseline (#1003)', () => {
       color: '#3366ff',
       active: true,
     })
-    const row = await pgReadProjection('categories', rowRef(org.orgId, id))
+    const row = await readRow('categories', rowRef(org.orgId, id))
     expect(row).not.toBeNull()
     expect(row?.name).toBe('Cabelo')
     expect(row?.icon).toBe('scissors')
@@ -46,7 +46,7 @@ test.describe('Category — baseline (#1003)', () => {
       color: null,
       active: false,
     })
-    const row = await pgReadProjection('categories', rowRef(org.orgId, id))
+    const row = await readRow('categories', rowRef(org.orgId, id))
     expect(row).not.toBeNull()
     expect(row?.icon).toBeNull()
     expect(row?.color).toBeNull()
@@ -64,13 +64,13 @@ test.describe('Category — baseline (#1003)', () => {
     })
     await seedSubscriptionPlan(org.orgId, { includedCategoryIds: [categoryId] })
 
-    const itemRefs = await pgQueryProjection('catalog_items', 'category_id', categoryId)
+    const itemRefs = await rowsWhere('catalog_items', 'category_id', categoryId)
     const planRefs = await planRefCount(org.orgId, categoryId)
     expect(itemRefs).not.toHaveLength(0)
     expect(planRefs).toBeGreaterThan(0)
 
     const freeCategoryId = await seedCategory(org.orgId, { name: 'Livre' })
-    const freeItemRefs = await pgQueryProjection('catalog_items', 'category_id', freeCategoryId)
+    const freeItemRefs = await rowsWhere('catalog_items', 'category_id', freeCategoryId)
     const freePlanRefs = await planRefCount(org.orgId, freeCategoryId)
     expect(freeItemRefs).toHaveLength(0)
     expect(freePlanRefs).toBe(0)

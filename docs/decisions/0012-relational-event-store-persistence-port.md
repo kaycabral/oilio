@@ -1,6 +1,6 @@
 # ADR 0012 — Event store relacional + PersistencePort (fundação da migração oilio→Postgres)
 
-- **Status**: accepted
+- **Status**: superseded by [0022](0022-sem-event-sourcing-data-api.md)
 - **Date**: 2026-06-21
 - **Deciders**: kaycabral
 - **Brief**: [`0057-migracao-postgres-fundacao`](https://gitlab.com/cbrl/cbrl/-/wikis/Produto/Funcionalidades/0057-migracao-postgres-fundacao)

@@ -1,6 +1,7 @@
 # ADR 0004 — Multi-org model (path-scoped)
 
 - **Status:** Accepted
+- **Nota (2026-12-01)**: o princípio de isolamento segue valendo; a implementação hoje é RLS a partir do JWT pelo Data API, sem role própria nem contexto setado à mão (ADR [0022](0022-sem-event-sourcing-data-api.md)).
 - **Date:** 2026-05-15 (V0 shipped) — formalizado em 2026-05-21
 - **Decisores:** kaycabral (sócio técnico)
 - **Briefs afetados:** [`08-Features-0007-fundacao-multi-org-auth`](https://github.com/cbrl-dev/cbrl/wiki/08-Features-0007-fundacao-multi-tenant-auth), [`08-Features-0001-self-booking-publico`](https://github.com/cbrl-dev/cbrl/wiki/08-Features-0001-self-booking-publico)

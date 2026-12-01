@@ -8,12 +8,11 @@ import { readLocalSupabase } from './local-supabase'
 /**
  * Playwright E2E against the LOCAL Supabase stack (`pnpm db:start` first; CI
  * runs it in the job) and a per-run stripe-mock (`docker/stripe-mock.compose.yaml`).
- * Picks free ports, and runs Playwright with two
- * database roles:
- *  - the Next server under test connects as `oilio_app` (no BYPASSRLS), so RLS
- *    binds exactly as in production (`E2E_APP_DATABASE_URL`);
- *  - the spec helpers seed fixtures as the `postgres` owner
- *    (`OILIO_DATABASE_URL` / `DATABASE_URL` in the Playwright process).
+ * Picks free ports and runs Playwright with the stack's URL and keys:
+ *  - the Next server under test reaches the Data API as `anon`/`authenticated`,
+ *    so RLS binds exactly as in production;
+ *  - the spec helpers seed fixtures with the secret key (`adminDb()`, refused
+ *    for any non-local host).
  * The app's Stripe client talks to stripe-mock (`STRIPE_API_BASE`). A billing
  * call that fails server-side logs an error and degrades the UI, which a spec
  * may not notice, so any such log line fails the run.
@@ -124,8 +123,6 @@ async function main(): Promise<number> {
       NEXT_PUBLIC_SUPABASE_URL: local.apiUrl,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: local.publishableKey,
       SUPABASE_SECRET_KEY: local.secretKey,
-      OILIO_DATABASE_URL: local.ownerDbUrl,
-      DATABASE_URL: local.ownerDbUrl,
     })
     if (billingErrors.length > 0) {
       console.error(

@@ -1,4 +1,3 @@
-import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 import { OrgLink, orgLinkDocPath } from './org-link'
 
@@ -10,7 +9,7 @@ describe('orgLinkDocPath', () => {
 
 describe('OrgLink schema', () => {
   it('decodes a reference-only link (zero PII)', () => {
-    const decoded = Schema.decodeUnknownSync(OrgLink)({
+    const decoded = OrgLink.parse({
       orgId: 'org-9',
       linkedAt: '2026-06-01T12:00:00.000Z',
     })
@@ -18,6 +17,6 @@ describe('OrgLink schema', () => {
   })
 
   it('rejects a payload missing the proof timestamp', () => {
-    expect(() => Schema.decodeUnknownSync(OrgLink)({ orgId: 'org-9' })).toThrow()
+    expect(() => OrgLink.parse({ orgId: 'org-9' })).toThrow()
   })
 })

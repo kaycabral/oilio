@@ -2,9 +2,8 @@ import { AgendaBlock } from '@/domain/types/agenda-block'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, toJsonValue } from '@/shared/db/mappers/json'
 import { jsonObject } from '@/shared/db/mappers/json-object'
-import { Schema } from 'effect'
 
-const decodeAgendaBlock = Schema.decodeUnknownSync(AgendaBlock)
+const decodeAgendaBlock = (value: unknown) => AgendaBlock.parse(value)
 
 export function agendaBlockFromRow(row: Tables<'agenda_blocks'>): AgendaBlock {
   const body = jsonObject(row.block)

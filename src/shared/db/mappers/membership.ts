@@ -2,10 +2,9 @@ import { Role } from '@/domain/types/enums'
 import { Membership, withRoleDefaultedPermissions } from '@/domain/types/membership'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, toJsonValue } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeMembership = Schema.decodeUnknownSync(Membership)
-const decodeRole = Schema.decodeUnknownSync(Role)
+const decodeMembership = (value: unknown) => Membership.parse(value)
+const decodeRole = (value: unknown) => Role.parse(value)
 
 export function membershipFromRow(row: Tables<'memberships'>): Membership {
   return decodeMembership({

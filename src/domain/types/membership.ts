@@ -1,39 +1,39 @@
-import { Effect, Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { canManageOrg, MembershipStatus, Role } from './enums'
 
-export const MembershipPermissions = Schema.Struct({
-  canHaveAgenda: Schema.Boolean,
-  canManageOwnAgenda: Schema.Boolean,
-  canCreateAppointment: Schema.Boolean,
-  canCancelAppointment: Schema.Boolean,
-  canManageCustomers: Schema.Boolean,
-  canManageOperators: Schema.Boolean,
-  canManageCatalog: Schema.Boolean,
-  canViewFinancials: Schema.Boolean,
-  canManagePlans: Schema.Boolean,
-  canManageSubscriptions: Schema.Boolean,
-  canManageBilling: Schema.Boolean.pipe(Schema.withDecodingDefaultTypeKey(Effect.succeed(false))),
-  canBeBooked: Schema.Boolean,
-  canEarnCommission: Schema.Boolean,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type MembershipPermissions = typeof MembershipPermissions.Type
+export const MembershipPermissions = z.object({
+  canHaveAgenda: z.boolean(),
+  canManageOwnAgenda: z.boolean(),
+  canCreateAppointment: z.boolean(),
+  canCancelAppointment: z.boolean(),
+  canManageCustomers: z.boolean(),
+  canManageOperators: z.boolean(),
+  canManageCatalog: z.boolean(),
+  canViewFinancials: z.boolean(),
+  canManagePlans: z.boolean(),
+  canManageSubscriptions: z.boolean(),
+  canManageBilling: z.boolean().default(false),
+  canBeBooked: z.boolean(),
+  canEarnCommission: z.boolean(),
+})
+export type MembershipPermissions = z.infer<typeof MembershipPermissions>
 
 export const MembershipFields = {
-  id: Schema.String,
-  orgId: Schema.String,
-  userId: Schema.String,
+  id: z.string(),
+  orgId: z.string(),
+  userId: z.string(),
   role: Role,
   status: MembershipStatus,
-  invitedBy: Schema.NullOr(Schema.String),
-  joinedAt: Schema.String,
-  updatedAt: Schema.String,
-  rlsUnitScope: Schema.NullOr(Schema.String),
+  invitedBy: z.string().nullable(),
+  joinedAt: z.string(),
+  updatedAt: z.string(),
+  rlsUnitScope: z.string().nullable(),
   permissions: MembershipPermissions,
 } as const
 
-export const Membership = Schema.Struct(MembershipFields).mapFields(Struct.map(Schema.mutableKey))
-export type Membership = typeof Membership.Type
+export const Membership = z.object(MembershipFields)
+export type Membership = z.infer<typeof Membership>
 
 export function membershipDocId(orgId: string, userId: string): string {
   return `${orgId}_${userId}`

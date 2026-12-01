@@ -1,6 +1,6 @@
 # ADR 0008 — Event Sourcing + DDD + Effect-TS
 
-- **Status**: accepted (amended)
+- **Status**: superseded by [0022](0022-sem-event-sourcing-data-api.md)
 - **Date**: 2026-05-27
 - **Deciders**: kaycabral
 - **Brief**: [`0020-event-sourcing-ddd-effect`](https://gitlab.com/cbrl/cbrl/-/wikis/Funcionalidades/0020-event-sourcing-ddd-effect)

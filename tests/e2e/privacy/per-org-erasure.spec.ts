@@ -3,7 +3,7 @@ import { expect, test } from '../fixtures'
 import { updateRows } from '../helpers/admin-db'
 import {
   blockedSubjectMarkerExists,
-  pgQueryProjection,
+  rowsWhere,
   seedCustomer,
   seedOrg,
   signInAndAttachSession,
@@ -75,7 +75,7 @@ test.describe('per-org CUSTOMER erasure via blocking', () => {
 
     await blockCustomer(owner.orgId, custId)
 
-    const customerRows = await pgQueryProjection('customers', 'user_id', proUserId)
+    const customerRows = await rowsWhere('customers', 'user_id', proUserId)
     expect(customerRows.some((r) => r.org_id === owner.orgId && r.archived_at !== null)).toBe(true)
 
     await signInAndAttachSession(context, owner.email, owner.password)

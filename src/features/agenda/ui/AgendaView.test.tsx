@@ -133,7 +133,7 @@ describe('AgendaView — missing operational profile empty-state (#1268)', () =>
     expect(screen.queryByRole('grid', { name: 'agenda-grid' })).not.toBeInTheDocument()
   })
 
-  it('offers a refresh action that re-fetches the route (projection lag recovery)', () => {
+  it('offers a refresh action that re-fetches the route (stale data recovery)', () => {
     render(<AgendaView {...baseProps} hasBusinessHours memberOperationMissing canManage={false} />)
     fireEvent.click(screen.getByRole('button', { name: /atualizar/i }))
     expect(mocks.routerRefresh).toHaveBeenCalledTimes(1)

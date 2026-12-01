@@ -1,4 +1,4 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { BillingCycle, Tier } from '@/domain/billing/tiers'
 import { NonNegativeInt } from '@/domain/value-objects'
@@ -10,21 +10,21 @@ export const ORG_BILLING_STATUSES = [
   'canceled',
   'incomplete',
 ] as const
-export const OrgBillingStatus = Schema.Literals(ORG_BILLING_STATUSES)
-export type OrgBillingStatus = typeof OrgBillingStatus.Type
+export const OrgBillingStatus = z.literal(ORG_BILLING_STATUSES)
+export type OrgBillingStatus = z.infer<typeof OrgBillingStatus>
 
-export const StoredOrgBilling = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
+export const StoredOrgBilling = z.object({
+  id: z.string(),
+  orgId: z.string(),
   tier: Tier,
   status: OrgBillingStatus,
-  billingCycle: Schema.NullOr(BillingCycle),
+  billingCycle: BillingCycle.nullable(),
   unitQuantity: NonNegativeInt,
-  stripeCustomerId: Schema.NullOr(Schema.String),
-  stripeSubscriptionId: Schema.NullOr(Schema.String),
-  currentPeriodEnd: Schema.NullOr(Schema.String),
-  cancelAtPeriodEnd: Schema.Boolean,
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type StoredOrgBilling = typeof StoredOrgBilling.Type
+  stripeCustomerId: z.string().nullable(),
+  stripeSubscriptionId: z.string().nullable(),
+  currentPeriodEnd: z.string().nullable(),
+  cancelAtPeriodEnd: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type StoredOrgBilling = z.infer<typeof StoredOrgBilling>

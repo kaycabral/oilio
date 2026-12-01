@@ -1,6 +1,6 @@
 # ADR 0011 — Padrão de Postgres do monorepo (Drizzle + pg + migration em Job)
 
-- **Status**: accepted
+- **Status**: superseded by [0022](0022-sem-event-sourcing-data-api.md)
 - **Date**: 2026-06-19
 - **Deciders**: kaycabral
 - **Brief**: [`0049-base-produtos-infra-gtin`](https://gitlab.com/cbrl/cbrl/-/wikis/Produto/Funcionalidades/0049-base-produtos-infra-gtin)

@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test'
-import { Effect, Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
 import {
-  pgReadProjection,
+  readRow,
   seedAppointment,
   seedCustomer,
   seedProduct,
@@ -16,15 +16,15 @@ import {
 } from '../helpers/session'
 import { AgendaPage } from '../pages'
 
-const SubscriptionRowSchema = Schema.Struct({
-  current_period: Schema.Struct({
-    consumed: Schema.Number.pipe(Schema.withDecodingDefaultType(Effect.succeed(0))),
+const SubscriptionRowSchema = z.object({
+  current_period: z.object({
+    consumed: z.number().default(0),
   }),
 })
-const decodeSubscriptionRow = Schema.decodeUnknownSync(SubscriptionRowSchema)
+const decodeSubscriptionRow = (value: unknown) => SubscriptionRowSchema.parse(value)
 
 async function readConsumed(orgId: string, subId: string): Promise<number> {
-  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
+  const row = await readRow('subscriptions', rowRef(orgId, subId))
   expect(row).not.toBeNull()
   return decodeSubscriptionRow(row).current_period.consumed
 }

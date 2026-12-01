@@ -1,9 +1,8 @@
 import { Commission, liquidationStatusOf } from '@/domain/types/commission'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeCommission = Schema.decodeUnknownSync(Commission)
+const decodeCommission = (value: unknown) => Commission.parse(value)
 
 export function commissionFromRow(row: Tables<'commissions'>): Commission {
   return decodeCommission({

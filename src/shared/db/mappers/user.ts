@@ -1,9 +1,8 @@
 import { User } from '@/domain/types/user'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull, toJsonOrNull } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeUser = Schema.decodeUnknownSync(User)
+const decodeUser = (value: unknown) => User.parse(value)
 
 export function userFromRow(row: Tables<'users'>): User {
   return decodeUser({

@@ -10,21 +10,20 @@ Convenções universais em `TESTING.md` § "Playwright — convenções". Este d
 
 ## Setup
 
-- **Stack Supabase local obrigatório**: `pnpm db:start` antes do `test:e2e` (API `:55321`, Postgres `:55322`, Studio `:55323`). O runner (`scripts/e2e.ts`) aplica as migrations e sobe o Next (build de produção) conectado como `oilio_app` — o RLS vale no E2E como em prod.
-- **globalSetup** em `tests/e2e/helpers/global-setup.ts`: health do Auth (`/auth/v1/health`) + query no Postgres do event store + resposta do stripe-mock, pra evitar cold-start race.
+- **Stack Supabase local obrigatório**: `pnpm db:start` antes do `test:e2e` (API `:55321`, Postgres `:55322`, Studio `:55323`). O runner (`scripts/e2e.ts`) sobe o Next (build de produção) apontado pro Data API do stack local, como `anon`/`authenticated` — o RLS vale no E2E como em prod.
+- **globalSetup** em `tests/e2e/helpers/global-setup.ts`: health do Auth (`/auth/v1/health`) + query no Data API + resposta do stripe-mock, pra evitar cold-start race.
 - **Stripe no E2E = `stripe-mock`** (`docker/stripe-mock.compose.yaml`, imagem pinada por versão + digest). O runner sobe um container por execução (porta livre, projeto compose próprio — suítes paralelas não colidem), aponta o client do app pra ele via `STRIPE_API_BASE` (só E2E; produção nunca seta, e o client recusa override com chave que não seja `*_test_*`) e derruba no fim. O mock valida cada request contra o OpenAPI do Stripe e devolve fixtures: um bump do SDK ou mudança no billing que quebre a API quebra o E2E. É stateless — nada escrito volta numa leitura; os specs (`tests/e2e/billing/stripe-integration.spec.ts`) asseveram o que o app renderiza/persiste a partir das fixtures (cartão Visa 4242, fatura, URLs de Checkout/portal, webhook assinado com o `STRIPE_WEBHOOK_SECRET` de `helpers/secrets.ts`).
 - **Erro de billing no servidor = run vermelho.** O runner varre a saída do `webServer` e falha a execução se aparecer log `error` com escopo de billing (`billing-details`, `getUnitAdditionCost`, `syncStripeSubscriptionQuantity`, `startCheckout`, `cancelSubscription`, `stripe-webhook`) — esses caminhos degradam a UI em silêncio, então o spec sozinho não pegaria.
 - **Login nos specs**: identidades criadas pela admin API do Supabase (`helpers/session.ts` — `createE2EIdentity` / `signInAndAttachSession`) e sessão via `/api/e2e-signin` (404 sem `ENABLE_TEST_AUTH=true`, setado só pelo `webServer` do Playwright).
-- **Seed nos helpers** roda como `postgres` (dono), não como `oilio_app`. Env do stack em `helpers/app-env.ts`.
+- **Seed nos helpers** usa o Data API com a chave secreta (`helpers/admin-db.ts`, `adminDb()`), que ignora o RLS e por isso recusa qualquer host que não seja o stack local. Env do stack em `helpers/app-env.ts`.
 - **Isolation via org único por test** (`orgInput` fixture gera `e2e-org-${timestamp}-${random}`). Multi-org schema garante que workers paralelos nunca colidem.
 
-## Integração Postgres (RLS, constraints, event store)
+## pgTAP (RLS, constraints, funções SQL)
 
-`*.pg.integration.test.ts` rodam contra um Postgres efêmero em docker (`docker/postgres.compose.yaml`); cada suíte cria o próprio banco e role de runtime. Não precisa do stack Supabase:
+`supabase/tests/database/*.test.sql` rodam contra o Postgres do stack local (`pnpm db:start`):
 
 ```bash
-pnpm test:integration:events   # event store
-pnpm test:integration          # base de produtos
+pnpm exec supabase test db --workdir .
 ```
 
 **Mocks de banco são proibidos** pra testes de RLS/constraint — sempre Postgres real.
@@ -67,7 +66,7 @@ jornada crítica (iterate rule do brief 0035).
 | Jornada                                  | Cobertura | Spec(s) / fonte                                            |
 | ---------------------------------------- | --------- | ---------------------------------------------------------- |
 | Convite → aceite → perfil → operável     | coberto   | DoD 0028 (`journeys/professional-membro`)                  |
-| Identidade/aprovação derivada por evento | coberto   | `team/{identity-derived,approval-derived}.spec.ts`         |
+| Identidade/aprovação derivada na leitura | coberto   | `team/{identity-derived,approval-derived}.spec.ts`         |
 | Bloqueio do profissional                 | coberto   | DoD 0036 (`team/professional-block`, `blocks-context-dod`) |
 
 ### Cliente (self-booking público)

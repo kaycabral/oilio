@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import {
-  pgQueryProjection,
+  rowsWhere,
   seedMember,
   seedOrg,
   signInAndAttachSession,
@@ -9,7 +9,7 @@ import {
 } from '../helpers/session'
 
 async function readUserRow(uid: string): Promise<Record<string, unknown> | null> {
-  const rows = await pgQueryProjection('users', 'uid', uid)
+  const rows = await rowsWhere('users', 'uid', uid)
   return rows[0] ?? null
 }
 

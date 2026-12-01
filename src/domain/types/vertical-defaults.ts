@@ -1,21 +1,21 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import type { Vertical } from './enums'
 import { SlotMinutes } from './unit'
 
-export const SuggestedService = Schema.Struct({
-  name: Schema.String,
-  category: Schema.String,
-  durationMinutes: Schema.Number,
-  priceCents: Schema.Number,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type SuggestedService = typeof SuggestedService.Type
+export const SuggestedService = z.object({
+  name: z.string(),
+  category: z.string(),
+  durationMinutes: z.number(),
+  priceCents: z.number(),
+})
+export type SuggestedService = z.infer<typeof SuggestedService>
 
-export const VerticalDefaults = Schema.Struct({
-  suggestedServices: Schema.mutable(Schema.Array(SuggestedService)),
+export const VerticalDefaults = z.object({
+  suggestedServices: z.array(SuggestedService),
   defaultSlotMinutes: SlotMinutes,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type VerticalDefaults = typeof VerticalDefaults.Type
+})
+export type VerticalDefaults = z.infer<typeof VerticalDefaults>
 
 export const VERTICAL_DEFAULTS: Record<Vertical, VerticalDefaults> = {
   barbershop: {

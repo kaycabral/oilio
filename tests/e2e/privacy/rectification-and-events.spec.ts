@@ -1,9 +1,9 @@
 import { expect, test } from '../fixtures'
-import { pgQueryProjection, seedOrg, signInAndAttachSession } from '../helpers/session'
+import { rowsWhere, seedOrg, signInAndAttachSession } from '../helpers/session'
 import { teamRow } from '../helpers/team'
 
 async function readUserRow(uid: string): Promise<Record<string, unknown> | undefined> {
-  return (await pgQueryProjection('users', 'uid', uid))[0]
+  return (await rowsWhere('users', 'uid', uid))[0]
 }
 
 test.describe('self-service rectification + erasure', () => {
@@ -26,7 +26,7 @@ test.describe('self-service rectification + erasure', () => {
     await expect(teamRow(page, newName)).toBeVisible()
     await expect(teamRow(page, 'E2E Owner')).toHaveCount(0)
 
-    const userRows = await pgQueryProjection('users', 'uid', owner.uid)
+    const userRows = await rowsWhere('users', 'uid', owner.uid)
     expect(userRows[0]?.display_name).toEqual(newName)
   })
 

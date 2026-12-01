@@ -1,9 +1,8 @@
-import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 
 import { LedgerEntry } from './ledger'
 
-const decode = Schema.decodeUnknownSync(LedgerEntry)
+const decode = (value: unknown) => LedgerEntry.parse(value)
 
 const valid = {
   id: 'order:ord1:it1',

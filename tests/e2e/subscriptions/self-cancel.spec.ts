@@ -1,9 +1,9 @@
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
-import { pgReadProjection, seedCustomer, seedSubscription } from '../helpers/session'
+import { readRow, seedCustomer, seedSubscription } from '../helpers/session'
 
 async function cancelAtPeriodEnd(orgId: string, subscriptionId: string): Promise<unknown> {
-  const row = await pgReadProjection('subscriptions', rowRef(orgId, subscriptionId))
+  const row = await readRow('subscriptions', rowRef(orgId, subscriptionId))
   return row?.cancel_at_period_end
 }
 

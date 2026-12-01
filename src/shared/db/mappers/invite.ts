@@ -1,9 +1,8 @@
 import { type Invite, StoredInvite } from '@/domain/types/invite'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeStoredInvite = Schema.decodeUnknownSync(StoredInvite)
+const decodeStoredInvite = (value: unknown) => StoredInvite.parse(value)
 
 export function storedInviteFromRow(row: Tables<'invites'>): StoredInvite {
   return decodeStoredInvite({

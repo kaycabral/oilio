@@ -1,12 +1,12 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 
 export const TIERS = ['free', 'pro', 'advanced'] as const
-export const Tier = Schema.Literals(TIERS)
-export type Tier = typeof Tier.Type
+export const Tier = z.literal(TIERS)
+export type Tier = z.infer<typeof Tier>
 
 export const BILLING_CYCLES = ['monthly', 'annual'] as const
-export const BillingCycle = Schema.Literals(BILLING_CYCLES)
-export type BillingCycle = typeof BillingCycle.Type
+export const BillingCycle = z.literal(BILLING_CYCLES)
+export type BillingCycle = z.infer<typeof BillingCycle>
 
 export const TIER_ORDER: readonly Tier[] = TIERS
 

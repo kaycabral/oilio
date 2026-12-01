@@ -3,7 +3,7 @@ import { nextWeekday } from '../helpers/date'
 import { fillBirthDate } from '../helpers/forms'
 import {
   linkMemberOperationToServices,
-  pgListByOrg,
+  rowsByOrg,
   seedAuthUser,
   seedService,
   signInAndAttachSession,
@@ -11,7 +11,7 @@ import {
 import { PublicBookingPage, orgSlug } from '../pages'
 
 async function listCustomers(orgId: string): Promise<Array<{ userId?: string }>> {
-  const rows = await pgListByOrg('customers', orgId)
+  const rows = await rowsByOrg('customers', orgId)
   return rows.map((r) => ({ userId: typeof r.user_id === 'string' ? r.user_id : undefined }))
 }
 

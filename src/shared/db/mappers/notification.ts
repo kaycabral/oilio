@@ -2,9 +2,8 @@ import { Notification } from '@/domain/types/notification'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { isoOrNull, toJsonValue } from '@/shared/db/mappers/json'
 import { jsonObject } from '@/shared/db/mappers/json-object'
-import { Schema } from 'effect'
 
-const decodeNotification = Schema.decodeUnknownSync(Notification)
+const decodeNotification = (value: unknown) => Notification.parse(value)
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === 'string' ? value : null

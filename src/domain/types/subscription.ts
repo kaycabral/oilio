@@ -1,4 +1,4 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { NonEmptyString, NonNegativeInt } from '@/domain/value-objects'
 import { AllowedTimeScope, BillingCycle, BookingLimits, UsageLimit } from './subscription-plan'
@@ -9,8 +9,8 @@ export const SUBSCRIPTION_STATUSES = [
   'cancelled',
   'cancelled_for_non_payment',
 ] as const
-export const SubscriptionStatus = Schema.Literals(SUBSCRIPTION_STATUSES)
-export type SubscriptionStatus = typeof SubscriptionStatus.Type
+export const SubscriptionStatus = z.literal(SUBSCRIPTION_STATUSES)
+export type SubscriptionStatus = z.infer<typeof SubscriptionStatus>
 
 export const SUBSCRIPTION_STATUS_LABEL: Record<SubscriptionStatus, string> = {
   active: 'Ativa',
@@ -19,55 +19,52 @@ export const SUBSCRIPTION_STATUS_LABEL: Record<SubscriptionStatus, string> = {
   cancelled_for_non_payment: 'Cancelada por inadimplência',
 }
 
-export const SubscriptionPlanSnapshot = Schema.Struct({
+export const SubscriptionPlanSnapshot = z.object({
   planId: NonEmptyString,
   name: NonEmptyString,
   priceCents: NonNegativeInt,
   billingCycle: BillingCycle,
-  includedItemIds: Schema.mutable(Schema.Array(Schema.String)),
-  includedCategoryIds: Schema.mutable(Schema.Array(Schema.String)),
+  includedItemIds: z.array(z.string()),
+  includedCategoryIds: z.array(z.string()),
   usageLimit: UsageLimit,
-  unitAllowlist: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
-  allowedTimeScope: Schema.optional(AllowedTimeScope),
-  bookingLimits: Schema.optional(BookingLimits),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type SubscriptionPlanSnapshot = typeof SubscriptionPlanSnapshot.Type
-
-export const SubscriptionPeriod = Schema.Struct({
-  startAt: Schema.String,
-  endAt: Schema.String,
-  consumed: Schema.Number,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type SubscriptionPeriod = typeof SubscriptionPeriod.Type
-
-export const Subscription = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  unitId: Schema.String,
-  customerId: Schema.String,
-  customerUserId: Schema.NullOr(NonEmptyString),
-  plan: SubscriptionPlanSnapshot,
-  status: SubscriptionStatus,
-  currentPeriod: SubscriptionPeriod,
-  cancelAtPeriodEnd: Schema.Boolean,
-  nextChargeDate: Schema.NullOr(Schema.String),
-  pastDueCycles: NonNegativeInt,
-  pastDueThreshold: NonNegativeInt,
-  cancellationReason: Schema.NullOr(Schema.String),
-  cancelledAt: Schema.NullOr(Schema.String),
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
+  unitAllowlist: z.array(z.string()).optional(),
+  allowedTimeScope: AllowedTimeScope.optional(),
+  bookingLimits: BookingLimits.optional(),
 })
-  .mapFields(Struct.map(Schema.mutableKey))
-  .pipe(
-    Schema.check(
-      Schema.makeFilter(
-        (s) => {
-          const cancelled = s.status === 'cancelled' || s.status === 'cancelled_for_non_payment'
-          return cancelled ? s.cancelledAt !== null : s.cancelledAt === null
-        },
-        { message: 'cancelledAt deve existir sse status é cancelado' },
-      ),
-    ),
+export type SubscriptionPlanSnapshot = z.infer<typeof SubscriptionPlanSnapshot>
+
+export const SubscriptionPeriod = z.object({
+  startAt: z.string(),
+  endAt: z.string(),
+  consumed: z.number(),
+})
+export type SubscriptionPeriod = z.infer<typeof SubscriptionPeriod>
+
+export const Subscription = z
+  .object({
+    id: z.string(),
+    orgId: z.string(),
+    unitId: z.string(),
+    customerId: z.string(),
+    customerUserId: NonEmptyString.nullable(),
+    plan: SubscriptionPlanSnapshot,
+    status: SubscriptionStatus,
+    currentPeriod: SubscriptionPeriod,
+    cancelAtPeriodEnd: z.boolean(),
+    nextChargeDate: z.string().nullable(),
+    pastDueCycles: NonNegativeInt,
+    pastDueThreshold: NonNegativeInt,
+    cancellationReason: z.string().nullable(),
+    cancelledAt: z.string().nullable(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+
+  .refine(
+    (s) => {
+      const cancelled = s.status === 'cancelled' || s.status === 'cancelled_for_non_payment'
+      return cancelled ? s.cancelledAt !== null : s.cancelledAt === null
+    },
+    { message: 'cancelledAt deve existir sse status é cancelado' },
   )
-export type Subscription = typeof Subscription.Type
+export type Subscription = z.infer<typeof Subscription>

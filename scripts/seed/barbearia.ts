@@ -35,7 +35,7 @@ import {
 import { ensureAuthIdentity } from './auth'
 import { seedClosedSale } from './closed-sale'
 import { putUser, seedDb } from './db'
-import { seedMemberOperation } from './member-operation-saga'
+import { seedMemberOperation } from './member-operation'
 import {
   seedAgendaBlock,
   seedAppointment,

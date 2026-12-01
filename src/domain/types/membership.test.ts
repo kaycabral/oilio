@@ -1,4 +1,3 @@
-import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 
 import type { Role } from './enums'
@@ -163,12 +162,12 @@ describe('canManageBilling capability (#1377)', () => {
       canBeBooked: false,
       canEarnCommission: false,
     }
-    const decoded = Schema.decodeUnknownSync(MembershipPermissionsSchema)(legacy)
+    const decoded = MembershipPermissionsSchema.parse(legacy)
     expect(decoded.canManageBilling).toBe(false)
   })
 
   it('respects an explicit canManageBilling on decode', () => {
-    const decoded = Schema.decodeUnknownSync(MembershipPermissionsSchema)({
+    const decoded = MembershipPermissionsSchema.parse({
       ...defaultPermissionsForRole('manager'),
       canManageBilling: true,
     })

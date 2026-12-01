@@ -42,7 +42,7 @@ beforeEach(() => {
 })
 
 describe('resolveMemberOperatorRoleStep', () => {
-  it('promotion with NO existing projection → create', async () => {
+  it('promotion with NO existing row → create', async () => {
     mocks.getMemberOperationByUserId.mockResolvedValue(null)
     const step = await resolveMemberOperatorRoleStep({
       ...base,
@@ -55,7 +55,7 @@ describe('resolveMemberOperatorRoleStep', () => {
     }
   })
 
-  it('re-promotion WITH an existing projection → none (readiness is derived on read)', async () => {
+  it('re-promotion WITH an existing row → none (readiness is derived on read)', async () => {
     mocks.getMemberOperationByUserId.mockResolvedValue(pro({ operationalStatus: 'incomplete' }))
     const step = await resolveMemberOperatorRoleStep({
       ...base,
@@ -83,7 +83,7 @@ describe('resolveMemberOperatorRoleStep', () => {
     expect(mocks.getMemberOperationByUserId).not.toHaveBeenCalled()
   })
 
-  it('non-memberOperation role change (no projection) → none', async () => {
+  it('non-memberOperation role change (no row) → none', async () => {
     mocks.getMemberOperationByUserId.mockResolvedValue(null)
     const step = await resolveMemberOperatorRoleStep({
       ...base,

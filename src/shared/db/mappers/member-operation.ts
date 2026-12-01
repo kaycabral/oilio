@@ -3,10 +3,9 @@ import { membershipDocId } from '@/domain/types/membership'
 import { TaxIdentity } from '@/domain/types/tax'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, toJsonOrNull, toJsonValue } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeStoredMemberOperation = Schema.decodeUnknownSync(StoredMemberOperation)
-const decodeTaxIdentity = Schema.decodeUnknownSync(Schema.NullOr(TaxIdentity))
+const decodeStoredMemberOperation = (value: unknown) => StoredMemberOperation.parse(value)
+const decodeTaxIdentity = (value: unknown) => TaxIdentity.nullable().parse(value)
 
 export function memberOperationFromRow(row: Tables<'member_operations'>): StoredMemberOperation {
   return decodeStoredMemberOperation({

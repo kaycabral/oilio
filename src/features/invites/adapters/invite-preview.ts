@@ -3,9 +3,8 @@ import 'server-only'
 import { Role } from '@/domain'
 import { anonDb } from '@/shared/db/client'
 import { must } from '@/shared/db/query'
-import { Schema } from 'effect'
 
-const decodeRole = Schema.decodeUnknownSync(Role)
+const decodeRole = (value: unknown) => Role.parse(value)
 
 export type InvitePreview =
   | { status: 'pending'; role: Role; orgName: string | null }

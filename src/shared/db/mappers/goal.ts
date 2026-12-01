@@ -1,9 +1,8 @@
 import { Goal } from '@/domain/types/goal'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeGoal = Schema.decodeUnknownSync(Goal)
+const decodeGoal = (value: unknown) => Goal.parse(value)
 
 export function goalFromRow(row: Tables<'goals'>): Goal {
   return decodeGoal({

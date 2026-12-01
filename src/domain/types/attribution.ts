@@ -1,19 +1,19 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 export const ATTRIBUTION_INTENTS = ['signup', 'booking'] as const
-export const AttributionIntent = Schema.Literals(ATTRIBUTION_INTENTS)
-export type AttributionIntent = typeof AttributionIntent.Type
+export const AttributionIntent = z.literal(ATTRIBUTION_INTENTS)
+export type AttributionIntent = z.infer<typeof AttributionIntent>
 
-export const Attribution = Schema.Struct({
-  source: Schema.NullOr(Schema.String),
-  medium: Schema.NullOr(Schema.String),
-  campaign: Schema.NullOr(Schema.String),
-  content: Schema.NullOr(Schema.String),
-  term: Schema.NullOr(Schema.String),
-  actorId: Schema.NullOr(Schema.String),
+export const Attribution = z.object({
+  source: z.string().nullable(),
+  medium: z.string().nullable(),
+  campaign: z.string().nullable(),
+  content: z.string().nullable(),
+  term: z.string().nullable(),
+  actorId: z.string().nullable(),
   intent: AttributionIntent,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type Attribution = typeof Attribution.Type
+})
+export type Attribution = z.infer<typeof Attribution>
 
 export const ATTRIBUTION_PARAM = {
   source: 'utm_source',

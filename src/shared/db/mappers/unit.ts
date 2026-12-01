@@ -3,10 +3,9 @@ import { StoredUnit, type Unit, type UnitPii } from '@/domain/types/unit'
 import { isUnitPubliclyLive } from '@/domain/utils/business-hours'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull, toJsonOrNull, toJsonValue } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeStoredUnit = Schema.decodeUnknownSync(StoredUnit)
-const decodeTaxIdentity = Schema.decodeUnknownSync(Schema.NullOr(TaxIdentity))
+const decodeStoredUnit = (value: unknown) => StoredUnit.parse(value)
+const decodeTaxIdentity = (value: unknown) => TaxIdentity.nullable().parse(value)
 
 export function storedUnitFromRow(row: Tables<'units'>): StoredUnit {
   return decodeStoredUnit({

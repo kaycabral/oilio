@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   getUserById: vi.fn(),
-  readUnderRls: vi.fn<() => Promise<Record<string, unknown>[]>>(),
+  readRows: vi.fn<() => Promise<Record<string, unknown>[]>>(),
   getOrgTier: vi.fn(),
   track: vi.fn(),
 }))
@@ -16,7 +16,7 @@ vi.mock('@/shared/db/users', () => ({
 }))
 vi.mock('@/shared/db/client', async () => {
   const { fakeDb } = await import('@/shared/db/test/fake-db')
-  return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readUnderRls())) }
+  return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readRows())) }
 })
 vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))
 vi.mock('@/shared/lib/track', () => ({ track: mocks.track }))
@@ -49,7 +49,7 @@ function membershipRow(role: Role = 'owner'): Record<string, unknown> {
 function signedIn(): void {
   mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
   mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
-  mocks.readUnderRls.mockResolvedValue([membershipRow()])
+  mocks.readRows.mockResolvedValue([membershipRow()])
 }
 
 beforeEach(() => {
@@ -140,7 +140,7 @@ describe('requireRecurringManagerCtx', () => {
   it('denies on RBAC BEFORE reading the tier (a non-manager never reaches the wall)', async () => {
     mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
     mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
-    mocks.readUnderRls.mockResolvedValue([membershipRow('receptionist')])
+    mocks.readRows.mockResolvedValue([membershipRow('receptionist')])
 
     const res = await requireRecurringManagerCtx()
 
@@ -163,7 +163,7 @@ describe('requireRecurringOwnerCtx', () => {
   it('denies a manager (owner required) before the tier read', async () => {
     mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
     mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
-    mocks.readUnderRls.mockResolvedValue([membershipRow('manager')])
+    mocks.readRows.mockResolvedValue([membershipRow('manager')])
 
     const res = await requireRecurringOwnerCtx()
 

@@ -7,12 +7,12 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { connection } from 'next/server'
 
 /** @remarks
- * Server-side Supabase Data API clients (ADR 0021).
+ * Server-side Supabase Data API clients (ADR 0022).
  *
  * The app holds no database credential: queries run as `anon` or as the
  * signed-in user, and RLS (`supabase/migrations/*_access.sql`) decides the
- * rows from the verified JWT. App code never sets GUCs. Trusted jobs without a
- * user use `serviceDb()` from `@/shared/db/service` instead.
+ * rows from the verified JWT. Trusted jobs without a user use `serviceDb()` from
+ * `@/shared/db/service` instead.
  */
 export type OilioClient = SupabaseClient<Database>
 

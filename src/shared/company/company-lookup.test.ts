@@ -1,9 +1,8 @@
-import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 
 import { BrasilApiCnpjResponse, normalizeCompanyLookup } from './company-lookup'
 
-const decode = Schema.decodeUnknownSync(BrasilApiCnpjResponse)
+const decode = (value: unknown) => BrasilApiCnpjResponse.parse(value)
 
 describe('normalizeCompanyLookup', () => {
   it('maps the real CABRAL TECNOLOGIA payload (Simples, micro, ATIVA)', () => {

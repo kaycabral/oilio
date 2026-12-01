@@ -3,7 +3,7 @@ import { deleteAuthUser } from '@/shared/auth/admin'
 import { getUserMemberships, listActiveOrgMemberships } from '@/shared/org/membership'
 import { planAccountDeletion } from '@/shared/privacy/account-deletion-plan'
 import { anonymizeAccount } from '@/shared/privacy/anonymize-account'
-import { emitPiiEvent } from '@/shared/privacy/pii-events'
+import { logPiiAudit } from '@/shared/privacy/pii-audit'
 import 'server-only'
 
 export type DeleteAccountOutcome =
@@ -28,7 +28,7 @@ export async function deleteAccount(subject: {
     if (!left.ok) return { ok: false, error: left.error }
   }
 
-  await emitPiiEvent('pii_erasure_requested', {
+  logPiiAudit('pii_erasure_requested', {
     orgId: null,
     subjectRef: subject.uid,
     scope: 'account',

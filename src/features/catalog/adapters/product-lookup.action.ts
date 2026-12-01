@@ -3,8 +3,8 @@
 import type { CodeLookupOutcome } from '@/features/catalog/core/catalog-item-form'
 import { lookupByGtin } from '@/product'
 import { requireManagerCtx } from '@/shared/org/membership'
-import { emitProductEvent } from '@/shared/product/product-events'
 import { getProductSource } from '@/shared/product/product-source'
+import { logProductTelemetry } from '@/shared/product/product-telemetry'
 import { logger, withActionContext } from '@cbrl/log'
 
 export const lookupProductForForm = withActionContext(
@@ -22,7 +22,7 @@ export const lookupProductForForm = withActionContext(
       }
 
       if (result.kind === 'miss') {
-        await emitProductEvent({
+        logProductTelemetry({
           event: 'product_lookup',
           gtin14: result.gtin14,
           result: 'miss',
@@ -32,7 +32,7 @@ export const lookupProductForForm = withActionContext(
       }
 
       const { product } = result
-      await emitProductEvent({
+      logProductTelemetry({
         event: 'product_lookup',
         gtin14: result.gtin14,
         result: 'hit',

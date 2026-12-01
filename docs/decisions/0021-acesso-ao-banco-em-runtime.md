@@ -1,6 +1,6 @@
 # ADR 0021 — Acesso ao banco em runtime: privilégio mínimo e a única exceção
 
-- **Status**: accepted
+- **Status**: superseded by [0022](0022-sem-event-sourcing-data-api.md)
 - **Date**: 2026-11-28
 - **Deciders**: kaycabral
 - **Related ADRs**: [0020-supabase-vercel](0020-supabase-vercel.md) (roles `oilio_app` × `postgres`) · [0012](0012-relational-event-store-persistence-port.md) (event store imutável)

@@ -1,9 +1,8 @@
 import { FixedCost } from '@/domain/types/fixed-cost'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeFixedCost = Schema.decodeUnknownSync(FixedCost)
+const decodeFixedCost = (value: unknown) => FixedCost.parse(value)
 
 export function fixedCostFromRow(row: Tables<'fixed_costs'>): FixedCost {
   return decodeFixedCost({

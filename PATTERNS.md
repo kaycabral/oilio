@@ -23,7 +23,7 @@ app/<rota>/page.tsx  →  features/<slice>/ui  →  adapters  →  core
 ```
 
 - **core/** — decisão pura: parse, regras de negócio, máquina de status, view-models. Zero React/Next/DB/I/O. Unit-testável sem banco → é onde cobertura + mutation têm dente.
-- **adapters/** — casca de I/O: lê dado, emite evento, delega a decisão ao core. Testado por integration/E2E.
+- **adapters/** — casca de I/O: lê e grava dado, delega a decisão ao core. Testado por integration/E2E.
 - **ui/** — componente humilde: consome contrato tipado, mínimo de lógica. Testado por render test + E2E.
 - **app/<rota>/** — casca-fina de roteamento: chama o loader do adapter + renderiza o componente da ui.
 
@@ -32,7 +32,7 @@ app/<rota>/page.tsx  →  features/<slice>/ui  →  adapters  →  core
 | marcador                    | camada      | é                                           |
 | --------------------------- | ----------- | ------------------------------------------- |
 | `use-*` (prefixo)           | ui/adapters | hook                                        |
-| `*.repo.ts`                 | adapters    | acesso a dado de 1 aggregate                |
+| `*.repo.ts`                 | adapters    | acesso a dado de 1 entidade                 |
 | `*.actions.ts`              | adapters    | server actions (`'use server'`)             |
 | `*.schema.ts`               | core/shared | validação runtime (Zod)                     |
 | _(sem sufixo, substantivo)_ | core        | módulo puro (a ausência já sinaliza "puro") |
@@ -48,7 +48,7 @@ A fronteira não é estética: é o que torna a lógica testável sem harness e 
 
 Não é convenção em prosa — é parede de lint em `@cbrl/eslint-config/configs/layering.mjs`, chaveada na pasta `features/*/<ring>/` (no-op em app sem slices):
 
-- **pureza** (`no-restricted-imports`): `core/**` (e `domain/**`) não importa react/next/`pg`/`drizzle-orm`/`@supabase/*`/`stripe`/`@cbrl/pg`/`@cbrl/supabase`/`server-only`.
+- **pureza** (`no-restricted-imports`): `core/**` (e `domain/**`) não importa react/next/`@supabase/*`/`stripe`/`@cbrl/supabase`/`server-only` nem driver de banco.
 - **direção** (`boundaries/element-types`): `ui→adapters→core`, nunca o contrário.
 
 Violar = pipeline vermelho, não code review.

@@ -1,19 +1,19 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from './fixtures'
 import { parseJson } from './helpers/rest-json'
 
-const ManifestIconSchema = Schema.Struct({
-  src: Schema.String,
-  sizes: Schema.String,
-  purpose: Schema.String,
+const ManifestIconSchema = z.object({
+  src: z.string(),
+  sizes: z.string(),
+  purpose: z.string(),
 })
-const ManifestSchema = Schema.Struct({
-  name: Schema.String,
-  display: Schema.String,
-  start_url: Schema.String,
-  icons: Schema.Array(ManifestIconSchema),
+const ManifestSchema = z.object({
+  name: z.string(),
+  display: z.string(),
+  start_url: z.string(),
+  icons: z.array(ManifestIconSchema),
 })
-const decodeManifest = Schema.decodeUnknownSync(ManifestSchema)
+const decodeManifest = (value: unknown) => ManifestSchema.parse(value)
 
 test.describe('PWA — instalável (manifest + ícones + metadata)', () => {
   test('/manifest.webmanifest serve um manifest standalone válido @critical', async ({ page }) => {

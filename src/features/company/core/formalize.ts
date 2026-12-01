@@ -6,7 +6,6 @@ import {
 } from '@/domain'
 import { formString } from '@/shared/form-data'
 import { isValidCnpj } from '@cbrl/br/tax-id'
-import { Schema } from 'effect'
 
 export type FormalizationInput = {
   taxId: string
@@ -15,7 +14,7 @@ export type FormalizationInput = {
   tradeName: string | null
 }
 
-const decodeCompanyProfile = Schema.decodeUnknownResult(CompanyProfileSchema)
+const decodeCompanyProfile = (value: unknown) => CompanyProfileSchema.safeParse(value)
 
 export function parseFormalizationFromForm(formData: FormData): FormalizationInput | string {
   const taxId = normalizeTaxId(formString(formData, 'taxId').trim())
@@ -32,8 +31,8 @@ export function parseFormalizationFromForm(formData: FormData): FormalizationInp
   }
 
   const decoded = decodeCompanyProfile(parsedJson)
-  if (decoded._tag === 'Failure') return 'Dados do CNPJ inválidos. Consulte novamente.'
-  const companyProfile = decoded.success
+  if (!decoded.success) return 'Dados do CNPJ inválidos. Consulte novamente.'
+  const companyProfile = decoded.data
 
   if (normalizeTaxId(companyProfile.taxId) !== taxId) {
     return 'Dados do CNPJ inválidos. Consulte novamente.'

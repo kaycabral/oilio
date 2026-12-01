@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 
 import { type Tier } from './tiers'
 
@@ -11,8 +11,8 @@ export const CAPABILITIES = [
   'team.unlimited',
   'support.priority',
 ] as const
-export const Capability = Schema.Literals(CAPABILITIES)
-export type Capability = typeof Capability.Type
+export const Capability = z.literal(CAPABILITIES)
+export type Capability = z.infer<typeof Capability>
 
 const PRO_CAPABILITIES: readonly Capability[] = [
   'plans.recurring',
