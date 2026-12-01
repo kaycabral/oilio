@@ -3,7 +3,7 @@ import { ERROR_MESSAGES, messageForCategory } from '@/shared/errors/messages'
 import { describe, expect, it } from 'vitest'
 
 function pgError(code: string, constraint?: string): Error {
-  return Object.assign(new Error(`pg error ${code}`), { code, constraint })
+  return Object.assign(new Error(`postgres error ${code}`), { code, constraint })
 }
 
 function postgrestError(code: string): Record<string, string> {
@@ -35,7 +35,7 @@ describe('classifyError', () => {
     expect(classifyError(pgError('08006'))).toBe('unknown')
   })
 
-  it('does not let a wrapper error with a non-SQLSTATE code shadow the real pg error', () => {
+  it('does not let a wrapper error with a non-SQLSTATE code shadow the real postgres error', () => {
     const wrapped = Object.assign(new Error('socket hang up'), {
       code: 'ECONNRESET',
       cause: pgError('23505'),
@@ -43,7 +43,7 @@ describe('classifyError', () => {
     expect(classifyError(wrapped)).toBe('conflict')
   })
 
-  it('classifies a non-pg value (no SQLSTATE) as unknown', () => {
+  it('classifies a non-postgres value (no SQLSTATE) as unknown', () => {
     expect(classifyError(new Error('boom'))).toBe('unknown')
     expect(classifyError('a string')).toBe('unknown')
     expect(classifyError(null)).toBe('unknown')

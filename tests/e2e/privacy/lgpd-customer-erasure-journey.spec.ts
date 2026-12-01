@@ -3,9 +3,9 @@ import { expect, test } from '../fixtures'
 import { rowRef, updateRows } from '../helpers/admin-db'
 import {
   blockedSubjectMarkerExists,
-  pgQueryProjection,
-  pgReadProjection,
   readOrgLink,
+  readRow,
+  rowsWhere,
   seedAppointment,
   seedCustomer,
   seedCustomerShadowForUser,
@@ -65,7 +65,7 @@ test.describe(
       const subject = await seedOrg({ memberOperationCount: 0 })
       const customerId = await seedCustomerShadowForUser(subject.orgId, subject.uid)
 
-      const before = (await pgQueryProjection('users', 'uid', subject.uid))[0] ?? null
+      const before = (await rowsWhere('users', 'uid', subject.uid))[0] ?? null
       expect(asStr(before?.display_name)).toBeTruthy()
 
       await signInAndAttachSession(context, subject.email, subject.password)
@@ -77,7 +77,7 @@ test.describe(
       await page.waitForURL(/\/login/, { timeout: 15_000 })
       await page.close()
 
-      const after = (await pgQueryProjection('users', 'uid', subject.uid))[0] ?? null
+      const after = (await rowsWhere('users', 'uid', subject.uid))[0] ?? null
       expect(after).not.toBeNull()
       expect(after?.display_name).toBeNull()
       expect(after?.email).toBeNull()
@@ -87,7 +87,7 @@ test.describe(
       expect(JSON.stringify(after)).not.toContain(subject.email)
       expect(JSON.stringify(after)).not.toContain('E2E Owner')
 
-      const custDoc = await pgReadProjection('customers', rowRef(subject.orgId, customerId))
+      const custDoc = await readRow('customers', rowRef(subject.orgId, customerId))
       expect(asStr(custDoc?.user_id)).toEqual(subject.uid)
     })
 
@@ -134,7 +134,7 @@ test.describe(
       await page.goto('/team')
       await expect(teamRow(page, newName)).toBeVisible()
       await expect(teamRow(page, 'E2E Owner')).toHaveCount(0)
-      const updated = (await pgQueryProjection('users', 'uid', owner.uid))[0] ?? null
+      const updated = (await rowsWhere('users', 'uid', owner.uid))[0] ?? null
       expect(asStr(updated?.display_name)).toEqual(newName)
       await page.close()
     })
@@ -153,7 +153,7 @@ test.describe(
       await page.waitForURL(/\/login/, { timeout: 15_000 })
       await page.close()
 
-      const mine = (await pgQueryProjection('users', 'uid', subject.uid))[0]
+      const mine = (await rowsWhere('users', 'uid', subject.uid))[0]
       expect(mine?.anonymized_at).toBeTruthy()
       const serialized = JSON.stringify(mine)
       expect(serialized).not.toContain('E2E Owner')
@@ -198,7 +198,7 @@ test.describe(
 
       expect(await blockedSubjectMarkerExists(ownerA.orgId, subjectUserId)).toBe(true)
       expect(await blockedSubjectMarkerExists(ownerB.orgId, subjectUserId)).toBe(false)
-      const globalUser = (await pgQueryProjection('users', 'uid', subjectUserId))[0] ?? null
+      const globalUser = (await rowsWhere('users', 'uid', subjectUserId))[0] ?? null
       expect(asStr(globalUser?.display_name)).toEqual(realName)
     })
 
@@ -287,7 +287,7 @@ test.describe(
       expect(await blockedSubjectMarkerExists(subject.orgId, subject.uid)).toBe(true)
       await setSubscriptionStatus(subject.orgId, subId, 'cancelled')
 
-      const retained = await pgReadProjection('appointments', rowRef(subject.orgId, pastAppt))
+      const retained = await readRow('appointments', rowRef(subject.orgId, pastAppt))
       expect(retained).not.toBeNull()
       expect(asStr(retained?.status)).toBe('completed')
     })

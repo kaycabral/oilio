@@ -7,12 +7,7 @@ import { expect, test } from '../fixtures'
 import { adminDb, rowRef } from '../helpers/admin-db'
 import { parseJson } from '../helpers/rest-json'
 import { chooseFilter } from '../helpers/select'
-import {
-  pgReadProjection,
-  seedCustomer,
-  setActiveUnitCookie,
-  uniqueWhatsapp,
-} from '../helpers/session'
+import { readRow, seedCustomer, setActiveUnitCookie, uniqueWhatsapp } from '../helpers/session'
 
 test.use({ orgInput: { unitCount: 2 } })
 
@@ -94,7 +89,7 @@ test.describe.serial('Brief 0018 — Definition of Done (Feature-level)', () => 
         .link,
     ).toContain(`https://wa.me/${wa}`)
 
-    const notif = await pgReadProjection('notifications', rowRef(org.orgId, birthdayNotif))
+    const notif = await readRow('notifications', rowRef(org.orgId, birthdayNotif))
     expect(notif?.dispatched_at).toBeTruthy()
   })
 

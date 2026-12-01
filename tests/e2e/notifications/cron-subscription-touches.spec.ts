@@ -3,15 +3,10 @@ import { expect, test } from '../fixtures'
 import { rowRef, updateRows } from '../helpers/admin-db'
 import { readJson } from '../helpers/rest-json'
 import { CRON_SECRET } from '../helpers/secrets'
-import {
-  pgQueryProjection,
-  pgReadProjection,
-  seedCustomer,
-  seedSubscription,
-} from '../helpers/session'
+import { readRow, rowsWhere, seedCustomer, seedSubscription } from '../helpers/session'
 
 async function patchSubscriptionPeriod(orgId: string, subId: string, endAt: string): Promise<void> {
-  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
+  const row = await readRow('subscriptions', rowRef(orgId, subId))
   const current = row?.current_period
   if (current === null || typeof current !== 'object' || Array.isArray(current)) {
     throw new Error(`patchSubscriptionPeriod: subscription ${subId} not found`)
@@ -27,7 +22,7 @@ async function readExpiringTomorrowNotifications(
   orgId: string,
   subId: string,
 ): Promise<Record<string, unknown>[]> {
-  const rows = await pgQueryProjection('notifications', 'subscription_id', subId)
+  const rows = await rowsWhere('notifications', 'subscription_id', subId)
   return rows.filter((r) => r.org_id === orgId && r.type === 'subscription_expiring_tomorrow')
 }
 

@@ -601,7 +601,7 @@ export type SeedAppointmentInput = {
 }
 
 async function readCustomerUserId(orgId: string, customerId: string): Promise<string> {
-  const row = await pgReadProjection('customers', rowRef(orgId, customerId))
+  const row = await readRow('customers', rowRef(orgId, customerId))
   const uid = row?.user_id
   if (typeof uid !== 'string' || !uid) {
     throw new Error(`seedAppointment: customer ${customerId} has no userId`)
@@ -610,40 +610,40 @@ async function readCustomerUserId(orgId: string, customerId: string): Promise<st
 }
 
 async function firstUnitIdForOrg(orgId: string): Promise<string> {
-  const rows = await pgQueryProjection('units', 'org_id', orgId)
+  const rows = await rowsWhere('units', 'org_id', orgId)
   const id = rows[0]?.id
   if (typeof id !== 'string' || !id) {
-    throw new Error(`firstUnitIdForOrg: org ${orgId} has no unit projection`)
+    throw new Error(`firstUnitIdForOrg: org ${orgId} has no unit row`)
   }
   return id
 }
 
 async function firstSubscriptionIdForOrg(orgId: string, unitId?: string): Promise<string> {
-  const rows = await pgQueryProjection('subscriptions', 'org_id', orgId)
+  const rows = await rowsWhere('subscriptions', 'org_id', orgId)
   const row = unitId ? (rows.find((r) => r.unit_id === unitId) ?? rows[0]) : rows[0]
   const id = row?.id
   if (typeof id !== 'string' || !id) {
     throw new Error(
-      `firstSubscriptionIdForOrg: org ${orgId}${unitId ? ` unit ${unitId}` : ''} has no subscription projection`,
+      `firstSubscriptionIdForOrg: org ${orgId}${unitId ? ` unit ${unitId}` : ''} has no subscription row`,
     )
   }
   return id
 }
 
 async function firstCustomerIdForOrg(orgId: string): Promise<string> {
-  const rows = await pgQueryProjection('customers', 'org_id', orgId)
+  const rows = await rowsWhere('customers', 'org_id', orgId)
   const id = rows[0]?.id
   if (typeof id !== 'string' || !id) {
-    throw new Error(`firstCustomerIdForOrg: org ${orgId} has no customer projection`)
+    throw new Error(`firstCustomerIdForOrg: org ${orgId} has no customer row`)
   }
   return id
 }
 
 async function firstOrderIdForOrg(orgId: string): Promise<string> {
-  const rows = await pgQueryProjection('orders', 'org_id', orgId)
+  const rows = await rowsWhere('orders', 'org_id', orgId)
   const id = rows[0]?.id
   if (typeof id !== 'string' || !id) {
-    throw new Error(`firstOrderIdForOrg: org ${orgId} has no order projection`)
+    throw new Error(`firstOrderIdForOrg: org ${orgId} has no order row`)
   }
   return id
 }
@@ -652,7 +652,7 @@ async function readMemberOperationUserId(
   orgId: string,
   memberOperationId: string,
 ): Promise<string | null> {
-  const row = await pgReadProjection('member_operations', rowRef(orgId, memberOperationId))
+  const row = await readRow('member_operations', rowRef(orgId, memberOperationId))
   const uid = row?.user_id
   return typeof uid === 'string' && uid ? uid : null
 }
@@ -687,11 +687,11 @@ async function ensureMemberOperationExists(
   orgId: string,
   memberOperationId: string,
 ): Promise<void> {
-  if (await pgProjectionExists('member_operations', rowRef(orgId, memberOperationId))) return
+  if (await rowExists('member_operations', rowRef(orgId, memberOperationId))) return
   const now = new Date().toISOString()
   const proUid = `e2e-prof-user-${memberOperationId}`
   const membershipId = membershipDocId(orgId, proUid)
-  if (!(await pgProjectionExists('memberships', rowRef(orgId, membershipId)))) {
+  if (!(await rowExists('memberships', rowRef(orgId, membershipId)))) {
     await seedMembershipDoc({
       id: membershipId,
       orgId,
@@ -719,7 +719,7 @@ async function ensureMemberOperationExists(
 }
 
 async function ensureServiceExists(orgId: string, serviceId: string): Promise<void> {
-  if (await pgProjectionExists('catalog_items', rowRef(orgId, serviceId))) return
+  if (await rowExists('catalog_items', rowRef(orgId, serviceId))) return
   const now = new Date().toISOString()
   const doc: CatalogServiceItem = {
     id: serviceId,
@@ -817,7 +817,7 @@ export async function seedCustomerShadowForUser(orgId: string, userId: string): 
 }
 
 export async function blockedSubjectMarkerExists(orgId: string, userId: string): Promise<boolean> {
-  const rows = await pgQueryProjection('customers', 'user_id', userId)
+  const rows = await rowsWhere('customers', 'user_id', userId)
   return rows.some((r) => r.org_id === orgId && r.archived_at !== null)
 }
 
@@ -868,7 +868,7 @@ export async function readOrgLink(
   userId: string,
   orgId: string,
 ): Promise<{ orgId: string; linkedAt: string } | null> {
-  const rows = await pgQueryProjection('org_links', 'user_id', userId)
+  const rows = await rowsWhere('org_links', 'user_id', userId)
   const row = rows.find((r) => r.org_id === orgId)
   if (!row) return null
   return { orgId: String(row.org_id), linkedAt: String(row.linked_at) }
@@ -1371,12 +1371,12 @@ export async function readAppointment(
 }
 
 export async function listAppointmentIds(orgId: string): Promise<string[]> {
-  const rows = await pgListByOrg('appointments', orgId)
+  const rows = await rowsByOrg('appointments', orgId)
   return rows.map((r) => (typeof r.id === 'string' ? r.id : '')).filter((id) => id !== '')
 }
 
 export async function blockExists(orgId: string, blockId: string): Promise<boolean> {
-  return pgProjectionExists('agenda_blocks', rowRef(orgId, blockId))
+  return rowExists('agenda_blocks', rowRef(orgId, blockId))
 }
 
 export async function seedOpenOrder(input: {
@@ -1883,7 +1883,7 @@ async function seedGoalDoc(_orgId: string, doc: Goal): Promise<void> {
   must(await adminDb().from('goals').insert(goalToRow(doc)))
 }
 
-export async function pgReadProjection(
+export async function readRow(
   table: TableName,
   ref: RowRef,
 ): Promise<Record<string, unknown> | null> {
@@ -1891,8 +1891,8 @@ export async function pgReadProjection(
   return rows[0] ?? null
 }
 
-export async function pgProjectionExists(table: TableName, ref: RowRef): Promise<boolean> {
-  return (await pgReadProjection(table, ref)) !== null
+export async function rowExists(table: TableName, ref: RowRef): Promise<boolean> {
+  return (await readRow(table, ref)) !== null
 }
 
 export function timestamptzToIso(value: unknown): string | null {
@@ -1902,7 +1902,7 @@ export function timestamptzToIso(value: unknown): string | null {
   throw new TypeError(`timestamptzToIso: unexpected cell type ${typeof value}`)
 }
 
-export async function pgQueryProjection(
+export async function rowsWhere(
   table: TableName,
   whereColumn: string,
   value: string | number | boolean | null,
@@ -1910,7 +1910,7 @@ export async function pgQueryProjection(
   return selectRows(table, { [whereColumn]: value })
 }
 
-export async function pgListByOrg(
+export async function rowsByOrg(
   table: TableName,
   orgId: string,
 ): Promise<Record<string, unknown>[]> {
@@ -1931,8 +1931,6 @@ export async function readCatalogItemByNameForAssert(
   )
   return row ? { name: row.name, categoryId: row.category_id, gtin14: row.gtin14 } : null
 }
-
-export const skipOnPostgres = (): boolean => true
 
 export async function patchUser(
   uid: string,

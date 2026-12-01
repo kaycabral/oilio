@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import {
-  pgReadProjection,
+  readRow,
   seedAppointment,
   seedCatalogItem,
   seedCustomer,
@@ -14,7 +14,7 @@ import { AgendaPage, PublicBookingPage, orgSlug } from '../pages'
 const CurrentPeriodConsumed = (value: unknown) => z.object({ consumed: z.number() }).parse(value)
 
 async function readConsumed(orgId: string, subId: string): Promise<number> {
-  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
+  const row = await readRow('subscriptions', rowRef(orgId, subId))
   if (!row) throw new Error(`readConsumed: subscription ${subId} not found`)
   return CurrentPeriodConsumed(row.current_period).consumed
 }

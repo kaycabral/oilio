@@ -1,8 +1,8 @@
 import { expect, test } from '../fixtures'
 import { fillBirthDate } from '../helpers/forms'
 import {
-  pgListByOrg,
-  pgQueryProjection,
+  rowsByOrg,
+  rowsWhere,
   seedAuthUser,
   seedOrg,
   signInAndAttachSession,
@@ -10,7 +10,7 @@ import {
 } from '../helpers/session'
 
 async function listCustomers(orgId: string): Promise<Array<{ userId?: string }>> {
-  const rows = await pgListByOrg('customers', orgId)
+  const rows = await rowsByOrg('customers', orgId)
   return rows.map((r) => ({
     userId: typeof r.user_id === 'string' ? r.user_id : undefined,
   }))
@@ -50,7 +50,7 @@ test.describe('Auto-cadastro (#840)', () => {
       expect(customers).toHaveLength(1)
       expect(customers[0]!.userId).toBe(customer.uid)
 
-      const userRows = await pgQueryProjection('users', 'uid', customer.uid)
+      const userRows = await rowsWhere('users', 'uid', customer.uid)
       expect(userRows).toHaveLength(1)
       expect(userRows[0]!.completion_completed).toBe(true)
     },

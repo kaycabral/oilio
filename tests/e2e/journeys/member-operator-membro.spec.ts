@@ -6,9 +6,9 @@ import { expect, test } from '../fixtures'
 import { rowRef, updateRows } from '../helpers/admin-db'
 import { nextWeekday } from '../helpers/date'
 import {
-  pgListByOrg,
-  pgQueryProjection,
-  pgReadProjection,
+  readRow,
+  rowsByOrg,
+  rowsWhere,
   seedAuthUser,
   seedInvite,
   seedService,
@@ -52,7 +52,7 @@ async function readUserRow(uid: string): Promise<{
   mobile: string | null
   email: string | null
 } | null> {
-  const rows = await pgQueryProjection('users', 'uid', uid)
+  const rows = await rowsWhere('users', 'uid', uid)
   const match = rows.find((r) => r.uid === uid)
   if (!match) return null
   const decoded = decodeUserRow(match)
@@ -72,7 +72,7 @@ function requireUserStr(
 }
 
 async function listMemberOperations(orgId: string): Promise<StoredPro[]> {
-  const rows = await pgListByOrg('member_operations', orgId)
+  const rows = await rowsByOrg('member_operations', orgId)
   const out: StoredPro[] = []
   for (const r of rows) {
     const decoded = decodeMemberOperationRow(r)
@@ -145,7 +145,7 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
 
       await signInAndAttachSession(context, org.email, org.password, baseURL ?? undefined)
 
-      const m = await pgReadProjection(
+      const m = await readRow(
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, maria.uid)),
       )
@@ -255,10 +255,10 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
     })
   })
 
-  test.describe('Cenário 4 — seed/modelo novo: materialização event-sourced sem userId nulo nem status hardcoded', () => {
+  test.describe('Cenário 4 — seed/modelo novo: materialização sem userId nulo nem status hardcoded', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
 
-    test('o profissional nasce só da saga (membership → member_operation.created com userId, sem PII no evento, approval derivado)', async ({
+    test('o profissional nasce só do aceite do convite (membership → member_operation com userId, PII só no users, approval derivado)', async ({
       org,
       context,
       page,
@@ -267,7 +267,7 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
       const invitee = await seedAuthUser()
       await inviteAccept({ org, context, page, baseURL, role: 'member_operator', invitee })
 
-      const m = await pgReadProjection(
+      const m = await readRow(
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, invitee.uid)),
       )
@@ -278,15 +278,15 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
       expect(pros[0]!.userId).toBe(invitee.uid)
       expect(pros[0]!.userId).not.toBeNull()
 
-      const proRow = await pgReadProjection('member_operations', rowRef(org.orgId, proId))
+      const proRow = await readRow('member_operations', rowRef(org.orgId, proId))
       expect(proRow).not.toBeNull()
-      const envelopeJson = JSON.stringify(proRow)
-      expect(envelopeJson).not.toContain('E2E Invitee')
-      const inviteeUserRows = await pgQueryProjection('users', 'uid', invitee.uid)
+      const proRowJson = JSON.stringify(proRow)
+      expect(proRowJson).not.toContain('E2E Invitee')
+      const inviteeUserRows = await rowsWhere('users', 'uid', invitee.uid)
       const inviteeMobile = inviteeUserRows[0]?.mobile
       expect(inviteeMobile).toMatch(/^5511\d{9}$/)
-      expect(envelopeJson).not.toContain(String(inviteeMobile))
-      expect(envelopeJson).not.toContain(invitee.email)
+      expect(proRowJson).not.toContain(String(inviteeMobile))
+      expect(proRowJson).not.toContain(invitee.email)
 
       expect(pros[0]!.operationalStatus).toBe('incomplete')
     })

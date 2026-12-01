@@ -27,19 +27,6 @@ export function adminDb(): AdminDb {
   return cached
 }
 
-/** @remarks A user-scoped client signed in with email/password, for SQL functions that read `auth.uid()`. */
-export async function userDb(email: string, password: string): Promise<AdminDb> {
-  const { apiUrl } = e2eSupabase()
-  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-  if (!publishableKey) throw new Error('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is not set')
-  const client = createClient<Database>(apiUrl, publishableKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-  const { error } = await client.auth.signInWithPassword({ email, password })
-  if (error) throw error
-  return client
-}
-
 export type RowRef = { orgId: string; id: string }
 
 export function rowRef(orgId: string, id: string): RowRef {

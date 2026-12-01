@@ -5,7 +5,7 @@ import { rowRef } from '../helpers/admin-db'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
 import {
-  pgReadProjection,
+  readRow,
   seedAppointment,
   seedCustomer,
   seedProduct,
@@ -24,7 +24,7 @@ const SubscriptionRowSchema = z.object({
 const decodeSubscriptionRow = (value: unknown) => SubscriptionRowSchema.parse(value)
 
 async function readConsumed(orgId: string, subId: string): Promise<number> {
-  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
+  const row = await readRow('subscriptions', rowRef(orgId, subId))
   expect(row).not.toBeNull()
   return decodeSubscriptionRow(row).current_period.consumed
 }

@@ -14,7 +14,7 @@ Se um tipo aqui mapeia uma tabela do Postgres, qualquer mudança (campo, nullabi
 
 ## Invariante de campo obrigatório → vive no núcleo, não na casca (#1283)
 
-Um campo **obrigatório de negócio** não pode aceitar o zero-value (`''`, número fora de range, `[]`) só porque o schema zod cru permite. A invariante mora no **núcleo** (schema do domínio + CHECK no banco), não só no `parse*Form` do feature — senão todo write que pula o form (seed, import, função SQL) injeta zero-value como dado real. O mapper de leitura decoda a linha com o schema do domínio (`decodeAs`), e o CHECK no banco recusa o write: as duas bordas falham rápido.
+Um campo **obrigatório de negócio** não pode aceitar o zero-value (`''`, número fora de range, `[]`) só porque o schema zod cru permite. A invariante mora no **núcleo** (schema do domínio + CHECK no banco), não só no `parse*Form` do feature — senão todo write que pula o form (seed, import, função SQL) injeta zero-value como dado real. Onde o dado entra sem tipo (JSONB, input externo), o schema do domínio decoda (`.parse`/`.safeParse`) e o CHECK no banco recusa o write: as duas bordas falham rápido.
 
 **Cadeia canônica** (tipo → domínio → CHECK → seed → teste), por classe de invariante:
 

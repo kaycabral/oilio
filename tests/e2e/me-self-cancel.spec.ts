@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { expect, test } from './fixtures'
 import { rowRef } from './helpers/admin-db'
 import {
-  pgReadProjection,
+  readRow,
   seedAppointment,
   seedAuthUser,
   seedCustomerShadowForUser,
@@ -55,7 +55,7 @@ test.describe('Me — auto-cancelamento de cliente', { tag: '@critical' }, () =>
     await me.cancelButton().click()
     await expect(page.getByText(/cancelado/i).first()).toBeVisible()
 
-    const apptRow = await pgReadProjection('appointments', rowRef(seed.orgId, apptId))
+    const apptRow = await readRow('appointments', rowRef(seed.orgId, apptId))
     expect(apptRow).not.toBeNull()
     expect(apptRow?.status).toBe('cancelled')
     expect(decodeTracking(apptRow?.tracking).cancelledBy).toBe('customer')

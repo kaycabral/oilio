@@ -67,7 +67,7 @@ describe('getUnitAdditionCost', () => {
     expect(mocks.createPreview).not.toHaveBeenCalled()
   })
 
-  it('charges when Stripe quantity is behind the local projection (stale webhook)', async () => {
+  it('charges when Stripe quantity is behind the local billing row (stale webhook)', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 2 }))
     mocks.listUnitsForOrg.mockResolvedValue(units(1))
     mocks.retrieve.mockResolvedValue({
@@ -147,7 +147,7 @@ describe('getUnitAdditionCost', () => {
     })
   })
 
-  it('degrades to a null preview when Stripe is unavailable and projection says charged (AC-17)', async () => {
+  it('degrades to a null preview when Stripe is unavailable and the local row says charged (AC-17)', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
     mocks.listUnitsForOrg.mockResolvedValue(units(1))
     mocks.retrieve.mockRejectedValue(new Error('stripe down'))
@@ -155,7 +155,7 @@ describe('getUnitAdditionCost', () => {
     await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: true, preview: null })
   })
 
-  it('stays uncharged on Stripe failure when the projection says covered', async () => {
+  it('stays uncharged on Stripe failure when the local row says covered', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
     mocks.listUnitsForOrg.mockResolvedValue(units(0))
     mocks.retrieve.mockRejectedValue(new Error('stripe down'))

@@ -56,8 +56,8 @@ const PW_SHARD_TOTAL = process.env.PW_SHARD_TOTAL
 
 /**
  * The Next webServer env: the LOCAL Supabase stack the runner (`scripts/e2e.ts`)
- * resolved, the test-only sign-in route, and the app database URL as the
- * `oilio_app` role so RLS binds as in production. Stripe calls go to the
+ * resolved and the test-only sign-in route; the app reaches the database only
+ * through the Data API, so RLS binds as in production. Stripe calls go to the
  * runner's stripe-mock (`STRIPE_API_BASE`) with a test key and E2E price ids.
  */
 function webServerEnv(): Record<string, string> {
@@ -86,11 +86,6 @@ function webServerEnv(): Record<string, string> {
   ]) {
     const value = process.env[key]
     if (value) env[key] = value
-  }
-  const appDatabaseUrl = process.env.E2E_APP_DATABASE_URL
-  if (appDatabaseUrl) {
-    env.OILIO_DATABASE_URL = appDatabaseUrl
-    env.DATABASE_URL = appDatabaseUrl
   }
   return env
 }

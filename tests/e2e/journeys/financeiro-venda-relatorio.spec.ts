@@ -4,7 +4,7 @@ import { expect, test } from '../fixtures'
 import { rowAction } from '../helpers/list'
 import { choosePaymentMethod } from '../helpers/select'
 import {
-  pgListByOrg,
+  rowsByOrg,
   seedAppointment,
   seedClosedOrder,
   seedCustomer,
@@ -35,7 +35,7 @@ const CashMovementRow = z.object({
 const decodeCashMovementRow = (value: unknown) => CashMovementRow.parse(value)
 
 async function readCashMovements(orgId: string): Promise<ReadMovement[]> {
-  const rows = await pgListByOrg('cash_movements', orgId)
+  const rows = await rowsByOrg('cash_movements', orgId)
   return rows.map((row) => {
     const decoded = decodeCashMovementRow(row)
     return {

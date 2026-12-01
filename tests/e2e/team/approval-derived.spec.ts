@@ -12,7 +12,7 @@ async function patchUserMobile(uid: string, mobile: string | null): Promise<void
 }
 
 test.describe(
-  'Professionals — status operacional derivado por evento (#1047)',
+  'Professionals — status operacional derivado na leitura (#1047)',
   { tag: '@critical' },
   () => {
     test.use({

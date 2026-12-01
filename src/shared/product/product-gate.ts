@@ -1,8 +1,8 @@
 import { resolveProduct, validateGtin } from '@/product'
 import { logger } from '@cbrl/log'
 import 'server-only'
-import { emitProductEvent } from './product-events'
 import { getProductSource } from './product-source'
+import { logProductTelemetry } from './product-telemetry'
 
 export type ProductGateResult =
   | { readonly kind: 'referenced'; readonly gtin14: string }
@@ -21,7 +21,7 @@ export async function resolveGate(
     return { kind: 'skipped' }
   }
 
-  await emitProductEvent({
+  logProductTelemetry({
     event: 'product_lookup',
     gtin14: outcome.gtin14,
     result: outcome.kind === 'referenced' ? 'hit' : 'miss',
@@ -29,7 +29,7 @@ export async function resolveGate(
     latencyMs,
   })
   if (outcome.kind === 'contributed') {
-    await emitProductEvent({
+    logProductTelemetry({
       event: 'product_autocontributed',
       gtin14: outcome.gtin14,
       source: 'org-contributed',
@@ -58,7 +58,7 @@ export async function runProductGate(
     if (validated.kind === 'rejected') {
       return { gtin14: null }
     }
-    await emitProductEvent({
+    logProductTelemetry({
       event: 'product_contribution_deferred',
       gtin14: validated.gtin14,
       reason: 'unavailable',

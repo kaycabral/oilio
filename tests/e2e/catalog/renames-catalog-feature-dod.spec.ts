@@ -8,7 +8,6 @@ import {
   seedAppointment,
   seedCustomer,
   seedService,
-  skipOnPostgres,
   uniqueWhatsapp,
 } from '../helpers/session'
 import { AgendaPage, PublicBookingPage, orgSlug } from '../pages'
@@ -82,54 +81,53 @@ test.describe('Feature 0052 — Definition of Done (renames de catálogo, B2)', 
       },
     })
 
-    if (!skipOnPostgres())
-      test('fechar comanda com serviço comissionável gera comissão pendente', async ({
-        org,
-        authedPage,
-      }) => {
-        const serviceId = await seedService(org.orgId, {
-          name: 'Corte Comissão B2',
-          durationMinutes: 30,
-          priceCents: 6000,
-          publicVisible: true,
-          commission: { kind: 'percentage', value: 50 },
-          unitIds: org.unitIds,
-        })
-        const customerName = `Cliente Com ${Date.now()}`
-        const customerId = await seedCustomer(org.orgId, {
-          name: customerName,
-          mobile: uniqueWhatsapp(),
-        })
-        await seedAppointment({
-          orgId: org.orgId,
-          unitId: org.unitIds[0]!,
-          memberOperationId: org.memberOperationIds[0]!,
-          customerId,
-          serviceId,
-          startAt: '2026-09-09T17:00:00.000Z',
-          endAt: '2026-09-09T17:30:00.000Z',
-          status: 'scheduled',
-          servicePriceCentsSnapshot: 6000,
-          serviceDurationMinutesSnapshot: 30,
-          commissionSnapshot: { kind: 'percentage', value: 50 },
-        })
-
-        const agenda = new AgendaPage(authedPage)
-        await agenda.goto('2026-09-09')
-        await authedPage.getByRole('button', { name: new RegExp(customerName) }).click()
-        await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-        await expect(authedPage).toHaveURL(/\/orders\/.+/)
-
-        await expect(authedPage.getByText('R$ 60,00').first()).toBeVisible()
-        await choosePaymentMethod(authedPage, 'pix')
-        await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
-        const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
-        await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
-        await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
-
-        await authedPage.goto('/reports/commissions')
-        await expect(authedPage.getByText('R$ 30,00').first()).toBeVisible({ timeout: 5000 })
+    test('fechar comanda com serviço comissionável gera comissão pendente', async ({
+      org,
+      authedPage,
+    }) => {
+      const serviceId = await seedService(org.orgId, {
+        name: 'Corte Comissão B2',
+        durationMinutes: 30,
+        priceCents: 6000,
+        publicVisible: true,
+        commission: { kind: 'percentage', value: 50 },
+        unitIds: org.unitIds,
       })
+      const customerName = `Cliente Com ${Date.now()}`
+      const customerId = await seedCustomer(org.orgId, {
+        name: customerName,
+        mobile: uniqueWhatsapp(),
+      })
+      await seedAppointment({
+        orgId: org.orgId,
+        unitId: org.unitIds[0]!,
+        memberOperationId: org.memberOperationIds[0]!,
+        customerId,
+        serviceId,
+        startAt: '2026-09-09T17:00:00.000Z',
+        endAt: '2026-09-09T17:30:00.000Z',
+        status: 'scheduled',
+        servicePriceCentsSnapshot: 6000,
+        serviceDurationMinutesSnapshot: 30,
+        commissionSnapshot: { kind: 'percentage', value: 50 },
+      })
+
+      const agenda = new AgendaPage(authedPage)
+      await agenda.goto('2026-09-09')
+      await authedPage.getByRole('button', { name: new RegExp(customerName) }).click()
+      await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
+      await expect(authedPage).toHaveURL(/\/orders\/.+/)
+
+      await expect(authedPage.getByText('R$ 60,00').first()).toBeVisible()
+      await choosePaymentMethod(authedPage, 'pix')
+      await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
+      const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
+      await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
+      await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+
+      await authedPage.goto('/reports/commissions')
+      await expect(authedPage.getByText('R$ 30,00').first()).toBeVisible({ timeout: 5000 })
+    })
   })
 
   test('Cenário 4 — nenhum símbolo legado restante (guard de lint)', () => {

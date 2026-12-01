@@ -49,9 +49,6 @@ updates:
           - stripe
           - '@supabase/*'
           - supabase
-          - drizzle-orm
-          - drizzle-kit
-          - pg
           - '@sentry/*'
       minor-and-patch:
         update-types:
@@ -63,9 +60,6 @@ updates:
           - stripe
           - '@supabase/*'
           - supabase
-          - drizzle-orm
-          - drizzle-kit
-          - pg
           - '@sentry/*'
 
   # `/` only covers .github/workflows; composite actions live under

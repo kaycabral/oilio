@@ -101,13 +101,6 @@ export default defineConfig({
         // cravar o floor no pico exato faz o gate falhar no run mais baixo. O
         // buffer absorve o ruído sem mascarar cobertura real. Medido local:
         // 31.75/30.86/33.18/32.92 (stmts/branches/funcs/lines).
-        //
-        // B1 (#1155): remover os aggregates ES dead-code product/service —
-        // funções (reducers/config/event creators) que TINHAM cobertura —
-        // encolheu o numerador de `functions`, ameaçando o floor 32.93. Em vez
-        // de baixar o floor (proibido pelo `coverage-ratchet` do monorepo), a
-        // função pura viva `normalizeServicePublicVisible` (até então sem teste)
-        // ganhou cobertura em `service.test.ts`, mantendo `functions` ≥ 32.93.
         statements: 31.5,
         branches: 30.61,
         functions: 32.93,

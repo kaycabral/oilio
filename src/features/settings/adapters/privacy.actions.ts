@@ -7,7 +7,7 @@ import { isLinkedToOrg } from '@/shared/identity/org-links'
 import { requireOrgCtx } from '@/shared/org/membership'
 import { blockSubjectInOrg } from '@/shared/privacy/block-subject-in-org'
 import { hasActiveSubscriptionInOrg } from '@/shared/privacy/erase-customer-cascade'
-import { emitPiiEvent } from '@/shared/privacy/pii-events'
+import { logPiiAudit } from '@/shared/privacy/pii-audit'
 import { createSupabaseServerClient } from '@cbrl/supabase/server'
 import { redirect } from 'next/navigation'
 
@@ -43,7 +43,7 @@ export async function blockMyDataInOrgAction(): Promise<AnonymizeAccountActionRe
   const orgId = r.ctx.membership.orgId
   const subjectUserId = r.ctx.membership.userId
 
-  await emitPiiEvent('pii_erasure_requested', {
+  logPiiAudit('pii_erasure_requested', {
     orgId,
     subjectRef: subjectUserId,
     scope: 'account',
@@ -66,7 +66,7 @@ export async function blockMyDataInEstablishmentAction(
     return { ok: false, error: 'Você não é cliente deste estabelecimento' }
   }
 
-  await emitPiiEvent('pii_erasure_requested', {
+  logPiiAudit('pii_erasure_requested', {
     orgId,
     subjectRef: session.uid,
     scope: 'account',

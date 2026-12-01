@@ -3,12 +3,7 @@ import { rowRef, updateRows } from '../helpers/admin-db'
 import { rowAction } from '../helpers/list'
 import { chooseOptionByIndex } from '../helpers/select'
 import type { SeededOrg } from '../helpers/session'
-import {
-  pgListByOrg,
-  pgReadProjection,
-  seedCustomer,
-  seedSubscriptionPlan,
-} from '../helpers/session'
+import { readRow, rowsByOrg, seedCustomer, seedSubscriptionPlan } from '../helpers/session'
 
 async function deactivateCustomer(org: SeededOrg, customerId: string): Promise<void> {
   await updateRows(
@@ -49,7 +44,7 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     await expect(authedPage.getByText('Aguardando 1ª cobrança')).toBeHidden()
 
     const subscriptionId = authedPage.url().split('/subscriptions/')[1]!.split(/[/?#]/)[0]!
-    const paidCharges = (await pgListByOrg('charges', org.orgId)).filter(
+    const paidCharges = (await rowsByOrg('charges', org.orgId)).filter(
       (c) =>
         stringColumn(c, 'subscription_id') === subscriptionId &&
         stringColumn(c, 'status') === 'paid',
@@ -84,10 +79,10 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     const activeUnitId = org.unitIds[0]
     const subscriptionId = authedPage.url().split('/subscriptions/')[1]!.split(/[/?#]/)[0]!
 
-    const subRow = await pgReadProjection('subscriptions', rowRef(org.orgId, subscriptionId))
+    const subRow = await readRow('subscriptions', rowRef(org.orgId, subscriptionId))
     expect(stringColumn(subRow, 'unit_id')).toBe(activeUnitId)
 
-    const charges = (await pgListByOrg('charges', org.orgId)).filter(
+    const charges = (await rowsByOrg('charges', org.orgId)).filter(
       (c) => stringColumn(c, 'subscription_id') === subscriptionId,
     )
     expect(charges).toHaveLength(1)

@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures'
 import { rowRef, updateRows } from '../helpers/admin-db'
 import {
-  pgReadProjection,
+  readRow,
   seedAppointment,
   seedCustomer,
   seedOrg,
@@ -82,7 +82,7 @@ test.describe('CUSTOMER erasure cascade', { tag: '@critical' }, () => {
     await expect(cancelledBlock).toHaveCount(1)
     await page.close()
 
-    const retained = await pgReadProjection('appointments', rowRef(owner.orgId, pastAppt))
+    const retained = await readRow('appointments', rowRef(owner.orgId, pastAppt))
     expect(retained).not.toBeNull()
     expect(retained?.status).toBe('completed')
   })

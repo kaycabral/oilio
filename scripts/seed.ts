@@ -24,14 +24,11 @@ import { seedCbrl } from './seed/cbrl'
 import { seedFormalizacao } from './seed/formalizacao'
 import { seedComercio, seedPizzaria } from './seed/pizzaria-comercio'
 import { resetDatabase } from './seed/reset'
-import { bootSeed, shutdownSeed } from './seed/runtime'
 import { seedZeSegundoNegocio } from './seed/ze-segundo-negocio'
 
 async function main(): Promise<void> {
-  const pool = bootSeed()
-
   console.log('▸ resetting local oilio database…')
-  await resetDatabase(pool)
+  await resetDatabase()
 
   console.log('▸ seeding Barbearia do Zé (rich org)…')
   await seedBarbearia()
@@ -69,10 +66,8 @@ async function main(): Promise<void> {
 }
 
 main()
-  .then(() => shutdownSeed())
   .then(() => process.exit(0))
-  .catch(async (err) => {
+  .catch((err: unknown) => {
     console.error('✕ seed failed:', err)
-    await shutdownSeed().catch(() => undefined)
     process.exit(1)
   })

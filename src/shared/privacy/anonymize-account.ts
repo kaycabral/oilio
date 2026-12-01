@@ -7,7 +7,7 @@ import { listLinkedOrgIds } from '@/shared/identity/org-links'
 import { deleteInvitePii } from '@/shared/org/invite-read'
 import { deleteMemberOperationPii } from '@/shared/org/member-operation-read'
 import { eraseCustomerCascadeInOrg } from '@/shared/privacy/erase-customer-cascade'
-import { emitPiiEvent } from '@/shared/privacy/pii-events'
+import { logPiiAudit } from '@/shared/privacy/pii-audit'
 import 'server-only'
 
 export function anonymizationColumnPatch(now: string): TablesUpdate<'users'> {
@@ -56,7 +56,7 @@ export async function anonymizeAccount(userId: string): Promise<AnonymizeAccount
     return { scrubbedAccount: false, scrubbedPiiDocs, hadActiveSubscription }
   }
 
-  await emitPiiEvent('pii_anonymized', {
+  logPiiAudit('pii_anonymized', {
     orgId: null,
     subjectRef: userId,
     scope: 'account',

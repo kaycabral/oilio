@@ -5,8 +5,8 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { adminDb, rowRef, updateRows } from '../helpers/admin-db'
 import {
-  pgQueryProjection,
-  pgReadProjection,
+  readRow,
+  rowsWhere,
   seedAppointment,
   seedCustomerShadowForUser,
   seedInvite,
@@ -17,7 +17,7 @@ import {
 } from '../helpers/session'
 
 async function readUserRow(uid: string): Promise<Record<string, unknown> | null> {
-  const rows = await pgQueryProjection('users', 'uid', uid)
+  const rows = await rowsWhere('users', 'uid', uid)
   return rows[0] ?? null
 }
 
@@ -54,12 +54,12 @@ async function setInviteAcceptedBy(orgId: string, inviteId: string, userId: stri
 }
 
 async function memberOperationPiiExists(orgId: string, id: string): Promise<boolean> {
-  const row = await pgReadProjection('member_operations', rowRef(orgId, id))
+  const row = await readRow('member_operations', rowRef(orgId, id))
   return row?.tax_identity != null
 }
 
 async function invitePiiExists(orgId: string, id: string): Promise<boolean> {
-  const row = await pgReadProjection('invites', rowRef(orgId, id))
+  const row = await readRow('invites', rowRef(orgId, id))
   return row?.mobile != null
 }
 
@@ -128,7 +128,7 @@ test.describe('account-level PII anonymization', () => {
     expect(await memberOperationPiiExists(subject.orgId, `e2e-prof-${subject.uid}`)).toBe(false)
     expect(await invitePiiExists(subject.orgId, inviteId)).toBe(false)
 
-    const record = await pgReadProjection('appointments', rowRef(subject.orgId, recordId))
+    const record = await readRow('appointments', rowRef(subject.orgId, recordId))
     expect(record?.customer_user_id).toEqual(subject.uid)
 
     expect(await readUserRow(other.uid)).toEqual(otherBefore)

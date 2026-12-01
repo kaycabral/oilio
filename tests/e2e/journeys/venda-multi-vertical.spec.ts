@@ -4,7 +4,7 @@ import { expect, test } from '../fixtures'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
 import {
-  pgListByOrg,
+  rowsByOrg,
   seedAppointment,
   seedCatalogItem,
   seedCustomer,
@@ -41,7 +41,7 @@ type ReadOrder = {
 }
 
 async function readOrders(orgId: string): Promise<ReadOrder[]> {
-  const rows = await pgListByOrg('orders', orgId)
+  const rows = await rowsByOrg('orders', orgId)
   return rows.map((raw) => {
     const row = decodeOrderRow(raw)
     return {
@@ -61,7 +61,7 @@ type ReadCommission = {
 }
 
 async function readCommissions(orgId: string): Promise<ReadCommission[]> {
-  const rows = await pgListByOrg('commissions', orgId)
+  const rows = await rowsByOrg('commissions', orgId)
   return rows.map((raw) => {
     const row = decodeCommissionRow(raw)
     return {

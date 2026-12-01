@@ -3,8 +3,8 @@ import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import { chooseOptionByIndex } from '../helpers/select'
 import {
-  pgQueryProjection,
-  pgReadProjection,
+  readRow,
+  rowsWhere,
   seedCustomer,
   seedSubscription,
   seedSubscriptionPlan,
@@ -12,7 +12,7 @@ import {
 } from '../helpers/session'
 
 async function projectedUnitId(orgId: string, subId: string): Promise<string | undefined> {
-  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
+  const row = await readRow('subscriptions', rowRef(orgId, subId))
   const unitId = row?.unit_id
   return typeof unitId === 'string' ? unitId : undefined
 }
@@ -49,7 +49,7 @@ test.describe(
 
       expect(await projectedUnitId(org.orgId, subId)).toBe(unitA)
 
-      const charges = await pgQueryProjection('charges', 'subscription_id', subId)
+      const charges = await rowsWhere('charges', 'subscription_id', subId)
       expect(charges).toHaveLength(1)
       expect(charges[0]!.unit_id).toBe(unitA)
     })
@@ -79,10 +79,7 @@ test.describe(
       await expect(mrrValue(authedPage)).toHaveText('R$ 300,00')
     })
 
-    test('Cenário 3: a projeção do unitId deriva do evento (event-first)', async ({
-      org,
-      authedPage,
-    }) => {
+    test('Cenário 3: o unitId da assinatura é gravado na linha', async ({ org, authedPage }) => {
       const unitA = org.unitIds[0]!
       const planLabel = `Plano DoD ES ${Date.now()}`
       await seedSubscriptionPlan(org.orgId, { name: planLabel })

@@ -1,11 +1,11 @@
 import { membershipDocId } from '@/domain'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
-import { pgReadProjection, seedAuthUser, seedMembershipFor } from '../helpers/session'
+import { readRow, seedAuthUser, seedMembershipFor } from '../helpers/session'
 import { MemberOperationsPage } from '../pages'
 
 async function readMembershipStatus(orgId: string, membershipId: string): Promise<string | null> {
-  const row = await pgReadProjection('memberships', rowRef(orgId, membershipId))
+  const row = await readRow('memberships', rowRef(orgId, membershipId))
   return typeof row?.status === 'string' ? row.status : null
 }
 

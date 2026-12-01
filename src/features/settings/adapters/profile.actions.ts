@@ -4,7 +4,7 @@ import { changedProfileFields, parseProfileForm } from '@/features/settings/core
 import { getSessionUser } from '@/shared/auth/session'
 import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/errors'
 import { getUserById, patchUser } from '@/shared/db/users'
-import { emitPiiEvent } from '@/shared/privacy/pii-events'
+import { logPiiAudit } from '@/shared/privacy/pii-audit'
 
 export type UpdateProfileResult = { ok: true } | { ok: false; error: string }
 
@@ -44,7 +44,7 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
   }
 
   if (fieldsChanged.length > 0) {
-    await emitPiiEvent('pii_rectified', {
+    logPiiAudit('pii_rectified', {
       orgId: user.currentOrgId,
       subjectRef: session.uid,
       scope: 'account',

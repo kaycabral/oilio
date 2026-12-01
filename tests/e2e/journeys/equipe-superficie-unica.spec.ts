@@ -5,8 +5,8 @@ import { rowRef } from '../helpers/admin-db'
 import { expectNotFound } from '../helpers/not-found'
 import { chooseOption } from '../helpers/select'
 import {
-  pgReadProjection,
   readMemberOperationByUserId,
+  readRow,
   seedAuthUser,
   seedInvite,
   seedMembershipFor,
@@ -93,7 +93,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         )
         .toBe('incomplete')
 
-      const membership = await pgReadProjection(
+      const membership = await readRow(
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, member.uid)),
       )
@@ -149,17 +149,13 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       await expect
         .poll(
           async () =>
-            (
-              await pgReadProjection(
-                'memberships',
-                rowRef(org.orgId, membershipDocId(org.orgId, proUid)),
-              )
-            )?.role,
+            (await readRow('memberships', rowRef(org.orgId, membershipDocId(org.orgId, proUid))))
+              ?.role,
         )
         .toBe('receptionist')
       expect(await readMemberOperationByUserId(org.orgId, proUid)).not.toBeNull()
 
-      const membership = await pgReadProjection(
+      const membership = await readRow(
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, proUid)),
       )

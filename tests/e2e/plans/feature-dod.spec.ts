@@ -5,8 +5,8 @@ import { rowRef } from '../helpers/admin-db'
 import { rowAction } from '../helpers/list'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import {
-  pgQueryProjection,
-  pgReadProjection,
+  readRow,
+  rowsWhere,
   seedAppointment,
   seedCatalogItem,
   seedCategory,
@@ -20,19 +20,19 @@ const CurrentPeriod = z.object({ consumed: z.number().optional() })
 const decodeCurrentPeriod = (value: unknown) => CurrentPeriod.parse(value)
 
 async function readConsumed(orgId: string, subId: string): Promise<number> {
-  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
+  const row = await readRow('subscriptions', rowRef(orgId, subId))
   if (!row) return 0
   return decodeCurrentPeriod(row.current_period).consumed ?? 0
 }
 
 async function readStock(orgId: string, itemId: string): Promise<number> {
-  const row = await pgReadProjection('catalog_items', rowRef(orgId, itemId))
+  const row = await readRow('catalog_items', rowRef(orgId, itemId))
   const stock = row?.stock
   return typeof stock === 'number' ? stock : Number(stock ?? '0')
 }
 
 async function countOrderCommissions(orgId: string, orderId: string): Promise<number> {
-  const rows = await pgQueryProjection('commissions', 'order_id', orderId)
+  const rows = await rowsWhere('commissions', 'order_id', orderId)
   return rows.filter((r) => r.org_id === orgId).length
 }
 

@@ -5,8 +5,8 @@ import { rowRef } from '../helpers/admin-db'
 import { accountMenuTrigger, chooseOrg, expectContextSwitch } from '../helpers/context-menu'
 import { twoUnits } from '../helpers/rest-json'
 import {
-  pgQueryProjection,
-  pgReadProjection,
+  readRow,
+  rowsWhere,
   seedAdditionalOrg,
   seedService,
   setMembershipRole,
@@ -25,7 +25,7 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
       authedPage,
       org,
     }) => {
-      const membership = await pgReadProjection(
+      const membership = await readRow(
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, org.uid)),
       )
@@ -181,7 +181,7 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
       await expect(switcher(authedPage)).toContainText('Segundo Negócio')
       await expect(switcher(authedPage)).toContainText('Segundo Negócio Unidade 1')
 
-      const [user] = await pgQueryProjection('users', 'uid', org.uid)
+      const [user] = await rowsWhere('users', 'uid', org.uid)
       expect(user?.current_org_id).toBe(second.orgId)
     })
   })

@@ -4,19 +4,19 @@ import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import { chooseOption } from '../helpers/select'
 import {
-  pgReadProjection,
   readMemberOperationByUserId,
+  readRow,
   seedAuthUser,
   seedMembershipFor,
   seedService,
 } from '../helpers/session'
 import { MemberOperationsPage } from '../pages'
 
-async function readMembershipProjection(
+async function readMembershipRow(
   orgId: string,
   membershipId: string,
 ): Promise<{ role: z.infer<typeof Role>; permissions: MembershipPermissions } | null> {
-  const row = await pgReadProjection('memberships', rowRef(orgId, membershipId))
+  const row = await readRow('memberships', rowRef(orgId, membershipId))
   if (!row) return null
   return {
     role: Role.parse(row.role),
@@ -53,10 +53,7 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
       await pros.gotoByUserId(member.uid)
       await expect(authedPage.getByRole('combobox', { name: 'Papel' })).toHaveText('Profissional')
 
-      const membership = await readMembershipProjection(
-        org.orgId,
-        membershipDocId(org.orgId, member.uid),
-      )
+      const membership = await readMembershipRow(org.orgId, membershipDocId(org.orgId, member.uid))
       expect(membership?.role).toBe('member_operator')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('member_operator'))
 
@@ -105,16 +102,13 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
       await expect
         .poll(
           async () =>
-            (await readMembershipProjection(org.orgId, membershipDocId(org.orgId, proUid)))?.role,
+            (await readMembershipRow(org.orgId, membershipDocId(org.orgId, proUid)))?.role,
         )
         .toBe('receptionist')
       const after = await readMemberOperationByUserId(org.orgId, proUid)
       expect(after).not.toBeNull()
 
-      const membership = await readMembershipProjection(
-        org.orgId,
-        membershipDocId(org.orgId, proUid),
-      )
+      const membership = await readMembershipRow(org.orgId, membershipDocId(org.orgId, proUid))
       expect(membership?.role).toBe('receptionist')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('receptionist'))
     })

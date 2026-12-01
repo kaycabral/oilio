@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  readUnderRls: vi.fn<() => Promise<Record<string, unknown>[]>>(),
+  readRows: vi.fn<() => Promise<Record<string, unknown>[]>>(),
 }))
 
 vi.mock('@/shared/db/client', async () => {
   const { fakeDb } = await import('@/shared/db/test/fake-db')
-  return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readUnderRls())) }
+  return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readRows())) }
 })
 
 import { freeOrgBilling, getOrgBilling, getOrgTier } from './billing-read'
@@ -31,7 +31,7 @@ function billingRow(over: Record<string, unknown> = {}): Record<string, unknown>
 }
 
 beforeEach(() => {
-  mocks.readUnderRls.mockReset()
+  mocks.readRows.mockReset()
 })
 
 describe('freeOrgBilling', () => {
@@ -54,7 +54,7 @@ describe('freeOrgBilling', () => {
 
 describe('getOrgBilling', () => {
   it('returns the real state when a row exists', async () => {
-    mocks.readUnderRls.mockResolvedValue([billingRow()])
+    mocks.readRows.mockResolvedValue([billingRow()])
 
     const billing = await getOrgBilling('org-1')
 
@@ -68,7 +68,7 @@ describe('getOrgBilling', () => {
   })
 
   it('falls back to Free when no row exists (no backfill — brief 0071 AC-03)', async () => {
-    mocks.readUnderRls.mockResolvedValue([])
+    mocks.readRows.mockResolvedValue([])
 
     const billing = await getOrgBilling('org-empty')
 
@@ -77,15 +77,15 @@ describe('getOrgBilling', () => {
   })
 
   it('reads one row per call', async () => {
-    mocks.readUnderRls.mockResolvedValue([])
+    mocks.readRows.mockResolvedValue([])
 
     await getOrgBilling('org-scope')
 
-    expect(mocks.readUnderRls).toHaveBeenCalledTimes(1)
+    expect(mocks.readRows).toHaveBeenCalledTimes(1)
   })
 
   it('decodes a canceled, cancel-at-period-end annual row faithfully', async () => {
-    mocks.readUnderRls.mockResolvedValue([
+    mocks.readRows.mockResolvedValue([
       billingRow({
         tier: 'advanced',
         status: 'canceled',
@@ -105,12 +105,12 @@ describe('getOrgBilling', () => {
 
 describe('getOrgTier', () => {
   it('returns just the tier from the row', async () => {
-    mocks.readUnderRls.mockResolvedValue([billingRow({ tier: 'advanced' })])
+    mocks.readRows.mockResolvedValue([billingRow({ tier: 'advanced' })])
     expect(await getOrgTier('org-1')).toBe('advanced')
   })
 
   it('returns free when no row exists', async () => {
-    mocks.readUnderRls.mockResolvedValue([])
+    mocks.readRows.mockResolvedValue([])
     expect(await getOrgTier('org-empty')).toBe('free')
   })
 })

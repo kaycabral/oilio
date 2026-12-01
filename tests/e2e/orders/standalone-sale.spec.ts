@@ -3,7 +3,7 @@ import { rowRef } from '../helpers/admin-db'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
 import {
-  pgReadProjection,
+  readRow,
   seedAppointment,
   seedCustomer,
   seedProduct,
@@ -13,7 +13,7 @@ import {
 import { AgendaPage } from '../pages'
 
 async function readStock(orgId: string, itemId: string): Promise<number> {
-  const row = await pgReadProjection('catalog_items', rowRef(orgId, itemId))
+  const row = await readRow('catalog_items', rowRef(orgId, itemId))
   if (!row) throw new Error(`readStock: catalog item ${itemId} not found`)
   return Number(row.stock ?? 0)
 }

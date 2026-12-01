@@ -6,8 +6,8 @@ import {
 } from '@/features/catalog/core/catalog-item-form'
 import { MIN_SEARCH_TERM_LENGTH, normalizeSearchTerm, searchProductsByName } from '@/product'
 import { requireManagerCtx } from '@/shared/org/membership'
-import { emitProductEvent } from '@/shared/product/product-events'
 import { getProductSource } from '@/shared/product/product-source'
+import { logProductTelemetry } from '@/shared/product/product-telemetry'
 import { logger, withActionContext } from '@cbrl/log'
 
 export const searchProductsByNameForForm = withActionContext(
@@ -22,7 +22,7 @@ export const searchProductsByNameForForm = withActionContext(
 
       const queryLen = normalizeSearchTerm(rawQuery).length
       if (queryLen >= MIN_SEARCH_TERM_LENGTH) {
-        await emitProductEvent({
+        logProductTelemetry({
           event: 'product_search',
           queryLen,
           resultCount: results.length,

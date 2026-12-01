@@ -4,12 +4,11 @@ export type LocalSupabase = {
   apiUrl: string
   publishableKey: string
   secretKey: string
-  ownerDbUrl: string
 }
 
 /**
- * URL, keys and the `postgres` owner database URL of the LOCAL Supabase stack.
- * The app itself never connects to Postgres: it goes through the Data API.
+ * URL and keys of the LOCAL Supabase stack. Nothing connects to Postgres
+ * directly: the app, the seed and the E2E fixtures go through the Data API.
  */
 export function readLocalSupabase(): LocalSupabase {
   const local = readLocalStack()
@@ -17,6 +16,5 @@ export function readLocalSupabase(): LocalSupabase {
     apiUrl: local.apiUrl,
     publishableKey: local.publishableKey,
     secretKey: local.secretKey,
-    ownerDbUrl: local.dbUrl,
   }
 }

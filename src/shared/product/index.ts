@@ -6,13 +6,13 @@ export type {
   ClientProfileCompletedPayload,
   ClientSignedInPayload,
 } from './client-funnel-events'
-export { emitProductEvent } from './product-events'
+export { resolveGate, runProductGate } from './product-gate'
+export type { ProductGateFields, ProductGateResult } from './product-gate'
+export { logProductTelemetry } from './product-telemetry'
 export type {
   ProductAutocontributedPayload,
   ProductContributionDeferredPayload,
-  ProductEventName,
   ProductLookupPayload,
   ProductSearchPayload,
-} from './product-events'
-export { resolveGate, runProductGate } from './product-gate'
-export type { ProductGateFields, ProductGateResult } from './product-gate'
+  ProductTelemetryName,
+} from './product-telemetry'

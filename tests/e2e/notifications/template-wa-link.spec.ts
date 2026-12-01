@@ -7,7 +7,7 @@ import { expect, test } from '../fixtures'
 import { adminDb, rowRef } from '../helpers/admin-db'
 import { fillStable } from '../helpers/hydration'
 import { parseJson } from '../helpers/rest-json'
-import { pgReadProjection, seedCustomer, uniqueWhatsapp } from '../helpers/session'
+import { readRow, seedCustomer, uniqueWhatsapp } from '../helpers/session'
 
 async function seedBirthdayNotification(
   orgId: string,
@@ -96,7 +96,7 @@ test.describe.serial('Notification template + wa.me dispatch', () => {
     expect(body.link).toContain(`https://wa.me/${wa}`)
     expect(body.link).toContain('Maria')
 
-    const row = await pgReadProjection('notifications', rowRef(org.orgId, notifId))
+    const row = await readRow('notifications', rowRef(org.orgId, notifId))
     expect(row).not.toBeNull()
     expect(row?.dispatched_at).not.toBeNull()
     const dispatch = decodeDispatch(row?.dispatch)

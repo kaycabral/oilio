@@ -2,10 +2,10 @@ import { membershipDocId } from '@/domain'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import {
-  pgProjectionExists,
-  pgReadProjection,
   readMemberOperationByUserId,
+  readRow,
   readUser,
+  rowExists,
   seedAppointment,
   seedBlock,
   seedClosedOrder,
@@ -20,25 +20,25 @@ async function memberOperationPiiExists(
   orgId: string,
   memberOperationId: string,
 ): Promise<boolean> {
-  return pgProjectionExists('member_operations', rowRef(orgId, memberOperationId))
+  return rowExists('member_operations', rowRef(orgId, memberOperationId))
 }
 
 async function readMembershipStatus(orgId: string, membershipId: string): Promise<string | null> {
-  const row = await pgReadProjection('memberships', rowRef(orgId, membershipId))
+  const row = await readRow('memberships', rowRef(orgId, membershipId))
   return typeof row?.status === 'string' ? row.status : null
 }
 
 async function readAppointmentStatus(orgId: string, appointmentId: string): Promise<string | null> {
-  const row = await pgReadProjection('appointments', rowRef(orgId, appointmentId))
+  const row = await readRow('appointments', rowRef(orgId, appointmentId))
   return typeof row?.status === 'string' ? row.status : null
 }
 
 async function blockExists(orgId: string, blockId: string): Promise<boolean> {
-  return pgProjectionExists('agenda_blocks', rowRef(orgId, blockId))
+  return rowExists('agenda_blocks', rowRef(orgId, blockId))
 }
 
 async function inviteExists(orgId: string, inviteId: string): Promise<boolean> {
-  return pgProjectionExists('invites', rowRef(orgId, inviteId))
+  return rowExists('invites', rowRef(orgId, inviteId))
 }
 
 test.describe('Equipe — offboarding de membro (#1103)', { tag: '@critical' }, () => {
@@ -86,7 +86,7 @@ test.describe('Equipe — offboarding de membro (#1103)', { tag: '@critical' }, 
 test.describe('Equipe — cascade de offboarding (#1104)', { tag: '@critical' }, () => {
   test.use({ orgInput: { unitCount: 1, memberOperationCount: 1 } })
 
-  test('AC-05: comanda aberta recusa a remoção com mensagem (saga não inicia)', async ({
+  test('AC-05: comanda aberta recusa a remoção com mensagem (remoção não inicia)', async ({
     org,
     authedPage,
   }) => {
@@ -175,7 +175,7 @@ test.describe('Equipe — cascade de offboarding (#1104)', { tag: '@critical' },
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
     await expect.poll(() => readAppointmentStatus(org.orgId, futureAppt)).toBe('cancelled')
-    expect(await pgReadProjection('appointments', rowRef(org.orgId, futureAppt))).not.toBeNull()
+    expect(await readRow('appointments', rowRef(org.orgId, futureAppt))).not.toBeNull()
     expect(await readAppointmentStatus(org.orgId, pastAppt)).toBe('scheduled')
 
     await expect.poll(() => blockExists(org.orgId, proBlock)).toBe(false)
@@ -215,7 +215,7 @@ test.describe('Equipe — cascade de offboarding (#1105)', { tag: '@critical' },
 
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
-    const commission = await pgReadProjection('commissions', rowRef(org.orgId, pendingCommission))
+    const commission = await readRow('commissions', rowRef(org.orgId, pendingCommission))
     expect(commission?.liquidation_status).toBe('pendente')
     expect(commission?.attributed_user_id).toBe(proUserId)
   })

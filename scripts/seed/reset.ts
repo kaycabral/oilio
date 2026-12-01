@@ -1,50 +1,77 @@
 // Idempotent reset of the local `oilio` database before seeding.
 //
 // The seed uses fixed ids, so re-running it without a reset would raise 23505 on
-// the first insert. So the seed TRUNCATEs every table first. This is
-// a LOCAL DEV database — a disposable, re-seedable fixture, never production — so a
-// full truncate is safe HERE, and it is hard-guarded to localhost (below) so it can
-// never touch a remote/shared database. (This says nothing about prod: oilio runs in
-// production; only THIS local fixture is truncatable. Audit #1383.)
+// the first insert. So the seed empties every public table first. This is a
+// LOCAL DEV database — a disposable, re-seedable fixture, never production — and
+// `seedDb()` refuses any Supabase API that is not on a loopback host, so this
+// can never touch a remote/shared database. (oilio runs in production; only THIS
+// local fixture is wipeable. Audit #1383.)
 
-import type { Pool } from 'pg'
+import type { Database } from '@/shared/db/database.types'
 
-// Refuse to truncate anything but a local database. The seed is a dev tool; a
-// stray `OILIO_DATABASE_URL` pointing at a shared/remote instance must never be
-// wiped. Accept only loopback hosts.
-function assertLocalDatabase(): void {
-  const url = process.env.OILIO_DATABASE_URL
-  if (url === undefined || url === '') {
-    throw new Error('OILIO_DATABASE_URL is not set; refusing to truncate.')
-  }
-  let host: string
-  try {
-    host = new URL(url).hostname
-  } catch {
-    throw new Error(`OILIO_DATABASE_URL is not a valid URL; refusing to truncate.`)
-  }
-  const localHosts = new Set(['localhost', '127.0.0.1', '::1', '0.0.0.0'])
-  if (!localHosts.has(host)) {
-    throw new Error(
-      `Refusing to reset a non-local database (host: ${host}). ` +
-        `The dev seed only truncates a localhost Postgres.`,
-    )
-  }
+import { seedDb } from './db'
+
+type Tables = Database['public']['Tables']
+type TableName = keyof Tables
+
+// One always-present column per table: PostgREST refuses a DELETE without a
+// filter, so each table is emptied with `<column> IS NOT NULL`. Typed against
+// the generated schema, so a new table fails typecheck until it is listed here.
+const FILTER_COLUMN: { [T in TableName]: keyof Tables[T]['Row'] & string } = {
+  agenda_blocks: 'id',
+  appointments: 'id',
+  cash_movements: 'id',
+  catalog_item_units: 'catalog_item_id',
+  catalog_items: 'id',
+  categories: 'id',
+  charges: 'id',
+  client_funnel_events: 'id',
+  commissions: 'id',
+  customers: 'id',
+  fixed_cost_overrides: 'id',
+  fixed_costs: 'id',
+  goals: 'id',
+  invites: 'id',
+  member_funnel_events: 'id',
+  member_operation_services: 'member_operation_id',
+  member_operation_units: 'member_operation_id',
+  member_operations: 'id',
+  memberships: 'id',
+  message_templates: 'org_id',
+  notifications: 'id',
+  orders: 'id',
+  org_billing: 'id',
+  org_links: 'org_id',
+  orgs: 'id',
+  plan_included_categories: 'plan_id',
+  plan_included_items: 'plan_id',
+  plan_unit_allowlist: 'plan_id',
+  product: 'gtin14',
+  stripe_webhook_events: 'event_id',
+  subscription_plans: 'id',
+  subscriptions: 'id',
+  units: 'id',
+  users: 'uid',
 }
 
-// Every base table in the public schema —
-// discovered from the catalog so a new aggregate table is covered automatically
-// (no hand-maintained list to drift). `RESTART IDENTITY CASCADE` resets any
-// serials and follows FKs, so order doesn't matter.
-export async function resetDatabase(pool: Pool): Promise<void> {
-  assertLocalDatabase()
-  const { rows } = await pool.query<{ tablename: string }>(
-    `SELECT tablename FROM pg_tables
-     WHERE schemaname = 'public'`,
-  )
-  if (rows.length === 0) {
-    throw new Error('No tables found to reset — did migrations run? (pnpm db:start)')
+const FOREIGN_KEY_VIOLATION = '23503'
+
+// Deletes every row of every table. A table still referenced by another one
+// fails with 23503 and is retried on the next pass, after its dependents are
+// gone, so no hand-maintained FK order is needed.
+export async function resetDatabase(): Promise<void> {
+  const db = seedDb()
+  let pending = Object.keys(FILTER_COLUMN).filter((t): t is TableName => t in FILTER_COLUMN)
+  while (pending.length > 0) {
+    const blocked: TableName[] = []
+    for (const table of pending) {
+      const { error } = await db.from(table).delete().not(FILTER_COLUMN[table], 'is', null)
+      if (error?.code === FOREIGN_KEY_VIOLATION) blocked.push(table)
+      else if (error) throw new Error(`reset ${table}: ${error.message}`)
+    }
+    if (blocked.length === pending.length) {
+      throw new Error(`reset stuck on foreign keys: ${blocked.join(', ')}`)
+    }
+    pending = blocked
   }
-  const tables = rows.map((r) => `"${r.tablename}"`).join(', ')
-  await pool.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`)
 }
