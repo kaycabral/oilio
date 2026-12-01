@@ -1,9 +1,8 @@
 'use client'
 
-import { FiltersMenu } from '@/components/filters-menu'
 import type { NotificationView } from '@/features/notifications/core/notification-list'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
-import { Badge, List } from '@cbrl/design'
+import { Badge, FilterMenu, List } from '@cbrl/design'
 import { AlertTriangle, Bell, Cake, Clock, CreditCard, ShoppingCart, UserPlus } from 'lucide-react'
 
 type Props = {
@@ -22,8 +21,6 @@ const TYPE_CONFIG: Record<string, { icon: typeof Bell; label: string }> = {
   payment_failure: { icon: AlertTriangle, label: 'Falha pagamento' },
 }
 
-const ALL = 'all'
-
 function formatDate(iso: string | null): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
@@ -38,16 +35,19 @@ export function NotificationsList({ notifications, activeType }: Props) {
       getKey={(n) => n.id}
       isFiltered={activeType !== ''}
       toolbarExtra={
-        <FiltersMenu
+        <FilterMenu
+          activeCount={activeType === '' ? 0 : 1}
           onClear={() => setParams({ type: null })}
-          choices={[
+          filters={[
             {
               key: 'type',
               label: 'Tipo',
-              allLabel: 'Todas',
-              value: activeType === '' ? ALL : activeType,
-              onChange: (value) => setParams({ type: value === ALL ? null : value }),
-              options: Object.entries(TYPE_CONFIG).map(([value, { label }]) => ({ value, label })),
+              value: activeType,
+              onChange: (value: string) => setParams({ type: value || null }),
+              options: [
+                { value: '', label: 'Todas' },
+                ...Object.entries(TYPE_CONFIG).map(([value, { label }]) => ({ value, label })),
+              ],
             },
           ]}
         />

@@ -1,14 +1,10 @@
-import {
-  ListRowsSkeleton,
-  MetricCardSkeleton,
-  PageHeaderSkeleton,
-} from '@/components/skeletons/page-skeletons'
-import { Card, CardContent, Main, Skeleton } from '@cbrl/design'
+import { MetricCardSkeleton } from '@/components/skeletons/page-skeletons'
+import { Card, CardContent, ListSkeleton, Main, PageHeaderSkeleton, Skeleton } from '@cbrl/design'
 
 export default function DashboardLoading() {
   return (
     <Main width="default" aria-busy="true">
-      <PageHeaderSkeleton titleWidth="w-48" />
+      <PageHeaderSkeleton titleWidth="w-48" className="mb-6" />
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <MetricCardSkeleton key={i} />
@@ -21,7 +17,7 @@ export default function DashboardLoading() {
             <Skeleton className="mt-4 h-56 w-full" />
           </CardContent>
         </Card>
-        <ListRowsSkeleton rows={5} />
+        <ListSkeleton rows={5} />
       </div>
     </Main>
   )

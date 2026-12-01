@@ -1,34 +1,22 @@
 'use client'
 
-import { FiltersMenu } from '@/components/filters-menu'
 import {
-  DASHBOARD_PERIODS,
   DEFAULT_PERIOD,
   type DashboardPeriod,
-  periodLabel,
+  dashboardPeriodPresets,
 } from '@/features/dashboard/core/filters'
 import { toRoute } from '@/shared/routes'
-import {
-  Button,
-  DateField,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Field,
-  FieldLabel,
-} from '@cbrl/design'
+import { FilterMenu } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
 
 export type DashboardFiltersProps = {
   selectedPeriod: DashboardPeriod
   fromDate: string
   toDate: string
+  todayDate: string
 }
 
-function dashboardHref(period: DashboardPeriod, from: string, to: string): string {
+function dashboardHref(period: DashboardPeriod, from = '', to = ''): string {
   const sp = new URLSearchParams()
   if (period !== DEFAULT_PERIOD) sp.set('period', period)
   if (period === 'custom') {
@@ -39,103 +27,38 @@ function dashboardHref(period: DashboardPeriod, from: string, to: string): strin
   return qs ? `/dashboard?${qs}` : '/dashboard'
 }
 
-export function DashboardFilters({ selectedPeriod, fromDate, toDate }: DashboardFiltersProps) {
+export function DashboardFilters({
+  selectedPeriod,
+  fromDate,
+  toDate,
+  todayDate,
+}: DashboardFiltersProps) {
   const router = useRouter()
-  const [customOpen, setCustomOpen] = useState(false)
+  const presets = dashboardPeriodPresets(todayDate)
 
-  function navigate(period: DashboardPeriod, from = fromDate, to = toDate) {
-    router.push(toRoute(dashboardHref(period, from, to)))
+  function onChange(from: string, to: string) {
+    const preset = presets.find((p) => p.from === from && p.to === to)
+    if (preset) return router.push(toRoute(dashboardHref(preset.key)))
+    if (!from || !to) return router.push(toRoute(dashboardHref(DEFAULT_PERIOD)))
+    router.push(toRoute(dashboardHref('custom', from, to)))
   }
 
   return (
-    <>
-      <FiltersMenu
-        onClear={() => navigate(DEFAULT_PERIOD)}
-        choices={[
-          {
-            key: 'period',
-            label: 'Período',
-            allValue: DEFAULT_PERIOD,
-            value: selectedPeriod,
-            onChange: (value) => {
-              if (value === 'custom') return setCustomOpen(true)
-              const period = DASHBOARD_PERIODS.find((p) => p === value)
-              if (period) navigate(period)
-            },
-            options: DASHBOARD_PERIODS.map((p) => ({
-              value: p,
-              label: p === 'custom' ? 'Personalizado…' : periodLabel(p),
-            })),
-          },
-        ]}
-      />
-      {customOpen ? (
-        <CustomPeriodDialog
-          fromDate={fromDate}
-          toDate={toDate}
-          onOpenChange={setCustomOpen}
-          onApply={(from, to) => navigate('custom', from, to)}
-        />
-      ) : null}
-    </>
-  )
-}
-
-function CustomPeriodDialog({
-  fromDate,
-  toDate,
-  onOpenChange,
-  onApply,
-}: {
-  fromDate: string
-  toDate: string
-  onOpenChange: (open: boolean) => void
-  onApply: (from: string, to: string) => void
-}) {
-  const [from, setFrom] = useState(fromDate)
-  const [to, setTo] = useState(toDate)
-  return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Período</DialogTitle>
-        </DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
-          <Field>
-            <FieldLabel htmlFor="dashboard-filter-from">De</FieldLabel>
-            <DateField
-              id="dashboard-filter-from"
-              aria-label="Data inicial"
-              value={from}
-              max={to || undefined}
-              placeholder="Início"
-              onValueChange={setFrom}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="dashboard-filter-to">Até</FieldLabel>
-            <DateField
-              id="dashboard-filter-to"
-              aria-label="Data final"
-              value={to}
-              min={from || undefined}
-              placeholder="Fim"
-              onValueChange={setTo}
-            />
-          </Field>
-        </div>
-        <DialogFooter>
-          <Button
-            disabled={!from || !to}
-            onClick={() => {
-              onApply(from, to)
-              onOpenChange(false)
-            }}
-          >
-            Aplicar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FilterMenu
+      activeCount={selectedPeriod === DEFAULT_PERIOD ? 0 : 1}
+      onClear={() => router.push(toRoute(dashboardHref(DEFAULT_PERIOD)))}
+      filters={[
+        {
+          key: 'period',
+          kind: 'period',
+          label: 'Período',
+          from: fromDate,
+          to: toDate,
+          presets,
+          max: todayDate,
+          onChange,
+        },
+      ]}
+    />
   )
 }

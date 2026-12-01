@@ -1,6 +1,5 @@
 'use client'
 
-import { FiltersMenu } from '@/components/filters-menu'
 import { RowActions, type RowAction } from '@/components/RowActions'
 import { type BillingCycle, type SubscriptionPlan } from '@/domain'
 import type { PlanStatusFilter } from '@/features/plans/adapters/load-plans'
@@ -12,7 +11,7 @@ import type { WithCanDelete } from '@/shared/org/delete-guard'
 import { useCapability } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, List, PageHeader } from '@cbrl/design'
+import { Badge, FilterMenu, List, PageHeader } from '@cbrl/design'
 import { CreditCard, Plus } from 'lucide-react'
 import Link from 'next/link'
 
@@ -77,16 +76,17 @@ export function PlansList({
         placeholder: 'Buscar por nome…',
       }}
       toolbarExtra={
-        <FiltersMenu
+        <FilterMenu
+          activeCount={(cycleFilter === 'all' ? 0 : 1) + (statusFilter === 'all' ? 0 : 1)}
           onClear={() => setParams({ cycle: null, status: null })}
-          choices={[
+          filters={[
             {
               key: 'cycle',
               label: 'Ciclo',
-              allLabel: 'Todos',
-              value: cycleFilter,
-              onChange: (value) => setParams({ cycle: value === 'all' ? null : value }),
+              value: cycleFilter === 'all' ? '' : cycleFilter,
+              onChange: (value: string) => setParams({ cycle: value || null }),
               options: [
+                { value: '', label: 'Todos' },
                 { value: 'monthly', label: CYCLE_LABELS.monthly },
                 { value: 'quarterly', label: CYCLE_LABELS.quarterly },
                 { value: 'semiannual', label: CYCLE_LABELS.semiannual },
@@ -96,10 +96,10 @@ export function PlansList({
             {
               key: 'status',
               label: 'Status',
-              allLabel: 'Todos',
-              value: statusFilter,
-              onChange: (value) => setParams({ status: value === 'all' ? null : value }),
+              value: statusFilter === 'all' ? '' : statusFilter,
+              onChange: (value: string) => setParams({ status: value || null }),
               options: [
+                { value: '', label: 'Todos' },
                 { value: 'active', label: 'Ativos' },
                 { value: 'inactive', label: 'Inativos' },
               ],

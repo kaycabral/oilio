@@ -40,7 +40,7 @@ async function projectedUnitId(orgId: string, subId: string): Promise<string | u
 }
 
 function mrrValue(page: Page) {
-  return page.getByText('MRR', { exact: true }).locator('xpath=following-sibling::*[1]')
+  return page.getByText('MRR', { exact: true }).locator('xpath=../following-sibling::*[1]')
 }
 
 test.describe(

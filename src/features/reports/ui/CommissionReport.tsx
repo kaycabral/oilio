@@ -1,6 +1,5 @@
 'use client'
 
-import { FiltersMenu } from '@/components/filters-menu'
 import {
   liquidationStatusOf,
   type Commission,
@@ -19,6 +18,7 @@ import { formatBRLFromCents } from '@cbrl/br/money'
 import {
   Badge,
   Button,
+  FilterMenu,
   Input,
   Label,
   List,
@@ -148,26 +148,29 @@ export function CommissionReport({
         <Button type="submit" disabled={pending}>
           {pending ? 'Filtrando…' : 'Filtrar'}
         </Button>
-        <FiltersMenu
+        <FilterMenu
+          activeCount={(memberFilter ? 1 : 0) + (statusFilter ? 1 : 0)}
           onClear={() => pushParams({ member: '', status: '' })}
-          choices={[
+          filters={[
             {
               key: 'member',
               label: 'Membro',
-              allLabel: 'Todos',
-              allValue: ALL,
-              value: memberFilter ?? ALL,
-              onChange: (member) => pushParams({ member }),
-              options: members.map((m) => ({ value: m.userId, label: m.name })),
+              value: memberFilter ?? '',
+              onChange: (member: string) => pushParams({ member }),
+              options: [
+                { value: '', label: 'Todos' },
+                ...members.map((m) => ({ value: m.userId, label: m.name })),
+              ],
             },
             {
               key: 'status',
               label: 'Status',
-              allLabel: 'Todos',
-              allValue: ALL,
-              value: statusFilter ?? ALL,
-              onChange: (status) => pushParams({ status }),
-              options: STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABEL[s] })),
+              value: statusFilter ?? '',
+              onChange: (status: string) => pushParams({ status }),
+              options: [
+                { value: '', label: 'Todos' },
+                ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABEL[s] })),
+              ],
             },
           ]}
         />

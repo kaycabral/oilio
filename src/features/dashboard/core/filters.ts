@@ -7,6 +7,7 @@ export const DEFAULT_PERIOD: DashboardPeriod = '30d'
 
 export type DashboardFilters = {
   unitId: string | null
+  todayDate: string
   period: DashboardPeriod
   fromDate: string
   toDate: string
@@ -118,6 +119,7 @@ export function resolveDashboardFilters(
 
   return {
     unitId,
+    todayDate: todayISO,
     period: resolvedPeriod,
     fromDate,
     toDate,
@@ -143,4 +145,19 @@ export function periodLabel(period: DashboardPeriod): string {
     case 'custom':
       return 'Personalizado'
   }
+}
+
+export type DashboardPeriodPreset = {
+  key: Exclude<DashboardPeriod, 'custom'>
+  label: string
+  from: string
+  to: string
+}
+
+export function dashboardPeriodPresets(todayISO: string): DashboardPeriodPreset[] {
+  return DASHBOARD_PERIODS.flatMap((period) => {
+    if (period === 'custom') return []
+    const window = resolvePeriodWindow(period, todayISO, undefined, undefined)
+    return [{ key: period, label: periodLabel(period), from: window.fromDate, to: window.toDate }]
+  })
 }

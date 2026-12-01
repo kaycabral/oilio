@@ -41,8 +41,7 @@ describe('KpiCard', () => {
     )
     expect(screen.getByText('Faturamento')).toBeInTheDocument()
     expect(screen.getByText('R$ 1.000,00')).toBeInTheDocument()
-    expect(screen.getByText('+25.0%')).toBeInTheDocument()
-    expect(screen.getByText('vs R$ 800,00')).toBeInTheDocument()
+    expect(screen.getByText('+25.0% vs R$ 800,00')).toBeInTheDocument()
   })
 
   it('renders "Snapshot atual" when no previous value is provided', () => {
@@ -59,6 +58,6 @@ describe('KpiCard', () => {
         deltaPct={null}
       />,
     )
-    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.getByText(/^— vs /)).toBeInTheDocument()
   })
 })

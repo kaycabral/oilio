@@ -1,7 +1,6 @@
 'use client'
 
 import { RowActions } from '@/components/RowActions'
-import { FiltersMenu } from '@/components/filters-menu'
 import type { Customer, Order, OrderStatus } from '@/domain'
 import { createOrderFormAction } from '@/features/orders/adapters/orders.actions'
 import { NewSaleButton, NewSaleSubmit } from '@/features/orders/ui/NewSaleButton'
@@ -10,7 +9,7 @@ import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
 import { toRoute } from '@/shared/routes'
-import { Badge, EmptyState, List, PageHeader } from '@cbrl/design'
+import { Badge, EmptyState, FilterMenu, List, PageHeader } from '@cbrl/design'
 import { Clock, Plus, Receipt } from 'lucide-react'
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
@@ -94,16 +93,17 @@ export function OrdersList({
         placeholder: 'Buscar por cliente…',
       }}
       toolbarExtra={
-        <FiltersMenu
+        <FilterMenu
+          activeCount={filter === 'all' ? 0 : 1}
           onClear={() => setParams({ status: null })}
-          choices={[
+          filters={[
             {
               key: 'status',
               label: 'Status',
-              allLabel: 'Todas',
-              value: filter,
-              onChange: (value) => setParams({ status: value === 'all' ? null : value }),
+              value: filter === 'all' ? '' : filter,
+              onChange: (value: string) => setParams({ status: value || null }),
               options: [
+                { value: '', label: 'Todas' },
                 { value: 'open', label: 'Abertas' },
                 { value: 'closed', label: 'Fechadas' },
               ],
