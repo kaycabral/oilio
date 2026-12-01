@@ -18,6 +18,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  cn,
 } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
@@ -40,9 +41,11 @@ function todayIso(): string {
 export function SubscriptionForm({
   customers,
   plans,
+  formId,
 }: {
   customers: CustomerLite[]
   plans: PlanLite[]
+  formId?: string
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -70,6 +73,7 @@ export function SubscriptionForm({
 
   return (
     <form
+      id={formId}
       ref={formRef}
       action={onSubmit}
       onInput={refresh}
@@ -166,7 +170,7 @@ export function SubscriptionForm({
 
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className={cn('flex justify-end gap-2 pt-2', formId && 'max-md:hidden')}>
         <Button type="submit" disabled={pending || !isValid}>
           {pending ? 'Criando…' : 'Criar assinatura'}
         </Button>

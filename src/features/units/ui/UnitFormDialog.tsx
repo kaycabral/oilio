@@ -1,16 +1,9 @@
 'use client'
 
+import { SheetDialogContent } from '@/components/sheet-dialog-content'
 import { defaultFirstUnitHours } from '@/features/units/core/unit-defaults'
 import { DiscardConfirmDialog, UnitCreateWizard } from '@/features/units/ui/UnitCreateWizard'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@cbrl/design'
+import { Button, Dialog, DialogTrigger } from '@cbrl/design'
 import { useLayoutEffect, useState } from 'react'
 
 export function UnitFormDialog({
@@ -64,16 +57,16 @@ export function UnitFormDialog({
             </Button>
           </DialogTrigger>
         )}
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Nova unidade</DialogTitle>
-            <DialogDescription>Onde você atende. Você pode editar depois.</DialogDescription>
-          </DialogHeader>
+        <SheetDialogContent
+          title="Nova unidade"
+          description="Onde você atende. Você pode editar depois."
+          className="sm:max-w-lg"
+        >
           <UnitCreateWizard
             defaults={{ businessHours: defaultFirstUnitHours() }}
             onDirtyChange={setDirty}
           />
-        </DialogContent>
+        </SheetDialogContent>
       </Dialog>
       <DiscardConfirmDialog
         open={confirmingDiscard}

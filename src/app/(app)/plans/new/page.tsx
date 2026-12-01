@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { ResetAfterSubmit } from '@/components/reset-after-submit'
+import { RoutedEditorSheet } from '@/components/routed-editor-sheet'
 import { loadNewPlanPage } from '@/features/plans/adapters/load-plans'
 import { PlanForm } from '@/features/plans/ui/PlanForm'
 import { Main, PageHeader } from '@cbrl/design'
@@ -23,7 +24,19 @@ export default async function NewPlanPage() {
         />
         <PageHeader title="Novo plano" />
         <ResetAfterSubmit>
-          <PlanForm units={units} catalogItems={catalogItems} categories={categories} />
+          <RoutedEditorSheet
+            title="Novo plano"
+            closeHref="/plans"
+            formId="new-plans-form"
+            submitLabel="Criar"
+          >
+            <PlanForm
+              units={units}
+              catalogItems={catalogItems}
+              categories={categories}
+              formId="new-plans-form"
+            />
+          </RoutedEditorSheet>
         </ResetAfterSubmit>
       </div>
     </Main>

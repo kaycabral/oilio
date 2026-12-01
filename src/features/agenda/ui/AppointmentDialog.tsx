@@ -1,6 +1,7 @@
 'use client'
 
 import { PhoneInput } from '@/components/PhoneInput'
+import { SheetDialogContent } from '@/components/sheet-dialog-content'
 import {
   getBusinessHoursForDay,
   resolveCatalogItemForUnit,
@@ -24,11 +25,7 @@ import { formatBrazilPhone } from '@cbrl/br/phone'
 import {
   Button,
   Dialog,
-  DialogContent,
-  DialogDescription,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Input,
   Label,
   Select,
@@ -44,6 +41,19 @@ import { AppointmentStatusActions, CancelConfirmForm } from './AppointmentStatus
 type CustomerMode = 'existing' | 'new'
 
 const MAIN_FORM_ID = 'appointment-dialog-main-form'
+
+const SHEET_COPY = {
+  edit: {
+    title: 'Editar agendamento',
+    description: 'Altere os campos para reagendar, ou cancele este agendamento.',
+    submit: 'Salvar',
+  },
+  create: {
+    title: 'Novo agendamento',
+    description: 'Preencha cliente, serviço, profissional e horário.',
+    submit: 'Agendar',
+  },
+}
 
 export function AppointmentDialog({
   open,
@@ -212,19 +222,18 @@ export function AppointmentDialog({
     new Date(appointment.startAt).getTime() <= Date.now()
 
   const handleClose = () => onOpenChange(false)
+  const copy = SHEET_COPY[editMode ? 'edit' : 'create']
+  const submitLabel = copy.submit
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{editMode ? 'Editar agendamento' : 'Novo agendamento'}</DialogTitle>
-          <DialogDescription>
-            {editMode
-              ? 'Altere os campos para reagendar, ou cancele este agendamento.'
-              : 'Preencha cliente, serviço, profissional e horário.'}
-          </DialogDescription>
-        </DialogHeader>
-
+      <SheetDialogContent
+        title={copy.title}
+        description={copy.description}
+        submitLabel={submitLabel}
+        submitDisabled={pending || !isValid}
+        form={MAIN_FORM_ID}
+      >
         <form
           id={MAIN_FORM_ID}
           ref={formRef}
@@ -405,17 +414,25 @@ export function AppointmentDialog({
               </Button>
             )
           })()}
-          <Button type="button" variant="ghost" onClick={handleClose} disabled={pending}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="max-md:hidden"
+            onClick={handleClose}
+            disabled={pending}
+          >
             Fechar
           </Button>
-          <Button type="submit" form={MAIN_FORM_ID} disabled={pending || !isValid}>
-            {(() => {
-              if (pending) return 'Salvando…'
-              return editMode ? 'Salvar' : 'Agendar'
-            })()}
+          <Button
+            type="submit"
+            form={MAIN_FORM_ID}
+            className="max-md:hidden"
+            disabled={pending || !isValid}
+          >
+            {pending ? 'Salvando…' : submitLabel}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </SheetDialogContent>
     </Dialog>
   )
 }
