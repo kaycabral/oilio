@@ -13,7 +13,7 @@ import {
 } from '@/domain'
 import { appointmentPriceLabel } from '@/features/me/core/appointment-price'
 import { describeCancelReason } from '@/features/me/core/cancel-notice'
-import type { AppointmentRowData } from '@/features/me/ui/AppointmentRow'
+import type { AppointmentRowData } from '@/features/me/ui/AppointmentActions'
 import type { SubscriptionRowData } from '@/features/me/ui/SubscriptionRow'
 import { loadClosedOrdersByAppointmentForOrg } from '@/features/orders/adapters/order-financial-read'
 import { getSessionUser } from '@/shared/auth/session'

@@ -1,20 +1,29 @@
 'use client'
 
 import { UserMenu } from '@/components/user-menu'
+import {
+  ME_SETTINGS_PREFIX,
+  MeSettingsModal,
+  type MeSettingsUser,
+} from '@/features/me/ui/MeSettingsModal'
 import { toRoute } from '@/shared/routes'
-import { AppShell as BaseAppShell } from '@cbrl/design'
-import { UserCog } from 'lucide-react'
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  AppShell as BaseAppShell,
+  initials,
+  openHashSection,
+  SidebarMenuButton,
+} from '@cbrl/design'
+import { ChevronsUpDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ME_NAV_SECTIONS } from './me-nav-items'
 
-export function MeShell({
-  user,
-  children,
-}: {
-  user: { name: string | null; secondary: string | null; avatarUrl: string | null }
-  children: React.ReactNode
-}) {
+const SETTINGS = { hash: `#${ME_SETTINGS_PREFIX}/account`, label: 'Configurações' }
+
+export function MeShell({ user, children }: { user: MeSettingsUser; children: React.ReactNode }) {
   const pathname = usePathname()
 
   return (
@@ -26,16 +35,38 @@ export function MeShell({
           {content}
         </Link>
       )}
-      headerEnd={
+      footer={
         <UserMenu
           name={user.name}
-          secondary={user.secondary}
+          secondary={user.email}
           avatarUrl={user.avatarUrl}
-          shortcuts={[{ href: '/me/profile', label: 'Perfil', icon: UserCog }]}
+          settings={SETTINGS}
+          align="start"
+          trigger={
+            <SidebarMenuButton size="lg" aria-label="Conta">
+              <Avatar aria-hidden>
+                {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt="" /> : null}
+                <AvatarFallback>{initials(user.name, user.email)}</AvatarFallback>
+              </Avatar>
+              <div className="flex min-w-0 flex-1 flex-col text-left">
+                <span className="truncate text-sm font-medium">{user.name ?? user.email}</span>
+                <span className="text-muted-foreground truncate text-xs">{user.email}</span>
+              </div>
+              <ChevronsUpDown aria-hidden="true" className="text-muted-foreground ml-auto" />
+            </SidebarMenuButton>
+          }
         />
       }
+      mobileAccount={{
+        name: user.name,
+        secondary: user.email,
+        avatarUrl: user.avatarUrl,
+        label: 'Configurações',
+        onOpen: () => openHashSection(ME_SETTINGS_PREFIX, 'account'),
+      }}
     >
       {children}
+      <MeSettingsModal user={user} />
     </BaseAppShell>
   )
 }

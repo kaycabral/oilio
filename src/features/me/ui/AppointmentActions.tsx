@@ -1,11 +1,11 @@
 'use client'
 
 import {
+  getBusinessHoursForDay,
+  getTodayInOrgTz,
   type AppointmentForOverlap,
   type BusinessHours,
   type CancellationPolicy,
-  getBusinessHoursForDay,
-  getTodayInOrgTz,
 } from '@/domain'
 import { filterGridByBusy, gridTimeOptions } from '@/features/agenda/core/appointment-dialog'
 import {
@@ -13,8 +13,10 @@ import {
   loadOwnRescheduleBusy,
   rescheduleOwnAppointment,
 } from '@/features/me/adapters/appointments.actions'
+import type { Badge } from '@cbrl/design'
 import {
   Button,
+  Dialog,
   Input,
   Label,
   Select,
@@ -22,10 +24,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SheetDialogContent,
 } from '@cbrl/design'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition, type ComponentProps } from 'react'
+import { toast } from 'sonner'
 
 export type RescheduleConfig = {
   slotMinutes: number
@@ -117,7 +121,7 @@ function ReschedulePanel({
   }
 
   return (
-    <div className="border-border space-y-3 rounded-md border p-3">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor={`reschedule-date-${data.appointmentId}`} className="text-xs">
@@ -165,18 +169,11 @@ function ReschedulePanel({
   )
 }
 
-function ScheduledActions({
-  data,
-  onCancelled,
-  onRescheduled,
-}: {
-  data: AppointmentRowData
-  onCancelled: () => void
-  onRescheduled: () => void
-}) {
+export function AppointmentActions({ data }: { data: AppointmentRowData }) {
+  const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
   const [rescheduling, setRescheduling] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const cancelTitle = data.canCancel ? undefined : (data.cancelReason ?? undefined)
   const rescheduleHref = data.unitSlug
     ? (`/${data.orgSlug}/${data.unitSlug}` as const)
@@ -184,127 +181,92 @@ function ScheduledActions({
 
   function onCancel() {
     if (!confirm('Cancelar este agendamento?')) return
-    setError(null)
     startTransition(async () => {
       const res = await cancelOwnAppointment({
         orgId: data.orgId,
         appointmentId: data.appointmentId,
       })
       if (!res.ok) {
-        setError(res.error)
+        toast.error(res.error)
         return
       }
-      onCancelled()
+      router.refresh()
     })
   }
 
   return (
-    <div className="space-y-2 pt-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={onCancel}
+        disabled={pending || !data.canCancel}
+        title={cancelTitle}
+      >
+        {pending ? 'Cancelando…' : 'Cancelar'}
+      </Button>
+      {data.reschedule ? (
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="sm"
-          onClick={onCancel}
+          onClick={() => setRescheduling(true)}
           disabled={pending || !data.canCancel}
           title={cancelTitle}
         >
-          {pending ? 'Cancelando…' : 'Cancelar'}
+          Reagendar
         </Button>
-        {data.reschedule ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setRescheduling((v) => !v)}
-            disabled={pending || !data.canCancel}
-            title={cancelTitle}
-          >
-            {rescheduling ? 'Fechar' : 'Reagendar'}
-          </Button>
-        ) : (
-          <Button asChild variant="ghost" size="sm">
-            <Link href={rescheduleHref}>Reagendar</Link>
-          </Button>
-        )}
-        {!data.canCancel && data.cancelReason ? (
-          <span className="text-muted-foreground text-xs">{data.cancelReason}</span>
-        ) : null}
-      </div>
-
-      {rescheduling && data.reschedule ? (
-        <ReschedulePanel
-          data={data}
-          config={data.reschedule}
-          onError={(m) => setError(m || null)}
-          onDone={onRescheduled}
-        />
+      ) : (
+        <Button asChild variant="ghost" size="sm">
+          <Link href={rescheduleHref}>Reagendar</Link>
+        </Button>
+      )}
+      {!data.canCancel && data.cancelReason ? (
+        <span className="text-muted-foreground text-xs">{data.cancelReason}</span>
       ) : null}
-
-      {error ? (
-        <p className="text-destructive border-destructive/40 bg-destructive/10 rounded-md border p-2 text-xs">
-          {error}
-        </p>
+      {data.reschedule ? (
+        <Dialog
+          open={rescheduling}
+          onOpenChange={(next) => {
+            setRescheduling(next)
+            setError(null)
+          }}
+        >
+          <SheetDialogContent title="Reagendar" description="Escolha a nova data e o novo horário.">
+            <ReschedulePanel
+              data={data}
+              config={data.reschedule}
+              onError={(m) => setError(m || null)}
+              onDone={() => {
+                setRescheduling(false)
+                router.refresh()
+              }}
+            />
+            {error ? (
+              <p role="alert" className="text-destructive text-sm">
+                {error}
+              </p>
+            ) : null}
+          </SheetDialogContent>
+        </Dialog>
       ) : null}
-    </div>
+    </>
   )
 }
 
-export function AppointmentRow({ data }: { data: AppointmentRowData }) {
-  const router = useRouter()
-  const [cancelled, setCancelled] = useState(data.status === 'cancelled')
-  const effectiveStatus = cancelled ? 'cancelled' : data.status
-
-  return (
-    <li className="border-border space-y-2 rounded-md border p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="min-w-0 space-y-0.5">
-          <p className="text-sm font-medium">{data.serviceName}</p>
-          <p className="text-muted-foreground text-xs">
-            {data.unitName} · {data.memberOperationName}
-          </p>
-        </div>
-        <span className={statusBadgeClass(effectiveStatus)}>{statusLabel(effectiveStatus)}</span>
-      </div>
-
-      <p className="text-sm">
-        {data.startAtLabel} → {data.endAtLabel}
-      </p>
-      <p className="text-muted-foreground text-xs">{data.priceLabel}</p>
-
-      {effectiveStatus === 'scheduled' ? (
-        <ScheduledActions
-          data={data}
-          onCancelled={() => setCancelled(true)}
-          onRescheduled={() => router.refresh()}
-        />
-      ) : null}
-    </li>
-  )
+export const APPOINTMENT_STATUS_LABEL: Record<AppointmentRowData['status'], string> = {
+  scheduled: 'Agendado',
+  completed: 'Concluído',
+  cancelled: 'Cancelado',
+  no_show: 'Não compareceu',
 }
 
-function statusBadgeClass(s: AppointmentRowData['status']): string {
-  switch (s) {
-    case 'cancelled':
-      return 'text-muted-foreground text-xs'
-    case 'completed':
-      return 'rounded-full bg-success-muted px-2 py-0.5 text-xs text-success-muted-foreground'
-    case 'no_show':
-      return 'rounded-full bg-warning-muted px-2 py-0.5 text-xs text-warning-muted-foreground'
-    case 'scheduled':
-      return 'rounded-full bg-info-muted px-2 py-0.5 text-xs text-info-muted-foreground'
-  }
-}
+type BadgeVariant = NonNullable<ComponentProps<typeof Badge>['variant']>
 
-function statusLabel(s: AppointmentRowData['status']): string {
-  switch (s) {
-    case 'scheduled':
-      return 'Agendado'
-    case 'completed':
-      return 'Concluído'
-    case 'cancelled':
-      return 'Cancelado'
-    case 'no_show':
-      return 'Não compareceu'
-  }
+export const APPOINTMENT_STATUS_TONE: Record<AppointmentRowData['status'], BadgeVariant> = {
+  scheduled: 'info',
+  completed: 'success',
+  cancelled: 'secondary',
+  no_show: 'warning',
 }

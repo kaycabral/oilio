@@ -1,5 +1,5 @@
 import type { NavSection } from '@cbrl/design'
-import { CalendarDays, CreditCard, UserCog } from 'lucide-react'
+import { CalendarDays, CreditCard } from 'lucide-react'
 
 export const ME_NAV_SECTIONS: NavSection[] = [
   {
@@ -7,7 +7,6 @@ export const ME_NAV_SECTIONS: NavSection[] = [
     items: [
       { href: '/me/appointments', label: 'Agendamentos', icon: CalendarDays, match: 'prefix' },
       { href: '/me/subscriptions', label: 'Assinaturas', icon: CreditCard, match: 'prefix' },
-      { href: '/me/profile', label: 'Perfil', icon: UserCog, match: 'prefix' },
     ],
   },
 ]

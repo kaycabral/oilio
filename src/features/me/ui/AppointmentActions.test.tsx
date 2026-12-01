@@ -1,7 +1,7 @@
 import { DEFAULT_CANCELLATION_POLICY } from '@/domain'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppointmentRow, type AppointmentRowData } from './AppointmentRow'
+import { AppointmentActions, type AppointmentRowData } from './AppointmentActions'
 
 const rescheduleOwnAppointment = vi.fn()
 const cancelOwnAppointment = vi.fn()
@@ -60,7 +60,7 @@ beforeEach(() => {
   refresh.mockReset()
 })
 
-describe('AppointmentRow — reschedule refreshes the row (#B9)', () => {
+describe('AppointmentActions — reschedule refreshes the row (#B9)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(new Date('2026-07-02T11:00:00.000Z'))
@@ -71,7 +71,7 @@ describe('AppointmentRow — reschedule refreshes the row (#B9)', () => {
 
   it('refreshes the server view on a successful reschedule (no stale banner)', async () => {
     rescheduleOwnAppointment.mockResolvedValue({ ok: true })
-    render(<AppointmentRow data={buildData()} />)
+    render(<AppointmentActions data={buildData()} />)
 
     fireEvent.click(screen.getByRole('button', { name: /^reagendar$/i }))
     fireEvent.click(screen.getByRole('combobox', { name: /novo horário/i }))
@@ -88,7 +88,7 @@ describe('AppointmentRow — reschedule refreshes the row (#B9)', () => {
       ok: false,
       error: 'Conflito com agendamento existente',
     })
-    render(<AppointmentRow data={buildData()} />)
+    render(<AppointmentActions data={buildData()} />)
 
     fireEvent.click(screen.getByRole('button', { name: /^reagendar$/i }))
     fireEvent.click(screen.getByRole('combobox', { name: /novo horário/i }))
@@ -100,7 +100,7 @@ describe('AppointmentRow — reschedule refreshes the row (#B9)', () => {
   })
 })
 
-describe('AppointmentRow — reschedule omits busy slots (#1318)', () => {
+describe('AppointmentActions — reschedule omits busy slots (#1318)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(new Date('2026-07-02T11:00:00.000Z'))
@@ -122,7 +122,7 @@ describe('AppointmentRow — reschedule omits busy slots (#1318)', () => {
         },
       ],
     })
-    render(<AppointmentRow data={buildData()} />)
+    render(<AppointmentActions data={buildData()} />)
 
     fireEvent.click(screen.getByRole('button', { name: /^reagendar$/i }))
     await waitFor(() => expect(loadOwnRescheduleBusy).toHaveBeenCalled())
@@ -148,7 +148,7 @@ describe('AppointmentRow — reschedule omits busy slots (#1318)', () => {
         },
       ],
     })
-    render(<AppointmentRow data={buildData()} />)
+    render(<AppointmentActions data={buildData()} />)
 
     fireEvent.click(screen.getByRole('button', { name: /^reagendar$/i }))
     await waitFor(() => expect(loadOwnRescheduleBusy).toHaveBeenCalled())
