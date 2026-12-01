@@ -1,27 +1,11 @@
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { must } from '@/shared/db/query'
 import 'server-only'
-
-type UserIdRow = { user_id: string | null }
-
-async function readUserIdRow(
-  orgId: string,
-  collection: 'customers' | 'member_operations',
-  id: string,
-): Promise<UserIdRow | undefined> {
-  const rows = await readUnderRls<UserIdRow>(orgId, (client) =>
-    client
-      .query<UserIdRow>(`SELECT user_id FROM ${collection} WHERE org_id = $1 AND id = $2`, [
-        orgId,
-        id,
-      ])
-      .then((res) => res.rows),
-  )
-  return rows[0]
-}
 
 export type ResolvedAppointmentUserIds = {
   customerUserId: string
   memberOperatorUserId: string | null
+  memberId: string
 }
 
 type Resolution = { ok: true; ids: ResolvedAppointmentUserIds } | { ok: false; error: string }
@@ -31,20 +15,33 @@ export async function resolveAppointmentUserIds(
   customerId: string,
   memberOperationId: string,
 ): Promise<Resolution> {
+  const db = await sessionDb()
   const [customerRow, memberOperationRow] = await Promise.all([
-    readUserIdRow(orgId, 'customers', customerId),
-    readUserIdRow(orgId, 'member_operations', memberOperationId),
+    db
+      .from('customers')
+      .select('user_id')
+      .eq('org_id', orgId)
+      .eq('id', customerId)
+      .maybeSingle()
+      .then(must),
+    db
+      .from('member_operations')
+      .select('user_id, member_id')
+      .eq('org_id', orgId)
+      .eq('id', memberOperationId)
+      .maybeSingle()
+      .then(must),
   ])
 
   if (!customerRow) return { ok: false, error: 'Cliente não encontrado' }
   if (!memberOperationRow) return { ok: false, error: 'Profissional não encontrado' }
 
-  const customerUserId = customerRow.user_id
-  if (!customerUserId) {
-    return { ok: false, error: 'Customer sem userId — schema inconsistente' }
+  return {
+    ok: true,
+    ids: {
+      customerUserId: customerRow.user_id,
+      memberOperatorUserId: memberOperationRow.user_id,
+      memberId: memberOperationRow.member_id,
+    },
   }
-
-  const memberOperatorUserId = memberOperationRow.user_id ?? null
-
-  return { ok: true, ids: { customerUserId, memberOperatorUserId } }
 }

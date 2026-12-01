@@ -1,28 +1,40 @@
-import { NotificationConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { computeSnoozeUntil, type SnoozeOption } from '@/features/notifications/core/snooze'
-import { emitEvent } from '@/shared/effect-bridge'
+import { sessionDb } from '@/shared/db/client'
+import type { TablesUpdate } from '@/shared/db/database.types'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 
 export type MarkResult = { ok: true } | { ok: false; error: string }
+
+async function updateNotification(
+  orgId: string,
+  notificationId: string,
+  changes: TablesUpdate<'notifications'>,
+): Promise<MarkResult> {
+  const db = await sessionDb()
+  const { data, error } = await db
+    .from('notifications')
+    .update({ ...changes, updated_at: new Date().toISOString() })
+    .eq('org_id', orgId)
+    .eq('id', notificationId)
+    .select('id')
+  if (error) return { ok: false, error: messageForCategory(classifyError(error)) }
+  if (data.length === 0) return { ok: false, error: 'Notificação não encontrada' }
+  return { ok: true }
+}
 
 export async function markNotificationRead(
   orgId: string,
   notificationId: string,
-  actorUid: string,
+  _actorUid: string,
 ): Promise<MarkResult> {
-  const result = await emitEvent(
-    NotificationConfig,
-    aggregateRef(NotificationConfig, orgId, notificationId),
-    { _tag: 'notification.read', actorId: actorUid, payload: {} },
-  )
-  return result.ok ? { ok: true } : { ok: false, error: result.error }
+  return updateNotification(orgId, notificationId, { read_at: new Date().toISOString() })
 }
 
 export async function snoozeNotification({
   orgId,
   notificationId,
   option,
-  actorUid,
   tz,
   now = new Date(),
 }: {
@@ -34,10 +46,16 @@ export async function snoozeNotification({
   now?: Date
 }): Promise<MarkResult> {
   const snoozedUntil = computeSnoozeUntil(option, now, tz)
-  const result = await emitEvent(
-    NotificationConfig,
-    aggregateRef(NotificationConfig, orgId, notificationId),
-    { _tag: 'notification.snoozed', actorId: actorUid, payload: { snoozedUntil } },
-  )
-  return result.ok ? { ok: true } : { ok: false, error: result.error }
+  return updateNotification(orgId, notificationId, { snoozed_until: snoozedUntil })
+}
+
+export async function dispatchedNotification(
+  orgId: string,
+  notificationId: string,
+  dispatch: { channel: string; templateBody: string },
+): Promise<MarkResult> {
+  return updateNotification(orgId, notificationId, {
+    dispatched_at: new Date().toISOString(),
+    dispatch: { dispatchedChannel: dispatch.channel, dispatchedBody: dispatch.templateBody },
+  })
 }

@@ -6,8 +6,10 @@ import {
   type DispatchableNotificationType,
   type MessageTemplate,
 } from '@/domain'
-import { getEventStorePool } from '@/shared/db/pg/pool'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { must } from '@/shared/db/query'
+
+const TEMPLATE_COLUMNS = 'type, body, enabled, last_actor_uid, updated_at'
 
 type MessageTemplateRow = {
   type: string
@@ -35,15 +37,15 @@ export async function getMessageTemplate(
   orgId: string,
   type: DispatchableNotificationType,
 ): Promise<MessageTemplate | null> {
-  const rows = await readUnderRls<MessageTemplateRow>(orgId, (client) =>
-    client
-      .query<MessageTemplateRow>(
-        'SELECT type, body, enabled, last_actor_uid, updated_at FROM message_templates WHERE org_id = $1 AND type = $2',
-        [orgId, type],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('message_templates')
+      .select(TEMPLATE_COLUMNS)
+      .eq('org_id', orgId)
+      .eq('type', type)
+      .maybeSingle(),
   )
-  const row = rows[0]
   return row ? rowToTemplate(orgId, row) : null
 }
 
@@ -57,13 +59,9 @@ export async function resolveTemplateBody(
 }
 
 export async function listMessageTemplates(orgId: string): Promise<MessageTemplate[]> {
-  const rows = await readUnderRls<MessageTemplateRow>(orgId, (client) =>
-    client
-      .query<MessageTemplateRow>(
-        'SELECT type, body, enabled, last_actor_uid, updated_at FROM message_templates WHERE org_id = $1',
-        [orgId],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows: MessageTemplateRow[] = must(
+    await db.from('message_templates').select(TEMPLATE_COLUMNS).eq('org_id', orgId),
   )
   const byType = new Map(
     rows.flatMap((r) => {
@@ -94,28 +92,20 @@ export async function upsertMessageTemplate(input: {
   updatedAt: string
 }): Promise<void> {
   const { orgId, type, body, enabled, lastActorUid, updatedAt } = input
-  const pool = getEventStorePool()
-  const client = await pool.connect()
-  try {
-    await client.query('BEGIN')
-    await client.query('SELECT set_config($1, $2, true)', ['app.current_org', orgId])
-    await client.query(
-      `INSERT INTO message_templates (org_id, type, body, enabled, last_actor_uid, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (org_id, type) DO UPDATE SET
-         body = EXCLUDED.body,
-         enabled = EXCLUDED.enabled,
-         last_actor_uid = EXCLUDED.last_actor_uid,
-         updated_at = EXCLUDED.updated_at`,
-      [orgId, type, body, enabled, lastActorUid, updatedAt],
-    )
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    client.release()
-  }
+  const db = await sessionDb()
+  must(
+    await db.from('message_templates').upsert(
+      {
+        org_id: orgId,
+        type,
+        body,
+        enabled,
+        last_actor_uid: lastActorUid,
+        updated_at: updatedAt,
+      },
+      { onConflict: 'org_id,type' },
+    ),
+  )
 }
 
 export { isDispatchableType }

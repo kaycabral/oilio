@@ -9,7 +9,7 @@ export function PlanCoverageBanner({
   unitAllowlist: Set<string> | null
   allowedTimeScope: AllowedTimeScope | null
   bookingLimits: BookingLimits | null
-  units: StoredUnit[]
+  units: Pick<StoredUnit, 'id' | 'name'>[]
 }) {
   const parts: string[] = []
 
