@@ -1,0 +1,98 @@
+-- Order close / undo RPCs (20261201190000_finance_rpc.sql).
+BEGIN;
+SELECT plan(17);
+
+CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated',
+                      'app_metadata', json_build_object('oilio_uid', uid))::text, true);
+$$;
+
+INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at) VALUES
+  ('owner-a', 'a@t', 'Owner A', true, false, now(), now()),
+  ('pro-a', 'p@t', 'Pro A', true, false, now(), now()),
+  ('client-c', 'c@t', 'Client C', true, false, now(), now());
+
+INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
+  ('org-a', 'org-a', 'Org A', 'org-a', 'barbershop', 'owner-a', '{}', now(), now());
+
+INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+  ('org-a', 'org-a_owner-a', 'owner-a', 'owner', 'active', now(), '{}', now()),
+  ('org-a', 'org-a_pro-a', 'pro-a', 'member_operator', 'active', now(), '{}', now());
+
+INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, created_at, updated_at) VALUES
+  ('org-a', 'unit-a', 'Centro', 'centro', 'America/Sao_Paulo', 'fixed', 'informal',
+   '{"postalCode":"1","state":"SP","city":"SP","neighborhood":"C","street":"R"}', '{}', '{}', now(), now());
+
+INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES
+  ('org-a', 'cust-c', 'client-c', now(), now());
+
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, stock, unit_ids, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'prod-1', 'product', 'Pomada', 3000, 'visible', true, 10, '["unit-a"]', false, now(), now());
+
+INSERT INTO public.subscriptions (org_id, id, unit_id, customer_id, status, billing_cycle, cancel_at_period_end, past_due_cycles, past_due_threshold, plan, current_period, created_at, updated_at) VALUES
+  ('org-a', 'sub-c', 'unit-a', 'cust-c', 'active', 'monthly', false, 0, 3,
+   '{"usageLimit":{"kind":"count","quantity":4}}', '{"startAt":"2026-12-01","endAt":"2027-01-01","consumed":1}', now(), now());
+
+INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
+  ('org-a', 'ord-1', 'unit-a', 'cust-c', 'open', 500, 0, 0, '[
+    {"id":"i1","kind":"product","refId":"prod-1","name":"Pomada","quantity":2,"unitPriceCents":3000,
+     "commission":{"kind":"percentage","value":10},"attributedUserId":"pro-a","coverage":"sale"},
+    {"id":"i2","kind":"service","refId":"svc-1","name":"Corte","quantity":1,"unitPriceCents":5000,
+     "commission":{"kind":"fixed","value":700},"attributedUserId":"owner-a","coverage":"subscription","subscriptionId":"sub-c"}
+  ]', now(), now());
+
+SET LOCAL ROLE anon;
+SELECT throws_ok($$ SELECT public.close_order('org-a', 'ord-1', true) $$, '42501', NULL,
+  'anon cannot execute close_order');
+RESET ROLE;
+
+SELECT pg_temp.as_user('pro-a');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT public.close_order('org-a', 'ord-1', true, '{}', 'pix', 'sub-c') $$,
+  '42501', 'order_not_owned', 'a member closes only orders attributed to them');
+RESET ROLE;
+
+SELECT pg_temp.as_user('owner-a');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT public.close_order('org-a', 'ord-1', true) $$,
+  'P0001', 'payment_method_required', 'a sale needs a payment method');
+SELECT is(public.close_order('org-a', 'ord-1', true, '{"pro-a":"Pro A"}', 'pix', 'sub-c'), 1,
+  'commission accrues only for the sale item');
+SELECT results_eq($$ SELECT status, subtotal_cents, total_cents, payment_method FROM public.orders WHERE id = 'ord-1' $$,
+  $$ VALUES ('closed'::text, 6000::bigint, 5500::bigint, 'pix'::text) $$, 'order closed with totals from its items');
+SELECT results_eq($$ SELECT attributed_member_name, amount_cents FROM public.commissions WHERE order_id = 'ord-1' $$,
+  $$ VALUES ('Pro A'::text, 600::bigint) $$, 'percentage commission on the line total');
+SELECT results_eq($$ SELECT kind, amount_cents FROM public.cash_movements WHERE order_id = 'ord-1' $$,
+  $$ VALUES ('sale'::text, 5500::bigint) $$, 'sale movement records the total');
+SELECT results_eq($$ SELECT stock FROM public.catalog_items WHERE id = 'prod-1' $$,
+  $$ VALUES (8::bigint) $$, 'product stock is decremented');
+SELECT results_eq($$ SELECT (current_period ->> 'consumed')::int FROM public.subscriptions WHERE id = 'sub-c' $$,
+  $$ VALUES (2) $$, 'covered quantity is consumed from the subscription');
+SELECT throws_ok($$ SELECT public.close_order('org-a', 'ord-1', true, '{}', 'pix') $$,
+  'P0001', 'order_not_open', 'a closed order cannot be closed again');
+RESET ROLE;
+
+SELECT pg_temp.as_user('pro-a');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT public.undo_close_order('org-a', 'ord-1') $$,
+  '42501', 'not_a_manager', 'only managers undo a close');
+RESET ROLE;
+
+SELECT pg_temp.as_user('owner-a');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT public.undo_close_order('org-a', 'ord-1') $$, 'the owner undoes the close');
+SELECT results_eq($$ SELECT status, closed_at IS NULL, payment_method IS NULL FROM public.orders WHERE id = 'ord-1' $$,
+  $$ VALUES ('open'::text, true, true) $$, 'order is open again');
+SELECT is_empty($$ SELECT id FROM public.commissions WHERE order_id = 'ord-1' $$, 'commissions are removed');
+SELECT results_eq($$ SELECT kind, amount_cents FROM public.cash_movements WHERE order_id = 'ord-1' ORDER BY direction $$,
+  $$ VALUES ('sale'::text, 5500::bigint), ('sale_reversal'::text, 5500::bigint) $$, 'the sale is reversed');
+SELECT results_eq($$ SELECT stock, (SELECT (current_period ->> 'consumed')::int FROM public.subscriptions WHERE id = 'sub-c')
+  FROM public.catalog_items WHERE id = 'prod-1' $$,
+  $$ VALUES (10::bigint, 1) $$, 'stock and subscription balance are restored');
+SELECT throws_ok($$ SELECT public.undo_close_order('org-a', 'ord-1') $$,
+  'P0001', 'order_not_closed', 'an open order cannot be undone');
+RESET ROLE;
+
+SELECT * FROM finish();
+ROLLBACK;

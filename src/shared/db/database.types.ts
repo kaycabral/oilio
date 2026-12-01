@@ -879,7 +879,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "close_order":
+{ Args: { "p_accrue_commissions": boolean,"p_member_names"?: Json,"p_order_id": string,"p_org_id": string,"p_payment_method"?: string,"p_subscription_id"?: string }; Returns: number
+                           },
+"undo_close_order":
+{ Args: { "p_order_id": string,"p_org_id": string }; Returns: undefined
+                           }
           }
           Enums: {
             "product_source": "official"|"external"|"org-contributed"
