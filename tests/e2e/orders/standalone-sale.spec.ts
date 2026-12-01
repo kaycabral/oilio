@@ -1,6 +1,5 @@
-import { CatalogItemConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
 import {
@@ -14,10 +13,7 @@ import {
 import { AgendaPage } from '../pages'
 
 async function readStock(orgId: string, itemId: string): Promise<number> {
-  const row = await pgReadProjection(
-    'catalog_items',
-    aggregateRef(CatalogItemConfig, orgId, itemId),
-  )
+  const row = await pgReadProjection('catalog_items', rowRef(orgId, itemId))
   if (!row) throw new Error(`readStock: catalog item ${itemId} not found`)
   return Number(row.stock ?? 0)
 }

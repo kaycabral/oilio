@@ -1,104 +1,17 @@
-import {
-  anonymizedLabel,
-  buildUserAnonymizationScrub,
-  membershipDocId,
-  Membership as MembershipSchema,
-  type Membership,
-} from '@/domain'
-import { MembershipConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import {
-  MEMBERSHIP_COLUMNS,
-  membershipColumnValues,
-  rowToDoc as membershipRowToDoc,
-  type MembershipRow,
-} from '@/shared/db/pg/effect/membership-projector'
-import { patchUser } from '@/shared/db/pg/users-store'
-import { Schema, SchemaTransformation } from 'effect'
+import { anonymizedLabel, buildUserAnonymizationScrub, membershipDocId } from '@/domain'
 import { expect, test } from '../fixtures'
+import { updateRows } from '../helpers/admin-db'
 import { filterOptions } from '../helpers/select'
-import {
-  pgReadProjection,
-  seedClosedOrder,
-  seedCommission,
-  type SeededOrg,
-} from '../helpers/session'
-
-const TimestamptzString = Schema.Union([Schema.String, Schema.Date]).pipe(
-  Schema.decodeTo(
-    Schema.String,
-    SchemaTransformation.transform<string, string | Date>({
-      decode: (value) => (value instanceof Date ? value.toISOString() : value),
-      encode: (value) => value,
-    }),
-  ),
-)
-
-const MembershipRowSchema = Schema.Struct({
-  org_id: Schema.String,
-  id: Schema.String,
-  user_id: Schema.String,
-  last_event_version: Schema.Union([Schema.String, Schema.Number]),
-  role: Schema.String,
-  status: Schema.String,
-  rls_unit_scope: Schema.NullOr(Schema.String),
-  invited_by: Schema.NullOr(Schema.String),
-  joined_at: TimestamptzString,
-  permissions: Schema.Unknown,
-  updated_at: TimestamptzString,
-})
+import { patchUser, seedClosedOrder, seedCommission, type SeededOrg } from '../helpers/session'
 
 async function revokeMembership(orgId: string, userId: string): Promise<void> {
   const membershipId = membershipDocId(orgId, userId)
-  const ref = aggregateRef(MembershipConfig, orgId, membershipId)
-  const row = await pgReadProjection('memberships', ref)
-  if (!row) throw new Error(`revokeMembership: membership ${membershipId} not found`)
-  const typedRow: MembershipRow = Schema.decodeUnknownSync(MembershipRowSchema)(row)
-  const current = Schema.decodeUnknownSync(MembershipSchema)(membershipRowToDoc(typedRow))
-  const next: Membership = { ...current, status: 'revoked', updatedAt: new Date().toISOString() }
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('BEGIN')
-    const cur = await client.query<{ last_event_version: number }>(
-      'SELECT last_event_version FROM memberships WHERE org_id = $1 AND id = $2',
-      [ref.orgId, ref.id],
-    )
-    const nextVersion = (cur.rows[0]?.last_event_version ?? 1) + 1
-    await client.query(
-      `INSERT INTO events (aggregate_type, aggregate_id, version, org_id, envelope)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [
-        ref.type,
-        ref.id,
-        nextVersion,
-        ref.orgId,
-        {
-          _tag: 'membership.updated',
-          version: nextVersion,
-          timestamp: next.updatedAt,
-          actorId: 'e2e-seed',
-          schemaVersion: 1,
-          payload: { data: next },
-        },
-      ],
-    )
-    const values = membershipColumnValues(next, ref, nextVersion)
-    const assignments = MEMBERSHIP_COLUMNS.map((col, i) => `${col} = $${i + 1}`).join(', ')
-    const placeholders = MEMBERSHIP_COLUMNS.map((_, i) => `$${i + 1}`).join(', ')
-    await client.query(
-      `INSERT INTO memberships (${MEMBERSHIP_COLUMNS.join(', ')}) VALUES (${placeholders})
-       ON CONFLICT (org_id, id) DO UPDATE SET ${assignments}`,
-      [...values],
-    )
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    await client.end()
-  }
+  const changed = await updateRows(
+    'memberships',
+    { org_id: orgId, id: membershipId },
+    { status: 'revoked', updated_at: new Date().toISOString() },
+  )
+  if (changed === 0) throw new Error(`revokeMembership: membership ${membershipId} not found`)
 }
 
 async function anonymizeUser(uid: string): Promise<void> {

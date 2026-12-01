@@ -1,5 +1,7 @@
 import { STRIPE_API_VERSION } from '@/shared/billing/stripe-api-version'
+import { must } from '@/shared/db/query'
 import Stripe from 'stripe'
+import { adminDb } from './admin-db'
 
 import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } from './secrets'
 
@@ -34,41 +36,27 @@ export function signedWebhook(event: Record<string, unknown>): {
 }
 
 export async function releaseStripeCustomer(stripeCustomerId: string): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('BEGIN')
-    await client.query('DELETE FROM org_billing_stripe_index WHERE stripe_customer_id = $1', [
-      stripeCustomerId,
-    ])
-    await client.query(
-      'UPDATE org_billing SET stripe_customer_id = NULL WHERE stripe_customer_id = $1',
-      [stripeCustomerId],
-    )
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    await client.end()
-  }
+  const db = adminDb()
+  must(
+    await db.from('org_billing_stripe_index').delete().eq('stripe_customer_id', stripeCustomerId),
+  )
+  must(
+    await db
+      .from('org_billing')
+      .update({ stripe_customer_id: null })
+      .eq('stripe_customer_id', stripeCustomerId),
+  )
 }
 
 export async function readStripeBinding(
   orgId: string,
 ): Promise<{ stripeCustomerId: string | null; tier: string | null }> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    const res = await client.query<{ stripe_customer_id: string | null; tier: string }>(
-      'SELECT stripe_customer_id, tier FROM org_billing WHERE org_id = $1',
-      [orgId],
-    )
-    const row = res.rows[0]
-    return { stripeCustomerId: row?.stripe_customer_id ?? null, tier: row?.tier ?? null }
-  } finally {
-    await client.end()
-  }
+  const row = must(
+    await adminDb()
+      .from('org_billing')
+      .select('stripe_customer_id, tier')
+      .eq('org_id', orgId)
+      .maybeSingle(),
+  )
+  return { stripeCustomerId: row?.stripe_customer_id ?? null, tier: row?.tier ?? null }
 }

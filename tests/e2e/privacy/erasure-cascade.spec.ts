@@ -1,7 +1,5 @@
-import { AppointmentConfig } from '@/domain/aggregates/appointment/config'
-import { aggregateRef } from '@/domain/effect'
-import { Client } from 'pg'
 import { expect, test } from '../fixtures'
+import { rowRef, updateRows } from '../helpers/admin-db'
 import {
   pgReadProjection,
   seedAppointment,
@@ -11,29 +9,16 @@ import {
   signInAndAttachSession,
 } from '../helpers/session'
 
-async function pgUpdate(sql: string, params: unknown[]): Promise<void> {
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(sql, params)
-  } finally {
-    await client.end()
-  }
-}
-
 async function cancelSubscription(orgId: string, id: string, now: string): Promise<void> {
-  await pgUpdate(
-    `UPDATE subscriptions SET status = 'cancelled', cancelled_at = $3 WHERE org_id = $1 AND id = $2`,
-    [orgId, id, now],
+  await updateRows(
+    'subscriptions',
+    { org_id: orgId, id },
+    { status: 'cancelled', cancelled_at: now },
   )
 }
 
 async function setAppointmentStatus(orgId: string, id: string, status: string): Promise<void> {
-  await pgUpdate(`UPDATE appointments SET status = $3 WHERE org_id = $1 AND id = $2`, [
-    orgId,
-    id,
-    status,
-  ])
+  await updateRows('appointments', { org_id: orgId, id }, { status })
 }
 
 function atNoonUtc(offsetDays: number): string {
@@ -97,10 +82,7 @@ test.describe('CUSTOMER erasure cascade', { tag: '@critical' }, () => {
     await expect(cancelledBlock).toHaveCount(1)
     await page.close()
 
-    const retained = await pgReadProjection(
-      'appointments',
-      aggregateRef(AppointmentConfig, owner.orgId, pastAppt),
-    )
+    const retained = await pgReadProjection('appointments', rowRef(owner.orgId, pastAppt))
     expect(retained).not.toBeNull()
     expect(retained?.status).toBe('completed')
   })

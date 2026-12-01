@@ -1,5 +1,6 @@
 import { anonymizedSubjectCode } from '@/domain'
 import { expect, test } from '../fixtures'
+import { updateRows } from '../helpers/admin-db'
 import {
   blockedSubjectMarkerExists,
   pgQueryProjection,
@@ -10,18 +11,7 @@ import {
 
 async function archiveCustomerShadow(orgId: string, customerId: string): Promise<void> {
   const now = new Date().toISOString()
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('UPDATE customers SET archived_at = $1 WHERE org_id = $2 AND id = $3', [
-      now,
-      orgId,
-      customerId,
-    ])
-  } finally {
-    await client.end()
-  }
+  await updateRows('customers', { org_id: orgId, id: customerId }, { archived_at: now })
 }
 
 async function blockCustomer(orgId: string, customerId: string): Promise<void> {

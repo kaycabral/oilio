@@ -1,19 +1,13 @@
-import { membershipDocId } from '@/domain'
-import {
-  deriveOperationalStatus,
-  MemberOperationConfig,
-  MembershipConfig,
-} from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
+import { deriveOperationalStatus, membershipDocId } from '@/domain'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import type { BrowserContext, Page } from '@playwright/test'
 import { Schema } from 'effect'
 import { expect, test } from '../fixtures'
+import { rowRef, updateRows } from '../helpers/admin-db'
 import { nextWeekday } from '../helpers/date'
 import {
   pgListByOrg,
   pgQueryProjection,
-  pgReadEventStream,
   pgReadProjection,
   seedAuthUser,
   seedInvite,
@@ -50,9 +44,6 @@ function asStringArray(value: unknown): string[] {
   }
   return []
 }
-
-const EventEnvelopeSchema = Schema.Struct({ _tag: Schema.String })
-const decodeEventEnvelope = Schema.decodeUnknownSync(EventEnvelopeSchema)
 
 type StoredPro = { id: string; userId: string | null; operationalStatus: string | null }
 
@@ -98,18 +89,7 @@ async function listMemberOperations(orgId: string): Promise<StoredPro[]> {
 }
 
 async function patchUserMobile(uid: string, mobile: string | null): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('UPDATE users SET mobile = $1, completion_completed = $2 WHERE uid = $3', [
-      mobile,
-      mobile !== null,
-      uid,
-    ])
-  } finally {
-    await client.end()
-  }
+  await updateRows('users', { uid }, { mobile, completion_completed: mobile !== null })
 }
 
 async function inviteAccept(opts: {
@@ -167,7 +147,7 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
 
       const m = await pgReadProjection(
         'memberships',
-        aggregateRef(MembershipConfig, org.orgId, membershipDocId(org.orgId, maria.uid)),
+        rowRef(org.orgId, membershipDocId(org.orgId, maria.uid)),
       )
       expect(m).not.toBeNull()
       expect(m?.role).toBe('member_operator')
@@ -289,7 +269,7 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
 
       const m = await pgReadProjection(
         'memberships',
-        aggregateRef(MembershipConfig, org.orgId, membershipDocId(org.orgId, invitee.uid)),
+        rowRef(org.orgId, membershipDocId(org.orgId, invitee.uid)),
       )
       expect(m?.role).toBe('member_operator')
       const pros = await listMemberOperations(org.orgId)
@@ -298,12 +278,9 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
       expect(pros[0]!.userId).toBe(invitee.uid)
       expect(pros[0]!.userId).not.toBeNull()
 
-      const eventStream = await pgReadEventStream(
-        aggregateRef(MemberOperationConfig, org.orgId, proId),
-      )
-      const created = eventStream[0]
-      expect(decodeEventEnvelope(created)._tag).toBe('member_operation.created')
-      const envelopeJson = JSON.stringify(created)
+      const proRow = await pgReadProjection('member_operations', rowRef(org.orgId, proId))
+      expect(proRow).not.toBeNull()
+      const envelopeJson = JSON.stringify(proRow)
       expect(envelopeJson).not.toContain('E2E Invitee')
       const inviteeUserRows = await pgQueryProjection('users', 'uid', invitee.uid)
       const inviteeMobile = inviteeUserRows[0]?.mobile

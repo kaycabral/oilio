@@ -8,8 +8,8 @@
 // a versioned vigência so the Razão produces them by competence and the
 // break-even reads against actual overhead.
 //
-// Kayron is the sole member (owner). Everything is written through the canonical
-// event-first path (org-base primitives), with fixed ids so a re-run reproduces
+// Kayron is the sole member (owner). Everything is written through the org-base
+// primitives, with fixed ids so a re-run reproduces
 // the exact same org (idempotent after the reset).
 
 import { DEFAULT_UNIT_TIMEZONE, type FixedCost, type SubscriptionPlan } from '@/domain'
@@ -195,7 +195,7 @@ export async function seedCbrl(): Promise<void> {
 
     const subscriptionId = `seed-cbrl-sub-${c.id}`
     // Annual subscriptions renew a year out; monthly ones a month out. A cancelled
-    // client keeps its dates (the cancel event nulls nextChargeDate itself).
+    // client keeps its dates (the cancel nulls nextChargeDate itself).
     const periodDays = c.plan.billingCycle === 'annual' ? 365 : 30
     const periodEnd = daysFromNow(periodDays)
     const nextPeriodEnd = daysFromNow(periodDays * 2)
@@ -211,8 +211,7 @@ export async function seedCbrl(): Promise<void> {
       nextChargeDate: periodEnd,
       actorId: OWNER.uid,
     })
-    // Every client paid on signup: a real first `charge` (created → paid) plus
-    // the settle event, then the state diverges on the next cycle (renew /
+    // Every client paid on signup: a paid first `charge`, then the state diverges on the next cycle (renew /
     // failed-charge / cancel). This is what populates the subscription's charge
     // history and the financial surface.
     await seedSubscriptionCharges({

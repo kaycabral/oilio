@@ -1,23 +1,19 @@
-import { NotificationConfig } from '@/domain/aggregates/notification/config'
-import type { NotificationState } from '@/domain/aggregates/notification/types'
-import { aggregateRef } from '@/domain/effect'
-import {
-  NOTIFICATION_COLUMNS,
-  notificationColumnValues,
-} from '@/shared/db/pg/effect/notification-projector'
+import type { Notification, NotificationType } from '@/domain'
+import { notificationToRow } from '@/shared/db/mappers/notification'
+import { must } from '@/shared/db/query'
 import { expect, test } from '../fixtures'
+import { adminDb } from '../helpers/admin-db'
 
 async function seedNotification(
   orgId: string,
   unitId: string,
-  type: NotificationState['type'],
+  type: NotificationType,
   eventKey: string,
 ): Promise<string> {
   const notifId = `e2e-notif-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   const now = new Date().toISOString()
 
-  const ref = aggregateRef(NotificationConfig, orgId, notifId)
-  const doc: NotificationState = {
+  const doc: Notification = {
     id: notifId,
     orgId,
     unitId,
@@ -35,44 +31,9 @@ async function seedNotification(
     dispatchedBody: null,
     validUntil: null,
     snoozedUntil: null,
-    _version: 1,
   }
 
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('BEGIN')
-    await client.query(
-      `INSERT INTO events (aggregate_type, aggregate_id, version, org_id, envelope)
-       VALUES ($1, $2, 1, $3, $4)`,
-      [
-        'notifications',
-        notifId,
-        orgId,
-        {
-          _tag: 'notification.created',
-          version: 1,
-          timestamp: now,
-          actorId: 'e2e-seed',
-          schemaVersion: 1,
-          payload: { data: doc },
-        },
-      ],
-    )
-    const values = notificationColumnValues(doc, ref, 1)
-    const placeholders = NOTIFICATION_COLUMNS.map((_, i) => `$${i + 1}`).join(', ')
-    await client.query(
-      `INSERT INTO notifications (${NOTIFICATION_COLUMNS.join(', ')}) VALUES (${placeholders})`,
-      [...values],
-    )
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    await client.end()
-  }
+  must(await adminDb().from('notifications').insert(notificationToRow(doc)))
 
   return notifId
 }

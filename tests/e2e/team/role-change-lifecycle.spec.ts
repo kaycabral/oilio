@@ -1,8 +1,7 @@
 import { defaultPermissionsForRole, membershipDocId, MembershipPermissions, Role } from '@/domain'
-import { MembershipConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { Schema } from 'effect'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import { chooseOption } from '../helpers/select'
 import {
   pgReadProjection,
@@ -17,10 +16,7 @@ async function readMembershipProjection(
   orgId: string,
   membershipId: string,
 ): Promise<{ role: typeof Role.Type; permissions: MembershipPermissions } | null> {
-  const row = await pgReadProjection(
-    'memberships',
-    aggregateRef(MembershipConfig, orgId, membershipId),
-  )
+  const row = await pgReadProjection('memberships', rowRef(orgId, membershipId))
   if (!row) return null
   return {
     role: Schema.decodeUnknownSync(Role)(row.role),

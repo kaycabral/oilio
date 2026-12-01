@@ -1,8 +1,7 @@
-import { SubscriptionConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import type { Page } from '@playwright/test'
 import { Schema } from 'effect'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
 import {
@@ -23,10 +22,7 @@ const CurrentPeriodSchema = Schema.Struct({
 const decodeCurrentPeriod = Schema.decodeUnknownSync(CurrentPeriodSchema)
 
 async function readConsumed(orgId: string, subId: string): Promise<number> {
-  const row = await pgReadProjection(
-    'subscriptions',
-    aggregateRef(SubscriptionConfig, orgId, subId),
-  )
+  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
   if (!row) throw new Error(`readConsumed: subscription ${subId} not found`)
   return decodeCurrentPeriod(row.current_period).consumed ?? 0
 }

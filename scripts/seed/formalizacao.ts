@@ -2,14 +2,15 @@
 // PF→PJ fiscal lifecycle (brief 0048) side by side:
 //   • an INFORMAL org   — its unit has `fiscal: { kind: 'informal' }` (no CNPJ).
 //   • a FORMALIZED org   — its unit carries a `company` UnitFiscal (CNPJ-14 +
-//     the public-registry CompanyProfile, NON-PII, in the event payload) PLUS
-//     the deletable PII sidecars: `units_pii` (mobile) and `unit_tax_identity`
-//     (the razão social / nome fantasia, which embed a civil name → PII).
+//     the public-registry CompanyProfile) PLUS the PII columns of the unit row:
+//     `mobile`/`email` and `tax_identity` (razão social / nome fantasia, which
+//     embed a civil name → PII).
 //
 // Ana logs in, so a tester can switch owners and see both fiscal states.
 
 import type { TaxIdentity } from '@/domain'
-import { upsertUnitsPii, upsertUnitTaxIdentity } from '@/shared/db/pg/units-pii-store'
+import { unitPiiToRow, unitTaxIdentityToRow } from '@/shared/db/mappers/unit'
+import { must } from '@/shared/db/query'
 import {
   buildAddress,
   buildOrg,
@@ -17,6 +18,7 @@ import {
   companyFiscal,
 } from '@/shared/fixtures/seed-domain-builders'
 import { ensureAuthIdentity } from './auth'
+import { seedDb } from './db'
 import { seedOrgWithOwner, seedUnit } from './org-base'
 import { now } from './runtime'
 
@@ -74,16 +76,19 @@ export async function seedFormalizacao(): Promise<void> {
     ANA.uid,
   )
 
-  // PII sidecars for the formalized unit (deletable, off the event payload).
-  await upsertUnitsPii(ORG_FORMAL, UNIT_FORMAL, {
-    mobile: ANA.mobile,
-    email: 'contato@anafiscal.com.br',
-  })
+  // Contact + tax identity of the formalized unit (PII columns on the unit row).
+  const contact = unitPiiToRow({ mobile: ANA.mobile, email: 'contato@anafiscal.com.br' })
   const companyTaxIdentity: TaxIdentity = {
     kind: 'company',
     taxId: '11444777000161',
     legalName: 'Ana Fiscal Serviços de Beleza ME',
     tradeName: 'Ana Fiscal',
   }
-  await upsertUnitTaxIdentity(ORG_FORMAL, UNIT_FORMAL, companyTaxIdentity)
+  must(
+    await seedDb()
+      .from('units')
+      .update({ ...contact, ...unitTaxIdentityToRow(companyTaxIdentity) })
+      .eq('org_id', ORG_FORMAL)
+      .eq('id', UNIT_FORMAL),
+  )
 }

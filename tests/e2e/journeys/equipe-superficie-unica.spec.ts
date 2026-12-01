@@ -1,8 +1,7 @@
 import { defaultPermissionsForRole, membershipDocId, roleDescription } from '@/domain'
-import { MembershipConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import { expectNotFound } from '../helpers/not-found'
 import { chooseOption } from '../helpers/select'
 import {
@@ -96,7 +95,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
 
       const membership = await pgReadProjection(
         'memberships',
-        aggregateRef(MembershipConfig, org.orgId, membershipDocId(org.orgId, member.uid)),
+        rowRef(org.orgId, membershipDocId(org.orgId, member.uid)),
       )
       expect(membership?.role).toBe('member_operator')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('member_operator'))
@@ -153,7 +152,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
             (
               await pgReadProjection(
                 'memberships',
-                aggregateRef(MembershipConfig, org.orgId, membershipDocId(org.orgId, proUid)),
+                rowRef(org.orgId, membershipDocId(org.orgId, proUid)),
               )
             )?.role,
         )
@@ -162,7 +161,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
 
       const membership = await pgReadProjection(
         'memberships',
-        aggregateRef(MembershipConfig, org.orgId, membershipDocId(org.orgId, proUid)),
+        rowRef(org.orgId, membershipDocId(org.orgId, proUid)),
       )
       expect(membership?.role).toBe('receptionist')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('receptionist'))

@@ -1,8 +1,7 @@
 import { membershipDocId } from '@/domain'
-import { MembershipConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { type Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import { accountMenuTrigger, chooseOrg, expectContextSwitch } from '../helpers/context-menu'
 import { twoUnits } from '../helpers/rest-json'
 import {
@@ -28,7 +27,7 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
     }) => {
       const membership = await pgReadProjection(
         'memberships',
-        aggregateRef(MembershipConfig, org.orgId, membershipDocId(org.orgId, org.uid)),
+        rowRef(org.orgId, membershipDocId(org.orgId, org.uid)),
       )
       expect(membership).not.toBeNull()
       expect(membership?.rls_unit_scope).toBeNull()

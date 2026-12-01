@@ -1,8 +1,14 @@
 import { anonymizedSubjectCode, buildUserAnonymizationScrub } from '@/domain'
 import type { UserAnonymized } from '@/domain/types/user'
-import { getUserById, putUser } from '@/shared/db/pg/users-store'
 import { expect, test } from '../fixtures'
-import { seedCustomer, seedMember, seedOrg, signInAndAttachSession } from '../helpers/session'
+import {
+  readUser as getUserById,
+  putUserRow as putUser,
+  seedCustomer,
+  seedMember,
+  seedOrg,
+  signInAndAttachSession,
+} from '../helpers/session'
 
 async function anonymizeUser(userId: string): Promise<void> {
   const user = await getUserById(userId)

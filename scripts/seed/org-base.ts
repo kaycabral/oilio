@@ -1,16 +1,13 @@
-// Shared emission primitives every org module composes — each wraps a single
-// canonical write (`emitEvent`) or an ACID cascade (`commitSaga`) through the
-// SAME path production uses, so the seed never side-writes a projection. PII
-// (user identity) lands in the `users` table; the event payloads stay PII-free.
+// Shared write primitives every org module composes. Each one writes the state
+// rows directly (ADR 0022) through the service-role Data API client and the
+// app's row mappers, so every row matches what the app itself would persist.
+// PII (user identity) lands in the `users` table.
 //
-// These cover the single-aggregate creates (org, unit, category, catalog item,
-// plan, customer, subscription, appointment, agenda block, cash movement). The
-// multi-aggregate cascades (member-operation onboarding, closed sale) live in
+// The multi-row cascades (member-operation onboarding, closed sale) live in
 // their own helpers (`member-operation-saga.ts`, `closed-sale.ts`).
 
 import {
   buildPlanSnapshot,
-  membershipDocId,
   type AgendaBlock,
   type Appointment,
   type CashMovement,
@@ -22,66 +19,49 @@ import {
   type FixedCost,
   type StoredOrg,
   type StoredUnit,
+  type Subscription,
   type SubscriptionPlan,
 } from '@/domain'
-import {
-  AgendaBlockConfig,
-  AppointmentConfig,
-  CashMovementConfig,
-  CatalogItemConfig,
-  CategoryConfig,
-  ChargeConfig,
-  CustomerConfig,
-  FixedCostConfig,
-  MembershipConfig,
-  OrgBillingConfig,
-  OrgConfig,
-  SubscriptionConfig,
-  SubscriptionPlanConfig,
-  UnitConfig,
-} from '@/domain/aggregates'
 import type { BillingCycle } from '@/domain/billing/tiers'
-import { appendEventToTx, aggregateRef as ref, type SagaStep } from '@/domain/effect'
+import { agendaBlockToRow } from '@/shared/db/mappers/agenda-block'
+import { appointmentFromRow, appointmentToRow } from '@/shared/db/mappers/appointment'
+import { cashMovementToRow } from '@/shared/db/mappers/cash-movement'
+import { catalogItemToRow, catalogItemUnitRows } from '@/shared/db/mappers/catalog-item'
+import { categoryToRow } from '@/shared/db/mappers/category'
+import { chargeToRow } from '@/shared/db/mappers/charge'
+import { customerToRow } from '@/shared/db/mappers/customer'
+import { fixedCostToRow } from '@/shared/db/mappers/fixed-cost'
+import { membershipToRow } from '@/shared/db/mappers/membership'
+import { orgToRow } from '@/shared/db/mappers/org'
+import { orgBillingToRow } from '@/shared/db/mappers/org-billing'
+import { subscriptionToRow } from '@/shared/db/mappers/subscription'
 import {
-  buildMarkFailedSteps,
-  buildMarkPaidSteps,
-} from '@/features/subscriptions/adapters/subscription-charges-saga'
-import { getEventStorePool } from '@/shared/db/pg/pool'
-import { putUser } from '@/shared/db/pg/users-store'
-import { commitSaga } from '@/shared/effect-bridge'
+  subscriptionPlanIncludedCategoryRows,
+  subscriptionPlanIncludedItemRows,
+  subscriptionPlanToRow,
+  subscriptionPlanUnitAllowlistRows,
+} from '@/shared/db/mappers/subscription-plan'
+import { unitToRow } from '@/shared/db/mappers/unit'
+import { must } from '@/shared/db/query'
 import { buildMembership, buildStoredCustomer, buildUser } from '@/shared/fixtures/domain-builders'
-import { emitOne } from './emit'
+import { memberIdOf, putUser, seedDb } from './db'
 import { activateBillingViaStripe, hasStripeTestKey } from './stripe-live'
 
-// Org + owner onboarding — the canonical multi-aggregate cascade (org.created +
-// membership.created) as ONE ACID transaction, mirroring production onboarding.
-// The owner's global `users` identity (PII) is written post-commit.
+// Org + owner: the org row and the owner membership, then the owner's global
+// `users` identity.
 export async function seedOrgWithOwner(args: {
   org: StoredOrg
   owner: { uid: string; displayName: string; mobile: string }
   now: string
 }): Promise<void> {
   const { org, owner, now } = args
-  const membership = buildMembership(org.id, owner.uid, now, { role: 'owner' })
-
-  const orgStep: SagaStep = (tx) =>
-    appendEventToTx(
-      OrgConfig,
-      ref(OrgConfig, org.id, org.id),
-      { _tag: 'org.created', actorId: owner.uid, payload: { data: org } },
-      tx,
-    )
-  const membershipStep: SagaStep = (tx) =>
-    appendEventToTx(
-      MembershipConfig,
-      ref(MembershipConfig, org.id, membershipDocId(org.id, owner.uid)),
-      { _tag: 'membership.created', actorId: owner.uid, payload: { data: membership } },
-      tx,
-    )
-
-  const outcome = await commitSaga([orgStep, membershipStep])
-  if (!outcome.ok) throw new Error(`seedOrgWithOwner failed for ${org.id}: ${outcome.error}`)
-
+  const db = seedDb()
+  must(await db.from('orgs').insert(orgToRow(org)))
+  must(
+    await db
+      .from('memberships')
+      .insert(membershipToRow(buildMembership(org.id, owner.uid, now, { role: 'owner' }))),
+  )
   await putUser(
     buildUser(owner.uid, now, {
       displayName: owner.displayName,
@@ -92,53 +72,39 @@ export async function seedOrgWithOwner(args: {
   )
 }
 
-export function seedUnit(unit: StoredUnit, actorId: string): Promise<void> {
-  return emitOne(UnitConfig, unit.orgId, unit.id, {
-    _tag: 'unit.created',
-    actorId,
-    payload: { data: unit },
-  })
+export async function seedUnit(unit: StoredUnit, _actorId: string): Promise<void> {
+  must(await seedDb().from('units').insert(unitToRow(unit)))
 }
 
-export function seedCategory(category: Category, actorId: string): Promise<void> {
-  return emitOne(CategoryConfig, category.orgId, category.id, {
-    _tag: 'category.created',
-    actorId,
-    payload: { data: category },
-  })
+export async function seedCategory(category: Category, _actorId: string): Promise<void> {
+  must(await seedDb().from('categories').insert(categoryToRow(category)))
 }
 
-export function seedCatalogItem(
+export async function seedCatalogItem(
   item: CatalogServiceItem | CatalogProductItem,
-  actorId: string,
+  _actorId: string,
 ): Promise<void> {
-  return emitOne(CatalogItemConfig, item.orgId, item.id, {
-    _tag: 'catalog_item.created',
-    actorId,
-    payload: { data: item },
-  })
+  const db = seedDb()
+  must(await db.from('catalog_items').insert(catalogItemToRow(item)))
+  const units = catalogItemUnitRows(item)
+  if (units.length > 0) must(await db.from('catalog_item_units').insert(units))
 }
 
-export function seedPlan(plan: SubscriptionPlan, actorId: string): Promise<void> {
-  return emitOne(SubscriptionPlanConfig, plan.orgId, plan.id, {
-    _tag: 'subscription_plan.created',
-    actorId,
-    payload: { data: plan },
-  })
+export async function seedPlan(plan: SubscriptionPlan, _actorId: string): Promise<void> {
+  const db = seedDb()
+  must(await db.from('subscription_plans').insert(subscriptionPlanToRow(plan)))
+  const items = subscriptionPlanIncludedItemRows(plan)
+  if (items.length > 0) must(await db.from('plan_included_items').insert(items))
+  const categories = subscriptionPlanIncludedCategoryRows(plan)
+  if (categories.length > 0) must(await db.from('plan_included_categories').insert(categories))
+  const allowlist = subscriptionPlanUnitAllowlistRows(plan)
+  if (allowlist.length > 0) must(await db.from('plan_unit_allowlist').insert(allowlist))
 }
 
-// Assinatura Oilio (brief 0072/0073). A Negócio with no org_billing row is Free
-// by default (getOrgBilling), so the gating locks the paid surfaces. The rich
-// demo org needs a PAID tier seeded so plans/commissions/copilot/reports show up
-// — otherwise the seed looks "broken" under gating.
-//
-// When a Stripe TEST secret is present, it activates a REAL subscription in the
-// test account (customer + default card + paid invoice) and projects the real
-// Stripe ids, so the Cobrança panel shows the card, invoices and native
-// cancellation — a faithful smoke of production. Without a test key it falls back
-// to a tier-only projection (Stripe ids null): gating still unlocks, but the
-// panel shows the "subscribe" path. Either way the row is written via the SAME
-// canonical `org_billing.activated` event the webhook uses.
+// Assinatura Oilio (brief 0072/0073). A Negócio with no org_billing row is Free,
+// so the rich demo org needs a PAID tier for the gated surfaces to show up. With
+// a Stripe TEST secret it activates a REAL subscription in the test account and
+// stores the real Stripe ids; otherwise it writes a tier-only row.
 export async function seedOrgBilling(args: {
   orgId: string
   orgName: string
@@ -148,36 +114,38 @@ export async function seedOrgBilling(args: {
   actorId: string
   now: string
 }): Promise<void> {
-  const { orgId, orgName, tier, billingCycle, unitQuantity, actorId, now } = args
+  const { orgId, orgName, tier, billingCycle, unitQuantity, now } = args
 
   const live = hasStripeTestKey()
     ? await activateBillingViaStripe({ orgId, orgName, tier, cycle: billingCycle, unitQuantity })
     : null
 
-  await emitOne(OrgBillingConfig, orgId, orgId, {
-    _tag: 'org_billing.activated',
-    actorId,
-    payload: {
-      data: {
-        id: orgId,
-        orgId,
-        tier,
-        status: live?.status ?? 'active',
-        billingCycle: live?.billingCycle ?? billingCycle,
-        unitQuantity: live?.unitQuantity ?? unitQuantity,
-        stripeCustomerId: live?.stripeCustomerId ?? null,
-        stripeSubscriptionId: live?.stripeSubscriptionId ?? null,
-        currentPeriodEnd: live?.currentPeriodEnd ?? null,
-        cancelAtPeriodEnd: live?.cancelAtPeriodEnd ?? false,
-        createdAt: now,
-        updatedAt: now,
-      },
-    },
-  })
+  must(
+    await seedDb()
+      .from('org_billing')
+      .upsert(
+        orgBillingToRow({
+          id: orgId,
+          orgId,
+          tier,
+          status: live?.status ?? 'active',
+          billingCycle: live?.billingCycle ?? billingCycle,
+          unitQuantity: live?.unitQuantity ?? unitQuantity,
+          stripeCustomerId: live?.stripeCustomerId ?? null,
+          stripeSubscriptionId: live?.stripeSubscriptionId ?? null,
+          currentPeriodEnd: live?.currentPeriodEnd ?? null,
+          cancelAtPeriodEnd: live?.cancelAtPeriodEnd ?? false,
+          createdAt: now,
+          updatedAt: now,
+        }),
+        { onConflict: 'org_id' },
+      ),
+  )
 }
 
-// Customer = global `users` identity (PII) + the per-org `customer.created`
-// projection (operational only, references the user by id).
+// Customer = global `users` identity (PII) + the per-org customer row + the
+// identity→org reverse link (`org_links`) so a seeded customer who logs in is
+// routed to /me.
 export async function seedCustomer(args: {
   id: string
   orgId: string
@@ -196,46 +164,23 @@ export async function seedCustomer(args: {
       birthDate: args.birthDate,
     }),
   )
-  await emitOne(CustomerConfig, args.orgId, args.id, {
-    _tag: 'customer.created',
-    actorId: args.actorId,
-    payload: { data: buildStoredCustomer(args.id, args.orgId, args.userId, args.now) },
-  })
-  // Mirror the production customer-creation saga (brief 0032 / #1097): record the
-  // identity→org reverse link so "where am I a customer?" resolves. Without it a
-  // seeded customer who logs in has no membership AND no org_link, so the app
-  // layout can't route them to /me and falls through to business onboarding
-  // (#1317). The canonical writer is `linkCustomerOrg` in
-  // `@/shared/identity/org-links`, but that module is `server-only` (unimportable
-  // from this tsx seed); we replay the exact same per-subject-RLS INSERT here.
-  await linkSubjectToOrg(args.userId, args.orgId)
+  const db = seedDb()
+  must(
+    await db
+      .from('customers')
+      .insert(customerToRow(buildStoredCustomer(args.id, args.orgId, args.userId, args.now))),
+  )
+  must(
+    await db
+      .from('org_links')
+      .upsert(
+        { user_id: args.userId, org_id: args.orgId, linked_at: args.now },
+        { onConflict: 'user_id,org_id', ignoreDuplicates: true },
+      ),
+  )
 }
 
-// Seed-side twin of `linkCustomerOrg` (see caller): the org-links module is
-// `server-only`, so we issue the identical idempotent, RLS-guarded INSERT.
-async function linkSubjectToOrg(userId: string, orgId: string): Promise<void> {
-  const client = await getEventStorePool().connect()
-  try {
-    await client.query('BEGIN')
-    // Per-subject RLS WITH CHECK requires the subject GUC to match `user_id`.
-    await client.query('SELECT set_config($1, $2, true)', ['app.current_user_id', userId])
-    await client.query(
-      `INSERT INTO org_links (user_id, org_id, linked_at)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, org_id) DO NOTHING`,
-      [userId, orgId, new Date().toISOString()],
-    )
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    client.release()
-  }
-}
-
-// Active subscription — the `subscription.created` payload is FLAT (not `{ data
-// }`), carrying the frozen plan snapshot derived from the plan definition.
+// Active subscription carrying the frozen plan snapshot of the plan definition.
 export async function seedSubscription(args: {
   id: string
   orgId: string
@@ -249,38 +194,62 @@ export async function seedSubscription(args: {
   pastDueThreshold?: number
   actorId: string
 }): Promise<void> {
-  return emitOne(SubscriptionConfig, args.orgId, args.id, {
-    _tag: 'subscription.created',
-    actorId: args.actorId,
-    payload: {
-      id: args.id,
-      orgId: args.orgId,
-      unitId: args.unitId,
-      customerId: args.customerId,
-      customerUserId: args.customerUserId,
-      planId: args.plan.id,
-      plan: buildPlanSnapshot(args.plan),
-      periodStart: args.periodStart,
-      periodEnd: args.periodEnd,
-      nextChargeDate: args.nextChargeDate,
-      pastDueThreshold: args.pastDueThreshold ?? 2,
-    },
-  })
+  const subscription: Subscription = {
+    id: args.id,
+    orgId: args.orgId,
+    unitId: args.unitId,
+    customerId: args.customerId,
+    customerUserId: args.customerUserId,
+    plan: buildPlanSnapshot(args.plan),
+    status: 'active',
+    currentPeriod: { startAt: args.periodStart, endAt: args.periodEnd, consumed: 0 },
+    cancelAtPeriodEnd: false,
+    nextChargeDate: args.nextChargeDate,
+    pastDueCycles: 0,
+    pastDueThreshold: args.pastDueThreshold ?? 2,
+    cancellationReason: null,
+    cancelledAt: null,
+    createdAt: args.periodStart,
+    updatedAt: args.periodStart,
+  }
+  must(await seedDb().from('subscriptions').insert(subscriptionToRow(subscription)))
 }
 
-export function seedAppointment(appointment: Appointment, actorId: string): Promise<void> {
-  return emitOne(AppointmentConfig, appointment.orgId, appointment.id, {
-    _tag: 'appointment.created',
-    actorId,
-    payload: { data: appointment },
-  })
+export async function seedAppointment(appointment: Appointment, _actorId: string): Promise<void> {
+  const memberId = await memberIdOf(appointment.orgId, appointment.memberOperationId)
+  if (memberId === null) {
+    throw new Error(`seedAppointment: no member behind ${appointment.memberOperationId}`)
+  }
+  must(await seedDb().from('appointments').insert(appointmentToRow(appointment, memberId)))
+}
+
+function withOutcome(
+  current: Appointment,
+  outcome: 'completed' | 'cancelled' | 'no_show',
+  atIso: string,
+  actorId: string,
+): Appointment {
+  if (outcome === 'completed') return { ...current, status: 'completed', updatedAt: atIso }
+  if (outcome === 'no_show') {
+    return {
+      ...current,
+      status: 'no_show',
+      noShowMarkedAt: atIso,
+      noShowMarkedBy: actorId,
+      updatedAt: atIso,
+    }
+  }
+  return {
+    ...current,
+    status: 'cancelled',
+    cancelledBy: 'staff',
+    cancelledAt: atIso,
+    cancelledNoticeMinutes: 0,
+    updatedAt: atIso,
+  }
 }
 
 // A past appointment must carry a terminal outcome, not linger `scheduled` (#B2).
-// `appointment.created` ALWAYS projects `scheduled` (the reducer hardcodes it),
-// so a realistic past needs the transition event emitted as a second version on
-// the same aggregate — exactly as production does when the operator marks the
-// outcome. `scheduled` outcomes are a no-op (the created state already stands).
 export async function seedAppointmentOutcome(args: {
   orgId: string
   appointmentId: string
@@ -290,58 +259,38 @@ export async function seedAppointmentOutcome(args: {
 }): Promise<void> {
   const { orgId, appointmentId, outcome, atIso, actorId } = args
   if (outcome === 'scheduled') return
-  if (outcome === 'completed') {
-    await emitOne(AppointmentConfig, orgId, appointmentId, {
-      _tag: 'appointment.completed',
-      actorId,
-      payload: {},
-    })
-    return
-  }
-  if (outcome === 'no_show') {
-    await emitOne(AppointmentConfig, orgId, appointmentId, {
-      _tag: 'appointment.no_show',
-      actorId,
-      payload: { markedAt: atIso, markedBy: actorId },
-    })
-    return
-  }
-  await emitOne(AppointmentConfig, orgId, appointmentId, {
-    _tag: 'appointment.cancelled',
-    actorId,
-    payload: { cancelledBy: 'staff', cancelledAt: atIso, noticeMinutes: 0 },
-  })
+  const db = seedDb()
+  const row = must(
+    await db.from('appointments').select('*').eq('org_id', orgId).eq('id', appointmentId).single(),
+  )
+  const next = withOutcome(appointmentFromRow(row), outcome, atIso, actorId)
+  must(
+    await db
+      .from('appointments')
+      .update(appointmentToRow(next, row.member_id))
+      .eq('org_id', orgId)
+      .eq('id', appointmentId),
+  )
 }
 
-export function seedAgendaBlock(block: AgendaBlock, actorId: string): Promise<void> {
-  return emitOne(AgendaBlockConfig, block.orgId, block.id, {
-    _tag: 'agenda_block.created',
-    actorId,
-    payload: { data: block },
-  })
+export async function seedAgendaBlock(block: AgendaBlock, _actorId: string): Promise<void> {
+  const memberId = await memberIdOf(block.orgId, block.memberOperationId)
+  must(
+    await seedDb()
+      .from('agenda_blocks')
+      .insert({ ...agendaBlockToRow(block), member_id: memberId }),
+  )
 }
 
-export function seedCashMovement(movement: CashMovement, actorId: string): Promise<void> {
-  return emitOne(CashMovementConfig, movement.orgId, movement.id, {
-    _tag: 'cash_movement.created',
-    actorId,
-    payload: { data: movement },
-  })
+export async function seedCashMovement(movement: CashMovement, _actorId: string): Promise<void> {
+  must(await seedDb().from('cash_movements').insert(cashMovementToRow(movement)))
 }
 
-// A recurring fixed cost (Starlink, accounting, cloud…). CRUD aggregate with a
-// versioned vigência: `effectiveFrom`/`effectiveTo` bound the competence months
-// the Razão expands it into (via `readOrgLedger`), so a live cost carries
-// `effectiveTo: null`. `seriesId === id` for a brand-new series; a value change
-// would supersede this version and open a new one under the same `seriesId`.
-// `amountCents` must be >= 1 (rejected in core + by DB CHECK). The unit must
-// already exist (FK `(org_id, unit_id) → units`).
-export function seedFixedCost(cost: FixedCost, actorId: string): Promise<void> {
-  return emitOne(FixedCostConfig, cost.orgId, cost.id, {
-    _tag: 'fixed_cost.created',
-    actorId,
-    payload: { data: cost },
-  })
+// A recurring fixed cost (Starlink, accounting, cloud…) with a versioned
+// vigência: `effectiveFrom`/`effectiveTo` bound the competence months the Razão
+// expands it into. The unit must already exist.
+export async function seedFixedCost(cost: FixedCost, _actorId: string): Promise<void> {
+  must(await seedDb().from('fixed_costs').insert(fixedCostToRow(cost)))
 }
 
 function buildSeedCharge(args: {
@@ -384,21 +333,13 @@ function buildSeedCharge(args: {
   }
 }
 
-// Bill a freshly-created subscription and drive it to its lifecycle state, the
-// SAME way production does — through the `charge` aggregate, event-first. A
-// charge is born `scheduled` (`charge.created`) and is settled by a SEPARATE
-// `charge.succeeded` event (mirror of `buildMarkPaidSteps`). This distinction
-// matters for the Razão: revenue is recognized off `charge.succeeded` at its
-// `periodStartAt` competence (ADR 0016) — a charge that is only `created`
-// (even with status 'paid') is NEVER reconciled as revenue, so the break-even
-// stays "indisponível". The `charge.succeeded` changeset therefore carries
-// `amountCents`/`unitId`/`periodStartAt` (what the ledger reads) plus the paid
-// fields. Every client here PAID on signup; the state then diverges on the NEXT
-// cycle:
-//   • active    → first charge created + succeeded (recognized revenue).
-//   • past_due  → first charge succeeded, then a second charge created +
-//                 failed ('recovering') + `subscription.charge_failed`.
-//   • cancelled → first charge succeeded, then voluntary `subscription.cancelled`.
+// Bill a freshly-created subscription and leave it in its lifecycle state. Every
+// client PAID on signup (first charge `paid` at its `periodStartAt` competence,
+// which is what the Razão recognizes as revenue); the state then diverges on the
+// NEXT cycle:
+//   • active    → only the paid first charge.
+//   • past_due  → a second charge `recovering` (card declined) + sub `past_due`.
+//   • cancelled → sub `cancelled` by the operator.
 export async function seedSubscriptionCharges(args: {
   orgId: string
   subscriptionId: string
@@ -413,10 +354,10 @@ export async function seedSubscriptionCharges(args: {
   now: string
 }): Promise<void> {
   const { orgId, subscriptionId, unitId, customerId, amountCents, actorId, now } = args
+  const db = seedDb()
 
-  const firstChargeId = `${subscriptionId}-charge-1`
-  const scheduledCharge = buildSeedCharge({
-    id: firstChargeId,
+  const paid = buildSeedCharge({
+    id: `${subscriptionId}-charge-1`,
     orgId,
     unitId,
     subscriptionId,
@@ -425,55 +366,31 @@ export async function seedSubscriptionCharges(args: {
     periodStartAt: args.periodStart,
     periodEndAt: args.periodEnd,
     dueDate: args.periodStart,
-    status: 'scheduled',
-    paidAt: null,
+    status: 'paid',
+    paidAt: args.periodStart,
     failedAt: null,
     failureReason: null,
-    attempts: 0,
+    attempts: 1,
     actorId,
     now,
   })
-  const firstChargeCreated: SagaStep = (tx) =>
-    appendEventToTx(
-      ChargeConfig,
-      ref(ChargeConfig, orgId, firstChargeId),
-      { _tag: 'charge.created', actorId, payload: { data: scheduledCharge } },
-      tx,
-    )
-  const firstCascade = await commitSaga([
-    firstChargeCreated,
-    ...buildMarkPaidSteps({
-      orgId,
-      actorId,
-      chargeId: firstChargeId,
-      subscriptionId,
-      attempts: 0,
-      now,
-      periodStartAt: args.periodStart,
-      amountCents,
-      unitId,
-      settle: true,
-    }),
-  ])
-  if (!firstCascade.ok) {
-    throw new Error(`seed charge (paid) for ${subscriptionId} failed: ${firstCascade.error}`)
-  }
+  must(await db.from('charges').insert(chargeToRow(paid)))
 
   if (args.state === 'active') return
 
   if (args.state === 'cancelled') {
-    await emitOne(SubscriptionConfig, orgId, subscriptionId, {
-      _tag: 'subscription.cancelled',
-      actorId,
-      payload: { cancelledBy: actorId },
-    })
+    must(
+      await db
+        .from('subscriptions')
+        .update({ status: 'cancelled', cancelled_at: now, next_charge_date: null, updated_at: now })
+        .eq('org_id', orgId)
+        .eq('id', subscriptionId),
+    )
     return
   }
 
-  // past_due — the next cycle's charge was attempted and failed.
-  const secondChargeId = `${subscriptionId}-charge-2`
-  const scheduledSecond = buildSeedCharge({
-    id: secondChargeId,
+  const failed = buildSeedCharge({
+    id: `${subscriptionId}-charge-2`,
     orgId,
     unitId,
     subscriptionId,
@@ -482,36 +399,20 @@ export async function seedSubscriptionCharges(args: {
     periodStartAt: args.periodEnd,
     periodEndAt: args.nextPeriodEnd,
     dueDate: args.periodEnd,
-    status: 'scheduled',
+    status: 'recovering',
     paidAt: null,
-    failedAt: null,
-    failureReason: null,
-    attempts: 0,
+    failedAt: now,
+    failureReason: 'card_declined',
+    attempts: 1,
     actorId,
     now,
   })
-  const secondChargeCreated: SagaStep = (tx) =>
-    appendEventToTx(
-      ChargeConfig,
-      ref(ChargeConfig, orgId, secondChargeId),
-      { _tag: 'charge.created', actorId, payload: { data: scheduledSecond } },
-      tx,
-    )
-  const secondCascade = await commitSaga([
-    secondChargeCreated,
-    ...buildMarkFailedSteps({
-      orgId,
-      actorId,
-      chargeId: secondChargeId,
-      subscriptionId,
-      now,
-      nextChargeStatus: 'recovering',
-      nextChargeAttempts: 1,
-      subStatus: 'past_due',
-      failureReason: 'card_declined',
-    }),
-  ])
-  if (!secondCascade.ok) {
-    throw new Error(`seed charge (failed) for ${subscriptionId} failed: ${secondCascade.error}`)
-  }
+  must(await db.from('charges').insert(chargeToRow(failed)))
+  must(
+    await db
+      .from('subscriptions')
+      .update({ status: 'past_due', past_due_cycles: 1, updated_at: now })
+      .eq('org_id', orgId)
+      .eq('id', subscriptionId),
+  )
 }

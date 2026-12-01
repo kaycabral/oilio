@@ -1,7 +1,6 @@
-import { AppointmentConfig } from '@/domain/aggregates/appointment/config'
-import { aggregateRef } from '@/domain/effect'
 import { Schema } from 'effect'
 import { expect, test } from './fixtures'
+import { rowRef } from './helpers/admin-db'
 import {
   pgReadProjection,
   seedAppointment,
@@ -56,10 +55,7 @@ test.describe('Me — auto-cancelamento de cliente', { tag: '@critical' }, () =>
     await me.cancelButton().click()
     await expect(page.getByText(/cancelado/i).first()).toBeVisible()
 
-    const apptRow = await pgReadProjection(
-      'appointments',
-      aggregateRef(AppointmentConfig, seed.orgId, apptId),
-    )
+    const apptRow = await pgReadProjection('appointments', rowRef(seed.orgId, apptId))
     expect(apptRow).not.toBeNull()
     expect(apptRow?.status).toBe('cancelled')
     expect(decodeTracking(apptRow?.tracking).cancelledBy).toBe('customer')

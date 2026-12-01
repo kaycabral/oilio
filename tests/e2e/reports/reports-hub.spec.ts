@@ -1,13 +1,10 @@
 import type { CashMovement } from '@/domain'
-import { CashMovementConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import {
-  CASH_MOVEMENT_COLUMNS,
-  cashMovementColumnValues,
-} from '@/shared/db/pg/effect/cash-movement-projector'
+import { cashMovementToRow } from '@/shared/db/mappers/cash-movement'
+import { must } from '@/shared/db/query'
 import type { Page } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '../fixtures'
+import { adminDb } from '../helpers/admin-db'
 import { seedClosedOrder, setMembershipRole } from '../helpers/session'
 
 const sidebar = (page: Page) => page.locator('[data-sidebar="content"]')
@@ -40,42 +37,7 @@ async function seedSaleMovement(orgId: string, unitId: string, amountCents: numb
     recordedByUid: 'system',
     createdAt: now,
   }
-  const ref = aggregateRef(CashMovementConfig, orgId, id)
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('BEGIN')
-    await client.query(
-      `INSERT INTO events (aggregate_type, aggregate_id, version, org_id, envelope)
-       VALUES ($1, $2, 1, $3, $4)`,
-      [
-        ref.type,
-        ref.id,
-        ref.orgId,
-        {
-          _tag: 'cash_movement.created',
-          version: 1,
-          timestamp: now,
-          actorId: 'e2e-seed',
-          schemaVersion: 1,
-          payload: { data: doc },
-        },
-      ],
-    )
-    const values = cashMovementColumnValues(doc, ref, 1)
-    const placeholders = CASH_MOVEMENT_COLUMNS.map((_, i) => `$${i + 1}`).join(', ')
-    await client.query(
-      `INSERT INTO cash_movements (${CASH_MOVEMENT_COLUMNS.join(', ')}) VALUES (${placeholders})`,
-      [...values],
-    )
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    await client.end()
-  }
+  must(await adminDb().from('cash_movements').insert(cashMovementToRow(doc)))
 }
 
 test.describe('Hub /reports (#1062 · 0031 AC-05/06)', () => {

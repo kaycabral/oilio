@@ -1,9 +1,8 @@
 // global `users/{userId}` doc — a reference, not a stored copy. The operational
 
-import { patchUser } from '@/shared/db/pg/users-store'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { expect, test } from '../fixtures'
-import { uniqueWhatsapp } from '../helpers/session'
+import { patchUser, uniqueWhatsapp } from '../helpers/session'
 import { MemberOperationsPage } from '../pages'
 
 function memberOperatorUserId(memberOperationId: string): string {

@@ -1,7 +1,6 @@
-import { SubscriptionPlanConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { Schema } from 'effect'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import { fillCatalogName } from '../helpers/forms'
 import { expectNotFound } from '../helpers/not-found'
 import { addCatalogItemToOrder } from '../helpers/orders'
@@ -110,10 +109,7 @@ test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () =>
       name: `Plano Cabelo ${ts}`,
       includedCategoryIds: [categoryId],
     })
-    const plan = await pgReadProjection(
-      'subscription_plans',
-      aggregateRef(SubscriptionPlanConfig, org.orgId, planId),
-    )
+    const plan = await pgReadProjection('subscription_plans', rowRef(org.orgId, planId))
     const included = IncludedCategoryIds(plan?.included_category_ids)
     expect(included).toContain(categoryId)
   })
