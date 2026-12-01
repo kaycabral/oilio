@@ -879,7 +879,29 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "accept_invite":
+{ Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
+              "outcome": string,"role": string
+            }[]
+                           },
+"create_org":
+{ Args: { "p_name": string,"p_slug": string,"p_vertical": string }; Returns: string
+                           },
+"invite_preview":
+{ Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
+              "org_name": string,"outcome": string,"role": string
+            }[]
+                           },
+"join_org_as_customer":
+{ Args: { "p_acquisition"?: Json,"p_org_id": string }; Returns: {
+              "created": boolean,"customer_id": string
+            }[]
+                           },
+"register_customer":
+{ Args: { "p_acquisition"?: Json,"p_birth_date"?: string,"p_email"?: string,"p_mobile": string,"p_name": string,"p_org_id": string }; Returns: {
+              "customer_id": string,"user_id": string
+            }[]
+                           }
           }
           Enums: {
             "product_source": "official"|"external"|"org-contributed"

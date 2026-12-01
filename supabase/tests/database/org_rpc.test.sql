@@ -1,0 +1,117 @@
+-- Org lifecycle functions (20261201190200_org_rpc.sql): onboarding, invite
+-- acceptance and customer registration, called through the Data API roles.
+BEGIN;
+SELECT plan(25);
+
+CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated',
+                      'app_metadata', json_build_object('oilio_uid', uid))::text, true);
+$$;
+
+INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at) VALUES
+  ('founder', 'f@t', 'Founder', true, false, now(), now()),
+  ('pro', 'p@t', 'Pro', true, false, now(), now()),
+  ('late', 'l@t', 'Late', true, false, now(), now()),
+  ('recep', 'r@t', 'Recep', true, false, now(), now());
+
+INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
+  ('taken', 'taken', 'Taken', 'barbearia', 'barbershop', 'someone', '{}', now(), now());
+
+-- onboarding ---------------------------------------------------------------------
+SELECT pg_temp.as_user('founder');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT public.create_org('Barbearia', 'barbearia', 'barbershop') $$,
+  'a signed-in user creates an org');
+SELECT results_eq($$ SELECT slug, owner_user_id FROM public.orgs WHERE owner_user_id = 'founder' $$,
+  $$ VALUES ('barbearia-2', 'founder') $$, 'the slug skips taken ones');
+SELECT results_eq($$ SELECT m.role, m.status, (m.permissions ->> 'canManageBilling')::boolean
+  FROM public.memberships m WHERE m.user_id = 'founder' $$,
+  $$ VALUES ('owner', 'active', true) $$, 'the creator owns it with owner permissions');
+SELECT results_eq($$ SELECT current_org_id = (SELECT org_id FROM public.orgs WHERE owner_user_id = 'founder')
+  FROM public.users WHERE uid = 'founder' $$, $$ VALUES (true) $$, 'the new org becomes current');
+SELECT throws_ok($$ SELECT public.create_org('Outra', 'outra', 'barbershop') $$, 'P0001',
+  'second_org_requires_paid_plan', 'a free owner gets one org');
+RESET ROLE;
+INSERT INTO public.org_billing (org_id, id, tier, status, created_at, updated_at)
+SELECT org_id, org_id, 'pro', 'active', now(), now() FROM public.orgs WHERE owner_user_id = 'founder';
+SELECT pg_temp.as_user('founder');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT public.create_org('Outra', 'outra', 'barbershop') $$,
+  'a paid owner creates another org');
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT throws_ok($$ SELECT public.create_org('Anon', 'anon', 'barbershop') $$, '42501', NULL,
+  'anon cannot create orgs');
+RESET ROLE;
+
+-- invites --------------------------------------------------------------------------
+INSERT INTO public.invites (org_id, id, role, token_hash, expires_at, status, invited_by, created_at, updated_at)
+SELECT o.org_id, v.id, v.role, encode(extensions.digest(v.token, 'sha256'), 'hex'), now() + v.ttl, 'pending',
+       'founder', now(), now()
+FROM public.orgs o,
+     (VALUES ('inv-pro', 'member_operator', 'secret-pro', interval '1 day'),
+             ('inv-old', 'receptionist', 'secret-old', interval '-1 day')) AS v(id, role, token, ttl)
+WHERE o.slug = 'barbearia-2';
+CREATE TEMP TABLE ids AS SELECT org_id AS org FROM public.orgs WHERE slug = 'barbearia-2';
+GRANT SELECT ON ids TO anon, authenticated;
+
+SET LOCAL ROLE anon;
+SELECT results_eq($$ SELECT outcome, role, org_name FROM public.invite_preview((SELECT org FROM ids), 'inv-pro', 'secret-pro') $$,
+  $$ VALUES ('pending', 'member_operator', 'Barbearia') $$, 'the link previews the invite');
+SELECT results_eq($$ SELECT outcome, role FROM public.invite_preview((SELECT org FROM ids), 'inv-pro', 'wrong') $$,
+  $$ VALUES ('invalid_token', NULL::text) $$, 'a wrong token reveals nothing');
+SELECT throws_ok($$ SELECT * FROM public.accept_invite((SELECT org FROM ids), 'inv-pro', 'secret-pro') $$, '42501', NULL,
+  'anon cannot accept');
+RESET ROLE;
+
+SELECT pg_temp.as_user('pro');
+SET LOCAL ROLE authenticated;
+SELECT results_eq($$ SELECT outcome FROM public.accept_invite((SELECT org FROM ids), 'inv-pro', 'wrong') $$,
+  $$ VALUES ('invalid_token') $$, 'a wrong token is refused');
+SELECT results_eq($$ SELECT outcome, role FROM public.accept_invite((SELECT org FROM ids), 'inv-pro', 'secret-pro') $$,
+  $$ VALUES ('accepted', 'member_operator') $$, 'a valid token is accepted');
+SELECT results_eq($$ SELECT role, status, (permissions ->> 'canBeBooked')::boolean FROM public.memberships
+  WHERE user_id = 'pro' $$, $$ VALUES ('member_operator', 'active', true) $$,
+  'the membership carries the invite role');
+SELECT results_eq($$ SELECT count(*)::int FROM public.member_operations WHERE user_id = 'pro' $$,
+  $$ VALUES (1) $$, 'a professional gets a member operation');
+SELECT results_eq($$ SELECT current_org_id = (SELECT org FROM ids) FROM public.users WHERE uid = 'pro' $$,
+  $$ VALUES (true) $$, 'the org becomes current');
+
+SELECT pg_temp.as_user('late');
+SELECT results_eq($$ SELECT outcome FROM public.accept_invite((SELECT org FROM ids), 'inv-pro', 'secret-pro') $$,
+  $$ VALUES ('used') $$, 'first accept wins');
+SELECT results_eq($$ SELECT outcome FROM public.accept_invite((SELECT org FROM ids), 'inv-old', 'secret-old') $$,
+  $$ VALUES ('expired') $$, 'an expired invite is refused');
+SELECT is_empty($$ SELECT 1 FROM public.memberships WHERE user_id = 'late' $$, 'no membership from a refused invite');
+RESET ROLE;
+SELECT results_eq($$ SELECT status FROM public.invites WHERE id = 'inv-old' $$, $$ VALUES ('expired') $$,
+  'the expired invite is flagged');
+
+-- customers --------------------------------------------------------------------------
+INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+SELECT org, org || '_recep', 'recep', 'receptionist', 'active', now(),
+       private.default_permissions('receptionist') || '{"canManageCustomers":false}', now()
+FROM ids;
+
+SELECT pg_temp.as_user('pro');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT * FROM public.register_customer((SELECT org FROM ids), 'Ana', '5511912345678') $$,
+  '42501', NULL, 'without canManageCustomers nobody registers customers');
+SELECT pg_temp.as_user('founder');
+SELECT lives_ok($$ SELECT * FROM public.register_customer((SELECT org FROM ids), 'Ana', '5511912345678') $$,
+  'a customer manager registers someone else');
+SELECT results_eq($$ SELECT u.display_name, u.mobile FROM public.customers c JOIN public.users u ON u.uid = c.user_id $$,
+  $$ VALUES ('Ana', '5511912345678') $$, 'the customer and their user exist');
+SELECT throws_ok($$ SELECT * FROM public.register_customer((SELECT org FROM ids), 'Bia', '5511912345678') $$,
+  '23505', NULL, 'a WhatsApp in use is refused');
+
+SELECT pg_temp.as_user('late');
+SELECT results_eq($$ SELECT created FROM public.join_org_as_customer((SELECT org FROM ids)) $$,
+  $$ VALUES (true) $$, 'a visitor joins as a customer');
+SELECT results_eq($$ SELECT created FROM public.join_org_as_customer((SELECT org FROM ids)) $$,
+  $$ VALUES (false) $$, 'joining again is idempotent');
+
+SELECT * FROM finish();
+ROLLBACK;
