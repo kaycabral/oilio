@@ -3,8 +3,9 @@
 import type { CustomerCancelReason, Subscription } from '@/domain'
 import { CUSTOMER_CANCEL_REASON_MESSAGES, SUBSCRIPTION_STATUS_LABEL } from '@/domain'
 import { cancelOwnSubscription } from '@/features/me/adapters/subscriptions.actions'
-import { Button } from '@cbrl/design'
+import { Button, List } from '@cbrl/design'
 import { useState, useTransition } from 'react'
+import { toast } from 'sonner'
 
 export type SubscriptionRowData = {
   subscription: Subscription
@@ -13,61 +14,73 @@ export type SubscriptionRowData = {
   cantCancelReason: CustomerCancelReason | null
 }
 
-export function SubscriptionRow({ data }: { data: SubscriptionRowData }) {
-  const [pending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
-  const [cancelled, setCancelled] = useState(false)
-  const { subscription, orgName, canCancel, cantCancelReason } = data
+function statusLine(data: SubscriptionRowData, cancelled: boolean): string {
+  if (cancelled) return 'Cancelamento solicitado. A assinatura encerra ao fim do ciclo atual.'
+  const { subscription } = data
+  const status = `Status: ${SUBSCRIPTION_STATUS_LABEL[subscription.status]}`
+  return subscription.cancelAtPeriodEnd ? `${status} · cancela ao fim do ciclo` : status
+}
 
-  if (cancelled) {
+export function MySubscriptionsList({ rows }: { rows: readonly SubscriptionRowData[] }) {
+  const [cancelled, setCancelled] = useState<ReadonlySet<string>>(new Set())
+  return (
+    <List
+      aria-label="Minhas assinaturas"
+      items={rows}
+      getKey={(row) => row.subscription.id}
+      empty={{
+        title: 'Nenhuma assinatura',
+        description: 'Você ainda não possui assinaturas. Entre em contato com seu estabelecimento.',
+      }}
+      renderItem={(row) => {
+        const done = cancelled.has(row.subscription.id)
+        return {
+          title: row.orgName,
+          description: `${row.subscription.plan.name} · ${statusLine(row, done)}`,
+          actions: done ? undefined : (
+            <SubscriptionActions
+              data={row}
+              onCancelled={() => setCancelled((prev) => new Set(prev).add(row.subscription.id))}
+            />
+          ),
+        }
+      }}
+    />
+  )
+}
+
+function SubscriptionActions({
+  data,
+  onCancelled,
+}: {
+  data: SubscriptionRowData
+  onCancelled: () => void
+}) {
+  const [pending, startTransition] = useTransition()
+  const { subscription, canCancel, cantCancelReason } = data
+
+  if (!canCancel) {
     return (
-      <div className="rounded-lg border p-4 text-sm">
-        <p className="font-medium">
-          {orgName} — {subscription.plan.name}
-        </p>
-        <p className="text-muted-foreground" role="status">
-          Cancelamento solicitado. A assinatura encerra ao fim do ciclo atual.
-        </p>
-      </div>
+      <span className="text-muted-foreground text-xs">
+        {cantCancelReason ? CUSTOMER_CANCEL_REASON_MESSAGES[cantCancelReason] : null}
+      </span>
     )
   }
 
   function handleCancel() {
-    setError(null)
     startTransition(async () => {
       const result = await cancelOwnSubscription({
         orgId: subscription.orgId,
         subscriptionId: subscription.id,
       })
-      if (!result.ok) setError(result.error)
-      else setCancelled(true)
+      if (!result.ok) toast.error(result.error)
+      else onCancelled()
     })
   }
 
-  const cantReason = cantCancelReason ? CUSTOMER_CANCEL_REASON_MESSAGES[cantCancelReason] : null
-
   return (
-    <div className="rounded-lg border p-4">
-      <p className="font-medium">{orgName}</p>
-      <p className="text-muted-foreground text-sm">{subscription.plan.name}</p>
-      <p className="text-muted-foreground mt-1 text-xs">
-        Status: {SUBSCRIPTION_STATUS_LABEL[subscription.status]}
-        {subscription.cancelAtPeriodEnd ? ' · cancela ao fim do ciclo' : ''}
-      </p>
-      <div className="mt-3 flex items-center gap-3">
-        {canCancel ? (
-          <Button variant="destructive" onClick={handleCancel} disabled={pending}>
-            {pending ? 'Cancelando…' : 'Cancelar assinatura'}
-          </Button>
-        ) : (
-          <span className="text-muted-foreground text-xs">{cantReason}</span>
-        )}
-      </div>
-      {error ? (
-        <p className="text-destructive mt-2 text-sm" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <Button variant="destructive" size="sm" onClick={handleCancel} disabled={pending}>
+      {pending ? 'Cancelando…' : 'Cancelar assinatura'}
+    </Button>
   )
 }

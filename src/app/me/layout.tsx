@@ -1,6 +1,7 @@
 import { MeShell } from '@/components/me-shell'
 import { getSessionUser } from '@/shared/auth/session'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
+import { getUserDoc } from '@/shared/org/membership'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
@@ -24,9 +25,17 @@ async function SignedInMe({ children }: { children: React.ReactNode }) {
   const linkedOrgIds = await listLinkedOrgIds(session.uid)
   if (linkedOrgIds.length === 0) redirect('/')
 
+  const doc = await getUserDoc(session.uid)
+
   return (
     <MeShell
-      user={{ name: session.displayName, secondary: session.email, avatarUrl: session.picture }}
+      user={{
+        name: doc?.displayName ?? session.displayName,
+        email: doc?.email ?? session.email,
+        avatarUrl: doc?.avatarUrl ?? session.picture,
+        mobile: doc?.mobile ?? null,
+        birthDate: doc?.birthDate ?? null,
+      }}
     >
       {children}
     </MeShell>

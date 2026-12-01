@@ -4,11 +4,13 @@ const mocks = vi.hoisted(() => ({
   isSupabaseConfigured: vi.fn(() => true),
   getSessionUser: vi.fn(),
   listLinkedOrgIds: vi.fn((): Promise<string[]> => Promise.resolve([])),
+  getUserDoc: vi.fn(() => Promise.resolve(null)),
 }))
 
 vi.mock('@/shared/auth/session', () => ({ getSessionUser: mocks.getSessionUser }))
 vi.mock('@cbrl/supabase', () => ({ isSupabaseConfigured: mocks.isSupabaseConfigured }))
 vi.mock('@/shared/identity/org-links', () => ({ listLinkedOrgIds: mocks.listLinkedOrgIds }))
+vi.mock('@/shared/org/membership', () => ({ getUserDoc: mocks.getUserDoc }))
 
 vi.mock('@/components/me-shell', () => ({
   MeShell: ({ children }: { children: React.ReactNode }) => (
