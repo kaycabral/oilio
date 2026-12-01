@@ -28,6 +28,8 @@ jobs:
     with:
       environment: preview
       project-id: ${{ vars.VERCEL_PROJECT_ID }}
+    # Required for the called job to read its environment's VERCEL_TOKEN.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
     permissions:
       contents: read
       pull-requests: write
