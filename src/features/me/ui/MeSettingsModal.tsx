@@ -64,7 +64,6 @@ export function MeSettingsModal({ user }: { user: MeSettingsUser }) {
         name: user.name,
         secondary: user.email,
         avatarUrl: user.avatarUrl,
-        section: 'account',
       }}
       signOut={{
         onSelect: () => {
