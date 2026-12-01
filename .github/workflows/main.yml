@@ -1,4 +1,6 @@
-# Push to main: migrate the production schema, then Vercel promotes the deploy.
+# Push to main: migrate the production schema, build and upload the app without
+# the domains, smoke-test that deployment, then promote it. Vercel's Git
+# integration is off (vercel.json): this workflow is the only path to production.
 #
 # The ruleset makes every change land through a PR that passed `CI passed` with
 # its branch up to date, so main's tree is the exact tree the PR already proved.
@@ -16,8 +18,7 @@ on:
   workflow_dispatch:
 
 # Never cancel: a run may be applying production migrations. Queued runs collapse
-# to the newest one, which is fine: migrations are cumulative and Vercel promotes
-# only the commit whose `Deploy (migrate database)` check passed.
+# to the newest one, which is fine: migrations are cumulative.
 concurrency:
   group: main
   cancel-in-progress: false
@@ -41,11 +42,8 @@ jobs:
     permissions:
       contents: read
 
-  # Its name is the GitHub check Vercel's Deployment Checks wait on before
-  # promoting: renaming it means changing it there too (docs/production.md).
-  # `always()` matters: a skipped check counts as passing there, so this job
-  # fails explicitly whenever the commit is not proven, turning it into a
-  # blocked promotion instead of a silent one.
+  # `always()` matters: a skipped ancestor would skip this job silently, so it
+  # fails explicitly whenever the commit is not proven.
   deploy:
     name: Deploy (migrate database)
     needs: [provenance, checks]
@@ -74,3 +72,39 @@ jobs:
           # lock needs (the 6543 transaction pooler does not).
           POSTGRES_URL_NON_POOLING: ${{ secrets.POSTGRES_URL_NON_POOLING }}
         run: pnpm db:migrate
+
+  # Builds on this runner and uploads the prebuilt output without the domains
+  # (toolkit vercel-deploy.yml, promote: false): the old app keeps serving until
+  # the smoke passes, which is why migrations are expand → contract.
+  upload-app:
+    name: Upload app
+    needs: deploy
+    if: always() && needs.deploy.result == 'success'
+    uses: kaycabral/toolkit/.github/workflows/vercel-deploy.yml@d05c1aaf14bc9251c484191e73d07c89923c51e0 # ci/vercel-prebuilt-deploys
+    with:
+      environment: production
+      project-id: ${{ vars.VERCEL_PROJECT_ID }}
+      promote: false
+    permissions:
+      contents: read
+      pull-requests: write
+
+  smoke:
+    name: Smoke (production)
+    needs: upload-app
+    uses: ./.github/workflows/smoke.yml
+    with:
+      url: ${{ needs.upload-app.outputs.url }}
+      commit: ${{ github.sha }}
+    secrets:
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    permissions:
+      contents: read
+
+  promote:
+    name: Promote
+    needs: [upload-app, smoke]
+    uses: kaycabral/toolkit/.github/workflows/vercel-promote.yml@d05c1aaf14bc9251c484191e73d07c89923c51e0 # ci/vercel-prebuilt-deploys
+    with:
+      url: ${{ needs.upload-app.outputs.url }}
+    permissions: {}
