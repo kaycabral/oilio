@@ -15,7 +15,7 @@ import { getDefaultPaymentMethod, listRecentInvoices } from '@/shared/billing/bi
 import type { LinkedEstablishment } from '@/shared/identity/org-links'
 import { listMyCustomerEstablishments } from '@/shared/identity/org-links'
 import { track } from '@/shared/lib/track'
-import { getOrgBilling } from '@/shared/org/billing-read'
+import { getOrgBilling, isBillingEnabled } from '@/shared/org/billing-read'
 import { getActiveOrgContext, hasMembershipCapability } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
@@ -121,6 +121,7 @@ export type BillingSectionData = {
   canManageBilling: boolean
   paymentMethod: PaymentMethodSummary | null
   invoices: InvoiceSummary[]
+  billingPaused: boolean
 }
 
 export async function loadBillingSection(): Promise<SettingsLoadResult<BillingSectionData>> {
@@ -165,6 +166,7 @@ export async function loadBillingSection(): Promise<SettingsLoadResult<BillingSe
       canManageBilling: hasMembershipCapability(ctx.membership, 'canManageBilling'),
       paymentMethod,
       invoices,
+      billingPaused: !isBillingEnabled(),
     },
   }
 }

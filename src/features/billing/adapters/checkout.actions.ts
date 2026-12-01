@@ -5,7 +5,7 @@ import { settingsHash } from '@/features/settings/core/settings-sections'
 import { getStripe } from '@/shared/billing/stripe-client'
 import { stripePriceId } from '@/shared/billing/stripe-prices'
 import { formString } from '@/shared/form-data'
-import { getOrgBilling } from '@/shared/org/billing-read'
+import { getOrgBilling, isBillingEnabled } from '@/shared/org/billing-read'
 import { guardCapability } from '@/shared/org/membership'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
 import { toRoute } from '@/shared/routes'
@@ -54,6 +54,7 @@ async function resolveStripeCustomer(orgId: string, ownerEmail: string | null): 
 export async function startCheckout(formData: FormData): Promise<CheckoutResult> {
   const r = await guardCapability('canManageBilling')
   if (!r.ok) return { ok: false, error: r.error }
+  if (!isBillingEnabled()) return { ok: false, error: 'Assinaturas indisponíveis no momento.' }
 
   const tier = parseTier(formString(formData, 'tier').trim())
   const cycle = parseCycle(formString(formData, 'cycle').trim())

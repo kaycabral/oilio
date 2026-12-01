@@ -114,3 +114,21 @@ describe('getOrgTier', () => {
     expect(await getOrgTier('org-empty')).toBe('free')
   })
 })
+
+describe('BILLING_ENABLED=false (billing paused)', () => {
+  it('grants every org the complimentary Advanced tier without touching the DB', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'false')
+    try {
+      const billing = await getOrgBilling('org-1')
+      expect(billing).toMatchObject({
+        tier: 'advanced',
+        stripeCustomerId: null,
+        stripeSubscriptionId: null,
+      })
+      expect(await getOrgTier('org-1')).toBe('advanced')
+      expect(mocks.readRows).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+})
