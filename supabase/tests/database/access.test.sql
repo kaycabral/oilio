@@ -109,12 +109,13 @@ SET LOCAL ROLE authenticated;
 SELECT is_empty($$ SELECT id FROM public.categories $$, 'a customer does not read org internals');
 SELECT results_eq($$ SELECT id FROM public.customers $$, $$ VALUES ('cust-c') $$,
   'a customer reads their own customer record');
-SELECT results_eq($$ SELECT id FROM public.orgs $$, $$ VALUES ('org-a') $$,
-  'a customer reads the org they are a customer of');
-SELECT results_eq($$ SELECT id FROM public.units $$, $$ VALUES ('unit-a') $$,
-  'a customer reads only the unit they booked');
-SELECT results_eq($$ SELECT id FROM public.catalog_items $$, $$ VALUES ('svc-a') $$,
-  'a customer reads only the service they booked');
+SELECT is_empty($$ SELECT id FROM public.orgs $$,
+  'a customer does not read org rows (owner, contacts)');
+SELECT is_empty($$ SELECT id FROM public.units $$,
+  'a customer does not read unit rows (contact and tax data)');
+SELECT results_eq($$ SELECT org_slug, unit_name, service_name FROM public.my_appointments() $$,
+  $$ VALUES ('org-a'::text, 'Unit A'::text, 'Corte'::text) $$,
+  'a customer reads their appointments with public labels only');
 SELECT is_empty($$ SELECT id FROM public.member_operations $$,
   'a customer does not read member operations');
 SELECT results_eq($$ SELECT uid FROM public.users $$, $$ VALUES ('client-c') $$,

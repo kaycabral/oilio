@@ -38,9 +38,6 @@ export function signedWebhook(event: Record<string, unknown>): {
 export async function releaseStripeCustomer(stripeCustomerId: string): Promise<void> {
   const db = adminDb()
   must(
-    await db.from('org_billing_stripe_index').delete().eq('stripe_customer_id', stripeCustomerId),
-  )
-  must(
     await db
       .from('org_billing')
       .update({ stripe_customer_id: null })

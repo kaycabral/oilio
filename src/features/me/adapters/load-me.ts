@@ -1,33 +1,44 @@
 import {
   type Appointment,
-  type CatalogItem,
-  DEFAULT_UNIT_TIMEZONE,
-  type MemberOperation,
-  type Order,
-  type Org,
-  type StoredUnit,
-  type Subscription,
   canCustomerCancelAppointment,
   canCustomerCancelSubscription,
+  DEFAULT_UNIT_TIMEZONE,
   normalizeCancellationPolicy,
+  type Order,
+  OrderItem,
+  type Subscription,
 } from '@/domain'
+import {
+  loadOwnAppointmentContexts,
+  type OwnAppointmentContext,
+  type OwnAppointmentUnit,
+  ownAppointmentUnit,
+} from '@/features/me/adapters/own-appointment-context'
 import { appointmentPriceLabel } from '@/features/me/core/appointment-price'
 import { describeCancelReason } from '@/features/me/core/cancel-notice'
 import type { AppointmentRowData } from '@/features/me/ui/AppointmentActions'
 import type { SubscriptionRowData } from '@/features/me/ui/SubscriptionRow'
-import { loadClosedOrdersByAppointmentForOrg } from '@/features/orders/adapters/order-financial-read'
 import { getSessionUser } from '@/shared/auth/session'
-import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { sessionDb } from '@/shared/db/client'
 import { appointmentFromRow } from '@/shared/db/mappers/appointment'
 import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
+import { getPublicOrgNamesByIds } from '@/shared/db/public-org'
 import { must } from '@/shared/db/query'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
-import { listMemberOperationsForOrg } from '@/shared/org/member-operation-read'
-import { getOrg } from '@/shared/org/org'
-import { listStoredUnitsForOrg } from '@/shared/org/unit-read'
+import { Schema } from 'effect'
 import { redirect } from 'next/navigation'
 import 'server-only'
+
+type AppointmentUnit = OwnAppointmentUnit
+
+const decodeOrderItems = Schema.decodeUnknownSync(Schema.Array(OrderItem))
+
+function closedOrderFromContext(
+  c: OwnAppointmentContext,
+): Pick<Order, 'items' | 'discountCents'> | null {
+  if (c.order_items === null) return null
+  return { items: [...decodeOrderItems(c.order_items)], discountCents: c.order_discount_cents ?? 0 }
+}
 
 export type MyAppointmentsPageData = {
   upcoming: AppointmentRowData[]
@@ -53,10 +64,10 @@ function buildAppointmentRow(
   a: Appointment,
   ctx: {
     orgSlug: string
-    service: CatalogItem | undefined
-    memberOperation: MemberOperation | undefined
-    unit: StoredUnit | undefined
-    closedOrder: Order | null
+    serviceName: string | null
+    professionalName: string | null
+    unit: AppointmentUnit | null
+    closedOrder: Pick<Order, 'items' | 'discountCents'> | null
   },
 ): AppointmentRowData {
   const { unit } = ctx
@@ -103,8 +114,8 @@ function buildAppointmentRow(
     orgSlug: ctx.orgSlug,
     unitSlug: unit?.slug ?? null,
     appointmentId: a.id,
-    serviceName: ctx.service?.name ?? 'Serviço',
-    memberOperationName: ctx.memberOperation?.name ?? '—',
+    serviceName: ctx.serviceName ?? 'Serviço',
+    memberOperationName: ctx.professionalName ?? '—',
     unitName: unit?.name ?? '—',
     startAtLabel,
     endAtLabel,
@@ -124,46 +135,20 @@ export async function loadMyAppointmentsPage(): Promise<MyAppointmentsPageData> 
   }
 
   const appointments = await loadAppointmentsAcrossOrgs(session.uid)
-
-  const orgIds = Array.from(new Set(appointments.map((a) => a.orgId)))
-  const orgs = new Map<string, Org>()
-  const services = new Map<string, CatalogItem>()
-  const memberOperations = new Map<string, MemberOperation>()
-  const units = new Map<string, StoredUnit>()
-  const closedOrders = new Map<string, Order>()
-
-  await Promise.all(
-    orgIds.map(async (tid) => {
-      const [org, catalogItems, enrichedPros, storedUnits, ordersByAppointment] = await Promise.all(
-        [
-          getOrg(tid),
-          listCatalogItems(tid),
-          listMemberOperationsForOrg(tid),
-          listStoredUnitsForOrg(tid),
-          loadClosedOrdersByAppointmentForOrg(tid),
-        ],
-      )
-      if (org) orgs.set(tid, org)
-      for (const item of catalogItems) services.set(`${tid}:${item.id}`, item)
-      for (const p of enrichedPros) memberOperations.set(`${tid}:${p.id}`, p)
-      for (const u of storedUnits) units.set(`${tid}:${u.id}`, u)
-      for (const [appointmentId, order] of ordersByAppointment)
-        closedOrders.set(`${tid}:${appointmentId}`, order)
-    }),
-  )
+  const contexts = await loadOwnAppointmentContexts()
 
   const upcoming: AppointmentRowData[] = []
   const past: AppointmentRowData[] = []
 
   for (const a of appointments) {
-    const org = orgs.get(a.orgId)
-    if (!org) continue
+    const context = contexts.get(a.id)
+    if (!context) continue
     const row = buildAppointmentRow(a, {
-      orgSlug: org.slug,
-      service: services.get(`${a.orgId}:${a.serviceId}`),
-      memberOperation: memberOperations.get(`${a.orgId}:${a.memberOperationId}`),
-      unit: units.get(`${a.orgId}:${a.unitId}`),
-      closedOrder: closedOrders.get(`${a.orgId}:${a.id}`) ?? null,
+      orgSlug: context.org_slug,
+      serviceName: context.service_name,
+      professionalName: context.professional_name,
+      unit: ownAppointmentUnit(context),
+      closedOrder: closedOrderFromContext(context),
     })
     if (a.status === 'scheduled' && new Date(a.startAt).getTime() > Date.now()) {
       upcoming.push(row)
@@ -198,21 +183,15 @@ export async function loadMySubscriptionsPage(): Promise<MySubscriptionsPageData
 
   if (subscriptions.length === 0) return { empty: true }
 
-  const orgIds = Array.from(new Set(subscriptions.map((s) => s.orgId)))
-  const orgsById = new Map<string, Org>()
-  await Promise.all(
-    orgIds.map(async (tid) => {
-      const org = await getOrg(tid)
-      if (org) orgsById.set(tid, org)
-    }),
+  const orgNames = await getPublicOrgNamesByIds(
+    Array.from(new Set(subscriptions.map((s) => s.orgId))),
   )
 
   const rows: SubscriptionRowData[] = subscriptions.map((subscription) => {
-    const org = orgsById.get(subscription.orgId)
     const decision = canCustomerCancelSubscription(subscription, session.uid)
     return {
       subscription,
-      orgName: org?.name ?? 'Estabelecimento',
+      orgName: orgNames.get(subscription.orgId) ?? 'Estabelecimento',
       canCancel: decision.canCancel,
       cantCancelReason: decision.canCancel ? null : decision.reason,
     }

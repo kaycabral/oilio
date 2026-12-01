@@ -10,9 +10,13 @@ import {
   getOrgDayBoundsUtc,
   normalizeCancellationPolicy,
 } from '@/domain'
-import { loadActiveCatalogService } from '@/features/agenda/adapters/appointment-write-helpers'
 import { validateAppointmentWrite } from '@/features/agenda/adapters/validate-appointment-write'
+import {
+  loadOwnAppointmentContext,
+  ownAppointmentUnit,
+} from '@/features/me/adapters/own-appointment-context'
 import { formatNoticeWindow } from '@/features/me/core/cancel-notice'
+import { listPublicBusy } from '@/features/self-book/adapters/public-booking'
 import { getSessionUser } from '@/shared/auth/session'
 import { sessionDb } from '@/shared/db/client'
 import { appointmentFromRow, appointmentToRow } from '@/shared/db/mappers/appointment'
@@ -20,8 +24,6 @@ import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { track } from '@/shared/lib/track'
-import { listMemberOperationAppointmentsInRange } from '@/shared/org/appointment-read'
-import { getUnitById } from '@/shared/org/unit-read'
 
 async function loadAppointmentById(
   orgId: string,
@@ -63,8 +65,9 @@ async function saveOwnAppointment(
 
 export type SelfCancelResult = { ok: true } | { ok: false; error: string }
 
-async function readLiveUnitCancellationPolicy(orgId: string, unitId: string): Promise<unknown> {
-  const unit = await getUnitById(orgId, unitId)
+async function readLiveUnitCancellationPolicy(appointmentId: string): Promise<unknown> {
+  const context = await loadOwnAppointmentContext(appointmentId)
+  const unit = context ? ownAppointmentUnit(context) : null
   if (unit && unit.agenda.mode === 'appointment') {
     return unit.agenda.cancellationPolicy
   }
@@ -86,9 +89,7 @@ export async function cancelOwnAppointment(input: {
 
   const policy = appointment.cancellationPolicySnapshot
     ? normalizeCancellationPolicy(appointment.cancellationPolicySnapshot)
-    : normalizeCancellationPolicy(
-        await readLiveUnitCancellationPolicy(input.orgId, appointment.unitId),
-      )
+    : normalizeCancellationPolicy(await readLiveUnitCancellationPolicy(appointment.id))
 
   const check = canCustomerCancelAppointment(appointment, policy)
   if (!check.ok) {
@@ -149,17 +150,15 @@ export async function loadOwnRescheduleBusy(input: {
     return { ok: false, error: 'Agendamento não encontrado.' }
   }
 
-  const unit = await getUnitById(input.orgId, appointment.unitId)
-  if (!unit) return { ok: false, error: 'Unidade não encontrada.' }
+  const context = await loadOwnAppointmentContext(appointment.id)
+  const unit = context ? ownAppointmentUnit(context) : null
+  if (!context || !unit) return { ok: false, error: 'Unidade não encontrada.' }
 
   const { startUtc, endUtc } = getOrgDayBoundsUtc(input.date, unit.timezone)
-  const busy = await listMemberOperationAppointmentsInRange(
-    input.orgId,
-    appointment.memberOperationId,
-    {
-      startUtc,
-      endUtc,
-    },
+  const busy = (await listPublicBusy(input.orgId, unit.id, { startUtc, endUtc })).filter(
+    (a) =>
+      a.memberOperationId === appointment.memberOperationId &&
+      !(a.startAt === appointment.startAt && a.endAt === appointment.endAt),
   )
   return {
     ok: true,
@@ -193,9 +192,7 @@ export async function rescheduleOwnAppointment(input: {
 
   const policy = appointment.cancellationPolicySnapshot
     ? normalizeCancellationPolicy(appointment.cancellationPolicySnapshot)
-    : normalizeCancellationPolicy(
-        await readLiveUnitCancellationPolicy(input.orgId, appointment.unitId),
-      )
+    : normalizeCancellationPolicy(await readLiveUnitCancellationPolicy(appointment.id))
   const check = canCustomerCancelAppointment(appointment, policy)
   if (!check.ok) {
     switch (check.reason) {
@@ -215,8 +212,9 @@ export async function rescheduleOwnAppointment(input: {
     }
   }
 
-  const unit = await getUnitById(input.orgId, appointment.unitId)
-  if (!unit) return { ok: false, error: 'Unidade não encontrada.' }
+  const context = await loadOwnAppointmentContext(appointment.id)
+  const unit = context ? ownAppointmentUnit(context) : null
+  if (!context || !unit) return { ok: false, error: 'Unidade não encontrada.' }
 
   const [hh, mm] = input.startTime.split(':').map(Number)
   const newStartAt = fromOrgTime(
@@ -227,9 +225,9 @@ export async function rescheduleOwnAppointment(input: {
     new Date(newStartAt).getTime() + appointment.serviceDurationMinutesSnapshot * 60_000,
   ).toISOString()
 
-  const item = await loadActiveCatalogService(input.orgId, appointment.serviceId)
-  if (typeof item === 'string') return { ok: false, error: item }
-  const serviceCategoryId = item.categoryId
+  if (context.service_name === null) return { ok: false, error: 'Serviço não encontrado' }
+  if (!context.service_active) return { ok: false, error: 'Serviço inativo' }
+  const serviceCategoryId = context.service_category_id
 
   const validation = await validateAppointmentWrite({
     orgId: input.orgId,

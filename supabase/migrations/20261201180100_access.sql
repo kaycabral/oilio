@@ -360,4 +360,4 @@ CREATE POLICY "member_funnel_events: actor writes" ON public.member_funnel_event
 CREATE POLICY "member_funnel_events: managers read" ON public.member_funnel_events FOR SELECT TO authenticated
   USING (private.is_manager(org_id));
 
--- stripe_webhook_events and org_billing_stripe_index: service role only (no grants).
+-- stripe_webhook_events: service role only (no grants).

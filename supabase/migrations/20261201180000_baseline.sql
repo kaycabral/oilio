@@ -467,11 +467,6 @@ CREATE TABLE public.org_billing (
 
 ALTER TABLE ONLY public.org_billing FORCE ROW LEVEL SECURITY;
 
-CREATE TABLE public.org_billing_stripe_index (
-    stripe_customer_id text NOT NULL,
-    org_id text NOT NULL
-);
-
 CREATE TABLE public.org_links (
     user_id text NOT NULL,
     org_id text NOT NULL,
@@ -727,9 +722,6 @@ ALTER TABLE ONLY public.orders
 
 ALTER TABLE ONLY public.org_billing
     ADD CONSTRAINT org_billing_pkey PRIMARY KEY (org_id);
-
-ALTER TABLE ONLY public.org_billing_stripe_index
-    ADD CONSTRAINT org_billing_stripe_index_pkey PRIMARY KEY (stripe_customer_id);
 
 ALTER TABLE ONLY public.org_links
     ADD CONSTRAINT org_links_pkey PRIMARY KEY (user_id, org_id);
@@ -1100,8 +1092,6 @@ ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.org_billing ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE public.org_billing_stripe_index ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.org_links ENABLE ROW LEVEL SECURITY;
 

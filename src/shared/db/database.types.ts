@@ -621,20 +621,6 @@ isOneToOne: true
       referencedColumns: ["org_id"]
     }
                   ]
-                },"org_billing_stripe_index": {
-                  Row: {
-                    "org_id": string,"stripe_customer_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "org_id": string,"stripe_customer_id": string
-                  }
-                  Update: {
-                    "org_id"?: string,"stripe_customer_id"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"org_links": {
                   Row: {
                     "linked_at": string,"org_id": string,"user_id": string
@@ -904,6 +890,11 @@ isOneToOne: false
 "join_org_as_customer":
 { Args: { "p_acquisition"?: Json,"p_org_id": string }; Returns: {
               "created": boolean,"customer_id": string
+            }[]
+                           },
+"my_appointments":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "appointment_id": string,"order_discount_cents": number,"order_items": Json,"org_id": string,"org_slug": string,"professional_name": string,"service_active": boolean,"service_category_id": string,"service_name": string,"unit_agenda": Json,"unit_id": string,"unit_name": string,"unit_slug": string,"unit_timezone": string
             }[]
                            },
 "public_unit_blocks":
