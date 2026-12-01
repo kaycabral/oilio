@@ -63,7 +63,7 @@ export async function getPublicAvailability(
 
   const candidates = professionals.filter(
     (p) =>
-      p.serviceIds.includes(service.id) &&
+      p.catalogServiceIds.includes(service.id) &&
       (!opts.memberOperationId || p.id === opts.memberOperationId),
   )
   if (candidates.length === 0) {

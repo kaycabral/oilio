@@ -44,7 +44,7 @@ async function loadWizardPageEntities(
   if (!publicService) notFound()
   const professionals = await listPublicUnitProfessionals(bundle.org.id, bundle.unit.id)
   const memberOperation = professionals.find((p) => p.id === memberOperationQ)
-  if (!memberOperation || !memberOperation.serviceIds.includes(publicService.id)) notFound()
+  if (!memberOperation || !memberOperation.catalogServiceIds.includes(publicService.id)) notFound()
 
   return { bundle, publicService, memberOperation, rawService: publicService }
 }

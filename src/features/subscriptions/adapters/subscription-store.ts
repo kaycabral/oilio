@@ -38,8 +38,6 @@ export async function getChargeById(orgId: string, id: string): Promise<Charge |
   return row ? chargeFromRow(row) : null
 }
 
-
-
 /** @remarks Updates one subscription row; throws when no visible row matched. */
 export async function updateSubscription(
   orgId: string,
@@ -52,7 +50,6 @@ export async function updateSubscription(
   )
   if (rows.length === 0) throw new Error('subscription not found')
 }
-
 
 export async function deleteSubscriptionRow(orgId: string, id: string): Promise<void> {
   const db = await sessionDb()

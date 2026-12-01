@@ -148,8 +148,8 @@ export async function listMemberOperationsForServiceInUnit(
     idsWithUnit(orgId, unitId),
     listMemberOperationIdsForService(orgId, serviceId),
   ])
-  const serviceIds = new Set(forService)
-  const ids = inUnit.filter((id) => serviceIds.has(id))
+  const catalogServiceIds = new Set(forService)
+  const ids = inUnit.filter((id) => catalogServiceIds.has(id))
   if (ids.length === 0) return []
   const enriched = await enrichMemberOperations(orgId, await readMemberOperations(orgId, { ids }))
   return enriched.filter((p) => p.operationalStatus === 'operational').sort(byName)

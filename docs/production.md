@@ -18,11 +18,11 @@ Runbook do ambiente de produção do oilio: o que roda onde, como mudança chega
 
 ### Acesso ao banco
 
-| Quem                                  | Como                                                   | Limite                                                   |
-| ------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------- |
-| Migrations (CI)                       | `supabase db push`, role de login temporária do CLI    | token de escopo só deste projeto                         |
-| App (Vercel)                          | Data API como `anon` / `authenticated`                 | RLS (`FORCE`) + grants explícitos (ADR 0022)             |
-| Crons e webhook do Stripe (`/api/**`) | Data API com a chave secreta (`serviceDb()`)           | só route handlers; nunca em componente ou server action  |
+| Quem                                  | Como                                                | Limite                                                  |
+| ------------------------------------- | --------------------------------------------------- | ------------------------------------------------------- |
+| Migrations (CI)                       | `supabase db push`, role de login temporária do CLI | token de escopo só deste projeto                        |
+| App (Vercel)                          | Data API como `anon` / `authenticated`              | RLS (`FORCE`) + grants explícitos (ADR 0022)            |
+| Crons e webhook do Stripe (`/api/**`) | Data API com a chave secreta (`serviceDb()`)        | só route handlers; nunca em componente ou server action |
 
 A **Data API precisa estar ligada** no projeto (Settings → API, schema `public` exposto).
 
@@ -89,13 +89,13 @@ A **Data API precisa estar ligada** no projeto (Settings → API, schema `public
 
 Envs de Production (todas server-only, exceto `NEXT_PUBLIC_*`):
 
-| Env                                                                | Valor                                                                                                                                      |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | projeto Supabase                                                                                                                           |
-| `NEXT_PUBLIC_SITE_URL`                                             | `https://www.oilio.com.br`                                                                                                                 |
-| `SUPABASE_SECRET_KEY`                                              | secret key do Supabase: só crons, webhook do Stripe e exclusão de conta (`src/app/api/**`)                                                  |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*`     | Stripe live ([stripe-setup.md](stripe-setup.md))                                                                                           |
-| `CRON_SECRET`                                                      | aleatório (≥ 32 bytes); a Vercel manda no header dos crons                                                                                 |
+| Env                                                                | Valor                                                                                      |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | projeto Supabase                                                                           |
+| `NEXT_PUBLIC_SITE_URL`                                             | `https://www.oilio.com.br`                                                                 |
+| `SUPABASE_SECRET_KEY`                                              | secret key do Supabase: só crons, webhook do Stripe e exclusão de conta (`src/app/api/**`) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*`     | Stripe live ([stripe-setup.md](stripe-setup.md))                                           |
+| `CRON_SECRET`                                                      | aleatório (≥ 32 bytes); a Vercel manda no header dos crons                                 |
 
 - **Nunca** `ENABLE_TEST_AUTH` em Production/Preview.
 - Previews não recebem as envs de banco/Stripe de produção.

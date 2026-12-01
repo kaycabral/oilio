@@ -66,7 +66,7 @@ export async function getPublicUnitBundle(
   if (opts.memberOperationId) {
     const professionals = await listPublicUnitProfessionals(org.id, unit.id)
     memberOperation = professionals.find((p) => p.id === opts.memberOperationId) ?? null
-    const proServiceIds = new Set(memberOperation?.serviceIds ?? [])
+    const proServiceIds = new Set(memberOperation?.catalogServiceIds ?? [])
     catalogServiceItems = catalogServiceItems.filter((s) => proServiceIds.has(s.id))
   }
 

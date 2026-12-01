@@ -64,7 +64,7 @@ async function resolveWizardEntities(
 
   const memberOperation = professionals.find((p) => p.id === fields.memberOperationId)
   if (!memberOperation) return 'Profissional indisponível.'
-  if (!memberOperation.serviceIds.includes(service.id)) {
+  if (!memberOperation.catalogServiceIds.includes(service.id)) {
     return 'Profissional não executa este serviço.'
   }
 

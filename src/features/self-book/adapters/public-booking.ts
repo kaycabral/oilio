@@ -27,7 +27,7 @@ export type PublicUnit = {
   mobile: string | null
 }
 
-export type PublicProfessional = { id: string; name: string; serviceIds: string[] }
+export type PublicProfessional = { id: string; name: string; catalogServiceIds: string[] }
 
 const decodeAddress = Schema.decodeUnknownSync(Address)
 const decodeAgenda = Schema.decodeUnknownSync(UnitAgendaConfig)
@@ -84,7 +84,7 @@ export async function listPublicUnitProfessionals(
   const rows = must(
     await db.rpc('public_unit_professionals', { p_org_id: orgId, p_unit_id: unitId }),
   )
-  return rows.map((row) => ({ id: row.id, name: row.name, serviceIds: row.service_ids }))
+  return rows.map((row) => ({ id: row.id, name: row.name, catalogServiceIds: row.service_ids }))
 }
 
 /** @remarks
@@ -134,7 +134,7 @@ export function bookableProfessional(
     operationalStatus: 'operational',
     defaultCommission: null,
     unitIds: [unitId],
-    catalogServiceIds: pro.serviceIds,
+    catalogServiceIds: pro.catalogServiceIds,
     createdAt: '',
     updatedAt: '',
   })

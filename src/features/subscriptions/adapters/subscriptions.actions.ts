@@ -16,9 +16,9 @@ import { newId } from '@/shared/db/new-id'
 import { must } from '@/shared/db/query'
 
 import {
+  applySubscriptionTransition,
   attemptWrite,
   getSubscriptionById,
-  applySubscriptionTransition,
   updateSubscription,
 } from '@/features/subscriptions/adapters/subscription-store'
 import {

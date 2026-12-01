@@ -74,14 +74,14 @@ export async function deleteCatalogItemRow(orgId: string, itemId: string): Promi
 export async function setMemberOperationServices(
   orgId: string,
   memberOperationId: string,
-  serviceIds: readonly string[],
+  catalogServiceIds: readonly string[],
 ): Promise<void> {
   const db = await sessionDb()
   must(
     await db
       .from('member_operations')
       .update({
-        catalog_service_ids: toJsonValue(serviceIds),
+        catalog_service_ids: toJsonValue(catalogServiceIds),
         updated_at: new Date().toISOString(),
       })
       .eq('org_id', orgId)
@@ -94,10 +94,10 @@ export async function setMemberOperationServices(
       .eq('org_id', orgId)
       .eq('member_operation_id', memberOperationId),
   )
-  if (serviceIds.length > 0) {
+  if (catalogServiceIds.length > 0) {
     must(
       await db.from('member_operation_services').insert(
-        serviceIds.map((serviceId) => ({
+        catalogServiceIds.map((serviceId) => ({
           org_id: orgId,
           member_operation_id: memberOperationId,
           service_id: serviceId,
