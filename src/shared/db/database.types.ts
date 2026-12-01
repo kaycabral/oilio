@@ -879,7 +879,34 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+"public_unit_blocks":
+{ Args: { "p_org_id": string,"p_unit_id": string }; Returns: {
+              "close": string,"end_at": string,"id": string,"kind": string,"member_operation_id": string,"open": string,"start_at": string,"weekday": string
+            }[]
+                           },
+"public_unit_busy":
+{ Args: { "p_from": string,"p_org_id": string,"p_to": string,"p_unit_id": string }; Returns: {
+              "end_at": string,"member_operation_id": string,"start_at": string
+            }[]
+                           },
+"public_unit_contact":
+{ Args: { "p_org_id": string,"p_unit_id": string }; Returns: string
+                           },
+"public_unit_professionals":
+{ Args: { "p_org_id": string,"p_unit_id": string }; Returns: {
+              "id": string,"name": string,"service_ids": (string)[]
+            }[]
+                           },
+"public_unit_services":
+{ Args: { "p_org_id": string,"p_unit_id": string }; Returns: {
+              "category_id": string,"category_name": string,"duration_minutes": number,"id": string,"name": string,"price_cents": number,"required_resources": (string)[]
+            }[]
+                           },
+"self_book_appointment":
+{ Args: { "p_appointment_id": string,"p_attribution"?: Json,"p_member_operation_id": string,"p_org_id": string,"p_service_id": string,"p_start_at": string,"p_unit_id": string }; Returns: {
+              "customer_created": boolean,"customer_id": string
+            }[]
+                           },
           }
           Enums: {
             "product_source": "official"|"external"|"org-contributed"
