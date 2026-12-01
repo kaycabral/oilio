@@ -1,17 +1,15 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
-export const TaxIdentity = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal('individual'), taxId: Schema.String }).mapFields(
-    Struct.map(Schema.mutableKey),
-  ),
-  Schema.Struct({
-    kind: Schema.Literal('company'),
-    taxId: Schema.String,
-    legalName: Schema.String,
-    tradeName: Schema.optional(Schema.NullOr(Schema.String)),
-  }).mapFields(Struct.map(Schema.mutableKey)),
+export const TaxIdentity = z.union([
+  z.object({ kind: z.literal('individual'), taxId: z.string() }),
+  z.object({
+    kind: z.literal('company'),
+    taxId: z.string(),
+    legalName: z.string(),
+    tradeName: z.string().nullable().optional(),
+  }),
 ])
-export type TaxIdentity = typeof TaxIdentity.Type
+export type TaxIdentity = z.infer<typeof TaxIdentity>
 
 export function isCompany(t: TaxIdentity): t is Extract<TaxIdentity, { kind: 'company' }> {
   return t.kind === 'company'
@@ -21,8 +19,8 @@ export function normalizeTaxId(raw: string): string {
   return raw.replace(/\D/g, '')
 }
 
-export const TaxRegime = Schema.Literals(['mei', 'simples_nacional', 'other'])
-export type TaxRegime = typeof TaxRegime.Type
+export const TaxRegime = z.literal(['mei', 'simples_nacional', 'other'])
+export type TaxRegime = z.infer<typeof TaxRegime>
 
 export function deriveTaxRegime(optsForSimples: boolean, optsForMei: boolean): TaxRegime {
   if (optsForMei) return 'mei'
@@ -30,8 +28,8 @@ export function deriveTaxRegime(optsForSimples: boolean, optsForMei: boolean): T
   return 'other'
 }
 
-export const CompanySize = Schema.Literals(['micro', 'small', 'other'])
-export type CompanySize = typeof CompanySize.Type
+export const CompanySize = z.literal(['micro', 'small', 'other'])
+export type CompanySize = z.infer<typeof CompanySize>
 
 export function deriveCompanySize(codigoPorte: number): CompanySize {
   if (codigoPorte === 1) return 'micro'
@@ -39,36 +37,36 @@ export function deriveCompanySize(codigoPorte: number): CompanySize {
   return 'other'
 }
 
-export const CnaeActivity = Schema.Struct({
-  code: Schema.String,
-  description: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type CnaeActivity = typeof CnaeActivity.Type
+export const CnaeActivity = z.object({
+  code: z.string(),
+  description: z.string(),
+})
+export type CnaeActivity = z.infer<typeof CnaeActivity>
 
-export const CompanyProfile = Schema.Struct({
-  taxId: Schema.String,
-  isMei: Schema.Boolean,
+export const CompanyProfile = z.object({
+  taxId: z.string(),
+  isMei: z.boolean(),
   taxRegime: TaxRegime,
   primaryActivity: CnaeActivity,
-  secondaryActivities: Schema.mutable(Schema.Array(CnaeActivity)),
+  secondaryActivities: z.array(CnaeActivity),
   companySize: CompanySize,
-  legalNature: Schema.String,
-  registrationStatus: Schema.String,
-  shareCapital: Schema.Number,
-  activityStartedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type CompanyProfile = typeof CompanyProfile.Type
+  legalNature: z.string(),
+  registrationStatus: z.string(),
+  shareCapital: z.number(),
+  activityStartedAt: z.string(),
+})
+export type CompanyProfile = z.infer<typeof CompanyProfile>
 
-export const UnitFiscal = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal('informal') }).mapFields(Struct.map(Schema.mutableKey)),
-  Schema.Struct({
-    kind: Schema.Literal('company'),
-    taxId: Schema.String,
+export const UnitFiscal = z.union([
+  z.object({ kind: z.literal('informal') }),
+  z.object({
+    kind: z.literal('company'),
+    taxId: z.string(),
     companyProfile: CompanyProfile,
-    formalizedAt: Schema.String,
-  }).mapFields(Struct.map(Schema.mutableKey)),
+    formalizedAt: z.string(),
+  }),
 ])
-export type UnitFiscal = typeof UnitFiscal.Type
+export type UnitFiscal = z.infer<typeof UnitFiscal>
 
 export const INFORMAL_UNIT_FISCAL: UnitFiscal = { kind: 'informal' }
 

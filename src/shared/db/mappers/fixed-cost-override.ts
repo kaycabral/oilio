@@ -1,9 +1,8 @@
 import { FixedCostOverride } from '@/domain/types/fixed-cost'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeFixedCostOverride = Schema.decodeUnknownSync(FixedCostOverride)
+const decodeFixedCostOverride = (value: unknown) => FixedCostOverride.parse(value)
 
 export function fixedCostOverrideFromRow(row: Tables<'fixed_cost_overrides'>): FixedCostOverride {
   return decodeFixedCostOverride({

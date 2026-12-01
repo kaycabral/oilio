@@ -1,17 +1,17 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { CommissionRule } from './member-operation'
 
-export const ServiceUnitOverride = Schema.Struct({
-  priceCents: Schema.optional(Schema.Number),
-  durationMinutes: Schema.optional(Schema.Number),
-  commission: Schema.optional(Schema.NullOr(CommissionRule)),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type ServiceUnitOverride = typeof ServiceUnitOverride.Type
+export const ServiceUnitOverride = z.object({
+  priceCents: z.number().optional(),
+  durationMinutes: z.number().optional(),
+  commission: CommissionRule.nullable().optional(),
+})
+export type ServiceUnitOverride = z.infer<typeof ServiceUnitOverride>
 
 export const SERVICE_PRICE_VISIBILITIES = ['visible', 'on_request'] as const
-export const ServicePriceVisibility = Schema.Literals(SERVICE_PRICE_VISIBILITIES)
-export type ServicePriceVisibility = typeof ServicePriceVisibility.Type
+export const ServicePriceVisibility = z.literal(SERVICE_PRICE_VISIBILITIES)
+export type ServicePriceVisibility = z.infer<typeof ServicePriceVisibility>
 
 export function normalizeServicePublicVisible(value: unknown): boolean {
   return value === true

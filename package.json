@@ -66,7 +66,6 @@
     "@supabase/supabase-js": "^2.119.2",
     "@types/qrcode": "^1.5.6",
     "@vercel/analytics": "^2.0.1",
-    "effect": "^4.1.5",
     "lucide-react": "^1.82.0",
     "next": "^16.4.6",
     "next-themes": "^0.4.6",
@@ -75,7 +74,8 @@
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
-    "stripe": "23.2.0"
+    "stripe": "23.2.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cbrl/commitlint-config": "^0.2.0",

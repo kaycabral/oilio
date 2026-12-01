@@ -3,11 +3,10 @@ import 'server-only'
 import { normalizeOrgBranding, Vertical, type Org } from '@/domain'
 import { anonDb } from '@/shared/db/client'
 import { must, uniqueIds } from '@/shared/db/query'
-import { Schema } from 'effect'
 
 const PUBLIC_ORG_COLUMNS = 'org_id, name, slug, vertical, website, branding'
 
-const decodeVertical = Schema.decodeUnknownSync(Vertical)
+const decodeVertical = (value: unknown) => Vertical.parse(value)
 
 /** @remarks
  * The public org profile (self-booking page): the `orgs` columns granted to

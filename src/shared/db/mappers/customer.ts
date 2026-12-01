@@ -1,9 +1,8 @@
 import { StoredCustomer } from '@/domain/types/customer'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull, toJsonOrNull } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeStoredCustomer = Schema.decodeUnknownSync(StoredCustomer)
+const decodeStoredCustomer = (value: unknown) => StoredCustomer.parse(value)
 
 export function customerFromRow(row: Tables<'customers'>): StoredCustomer {
   return decodeStoredCustomer({

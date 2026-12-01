@@ -25,13 +25,13 @@ import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
 import { getPublicOrgNamesByIds } from '@/shared/db/public-org'
 import { must } from '@/shared/db/query'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
-import { Schema } from 'effect'
 import { redirect } from 'next/navigation'
 import 'server-only'
+import { z } from 'zod'
 
 type AppointmentUnit = OwnAppointmentUnit
 
-const decodeOrderItems = Schema.decodeUnknownSync(Schema.Array(OrderItem))
+const decodeOrderItems = (value: unknown) => z.array(OrderItem).parse(value)
 
 function closedOrderFromContext(
   c: OwnAppointmentContext,

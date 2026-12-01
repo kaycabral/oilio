@@ -1,77 +1,77 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { NonEmptyString, NonNegativeInt } from '@/domain/value-objects'
 import { CommissionRule } from './member-operation'
 
 export const ORDER_STATUSES = ['open', 'closed', 'cancelled'] as const
-export const OrderStatus = Schema.Literals(ORDER_STATUSES)
-export type OrderStatus = typeof OrderStatus.Type
+export const OrderStatus = z.literal(ORDER_STATUSES)
+export type OrderStatus = z.infer<typeof OrderStatus>
 
 export const PAYMENT_METHODS = ['cash', 'credit_card', 'debit_card', 'pix'] as const
-export const PaymentMethod = Schema.Literals(PAYMENT_METHODS)
-export type PaymentMethod = typeof PaymentMethod.Type
+export const PaymentMethod = z.literal(PAYMENT_METHODS)
+export type PaymentMethod = z.infer<typeof PaymentMethod>
 
 export const ORDER_ITEM_KINDS = ['service', 'product'] as const
-export const OrderItemKind = Schema.Literals(ORDER_ITEM_KINDS)
-export type OrderItemKind = typeof OrderItemKind.Type
+export const OrderItemKind = z.literal(ORDER_ITEM_KINDS)
+export type OrderItemKind = z.infer<typeof OrderItemKind>
 
 export const ORDER_COVERAGES = ['sale', 'subscription'] as const
-export const OrderCoverage = Schema.Literals(ORDER_COVERAGES)
-export type OrderCoverage = typeof OrderCoverage.Type
+export const OrderCoverage = z.literal(ORDER_COVERAGES)
+export type OrderCoverage = z.infer<typeof OrderCoverage>
 
 export function coverageOf(item: { coverage?: OrderCoverage }): OrderCoverage {
   return item.coverage ?? 'sale'
 }
 
-export const OrderItem = Schema.Struct({
+export const OrderItem = z.object({
   id: NonEmptyString,
   kind: OrderItemKind,
   refId: NonEmptyString,
   name: NonEmptyString,
-  quantity: Schema.Number,
+  quantity: z.number(),
   unitPriceCents: NonNegativeInt,
-  commission: Schema.NullOr(CommissionRule),
+  commission: CommissionRule.nullable(),
   attributedUserId: NonEmptyString,
-  coverage: Schema.optional(OrderCoverage),
-  subscriptionId: Schema.optional(Schema.NullOr(Schema.String)),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type OrderItem = typeof OrderItem.Type
+  coverage: OrderCoverage.optional(),
+  subscriptionId: z.string().nullable().optional(),
+})
+export type OrderItem = z.infer<typeof OrderItem>
 
 const orderCommonFields = {
-  id: Schema.String,
-  orgId: Schema.String,
-  unitId: Schema.String,
-  customerId: Schema.NullOr(Schema.String),
-  appointmentId: Schema.NullOr(Schema.String),
-  items: Schema.mutable(Schema.Array(OrderItem)),
+  id: z.string(),
+  orgId: z.string(),
+  unitId: z.string(),
+  customerId: z.string().nullable(),
+  appointmentId: z.string().nullable(),
+  items: z.array(OrderItem),
   discountCents: NonNegativeInt,
   subtotalCents: NonNegativeInt,
   totalCents: NonNegativeInt,
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
+  createdAt: z.string(),
+  updatedAt: z.string(),
 }
 
-export const OpenOrder = Schema.Struct({
+export const OpenOrder = z.object({
   ...orderCommonFields,
-  status: Schema.Literal('open'),
-  closedAt: Schema.Null,
-  paymentMethod: Schema.Null,
-}).mapFields(Struct.map(Schema.mutableKey))
-export const ClosedOrder = Schema.Struct({
+  status: z.literal('open'),
+  closedAt: z.null(),
+  paymentMethod: z.null(),
+})
+export const ClosedOrder = z.object({
   ...orderCommonFields,
-  status: Schema.Literal('closed'),
-  closedAt: Schema.String,
-  paymentMethod: Schema.NullOr(PaymentMethod),
-}).mapFields(Struct.map(Schema.mutableKey))
-export const CancelledOrder = Schema.Struct({
+  status: z.literal('closed'),
+  closedAt: z.string(),
+  paymentMethod: PaymentMethod.nullable(),
+})
+export const CancelledOrder = z.object({
   ...orderCommonFields,
-  status: Schema.Literal('cancelled'),
-  closedAt: Schema.Null,
-  paymentMethod: Schema.Null,
-}).mapFields(Struct.map(Schema.mutableKey))
+  status: z.literal('cancelled'),
+  closedAt: z.null(),
+  paymentMethod: z.null(),
+})
 
-export const Order = Schema.Union([OpenOrder, ClosedOrder, CancelledOrder])
-export type Order = typeof Order.Type
-export type OpenOrder = typeof OpenOrder.Type
-export type ClosedOrder = typeof ClosedOrder.Type
-export type CancelledOrder = typeof CancelledOrder.Type
+export const Order = z.union([OpenOrder, ClosedOrder, CancelledOrder])
+export type Order = z.infer<typeof Order>
+export type OpenOrder = z.infer<typeof OpenOrder>
+export type ClosedOrder = z.infer<typeof ClosedOrder>
+export type CancelledOrder = z.infer<typeof CancelledOrder>

@@ -1,33 +1,27 @@
-import { Brand, Schema } from 'effect'
+import { z } from 'zod'
 
-export type Money = number & Brand.Brand<'Money'>
+export const NonNegativeInt = z.number().int().min(0)
 
-export const Money = Brand.make<Money>((cents) =>
-  Number.isInteger(cents) && cents >= 0
-    ? undefined
-    : `Money must be a non-negative integer, got ${cents}`,
-)
+export const NonEmptyString = z.string().min(1)
 
-export const NonNegativeInt = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))
+export const MoneySchema = NonNegativeInt.brand<'Money'>()
 
-export const MoneySchema = NonNegativeInt.pipe(Schema.brand('Money'))
+export type Money = z.infer<typeof MoneySchema>
 
-export const NonEmptyString = Schema.String.check(Schema.isNonEmpty())
+/** @remarks Brands a non-negative integer amount of cents; throws on anything else. */
+export function Money(cents: number): Money {
+  if (!Number.isInteger(cents) || cents < 0) {
+    throw new Error(`Money must be a non-negative integer, got ${cents}`)
+  }
+  return MoneySchema.parse(cents)
+}
 
-export type OrgId = string & Brand.Brand<'OrgId'>
+export const OrgIdSchema = NonEmptyString.brand<'OrgId'>()
 
-export const OrgId = Brand.make<OrgId>((s) =>
-  typeof s === 'string' && s.length > 0
-    ? undefined
-    : `OrgId must be a non-empty string, got '${s}'`,
-)
+export type OrgId = z.infer<typeof OrgIdSchema>
 
-export const OrgIdSchema = NonEmptyString.pipe(Schema.brand('OrgId'))
-
-export type AggregateVersion = number & Brand.Brand<'AggregateVersion'>
-
-export const AggregateVersion = Brand.make<AggregateVersion>((n) =>
-  Number.isInteger(n) && n >= 0
-    ? undefined
-    : `AggregateVersion must be a non-negative integer, got ${n}`,
-)
+/** @remarks Brands a non-empty organization id; throws on anything else. */
+export function OrgId(id: string): OrgId {
+  if (id.length === 0) throw new Error(`OrgId must be a non-empty string, got '${id}'`)
+  return OrgIdSchema.parse(id)
+}

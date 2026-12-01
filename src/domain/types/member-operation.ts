@@ -1,38 +1,42 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { OperationalStatus } from './enums'
 import { TaxIdentity } from './tax'
 
-export const CommissionRule = Schema.Struct({
-  kind: Schema.Literals(['percentage', 'fixed']),
-  value: Schema.Number,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type CommissionRule = typeof CommissionRule.Type
+export const CommissionRule = z.object({
+  kind: z.literal(['percentage', 'fixed']),
+  value: z.number(),
+})
+export type CommissionRule = z.infer<typeof CommissionRule>
 
-export const MemberOperation = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  userId: Schema.String,
-  name: Schema.String,
-  mobile: Schema.String,
-  email: Schema.NullOr(Schema.String),
-  taxIdentity: Schema.NullOr(TaxIdentity),
+export const MemberOperation = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  userId: z.string(),
+  name: z.string(),
+  mobile: z.string(),
+  email: z.string().nullable(),
+  taxIdentity: TaxIdentity.nullable(),
   operationalStatus: OperationalStatus,
-  defaultCommission: Schema.NullOr(CommissionRule),
-  unitIds: Schema.mutable(Schema.Array(Schema.String)),
-  catalogServiceIds: Schema.mutable(Schema.Array(Schema.String)),
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type MemberOperation = typeof MemberOperation.Type
+  defaultCommission: CommissionRule.nullable(),
+  unitIds: z.array(z.string()),
+  catalogServiceIds: z.array(z.string()),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type MemberOperation = z.infer<typeof MemberOperation>
 
-export const StoredMemberOperation = MemberOperation.mapFields(
-  Struct.omit(['name', 'mobile', 'email', 'taxIdentity', 'operationalStatus']),
-)
-export type StoredMemberOperation = typeof StoredMemberOperation.Type
+export const StoredMemberOperation = MemberOperation.omit({
+  name: true,
+  mobile: true,
+  email: true,
+  taxIdentity: true,
+  operationalStatus: true,
+})
+export type StoredMemberOperation = z.infer<typeof StoredMemberOperation>
 
-export const MemberOperationPii = MemberOperation.mapFields(Struct.pick(['taxIdentity']))
-export type MemberOperationPii = typeof MemberOperationPii.Type
+export const MemberOperationPii = MemberOperation.pick({ taxIdentity: true })
+export type MemberOperationPii = z.infer<typeof MemberOperationPii>
 
 export function memberOperationsForService(
   memberOperations: MemberOperation[],

@@ -1,4 +1,3 @@
-import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 
 import { OrderItem } from './order'
@@ -16,15 +15,15 @@ describe('OrderItem non-empty invariant (#1283 Group E)', () => {
   }
 
   it('decodes a valid OrderItem', () => {
-    const decoded = Schema.decodeUnknownSync(OrderItem)(VALID)
+    const decoded = OrderItem.parse(VALID)
     expect(decoded.name).toBe('Corte')
   })
 
   it.each(['id', 'refId', 'name', 'attributedUserId'] as const)('rejects an empty %s', (field) => {
-    expect(() => Schema.decodeUnknownSync(OrderItem)({ ...VALID, [field]: '' })).toThrow()
+    expect(() => OrderItem.parse({ ...VALID, [field]: '' })).toThrow()
   })
 
   it('rejects a negative unitPriceCents', () => {
-    expect(() => Schema.decodeUnknownSync(OrderItem)({ ...VALID, unitPriceCents: -1 })).toThrow()
+    expect(() => OrderItem.parse({ ...VALID, unitPriceCents: -1 })).toThrow()
   })
 })

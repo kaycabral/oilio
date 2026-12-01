@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import { addCatalogItemToOrder } from '../helpers/orders'
@@ -16,10 +16,10 @@ import {
 } from '../helpers/session'
 import { AgendaPage } from '../pages'
 
-const CurrentPeriodSchema = Schema.Struct({
-  consumed: Schema.optional(Schema.Number),
+const CurrentPeriodSchema = z.object({
+  consumed: z.number().optional(),
 })
-const decodeCurrentPeriod = Schema.decodeUnknownSync(CurrentPeriodSchema)
+const decodeCurrentPeriod = (value: unknown) => CurrentPeriodSchema.parse(value)
 
 async function readConsumed(orgId: string, subId: string): Promise<number> {
   const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))

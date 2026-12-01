@@ -7,12 +7,11 @@ import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { emitMemberFunnelEvent } from '@/shared/product/member-funnel-events'
-import { Schema } from 'effect'
 import { redirect } from 'next/navigation'
 
 export type AcceptInviteResult = { ok: true; orgId: string } | { ok: false; error: string }
 
-const decodeRole = Schema.decodeUnknownSync(Role)
+const decodeRole = (value: unknown) => Role.parse(value)
 
 const REFUSALS: Record<string, string> = {
   not_found: 'Invite not found',

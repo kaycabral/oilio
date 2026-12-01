@@ -1,9 +1,8 @@
 import { StoredOrgBilling } from '@/domain/types/org-billing'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeOrgBilling = Schema.decodeUnknownSync(StoredOrgBilling)
+const decodeOrgBilling = (value: unknown) => StoredOrgBilling.parse(value)
 
 export function orgBillingFromRow(row: Tables<'org_billing'>): StoredOrgBilling {
   return decodeOrgBilling({

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowAction } from '../helpers/list'
 import { choosePaymentMethod } from '../helpers/select'
@@ -26,13 +26,13 @@ type ReadMovement = {
   orderId: string | null
 }
 
-const CashMovementRow = Schema.Struct({
-  kind: Schema.String,
-  direction: Schema.String,
-  amount_cents: Schema.Union([Schema.NumberFromString, Schema.Number]),
-  order_id: Schema.NullOr(Schema.String),
+const CashMovementRow = z.object({
+  kind: z.string(),
+  direction: z.string(),
+  amount_cents: z.union([z.string().pipe(z.coerce.number()), z.number()]),
+  order_id: z.string().nullable(),
 })
-const decodeCashMovementRow = Schema.decodeUnknownSync(CashMovementRow)
+const decodeCashMovementRow = (value: unknown) => CashMovementRow.parse(value)
 
 async function readCashMovements(orgId: string): Promise<ReadMovement[]> {
   const rows = await pgListByOrg('cash_movements', orgId)

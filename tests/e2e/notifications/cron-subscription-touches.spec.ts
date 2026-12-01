@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef, updateRows } from '../helpers/admin-db'
 import { readJson } from '../helpers/rest-json'
@@ -66,9 +66,8 @@ test.describe.serial('Notification cron — subscription touches', () => {
       },
     )
     expect(res.ok).toBe(true)
-    const body = await readJson(
-      res,
-      Schema.decodeUnknownSync(Schema.Struct({ created: Schema.Number })),
+    const body = await readJson(res, (value: unknown) =>
+      z.object({ created: z.number() }).parse(value),
     )
     expect(body.created).toBeGreaterThanOrEqual(1)
 
@@ -95,7 +94,7 @@ test.describe.serial('Notification cron — subscription touches', () => {
       },
     )
     expect(
-      (await readJson(first, Schema.decodeUnknownSync(Schema.Struct({ created: Schema.Number }))))
+      (await readJson(first, (value: unknown) => z.object({ created: z.number() }).parse(value)))
         .created,
     ).toBeGreaterThanOrEqual(1)
 
@@ -107,7 +106,7 @@ test.describe.serial('Notification cron — subscription touches', () => {
       },
     )
     expect(
-      (await readJson(second, Schema.decodeUnknownSync(Schema.Struct({ created: Schema.Number }))))
+      (await readJson(second, (value: unknown) => z.object({ created: z.number() }).parse(value)))
         .created,
     ).toBe(0)
 

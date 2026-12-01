@@ -1,9 +1,8 @@
 import { Order } from '@/domain/types/order'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull, toJsonValue } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeOrder = Schema.decodeUnknownSync(Order)
+const decodeOrder = (value: unknown) => Order.parse(value)
 
 export function orderFromRow(row: Tables<'orders'>): Order {
   return decodeOrder({

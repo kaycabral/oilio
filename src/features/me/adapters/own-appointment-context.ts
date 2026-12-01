@@ -4,14 +4,13 @@ import { DEFAULT_UNIT_TIMEZONE, type StoredUnit, UnitAgendaConfig } from '@/doma
 import { sessionDb } from '@/shared/db/client'
 import type { Database } from '@/shared/db/database.types'
 import { must } from '@/shared/db/query'
-import { Schema } from 'effect'
 
 export type OwnAppointmentContext =
   Database['public']['Functions']['my_appointments']['Returns'][number]
 
 export type OwnAppointmentUnit = Pick<StoredUnit, 'id' | 'slug' | 'name' | 'timezone' | 'agenda'>
 
-const decodeAgenda = Schema.decodeUnknownSync(UnitAgendaConfig)
+const decodeAgenda = (value: unknown) => UnitAgendaConfig.parse(value)
 
 /** @remarks
  * The session customer's appointments with the public labels their pages

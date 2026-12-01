@@ -1,52 +1,52 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { TaxIdentity } from './tax'
 
 const userCommonFields = {
-  uid: Schema.String,
-  email: Schema.NullOr(Schema.String),
-  displayName: Schema.NullOr(Schema.String),
-  avatarUrl: Schema.NullOr(Schema.String),
-  emailVerified: Schema.Boolean,
-  currentOrgId: Schema.NullOr(Schema.String),
-  taxIdentity: Schema.NullOr(TaxIdentity),
-  bio: Schema.NullOr(Schema.String),
-  specialties: Schema.NullOr(Schema.mutable(Schema.Array(Schema.String))),
-  claimedAt: Schema.NullOr(Schema.String),
-  termsAcceptedAt: Schema.NullOr(Schema.String),
-  termsVersion: Schema.NullOr(Schema.String),
-  privacyAcceptedAt: Schema.NullOr(Schema.String),
-  privacyVersion: Schema.NullOr(Schema.String),
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
+  uid: z.string(),
+  email: z.string().nullable(),
+  displayName: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+  emailVerified: z.boolean(),
+  currentOrgId: z.string().nullable(),
+  taxIdentity: TaxIdentity.nullable(),
+  bio: z.string().nullable(),
+  specialties: z.array(z.string()).nullable(),
+  claimedAt: z.string().nullable(),
+  termsAcceptedAt: z.string().nullable(),
+  termsVersion: z.string().nullable(),
+  privacyAcceptedAt: z.string().nullable(),
+  privacyVersion: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 }
 
-const UserIncomplete = Schema.Struct({
+const UserIncomplete = z.object({
   ...userCommonFields,
-  anonymizedAt: Schema.Null,
-  completionCompleted: Schema.Literal(false),
-  mobile: Schema.NullOr(Schema.String),
-  birthDate: Schema.NullOr(Schema.String),
-}).mapFields(Struct.map(Schema.mutableKey))
+  anonymizedAt: z.null(),
+  completionCompleted: z.literal(false),
+  mobile: z.string().nullable(),
+  birthDate: z.string().nullable(),
+})
 
-const UserComplete = Schema.Struct({
+const UserComplete = z.object({
   ...userCommonFields,
-  anonymizedAt: Schema.Null,
-  completionCompleted: Schema.Literal(true),
-  mobile: Schema.String,
-  birthDate: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
+  anonymizedAt: z.null(),
+  completionCompleted: z.literal(true),
+  mobile: z.string(),
+  birthDate: z.string(),
+})
 
-const UserAnonymized = Schema.Struct({
+const UserAnonymized = z.object({
   ...userCommonFields,
-  anonymizedAt: Schema.String,
-  completionCompleted: Schema.Boolean,
-  mobile: Schema.Null,
-  birthDate: Schema.Null,
-}).mapFields(Struct.map(Schema.mutableKey))
+  anonymizedAt: z.string(),
+  completionCompleted: z.boolean(),
+  mobile: z.null(),
+  birthDate: z.null(),
+})
 
-export const User = Schema.Union([UserIncomplete, UserComplete, UserAnonymized])
-export type User = typeof User.Type
-export type UserComplete = typeof UserComplete.Type
-export type UserIncomplete = typeof UserIncomplete.Type
-export type UserAnonymized = typeof UserAnonymized.Type
+export const User = z.union([UserIncomplete, UserComplete, UserAnonymized])
+export type User = z.infer<typeof User>
+export type UserComplete = z.infer<typeof UserComplete>
+export type UserIncomplete = z.infer<typeof UserIncomplete>
+export type UserAnonymized = z.infer<typeof UserAnonymized>

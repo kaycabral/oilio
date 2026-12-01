@@ -1,9 +1,8 @@
 import { MessageTemplate } from '@/domain/types/message-template'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeMessageTemplate = Schema.decodeUnknownSync(MessageTemplate)
+const decodeMessageTemplate = (value: unknown) => MessageTemplate.parse(value)
 
 /** @remarks The table is keyed by `(org_id, type)`; the domain `id` is the type. */
 export function messageTemplateFromRow(row: Tables<'message_templates'>): MessageTemplate {

@@ -1,19 +1,19 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
-export const GoalType = Schema.Literal('profit')
-export type GoalType = typeof GoalType.Type
+export const GoalType = z.literal('profit')
+export type GoalType = z.infer<typeof GoalType>
 
-export const Goal = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  unitId: Schema.String,
-  period: Schema.String,
+export const Goal = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  unitId: z.string(),
+  period: z.string(),
   type: GoalType,
-  targetCents: Schema.Number,
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type Goal = typeof Goal.Type
+  targetCents: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type Goal = z.infer<typeof Goal>
 
 export const GOAL_TARGET_MIN_CENTS = 1
 

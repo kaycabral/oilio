@@ -1,4 +1,4 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { NonEmptyString, NonNegativeInt } from '@/domain/value-objects'
 import { Attribution } from './attribution'
@@ -6,41 +6,41 @@ import { CommissionRule } from './member-operation'
 import { CancellationPolicy } from './unit'
 
 export const APPOINTMENT_STATUSES = ['scheduled', 'completed', 'cancelled', 'no_show'] as const
-export const AppointmentStatus = Schema.Literals(APPOINTMENT_STATUSES)
-export type AppointmentStatus = typeof AppointmentStatus.Type
+export const AppointmentStatus = z.literal(APPOINTMENT_STATUSES)
+export type AppointmentStatus = z.infer<typeof AppointmentStatus>
 
-export const AppointmentActorRole = Schema.Literals(['customer', 'staff', 'system'])
-export type AppointmentActorRole = typeof AppointmentActorRole.Type
+export const AppointmentActorRole = z.literal(['customer', 'staff', 'system'])
+export type AppointmentActorRole = z.infer<typeof AppointmentActorRole>
 
-export const Appointment = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  unitId: Schema.String,
-  memberOperationId: Schema.String,
-  customerId: Schema.String,
-  serviceId: Schema.String,
-  startAt: Schema.String,
-  endAt: Schema.String,
+export const Appointment = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  unitId: z.string(),
+  memberOperationId: z.string(),
+  customerId: z.string(),
+  serviceId: z.string(),
+  startAt: z.string(),
+  endAt: z.string(),
   status: AppointmentStatus,
   servicePriceCentsSnapshot: NonNegativeInt,
   serviceDurationMinutesSnapshot: NonNegativeInt,
-  commissionSnapshot: Schema.NullOr(CommissionRule),
-  cancellationPolicySnapshot: Schema.NullOr(CancellationPolicy),
+  commissionSnapshot: CommissionRule.nullable(),
+  cancellationPolicySnapshot: CancellationPolicy.nullable(),
   customerUserId: NonEmptyString,
-  memberOperatorUserId: Schema.NullOr(Schema.String),
-  cancelledAt: Schema.optional(Schema.String),
-  cancelledBy: Schema.optional(AppointmentActorRole),
-  cancelledNoticeMinutes: Schema.optional(Schema.Number),
-  rescheduledAt: Schema.optional(Schema.String),
-  rescheduledBy: Schema.optional(AppointmentActorRole),
-  rescheduledNoticeMinutes: Schema.optional(Schema.Number),
-  noShowMarkedAt: Schema.optional(Schema.String),
-  noShowMarkedBy: Schema.optional(Schema.String),
-  attribution: Schema.NullOr(Attribution),
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type Appointment = typeof Appointment.Type
+  memberOperatorUserId: z.string().nullable(),
+  cancelledAt: z.string().optional(),
+  cancelledBy: AppointmentActorRole.optional(),
+  cancelledNoticeMinutes: z.number().optional(),
+  rescheduledAt: z.string().optional(),
+  rescheduledBy: AppointmentActorRole.optional(),
+  rescheduledNoticeMinutes: z.number().optional(),
+  noShowMarkedAt: z.string().optional(),
+  noShowMarkedBy: z.string().optional(),
+  attribution: Attribution.nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type Appointment = z.infer<typeof Appointment>
 
 export function computeNoticeMinutes(scheduledStartAt: string, actionAt: string): number {
   const start = new Date(scheduledStartAt).getTime()

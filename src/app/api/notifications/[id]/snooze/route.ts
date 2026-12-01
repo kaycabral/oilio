@@ -6,12 +6,12 @@ import { readJson } from '@/shared/http'
 import { getActiveOrgContext } from '@/shared/org/membership'
 import { getOrgRepresentativeTimezone } from '@/shared/org/org'
 import { withRequestContext } from '@cbrl/log'
-import { Schema } from 'effect'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
 
-const SnoozeBodySchema = Schema.Struct({
-  option: Schema.optional(Schema.String),
+const SnoozeBodySchema = z.object({
+  option: z.string().optional(),
 })
 
 async function postHandler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -24,7 +24,7 @@ async function postHandler(request: NextRequest, { params }: { params: Promise<{
   const ctx = await getActiveOrgContext(session.uid)
   if (!ctx) return NextResponse.json({ error: 'No org' }, { status: 403 })
 
-  const body = await readJson(request, Schema.decodeUnknownSync(SnoozeBodySchema)).catch(
+  const body = await readJson(request, (value: unknown) => SnoozeBodySchema.parse(value)).catch(
     (): { option?: string } => ({}),
   )
   if (!body.option || !isSnoozeOption(body.option)) {

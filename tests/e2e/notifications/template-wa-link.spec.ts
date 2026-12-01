@@ -1,8 +1,8 @@
 import type { Notification } from '@/domain'
 import { notificationToRow } from '@/shared/db/mappers/notification'
 import { must } from '@/shared/db/query'
-import { Schema } from 'effect'
 import { randomBytes } from 'node:crypto'
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { adminDb, rowRef } from '../helpers/admin-db'
 import { fillStable } from '../helpers/hydration'
@@ -39,11 +39,11 @@ async function seedBirthdayNotification(
   return notifId
 }
 
-const DispatchSnapshot = Schema.Struct({
-  dispatchedChannel: Schema.NullOr(Schema.String),
-  dispatchedBody: Schema.NullOr(Schema.String),
+const DispatchSnapshot = z.object({
+  dispatchedChannel: z.string().nullable(),
+  dispatchedBody: z.string().nullable(),
 })
-const decodeDispatch = Schema.decodeUnknownSync(Schema.NullOr(DispatchSnapshot))
+const decodeDispatch = (value: unknown) => DispatchSnapshot.nullable().parse(value)
 
 test.describe.serial('Notification template + wa.me dispatch', () => {
   test('AC-13: owner edita template e persiste', async ({ authedPage }) => {
@@ -90,9 +90,8 @@ test.describe.serial('Notification template + wa.me dispatch', () => {
     await popover.getByRole('button', { name: 'Abrir WhatsApp' }).first().click()
     const res = await dispatchResponse
     expect(res.ok()).toBe(true)
-    const body = parseJson(
-      await res.text(),
-      Schema.decodeUnknownSync(Schema.Struct({ link: Schema.String })),
+    const body = parseJson(await res.text(), (value: unknown) =>
+      z.object({ link: z.string() }).parse(value),
     )
     expect(body.link).toContain(`https://wa.me/${wa}`)
     expect(body.link).toContain('Maria')

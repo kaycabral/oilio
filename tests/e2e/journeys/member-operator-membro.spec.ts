@@ -1,7 +1,7 @@
 import { deriveOperationalStatus, membershipDocId } from '@/domain'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import type { BrowserContext, Page } from '@playwright/test'
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef, updateRows } from '../helpers/admin-db'
 import { nextWeekday } from '../helpers/date'
@@ -17,21 +17,21 @@ import {
 } from '../helpers/session'
 import { MemberOperationsPage, orgSlug, PublicBookingPage } from '../pages'
 
-const UserRowSchema = Schema.Struct({
-  uid: Schema.String,
-  display_name: Schema.NullOr(Schema.String),
-  mobile: Schema.NullOr(Schema.String),
-  email: Schema.NullOr(Schema.String),
+const UserRowSchema = z.object({
+  uid: z.string(),
+  display_name: z.string().nullable(),
+  mobile: z.string().nullable(),
+  email: z.string().nullable(),
 })
-const decodeUserRow = Schema.decodeUnknownSync(UserRowSchema)
+const decodeUserRow = (value: unknown) => UserRowSchema.parse(value)
 
-const MemberOperationRowSchema = Schema.Struct({
-  id: Schema.String,
-  user_id: Schema.NullOr(Schema.String),
-  unit_ids: Schema.Unknown,
-  catalog_service_ids: Schema.Unknown,
+const MemberOperationRowSchema = z.object({
+  id: z.string(),
+  user_id: z.string().nullable(),
+  unit_ids: z.unknown(),
+  catalog_service_ids: z.unknown(),
 })
-const decodeMemberOperationRow = Schema.decodeUnknownSync(MemberOperationRowSchema)
+const decodeMemberOperationRow = (value: unknown) => MemberOperationRowSchema.parse(value)
 
 function asStringArray(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((v): v is string => typeof v === 'string')

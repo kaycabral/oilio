@@ -102,7 +102,6 @@ import { userFromRow, userToRow } from '@/shared/db/mappers/user'
 import { must } from '@/shared/db/query'
 import { buildStoredCustomer, buildUser } from '@/shared/fixtures/domain-builders'
 import { buildAddress } from '@/shared/fixtures/seed-domain-builders'
-import { Schema } from 'effect'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { adminDb, rowRef, selectRows, type RowRef, type TableName } from './admin-db'
 
@@ -319,7 +318,7 @@ async function readMembershipDoc(membershipId: string): Promise<Membership> {
 
 export async function setMembershipRole(membershipId: string, role: string): Promise<void> {
   const current = await readMembershipDoc(membershipId)
-  const nextRole = Schema.decodeUnknownSync(RoleSchema)(role)
+  const nextRole = RoleSchema.parse(role)
   await writeMembership({
     ...current,
     role: nextRole,

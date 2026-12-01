@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from './fixtures'
 import { rowRef } from './helpers/admin-db'
 import {
@@ -12,10 +12,10 @@ import {
 } from './helpers/session'
 import { MeAppointmentsPage } from './pages'
 
-const TrackingSchema = Schema.Struct({
-  cancelledBy: Schema.optional(Schema.String),
+const TrackingSchema = z.object({
+  cancelledBy: z.string().optional(),
 })
-const decodeTracking = Schema.decodeUnknownSync(TrackingSchema)
+const decodeTracking = (value: unknown) => TrackingSchema.parse(value)
 
 test.describe('Me — auto-cancelamento de cliente', { tag: '@critical' }, () => {
   test('cliente cancela seu agendamento dentro da janela', async ({ context, page, baseURL }) => {

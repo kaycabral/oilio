@@ -1,7 +1,7 @@
 import type { Database } from '@/shared/db/database.types'
 import { must } from '@/shared/db/query'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { e2eSupabase } from './app-env'
 
 export type AdminDb = SupabaseClient<Database>
@@ -48,9 +48,7 @@ export function rowRef(orgId: string, id: string): RowRef {
 
 export type TableName = keyof Database['public']['Tables']
 
-const decodeRows = Schema.decodeUnknownSync(
-  Schema.Array(Schema.Record(Schema.String, Schema.Unknown)),
-)
+const decodeRows = (value: unknown) => z.array(z.record(z.string(), z.unknown())).parse(value)
 
 /** @remarks Rows of `table` where every `match` column equals its value, as plain records. */
 export async function selectRows(

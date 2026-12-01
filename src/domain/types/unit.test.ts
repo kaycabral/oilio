@@ -1,4 +1,3 @@
-import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 import { isUnitPubliclyLive } from '../utils/business-hours'
 import {
@@ -270,14 +269,14 @@ describe('Unit / StoredUnit schema (v2 — required address/timezone/agenda)', (
   }
 
   it('decodes a full Unit with every DayHours variant', () => {
-    const decoded = Schema.decodeUnknownSync(Unit)(VALID_UNIT)
+    const decoded = Unit.parse(VALID_UNIT)
     expect(decoded.address.street).toBe('Av. Paulista')
     expect(decoded.agenda.mode).toBe('fixed')
     expect(unitBusinessHours(decoded.agenda)?.wednesday).toBeNull()
   })
 
   it('decodes the appointment agenda variant carrying the agenda-only configs', () => {
-    const decoded = Schema.decodeUnknownSync(Unit)({ ...VALID_UNIT, agenda: APPOINTMENT_AGENDA })
+    const decoded = Unit.parse({ ...VALID_UNIT, agenda: APPOINTMENT_AGENDA })
     expect(decoded.agenda.mode).toBe('appointment')
     if (decoded.agenda.mode !== 'appointment') throw new Error('expected appointment')
     expect(decoded.agenda.slotMinutes).toBe(30)
@@ -285,27 +284,25 @@ describe('Unit / StoredUnit schema (v2 — required address/timezone/agenda)', (
   })
 
   it('rejects a Unit with a null address (REQUIRED in v2)', () => {
-    expect(() => Schema.decodeUnknownSync(Unit)({ ...VALID_UNIT, address: null })).toThrow()
+    expect(() => Unit.parse({ ...VALID_UNIT, address: null })).toThrow()
   })
 
   describe('CompleteAddress (event-boundary address invariant)', () => {
     it('decodes a complete address', () => {
-      const decoded = Schema.decodeUnknownSync(CompleteAddress)(VALID_UNIT.address)
+      const decoded = CompleteAddress.parse(VALID_UNIT.address)
       expect(decoded.street).toBe('Av. Paulista')
     })
 
     it('rejects the all-empty EMPTY_ADDRESS zero-value', () => {
-      expect(() => Schema.decodeUnknownSync(CompleteAddress)(EMPTY_ADDRESS)).toThrow()
+      expect(() => CompleteAddress.parse(EMPTY_ADDRESS)).toThrow()
     })
 
     it('rejects an address blank in a single required field (street)', () => {
-      expect(() =>
-        Schema.decodeUnknownSync(CompleteAddress)({ ...VALID_UNIT.address, street: '  ' }),
-      ).toThrow()
+      expect(() => CompleteAddress.parse({ ...VALID_UNIT.address, street: '  ' })).toThrow()
     })
 
     it('still accepts a complete address missing the optional number/complement', () => {
-      const decoded = Schema.decodeUnknownSync(CompleteAddress)({
+      const decoded = CompleteAddress.parse({
         ...VALID_UNIT.address,
         number: null,
         complement: null,
@@ -315,12 +312,12 @@ describe('Unit / StoredUnit schema (v2 — required address/timezone/agenda)', (
   })
 
   it('rejects a Unit with a null agenda (REQUIRED in v2)', () => {
-    expect(() => Schema.decodeUnknownSync(Unit)({ ...VALID_UNIT, agenda: null })).toThrow()
+    expect(() => Unit.parse({ ...VALID_UNIT, agenda: null })).toThrow()
   })
 
   it('rejects an appointment agenda missing the agenda-only configs', () => {
     expect(() =>
-      Schema.decodeUnknownSync(Unit)({
+      Unit.parse({
         ...VALID_UNIT,
         agenda: { mode: 'appointment', businessHours: HOURS },
       }),
@@ -329,14 +326,14 @@ describe('Unit / StoredUnit schema (v2 — required address/timezone/agenda)', (
 
   it('StoredUnit omits the PII channels; UnitPii carries them', () => {
     const { mobile, email, ...stored } = VALID_UNIT
-    const decodedStored = Schema.decodeUnknownSync(StoredUnit)(stored)
+    const decodedStored = StoredUnit.parse(stored)
     expect('mobile' in decodedStored).toBe(false)
-    const decodedPii = Schema.decodeUnknownSync(UnitPii)({ mobile, email })
+    const decodedPii = UnitPii.parse({ mobile, email })
     expect(decodedPii.mobile).toBe('5511999998888')
   })
 
   it('a new Unit is born informal (fiscal default)', () => {
-    const decoded = Schema.decodeUnknownSync(Unit)(VALID_UNIT)
+    const decoded = Unit.parse(VALID_UNIT)
     expect(decoded.fiscal.kind).toBe('informal')
   })
 
@@ -364,16 +361,14 @@ describe('Unit / StoredUnit schema (v2 — required address/timezone/agenda)', (
     const { mobile, email, ...stored } = company
     void mobile
     void email
-    const decoded = Schema.decodeUnknownSync(StoredUnit)(stored)
+    const decoded = StoredUnit.parse(stored)
     expect(decoded.fiscal.kind).toBe('company')
     if (decoded.fiscal.kind !== 'company') throw new Error('expected company')
     expect(decoded.fiscal.taxId).toBe('40148980000199')
   })
 
   it('rejects a company fiscal variant missing the CNPJ-14', () => {
-    expect(() =>
-      Schema.decodeUnknownSync(Unit)({ ...VALID_UNIT, fiscal: { kind: 'company' } }),
-    ).toThrow()
+    expect(() => Unit.parse({ ...VALID_UNIT, fiscal: { kind: 'company' } })).toThrow()
   })
 })
 

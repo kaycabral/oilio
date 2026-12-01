@@ -1,4 +1,3 @@
-import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 import {
   CompanyProfile,
@@ -76,7 +75,7 @@ describe('deriveCompanySize', () => {
 })
 
 describe('CompanyProfile (decode)', () => {
-  const decode = Schema.decodeUnknownSync(CompanyProfile)
+  const decode = (value: unknown) => CompanyProfile.parse(value)
   it('decodes a full corporate profile (CABRAL TECNOLOGIA fixture)', () => {
     const profile = decode({
       taxId: '40148980000199',
@@ -131,7 +130,7 @@ describe('isActiveRegistrationStatus (ATIVA gate, brief 0048 AC-05)', () => {
 })
 
 describe('UnitFiscal (brief 0048 AC-01)', () => {
-  const decode = Schema.decodeUnknownSync(UnitFiscal)
+  const decode = (value: unknown) => UnitFiscal.parse(value)
 
   const companyFiscal: UnitFiscal = {
     kind: 'company',

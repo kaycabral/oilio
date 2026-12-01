@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import { fillCatalogName } from '../helpers/forms'
@@ -20,7 +20,7 @@ import {
 } from '../helpers/session'
 import { AgendaPage, PublicBookingPage, orgSlug } from '../pages'
 
-const IncludedCategoryIds = Schema.decodeUnknownSync(Schema.Array(Schema.String))
+const IncludedCategoryIds = (value: unknown) => z.array(z.string()).parse(value)
 
 test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () => {
   test.use({

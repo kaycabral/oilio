@@ -1,9 +1,8 @@
 import { normalizeOrgBranding, type Org, StoredOrg } from '@/domain/types/org'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, toJsonValue } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeStoredOrg = Schema.decodeUnknownSync(StoredOrg)
+const decodeStoredOrg = (value: unknown) => StoredOrg.parse(value)
 
 export function storedOrgFromRow(row: Tables<'orgs'>): StoredOrg {
   return decodeStoredOrg({

@@ -1,4 +1,4 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { NonEmptyString } from '@/domain/value-objects'
 import { PaymentMethod } from './order'
@@ -10,69 +10,69 @@ export const CASH_MOVEMENT_KINDS = [
   'suprimento',
   'despesa',
 ] as const
-export const CashMovementKind = Schema.Literals(CASH_MOVEMENT_KINDS)
-export type CashMovementKind = typeof CashMovementKind.Type
+export const CashMovementKind = z.literal(CASH_MOVEMENT_KINDS)
+export type CashMovementKind = z.infer<typeof CashMovementKind>
 
-export const CashMovementDirection = Schema.Literals(['in', 'out'])
-export type CashMovementDirection = typeof CashMovementDirection.Type
+export const CashMovementDirection = z.literal(['in', 'out'])
+export type CashMovementDirection = z.infer<typeof CashMovementDirection>
 
 const cashMovementCommonFields = {
-  id: Schema.String,
-  orgId: Schema.String,
-  unitId: Schema.String,
-  amountCents: Schema.Number,
-  description: Schema.NullOr(Schema.String),
+  id: z.string(),
+  orgId: z.string(),
+  unitId: z.string(),
+  amountCents: z.number(),
+  description: z.string().nullable(),
   recordedByUid: NonEmptyString,
-  createdAt: Schema.String,
+  createdAt: z.string(),
 }
 
-const SaleMovement = Schema.Struct({
+const SaleMovement = z.object({
   ...cashMovementCommonFields,
-  kind: Schema.Literal('sale'),
-  direction: Schema.Literal('in'),
-  orderId: Schema.String,
-  paymentMethod: Schema.NullOr(PaymentMethod),
-  expenseCategoryId: Schema.Null,
-}).mapFields(Struct.map(Schema.mutableKey))
-const SaleReversalMovement = Schema.Struct({
+  kind: z.literal('sale'),
+  direction: z.literal('in'),
+  orderId: z.string(),
+  paymentMethod: PaymentMethod.nullable(),
+  expenseCategoryId: z.null(),
+})
+const SaleReversalMovement = z.object({
   ...cashMovementCommonFields,
-  kind: Schema.Literal('sale_reversal'),
-  direction: Schema.Literal('out'),
-  orderId: Schema.String,
-  paymentMethod: Schema.NullOr(PaymentMethod),
-  expenseCategoryId: Schema.Null,
-}).mapFields(Struct.map(Schema.mutableKey))
-const DespesaMovement = Schema.Struct({
+  kind: z.literal('sale_reversal'),
+  direction: z.literal('out'),
+  orderId: z.string(),
+  paymentMethod: PaymentMethod.nullable(),
+  expenseCategoryId: z.null(),
+})
+const DespesaMovement = z.object({
   ...cashMovementCommonFields,
-  kind: Schema.Literal('despesa'),
-  direction: Schema.Literal('out'),
-  orderId: Schema.Null,
-  paymentMethod: Schema.Null,
-  expenseCategoryId: Schema.NullOr(Schema.String),
-}).mapFields(Struct.map(Schema.mutableKey))
-const SangriaMovement = Schema.Struct({
+  kind: z.literal('despesa'),
+  direction: z.literal('out'),
+  orderId: z.null(),
+  paymentMethod: z.null(),
+  expenseCategoryId: z.string().nullable(),
+})
+const SangriaMovement = z.object({
   ...cashMovementCommonFields,
-  kind: Schema.Literal('sangria'),
-  direction: Schema.Literal('out'),
-  orderId: Schema.Null,
-  paymentMethod: Schema.Null,
-  expenseCategoryId: Schema.Null,
-}).mapFields(Struct.map(Schema.mutableKey))
-const SuprimentoMovement = Schema.Struct({
+  kind: z.literal('sangria'),
+  direction: z.literal('out'),
+  orderId: z.null(),
+  paymentMethod: z.null(),
+  expenseCategoryId: z.null(),
+})
+const SuprimentoMovement = z.object({
   ...cashMovementCommonFields,
-  kind: Schema.Literal('suprimento'),
-  direction: Schema.Literal('in'),
-  orderId: Schema.Null,
-  paymentMethod: Schema.Null,
-  expenseCategoryId: Schema.Null,
-}).mapFields(Struct.map(Schema.mutableKey))
+  kind: z.literal('suprimento'),
+  direction: z.literal('in'),
+  orderId: z.null(),
+  paymentMethod: z.null(),
+  expenseCategoryId: z.null(),
+})
 
-export const CashMovement = Schema.Union([
+export const CashMovement = z.union([
   SaleMovement,
   SaleReversalMovement,
   DespesaMovement,
   SangriaMovement,
   SuprimentoMovement,
 ])
-export type CashMovement = typeof CashMovement.Type
-export type SaleMovement = typeof SaleMovement.Type
+export type CashMovement = z.infer<typeof CashMovement>
+export type SaleMovement = z.infer<typeof SaleMovement>

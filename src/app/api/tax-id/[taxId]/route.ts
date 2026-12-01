@@ -4,7 +4,6 @@ import { BrasilApiCnpjResponse, normalizeCompanyLookup } from '@/shared/company/
 import { readJson } from '@/shared/http'
 import { isValidCnpj } from '@cbrl/br/tax-id'
 import { withRequestContext } from '@cbrl/log'
-import { Schema } from 'effect'
 import { NextResponse } from 'next/server'
 
 async function getHandler(_req: Request, { params }: { params: Promise<{ taxId: string }> }) {
@@ -27,7 +26,7 @@ async function getHandler(_req: Request, { params }: { params: Promise<{ taxId: 
     return NextResponse.json({ error: 'Falha na consulta do CNPJ.' }, { status: 502 })
   }
 
-  const data = await readJson(res, Schema.decodeUnknownSync(BrasilApiCnpjResponse))
+  const data = await readJson(res, (value: unknown) => BrasilApiCnpjResponse.parse(value))
   return NextResponse.json(normalizeCompanyLookup(data, taxId))
 }
 

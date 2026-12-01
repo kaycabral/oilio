@@ -1,13 +1,13 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 
 import { Vertical } from './enums'
 
-export const OrgBranding = Schema.Struct({
-  logoUrl: Schema.NullOr(Schema.String),
-  bannerUrl: Schema.NullOr(Schema.String),
-  description: Schema.NullOr(Schema.String),
-}).mapFields(Struct.map(Schema.mutableKey))
-export type OrgBranding = typeof OrgBranding.Type
+export const OrgBranding = z.object({
+  logoUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
+  description: z.string().nullable(),
+})
+export type OrgBranding = z.infer<typeof OrgBranding>
 
 export const ORG_DESCRIPTION_MAX = 280
 export const DEFAULT_ORG_BRANDING: OrgBranding = {
@@ -44,18 +44,18 @@ export function normalizeOrgBranding(raw: unknown): OrgBranding {
   }
 }
 
-export const Org = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  slug: Schema.String,
+export const Org = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
   vertical: Vertical,
-  website: Schema.optional(Schema.NullOr(Schema.String)),
-  ownerUserId: Schema.String,
+  website: z.string().nullable().optional(),
+  ownerUserId: z.string(),
   branding: OrgBranding,
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type Org = typeof Org.Type
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type Org = z.infer<typeof Org>
 
 export const StoredOrg = Org
-export type StoredOrg = typeof StoredOrg.Type
+export type StoredOrg = z.infer<typeof StoredOrg>

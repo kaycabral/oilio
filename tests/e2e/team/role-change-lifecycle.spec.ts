@@ -1,5 +1,5 @@
 import { defaultPermissionsForRole, membershipDocId, MembershipPermissions, Role } from '@/domain'
-import { Schema } from 'effect'
+import type { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import { chooseOption } from '../helpers/select'
@@ -15,12 +15,12 @@ import { MemberOperationsPage } from '../pages'
 async function readMembershipProjection(
   orgId: string,
   membershipId: string,
-): Promise<{ role: typeof Role.Type; permissions: MembershipPermissions } | null> {
+): Promise<{ role: z.infer<typeof Role>; permissions: MembershipPermissions } | null> {
   const row = await pgReadProjection('memberships', rowRef(orgId, membershipId))
   if (!row) return null
   return {
-    role: Schema.decodeUnknownSync(Role)(row.role),
-    permissions: Schema.decodeUnknownSync(MembershipPermissions)(row.permissions),
+    role: Role.parse(row.role),
+    permissions: MembershipPermissions.parse(row.permissions),
   }
 }
 

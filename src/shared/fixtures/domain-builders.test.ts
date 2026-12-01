@@ -8,8 +8,8 @@ import {
   Subscription,
   User,
 } from '@/domain'
-import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
+import type { z } from 'zod'
 
 import {
   buildAppointment,
@@ -23,14 +23,14 @@ import {
 } from './domain-builders'
 
 const NOW = '2026-06-15T12:00:00.000Z'
-const decodes = (schema: Schema.Decoder<unknown>, value: unknown): void => {
+const decodes = (schema: z.ZodType<unknown>, value: unknown): void => {
   expect(() => {
-    Schema.decodeUnknownSync(schema)(value)
+    schema.parse(value)
   }).not.toThrow()
 }
-const rejects = (schema: Schema.Decoder<unknown>, value: unknown): void => {
+const rejects = (schema: z.ZodType<unknown>, value: unknown): void => {
   expect(() => {
-    Schema.decodeUnknownSync(schema)(value)
+    schema.parse(value)
   }).toThrow()
 }
 

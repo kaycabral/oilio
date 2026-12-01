@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 
 import { MoneySchema } from '@/domain/value-objects'
 
@@ -12,33 +12,33 @@ export const LEDGER_NATURES = [
   'tax_on_sale',
   'tax_on_profit',
 ] as const
-export const LedgerNature = Schema.Literals(LEDGER_NATURES)
-export type LedgerNature = typeof LedgerNature.Type
+export const LedgerNature = z.literal(LEDGER_NATURES)
+export type LedgerNature = z.infer<typeof LedgerNature>
 
 export const LEDGER_BEHAVIORS = ['variable', 'fixed'] as const
-export const LedgerBehavior = Schema.Literals(LEDGER_BEHAVIORS)
-export type LedgerBehavior = typeof LedgerBehavior.Type
+export const LedgerBehavior = z.literal(LEDGER_BEHAVIORS)
+export type LedgerBehavior = z.infer<typeof LedgerBehavior>
 
 export const LEDGER_LINKS = ['item', 'sale', 'unit'] as const
-export const LedgerLink = Schema.Literals(LEDGER_LINKS)
-export type LedgerLink = typeof LedgerLink.Type
+export const LedgerLink = z.literal(LEDGER_LINKS)
+export type LedgerLink = z.infer<typeof LedgerLink>
 
 export const LEDGER_SOURCES = ['order', 'commission', 'charge', 'cash_movement', 'manual'] as const
-export const LedgerSource = Schema.Literals(LEDGER_SOURCES)
-export type LedgerSource = typeof LedgerSource.Type
+export const LedgerSource = z.literal(LEDGER_SOURCES)
+export type LedgerSource = z.infer<typeof LedgerSource>
 
-export const LedgerEntry = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  unitId: Schema.String,
+export const LedgerEntry = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  unitId: z.string(),
   nature: LedgerNature,
   behavior: LedgerBehavior,
   link: LedgerLink,
   amountCents: MoneySchema,
-  direction: Schema.Literals(['in', 'out']),
+  direction: z.literal(['in', 'out']),
   source: LedgerSource,
-  sourceId: Schema.String,
-  itemId: Schema.NullOr(Schema.String),
-  occurredAt: Schema.String,
+  sourceId: z.string(),
+  itemId: z.string().nullable(),
+  occurredAt: z.string(),
 })
-export type LedgerEntry = typeof LedgerEntry.Type
+export type LedgerEntry = z.infer<typeof LedgerEntry>

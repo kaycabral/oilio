@@ -1,36 +1,35 @@
-import { Schema, Struct } from 'effect'
+import { z } from 'zod'
 import { Attribution } from './attribution'
 
-export const Customer = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  userId: Schema.String,
-  name: Schema.String,
-  mobile: Schema.String,
-  birthDate: Schema.NullOr(Schema.String),
-  avatarUrl: Schema.NullOr(Schema.String),
-  archivedAt: Schema.NullOr(Schema.String),
-  deactivatedAt: Schema.NullOr(Schema.String),
-  acquisition: Schema.NullOr(Attribution),
-  createdAt: Schema.String,
-  updatedAt: Schema.String,
-}).mapFields(Struct.map(Schema.mutableKey))
-export type Customer = typeof Customer.Type
+export const Customer = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  userId: z.string(),
+  name: z.string(),
+  mobile: z.string(),
+  birthDate: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+  archivedAt: z.string().nullable(),
+  deactivatedAt: z.string().nullable(),
+  acquisition: Attribution.nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type Customer = z.infer<typeof Customer>
 
-export const StoredCustomer = Customer.mapFields(
-  Struct.omit(['name', 'mobile', 'birthDate', 'avatarUrl']),
-)
-export type StoredCustomer = typeof StoredCustomer.Type
+export const StoredCustomer = Customer.omit({
+  name: true,
+  mobile: true,
+  birthDate: true,
+  avatarUrl: true,
+})
+export type StoredCustomer = z.infer<typeof StoredCustomer>
 
-export const BirthDateParseResult = Schema.Union([
-  Schema.Struct({ ok: Schema.Literal(true), value: Schema.NullOr(Schema.String) }).mapFields(
-    Struct.map(Schema.mutableKey),
-  ),
-  Schema.Struct({ ok: Schema.Literal(false), error: Schema.String }).mapFields(
-    Struct.map(Schema.mutableKey),
-  ),
+export const BirthDateParseResult = z.union([
+  z.object({ ok: z.literal(true), value: z.string().nullable() }),
+  z.object({ ok: z.literal(false), error: z.string() }),
 ])
-export type BirthDateParseResult = typeof BirthDateParseResult.Type
+export type BirthDateParseResult = z.infer<typeof BirthDateParseResult>
 
 export function parseBirthDate(raw: string, today: Date = new Date()): BirthDateParseResult {
   const trimmed = raw.trim()

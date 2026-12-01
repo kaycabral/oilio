@@ -1,9 +1,8 @@
 import { SubscriptionPlan } from '@/domain/types/subscription-plan'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull, toJsonOrNull, toJsonValue } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeSubscriptionPlan = Schema.decodeUnknownSync(SubscriptionPlan)
+const decodeSubscriptionPlan = (value: unknown) => SubscriptionPlan.parse(value)
 
 export function subscriptionPlanFromRow(row: Tables<'subscription_plans'>): SubscriptionPlan {
   return decodeSubscriptionPlan({

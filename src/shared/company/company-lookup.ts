@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { z } from 'zod'
 
 import {
   type CnaeActivity,
@@ -7,27 +7,27 @@ import {
   deriveTaxRegime,
 } from '@/domain'
 
-const CnaeSecundaria = Schema.Struct({
-  codigo: Schema.optional(Schema.Union([Schema.Number, Schema.String])),
-  descricao: Schema.optional(Schema.String),
+const CnaeSecundaria = z.object({
+  codigo: z.union([z.number(), z.string()]).optional(),
+  descricao: z.string().optional(),
 })
 
-export const BrasilApiCnpjResponse = Schema.Struct({
-  cnpj: Schema.optional(Schema.String),
-  razao_social: Schema.optional(Schema.String),
-  nome_fantasia: Schema.optional(Schema.String),
-  descricao_situacao_cadastral: Schema.optional(Schema.String),
-  opcao_pelo_simples: Schema.optional(Schema.NullOr(Schema.Boolean)),
-  opcao_pelo_mei: Schema.optional(Schema.NullOr(Schema.Boolean)),
-  codigo_porte: Schema.optional(Schema.Union([Schema.Number, Schema.String])),
-  cnae_fiscal: Schema.optional(Schema.Union([Schema.Number, Schema.String])),
-  cnae_fiscal_descricao: Schema.optional(Schema.String),
-  cnaes_secundarios: Schema.optional(Schema.Array(CnaeSecundaria)),
-  natureza_juridica: Schema.optional(Schema.String),
-  capital_social: Schema.optional(Schema.Union([Schema.Number, Schema.String])),
-  data_inicio_atividade: Schema.optional(Schema.String),
+export const BrasilApiCnpjResponse = z.object({
+  cnpj: z.string().optional(),
+  razao_social: z.string().optional(),
+  nome_fantasia: z.string().optional(),
+  descricao_situacao_cadastral: z.string().optional(),
+  opcao_pelo_simples: z.boolean().nullable().optional(),
+  opcao_pelo_mei: z.boolean().nullable().optional(),
+  codigo_porte: z.union([z.number(), z.string()]).optional(),
+  cnae_fiscal: z.union([z.number(), z.string()]).optional(),
+  cnae_fiscal_descricao: z.string().optional(),
+  cnaes_secundarios: z.array(CnaeSecundaria).optional(),
+  natureza_juridica: z.string().optional(),
+  capital_social: z.union([z.number(), z.string()]).optional(),
+  data_inicio_atividade: z.string().optional(),
 })
-export type BrasilApiCnpjResponse = typeof BrasilApiCnpjResponse.Type
+export type BrasilApiCnpjResponse = z.infer<typeof BrasilApiCnpjResponse>
 
 export type CompanyLookup = {
   profile: CompanyProfile

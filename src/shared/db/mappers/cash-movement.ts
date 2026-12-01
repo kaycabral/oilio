@@ -1,9 +1,8 @@
 import { CashMovement } from '@/domain/types/cash-movement'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso } from '@/shared/db/mappers/json'
-import { Schema } from 'effect'
 
-const decodeCashMovement = Schema.decodeUnknownSync(CashMovement)
+const decodeCashMovement = (value: unknown) => CashMovement.parse(value)
 
 export function cashMovementFromRow(row: Tables<'cash_movements'>): CashMovement {
   return decodeCashMovement({
