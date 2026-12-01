@@ -16,8 +16,8 @@ import {
 } from '@/domain/aggregates'
 import { PersistencePort, collectionRef, type EventValidationError } from '@/domain/effect'
 import { decodeAs } from '@/shared/db/converter'
-import { listAllOrgIds } from '@/shared/db/pg/public-org-directory'
-import { getUserById } from '@/shared/db/pg/users-store'
+import { listAllOrgIds } from '@/shared/db/public-org'
+import { getUserById } from '@/shared/db/users'
 import { Effect, Schema } from 'effect'
 
 const UnitDoc = Schema.Struct({

@@ -13,7 +13,7 @@ import {
   type Unit,
 } from '@/domain'
 import { isUnitPubliclyLive } from '@/features/units/core/publish-readiness'
-import { listCatalogItems } from '@/shared/db/effect/catalog-item-read'
+import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { listCategoriesForOrg } from '@/shared/org/category-read'
 import { listMemberOperationsForOrg } from '@/shared/org/member-operation-read'
 import { getOrgBySlug } from '@/shared/org/org'

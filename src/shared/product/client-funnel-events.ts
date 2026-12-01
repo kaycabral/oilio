@@ -1,5 +1,6 @@
 import type { Attribution } from '@/domain'
-import { getEventStorePool } from '@/shared/db/pg/pool'
+import { sessionDb } from '@/shared/db/client'
+import { toJsonOrNull } from '@/shared/db/mappers/json'
 import { logger } from '@cbrl/log'
 import 'server-only'
 
@@ -123,26 +124,22 @@ export function channelOf(attribution: Attribution): Required<Channel> {
 export async function emitClientFunnelEvent(event: ClientFunnelEventPayload): Promise<void> {
   const c = columnsFor(event)
   try {
-    await getEventStorePool().query(
-      `INSERT INTO client_funnel_events
-         (event, org_id, unit_id, actor_id, customer_id, intent, source, medium,
-          campaign, from_invite, fields_filled, ts)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-      [
-        event.event,
-        c.orgId,
-        c.unitId,
-        c.actorId,
-        c.customerId,
-        c.intent,
-        c.source,
-        c.medium,
-        c.campaign,
-        c.fromInvite,
-        c.fieldsFilled === null ? null : JSON.stringify(c.fieldsFilled),
-        new Date().toISOString(),
-      ],
-    )
+    const db = await sessionDb()
+    const { error } = await db.from('client_funnel_events').insert({
+      event: event.event,
+      org_id: c.orgId,
+      unit_id: c.unitId,
+      actor_id: c.actorId,
+      customer_id: c.customerId,
+      intent: c.intent,
+      source: c.source,
+      medium: c.medium,
+      campaign: c.campaign,
+      from_invite: c.fromInvite,
+      fields_filled: toJsonOrNull(c.fieldsFilled),
+      ts: new Date().toISOString(),
+    })
+    if (error) throw error
   } catch (err) {
     logger.error('failed to record client funnel event', {
       scope: 'emitClientFunnelEvent',

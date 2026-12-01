@@ -1,20 +1,18 @@
-import { pgErrorOf } from '@/shared/db/pg/pg-error'
-import { PG_ERROR } from '@cbrl/pg'
+import { SQLSTATE_CODES, sqlStateOf } from '@/shared/db/errors'
 
 export type ErrorCategory = 'conflict' | 'integrity' | 'forbidden' | 'validation' | 'unknown'
 
-export const INSUFFICIENT_PRIVILEGE = '42501'
+export const INSUFFICIENT_PRIVILEGE = SQLSTATE_CODES.insufficientPrivilege
 
 export function classifyError(defect: unknown): ErrorCategory {
-  const { code } = pgErrorOf(defect)
-  switch (code) {
-    case PG_ERROR.UNIQUE_VIOLATION:
+  switch (sqlStateOf(defect)) {
+    case SQLSTATE_CODES.uniqueViolation:
       return 'conflict'
-    case PG_ERROR.FOREIGN_KEY_VIOLATION:
-    case PG_ERROR.CHECK_VIOLATION:
-    case PG_ERROR.EXCLUSION_VIOLATION:
+    case SQLSTATE_CODES.foreignKeyViolation:
+    case SQLSTATE_CODES.checkViolation:
+    case SQLSTATE_CODES.exclusionViolation:
       return 'integrity'
-    case INSUFFICIENT_PRIVILEGE:
+    case SQLSTATE_CODES.insufficientPrivilege:
       return 'forbidden'
     default:
       return 'unknown'

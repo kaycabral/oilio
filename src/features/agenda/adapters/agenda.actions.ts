@@ -26,7 +26,7 @@ import { commitAppointmentBooking } from '@/features/booking/adapters/commit-app
 import { revalidatePath } from 'next/cache'
 
 import { resolveAppointmentUserIds } from '@/features/booking/adapters/appointment-user-ids'
-import { newId } from '@/shared/db/pg/new-id'
+import { newId } from '@/shared/db/new-id'
 import { emitEvent } from '@/shared/effect-bridge'
 
 import { getAppointmentById } from '@/shared/org/appointment-read'

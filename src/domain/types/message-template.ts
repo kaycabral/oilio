@@ -1,6 +1,6 @@
 import { Schema, Struct } from 'effect'
 
-import type { NotificationType } from '../aggregates/notification/types'
+import type { NotificationType } from '@/domain/types/notification'
 
 const NotificationTypeSchema = Schema.Literals([
   'birthday',

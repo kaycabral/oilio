@@ -1,7 +1,7 @@
 'use server'
 
 import { getSessionUser } from '@/shared/auth/session'
-import { patchUser, rememberLastUnit } from '@/shared/db/pg/users-store'
+import { patchUser, rememberLastUnit } from '@/shared/db/users'
 import { setActiveUnitCookie, unitForOrgSwitch } from '@/shared/org/active-unit'
 import { getUserMemberships } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'

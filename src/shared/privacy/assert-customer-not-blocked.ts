@@ -1,18 +1,20 @@
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { must } from '@/shared/db/query'
 import { getCustomerUserId } from '@/shared/org/customer-read'
 import { AuthzError } from '@/shared/org/membership'
 import 'server-only'
 
 export async function assertCustomerNotBlocked(orgId: string, userId: string): Promise<void> {
   if (!userId) return
-  const rows = await readUnderRls<{ one: number }>(orgId, (client) =>
-    client
-      .query<{ one: number }>(
-        `SELECT 1 AS one FROM customers
-           WHERE org_id = $1 AND user_id = $2 AND archived_at IS NOT NULL LIMIT 1`,
-        [orgId, userId],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('customers')
+      .select('id')
+      .eq('org_id', orgId)
+      .eq('user_id', userId)
+      .not('archived_at', 'is', null)
+      .limit(1),
   )
   if (rows.length > 0) {
     throw new AuthzError(

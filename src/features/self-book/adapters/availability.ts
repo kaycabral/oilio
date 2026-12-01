@@ -18,7 +18,7 @@ import {
   unitBusinessHours,
   unitSlotMinutes,
 } from '@/domain'
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { listAgendaBlocksForUnit } from '@/shared/org/agenda-block-read'
 import { listMemberOperationAppointmentsInRange } from '@/shared/org/appointment-read'
 import { listMemberOperationsForServiceInUnit } from '@/shared/org/member-operation-read'

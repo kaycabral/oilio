@@ -6,7 +6,7 @@ import {
   type EventValidationError,
 } from '@/domain/effect'
 import { decodeAs } from '@/shared/db/converter'
-import { listAllOrgIds } from '@/shared/db/pg/public-org-directory'
+import { listAllOrgIds } from '@/shared/db/public-org'
 import { Effect, Schema } from 'effect'
 
 const DEFAULT_ORDER_STALE_THRESHOLD_MS = 2 * 60 * 60 * 1000

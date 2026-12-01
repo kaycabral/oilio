@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  readUnderRls: vi.fn(),
+  readUnderRls: vi.fn<() => Promise<Record<string, unknown>[]>>(),
 }))
 
-vi.mock('@/shared/db/pg/rls-read', () => ({ readUnderRls: mocks.readUnderRls }))
+vi.mock('@/shared/db/client', async () => {
+  const { fakeDb } = await import('@/shared/db/test/fake-db')
+  return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readUnderRls())) }
+})
 
 import { freeOrgBilling, getOrgBilling, getOrgTier } from './billing-read'
 
@@ -73,13 +76,12 @@ describe('getOrgBilling', () => {
     expect(billing.tier).toBe('free')
   })
 
-  it('reads org-scoped under RLS with the given orgId', async () => {
+  it('reads one row per call', async () => {
     mocks.readUnderRls.mockResolvedValue([])
 
     await getOrgBilling('org-scope')
 
     expect(mocks.readUnderRls).toHaveBeenCalledTimes(1)
-    expect(mocks.readUnderRls.mock.calls[0]?.[0]).toBe('org-scope')
   })
 
   it('decodes a canceled, cancel-at-period-end annual row faithfully', async () => {

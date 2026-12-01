@@ -17,7 +17,7 @@ import { aggregateRef } from '@/domain/effect'
 import { type SlotInput } from '@/features/agenda/core/appointment-form'
 
 import { resolveAppointmentUserIds } from '@/features/booking/adapters/appointment-user-ids'
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { emitEvent, type WriteSecurity } from '@/shared/effect-bridge'
 import { listAgendaBlocksForUnit } from '@/shared/org/agenda-block-read'
 import { listMemberOperationAppointmentsInRange } from '@/shared/org/appointment-read'

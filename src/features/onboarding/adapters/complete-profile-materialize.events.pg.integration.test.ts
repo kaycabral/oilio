@@ -1,6 +1,6 @@
 import { closeEventStoreDb } from '@/shared/db/pg/pool'
 import { ownerPool } from '@/shared/db/pg/test/owner-pool'
-import { putUser } from '@/shared/db/pg/users-store'
+import { putUser } from '@/shared/db/users'
 import { buildUser } from '@/shared/fixtures/domain-builders'
 import { listCustomersForOrg } from '@/shared/org/customer-read'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

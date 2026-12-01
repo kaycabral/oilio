@@ -1,7 +1,7 @@
 import { CatalogItemConfig } from '@/domain/aggregates'
 import type { EventValidationError } from '@/domain/effect'
 import { aggregateRef, appendEvent, collectionRef, PersistencePort } from '@/domain/effect'
-import { listAllOrgIds } from '@/shared/db/pg/public-org-directory'
+import { listAllOrgIds } from '@/shared/db/public-org'
 import { resolveGate } from '@/shared/product'
 import { Effect, Option, Schema } from 'effect'
 

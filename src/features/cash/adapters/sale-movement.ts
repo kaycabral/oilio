@@ -1,7 +1,7 @@
 import type { CashMovement, PaymentMethod } from '@/domain'
 import { CashMovementConfig } from '@/domain/aggregates'
 import { aggregateRef } from '@/domain/effect'
-import { newId } from '@/shared/db/pg/new-id'
+import { newId } from '@/shared/db/new-id'
 import { emitEvent } from '@/shared/effect-bridge'
 import 'server-only'
 

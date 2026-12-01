@@ -15,10 +15,10 @@ import {
   parseCommissionFromForm,
   parseUnitOverrides,
 } from '@/features/catalog/core/catalog-item-form'
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { deleteOrgProjectionDoc } from '@/shared/db/effect/delete-projection'
-import { newId } from '@/shared/db/pg/new-id'
-import { isForeignKeyViolation } from '@/shared/db/pg/pg-error'
+import { isForeignKeyViolation } from '@/shared/db/errors'
+import { newId } from '@/shared/db/new-id'
 import { emitEvent } from '@/shared/effect-bridge'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'

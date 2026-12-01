@@ -17,8 +17,8 @@ import {
 import { hasCapability } from '@/domain/billing/capabilities'
 import type { ParsedAssignCustomer } from '@/features/orders/core/assign-customer-form'
 import type { CoverageResult } from '@/features/orders/core/coverage-result'
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
-import { newId } from '@/shared/db/pg/new-id'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
+import { newId } from '@/shared/db/new-id'
 
 import { getOrgTier } from '@/shared/org/billing-read'
 import { getCustomerById } from '@/shared/org/customer-read'

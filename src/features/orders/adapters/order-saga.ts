@@ -22,7 +22,7 @@ import {
 } from '@/domain/effect'
 
 import { buildSaleMovement } from '@/features/cash/adapters/sale-movement'
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { commitSaga, type WriteSecurity } from '@/shared/effect-bridge'
 import 'server-only'
 

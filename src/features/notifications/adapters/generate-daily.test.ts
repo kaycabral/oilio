@@ -7,8 +7,8 @@ const mocks = vi.hoisted(() => ({
   listAllOrgIds: vi.fn(() => Promise.resolve(['t1'])),
   usersByUid: new Map<string, Record<string, unknown>>(),
 }))
-vi.mock('@/shared/db/pg/public-org-directory', () => ({ listAllOrgIds: mocks.listAllOrgIds }))
-vi.mock('@/shared/db/pg/users-store', () => ({
+vi.mock('@/shared/db/public-org', () => ({ listAllOrgIds: mocks.listAllOrgIds }))
+vi.mock('@/shared/db/users', () => ({
   getUserById: (uid: string) => Promise.resolve(mocks.usersByUid.get(uid) ?? null),
 }))
 

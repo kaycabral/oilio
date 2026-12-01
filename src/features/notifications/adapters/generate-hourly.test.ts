@@ -4,7 +4,7 @@ import { Effect } from 'effect'
 import { describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ listAllOrgIds: vi.fn(() => Promise.resolve(['t1'])) }))
-vi.mock('@/shared/db/pg/public-org-directory', () => ({ listAllOrgIds: mocks.listAllOrgIds }))
+vi.mock('@/shared/db/public-org', () => ({ listAllOrgIds: mocks.listAllOrgIds }))
 
 import { generateHourlyNotifications } from './generate-hourly'
 

@@ -24,7 +24,7 @@ import {
   parseEffectiveFromMonth,
   parseFixedCostForm,
 } from '@/features/finance/core/fixed-cost-form'
-import { newId } from '@/shared/db/pg/new-id'
+import { newId } from '@/shared/db/new-id'
 import { commitSaga, emitEvent } from '@/shared/effect-bridge'
 import { formString } from '@/shared/form-data'
 import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'

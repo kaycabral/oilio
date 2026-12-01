@@ -1,7 +1,7 @@
 import type { Membership } from '@/domain'
 import { ROLE_SUBJECT_NOUN, resolveSubjectName, type OperationalStatus } from '@/domain'
 import type { TeamEntry } from '@/features/team/core/team-view'
-import { getUsersByIds } from '@/shared/db/pg/users-store'
+import { getUsersByIds } from '@/shared/db/users'
 import { listInvitesForOrg } from '@/shared/org/invite-read'
 import { listMemberOperationStatuses } from '@/shared/org/member-operation-read'
 import { listMembershipsForOrg } from '@/shared/org/membership'

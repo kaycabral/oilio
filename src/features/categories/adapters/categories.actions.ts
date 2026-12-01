@@ -7,9 +7,9 @@ import { parseCategoryForm } from '@/features/categories/core/category-form'
 import {
   countActiveCatalogItemsInCategory,
   countCatalogItemsInCategory,
-} from '@/shared/db/effect/catalog-item-read'
+} from '@/shared/db/catalog-item-read'
 import { deleteOrgProjectionDoc } from '@/shared/db/effect/delete-projection'
-import { newId } from '@/shared/db/pg/new-id'
+import { newId } from '@/shared/db/new-id'
 import { emitEvent } from '@/shared/effect-bridge'
 import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'
 import { anyPlanIncludesCategory } from '@/shared/org/subscription-plan-read'

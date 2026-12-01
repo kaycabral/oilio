@@ -4,12 +4,11 @@ import path from 'node:path'
 
 import { STRIPE_SECRET_KEY } from '../tests/e2e/helpers/secrets'
 import { readLocalSupabase } from './local-supabase'
-import { applyMigrations } from './run-migrations'
 
 /**
  * Playwright E2E against the LOCAL Supabase stack (`pnpm db:start` first; CI
  * runs it in the job) and a per-run stripe-mock (`docker/stripe-mock.compose.yaml`).
- * Applies pending migrations, picks free ports, and runs Playwright with two
+ * Picks free ports, and runs Playwright with two
  * database roles:
  *  - the Next server under test connects as `oilio_app` (no BYPASSRLS), so RLS
  *    binds exactly as in production (`E2E_APP_DATABASE_URL`);
@@ -97,7 +96,6 @@ function runPlaywright(
 
 async function main(): Promise<number> {
   const local = readLocalSupabase()
-  await applyMigrations(local.ownerDbUrl)
   const port = process.env.E2E_PORT ?? String(await freePort())
 
   const stripePort = await freePort()
@@ -128,7 +126,6 @@ async function main(): Promise<number> {
       SUPABASE_SECRET_KEY: local.secretKey,
       OILIO_DATABASE_URL: local.ownerDbUrl,
       DATABASE_URL: local.ownerDbUrl,
-      E2E_APP_DATABASE_URL: local.appDbUrl,
     })
     if (billingErrors.length > 0) {
       console.error(

@@ -1,16 +1,14 @@
 import {
   resolveSubjectAvatar,
   resolveSubjectName,
-  StoredCustomer,
   type Customer,
+  type StoredCustomer,
   type User,
 } from '@/domain'
-import { rowToDoc, type CustomerRow } from '@/shared/db/pg/effect/customer-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { getUsersByIds } from '@/shared/db/pg/users-store'
-import { Schema } from 'effect'
-
-const decodeStoredCustomer = Schema.decodeUnknownSync(StoredCustomer)
+import { sessionDb } from '@/shared/db/client'
+import { customerFromRow } from '@/shared/db/mappers/customer'
+import { must } from '@/shared/db/query'
+import { getUsersByIds } from '@/shared/db/users'
 
 function isBlockedCustomer(c: StoredCustomer): boolean {
   return c.archivedAt !== null && c.archivedAt !== undefined
@@ -53,13 +51,9 @@ export async function enrichCustomers(
 }
 
 export async function listCustomersForOrg(orgId: string): Promise<Customer[]> {
-  const rows = await readUnderRls<CustomerRow>(orgId, (client) =>
-    client
-      .query<CustomerRow>('SELECT * FROM customers WHERE org_id = $1', [orgId])
-      .then((res) => res.rows),
-  )
-  const customers = rows.map((r) => decodeStoredCustomer(rowToDoc(r)))
-  return enrichCustomers(orgId, customers)
+  const db = await sessionDb()
+  const rows = must(await db.from('customers').select('*').eq('org_id', orgId))
+  return enrichCustomers(orgId, rows.map(customerFromRow))
 }
 
 export async function listActiveCustomersForOrg(orgId: string): Promise<Customer[]> {
@@ -68,27 +62,24 @@ export async function listActiveCustomersForOrg(orgId: string): Promise<Customer
 }
 
 export async function getCustomerById(orgId: string, customerId: string): Promise<Customer | null> {
-  const rows = await readUnderRls<CustomerRow>(orgId, (client) =>
-    client
-      .query<CustomerRow>('SELECT * FROM customers WHERE org_id = $1 AND id = $2', [
-        orgId,
-        customerId,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db.from('customers').select('*').eq('org_id', orgId).eq('id', customerId).maybeSingle(),
   )
-  const row = rows[0]
   if (!row) return null
-  const [enriched] = await enrichCustomers(orgId, [decodeStoredCustomer(rowToDoc(row))])
+  const [enriched] = await enrichCustomers(orgId, [customerFromRow(row)])
   return enriched ?? null
 }
 
 export async function getCustomerUserId(orgId: string, customerId: string): Promise<string | null> {
-  const rows = await readUnderRls<{ user_id: string | null }>(orgId, (client) =>
-    client
-      .query<{
-        user_id: string | null
-      }>('SELECT user_id FROM customers WHERE org_id = $1 AND id = $2', [orgId, customerId])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('customers')
+      .select('user_id')
+      .eq('org_id', orgId)
+      .eq('id', customerId)
+      .maybeSingle(),
   )
-  return rows[0]?.user_id ?? null
+  return row?.user_id ?? null
 }

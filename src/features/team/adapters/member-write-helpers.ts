@@ -1,8 +1,8 @@
 import { isCatalogService, type MemberOperation, type StoredMemberOperation } from '@/domain'
 import type { EventInput } from '@/domain/effect'
 
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
-import { newId } from '@/shared/db/pg/new-id'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
+import { newId } from '@/shared/db/new-id'
 
 import { getMemberOperationByUserId } from '@/shared/org/member-operation-read'
 

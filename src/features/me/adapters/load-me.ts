@@ -17,7 +17,7 @@ import type { AppointmentRowData } from '@/features/me/ui/AppointmentActions'
 import type { SubscriptionRowData } from '@/features/me/ui/SubscriptionRow'
 import { loadClosedOrdersByAppointmentForOrg } from '@/features/orders/adapters/order-financial-read'
 import { getSessionUser } from '@/shared/auth/session'
-import { listCatalogItems } from '@/shared/db/effect/catalog-item-read'
+import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import {
   rowToDoc as appointmentRowToDoc,
   type AppointmentRow,

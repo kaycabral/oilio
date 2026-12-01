@@ -1,10 +1,8 @@
-import type { ProductSource } from '@/product'
-import { PostgresProductSource } from '@/product'
+import { SupabaseProductSource, type ProductSource } from '@/product'
+import { sessionDb } from '@/shared/db/client'
 import 'server-only'
 
-let source: ProductSource | undefined
-
-export function getProductSource(): ProductSource {
-  source ??= new PostgresProductSource()
-  return source
+/** @remarks The product base as the session user (RLS: any signed-in user reads and contributes). */
+export async function getProductSource(): Promise<ProductSource> {
+  return new SupabaseProductSource(await sessionDb())
 }

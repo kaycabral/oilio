@@ -5,7 +5,7 @@ import {
 } from '@/features/orders/adapters/order-financial-read'
 import type { OrderDetailProps } from '@/features/orders/ui/OrderDetail'
 import { getSessionUser } from '@/shared/auth/session'
-import { listCatalogItems } from '@/shared/db/effect/catalog-item-read'
+import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import {
   rowToDoc as subscriptionRowToDoc,
   type SubscriptionRow,

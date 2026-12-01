@@ -12,7 +12,7 @@ import {
 import { upsertInvitePii } from '@/shared/db/pg/pii-sidecars-store'
 import { closeEventStoreDb } from '@/shared/db/pg/pool'
 import { ownerPool } from '@/shared/db/pg/test/owner-pool'
-import { putUser } from '@/shared/db/pg/users-store'
+import { putUser } from '@/shared/db/users'
 import { buildAppointment, buildUser } from '@/shared/fixtures/domain-builders'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { offboardMemberInOrg } from './offboard-member'

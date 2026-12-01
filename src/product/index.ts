@@ -13,14 +13,14 @@ export {
 } from './gtin'
 
 export {
-  product,
-  productSource,
+  PRODUCT_SOURCES,
   type NewProduct,
   type ProductMeasures,
+  type ProductSourceKind,
   type StoredProduct,
 } from './schema'
 
-export { PostgresProductSource, closeDb, getDb, initProductDb, runMigrations } from './db'
+export { SupabaseProductSource, productFromRow, productToRow, type ProductDbClient } from './db'
 export type { ProductSource } from './port/source'
 
 export { lookupByGtin } from './lookup'

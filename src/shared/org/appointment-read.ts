@@ -1,30 +1,29 @@
-import { Appointment } from '@/domain'
-import {
-  type AppointmentRow,
-  rowToDoc as appointmentRowToDoc,
-} from '@/shared/db/pg/effect/appointment-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
+import type { Appointment } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { appointmentFromRow } from '@/shared/db/mappers/appointment'
+import { must } from '@/shared/db/query'
 import 'server-only'
-
-const decodeAppointment = Schema.decodeUnknownSync(Appointment)
 
 export async function getAppointmentById(
   orgId: string,
   appointmentId: string,
 ): Promise<Appointment | null> {
-  const rows = await readUnderRls<AppointmentRow>(orgId, (client) =>
-    client
-      .query<AppointmentRow>('SELECT * FROM appointments WHERE org_id = $1 AND id = $2', [
-        orgId,
-        appointmentId,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('appointments')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', appointmentId)
+      .maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeAppointment(appointmentRowToDoc(row)) : null
+  return row ? appointmentFromRow(row) : null
 }
 
+/** @remarks
+ * Appointments of a unit starting in `[startUtc, endUtc]`. `memberOperationId`
+ * narrows to that professional's agenda.
+ */
 export async function listUnitAppointmentsInRange(
   orgId: string,
   unitId: string,
@@ -35,22 +34,18 @@ export async function listUnitAppointmentsInRange(
   } = {},
 ): Promise<Appointment[]> {
   const { memberOperationId = '', includeCancelled = false } = options
-  const { startUtc, endUtc } = range
-  const statusFilter = includeCancelled ? '' : ` AND status <> 'cancelled'`
-  const rows = await readUnderRls<AppointmentRow>(
-    orgId,
-    (client) =>
-      client
-        .query<AppointmentRow>(
-          `SELECT * FROM appointments
-             WHERE org_id = $1 AND unit_id = $2 AND start_at >= $3 AND start_at <= $4${statusFilter}`,
-          [orgId, unitId, startUtc, endUtc],
-        )
-        .then((res) => res.rows),
-    unitId,
-    memberOperationId,
-  )
-  return rows.map((row) => decodeAppointment(appointmentRowToDoc(row)))
+  const db = await sessionDb()
+  let query = db
+    .from('appointments')
+    .select('*')
+    .eq('org_id', orgId)
+    .eq('unit_id', unitId)
+    .gte('start_at', range.startUtc)
+    .lte('start_at', range.endUtc)
+  if (!includeCancelled) query = query.neq('status', 'cancelled')
+  if (memberOperationId !== '') query = query.eq('member_operation_id', memberOperationId)
+  const rows = must(await query)
+  return rows.map(appointmentFromRow)
 }
 
 export async function listMemberOperationAppointmentsInRange(
@@ -58,31 +53,31 @@ export async function listMemberOperationAppointmentsInRange(
   memberOperationId: string,
   range: { startUtc: string; endUtc: string },
 ): Promise<Appointment[]> {
-  const { startUtc, endUtc } = range
-  const rows = await readUnderRls<AppointmentRow>(orgId, (client) =>
-    client
-      .query<AppointmentRow>(
-        `SELECT * FROM appointments
-           WHERE org_id = $1 AND member_operation_id = $2
-             AND start_at >= $3 AND start_at <= $4 AND status <> 'cancelled'`,
-        [orgId, memberOperationId, startUtc, endUtc],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('appointments')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('member_operation_id', memberOperationId)
+      .gte('start_at', range.startUtc)
+      .lte('start_at', range.endUtc)
+      .neq('status', 'cancelled'),
   )
-  return rows.map((row) => decodeAppointment(appointmentRowToDoc(row)))
+  return rows.map(appointmentFromRow)
 }
 
 export async function listAppointmentsByMemberOperationId(
   orgId: string,
   memberOperationId: string,
 ): Promise<Appointment[]> {
-  const rows = await readUnderRls<AppointmentRow>(orgId, (client) =>
-    client
-      .query<AppointmentRow>(
-        'SELECT * FROM appointments WHERE org_id = $1 AND member_operation_id = $2',
-        [orgId, memberOperationId],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('appointments')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('member_operation_id', memberOperationId),
   )
-  return rows.map((row) => decodeAppointment(appointmentRowToDoc(row)))
+  return rows.map(appointmentFromRow)
 }

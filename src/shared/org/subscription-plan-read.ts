@@ -1,52 +1,39 @@
-import { SubscriptionPlan } from '@/domain'
-import {
-  type SubscriptionPlanRow,
-  rowToDoc,
-} from '@/shared/db/pg/effect/subscription-plan-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
-
-const decodeSubscriptionPlan = Schema.decodeUnknownSync(SubscriptionPlan)
+import type { SubscriptionPlan } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { subscriptionPlanFromRow } from '@/shared/db/mappers/subscription-plan'
+import { must } from '@/shared/db/query'
 
 export async function listSubscriptionPlansForOrg(orgId: string): Promise<SubscriptionPlan[]> {
-  const rows = await readUnderRls<SubscriptionPlanRow>(orgId, (client) =>
-    client
-      .query<SubscriptionPlanRow>(
-        'SELECT * FROM subscription_plans WHERE org_id = $1 ORDER BY name',
-        [orgId],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db.from('subscription_plans').select('*').eq('org_id', orgId).order('name'),
   )
-  return rows.map((r) => decodeSubscriptionPlan(rowToDoc(r)))
+  return rows.map(subscriptionPlanFromRow)
 }
 
 export async function getSubscriptionPlanById(
   orgId: string,
   planId: string,
 ): Promise<SubscriptionPlan | null> {
-  const rows = await readUnderRls<SubscriptionPlanRow>(orgId, (client) =>
-    client
-      .query<SubscriptionPlanRow>(
-        'SELECT * FROM subscription_plans WHERE org_id = $1 AND id = $2',
-        [orgId, planId],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('subscription_plans')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', planId)
+      .maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeSubscriptionPlan(rowToDoc(row)) : null
+  return row ? subscriptionPlanFromRow(row) : null
 }
 
 export async function anyPlanIncludesCategory(orgId: string, categoryId: string): Promise<boolean> {
-  const rows = await readUnderRls<{ exists: boolean }>(orgId, (client) =>
-    client
-      .query<{ exists: boolean }>(
-        `SELECT EXISTS (
-           SELECT 1 FROM plan_included_categories
-           WHERE org_id = $1 AND category_id = $2
-         ) AS exists`,
-        [orgId, categoryId],
-      )
-      .then((res) => res.rows),
-  )
-  return rows[0]?.exists ?? false
+  const db = await sessionDb()
+  const { count, error } = await db
+    .from('plan_included_categories')
+    .select('category_id', { count: 'exact', head: true })
+    .eq('org_id', orgId)
+    .eq('category_id', categoryId)
+  if (error) throw error
+  return (count ?? 0) > 0
 }

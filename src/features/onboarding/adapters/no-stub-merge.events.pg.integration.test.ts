@@ -1,7 +1,7 @@
-import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/pg/pg-error'
+import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/errors'
 import { closeEventStoreDb } from '@/shared/db/pg/pool'
 import { ownerPool } from '@/shared/db/pg/test/owner-pool'
-import { getUserById, patchUser, putUser } from '@/shared/db/pg/users-store'
+import { getUserById, patchUser, putUser } from '@/shared/db/users'
 import { buildUser } from '@/shared/fixtures/domain-builders'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 

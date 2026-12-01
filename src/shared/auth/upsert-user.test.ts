@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('server-only', () => ({}))
-vi.mock('@/shared/db/pg/users-store', () => ({
+vi.mock('@/shared/db/users', () => ({
   getUserById: mocks.getUserById,
   putUser: mocks.putUser,
   patchUser: mocks.patchUser,

@@ -1,23 +1,10 @@
-import { Appointment, Charge, Subscription, type SubscriptionStatus } from '@/domain'
-import { AppointmentConfig, ChargeConfig, SubscriptionConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import {
-  rowToDoc as appointmentRowToDoc,
-  type AppointmentRow,
-} from '@/shared/db/pg/effect/appointment-projector'
-import { rowToDoc as chargeRowToDoc, type ChargeRow } from '@/shared/db/pg/effect/charge-projector'
-import {
-  rowToDoc as subscriptionRowToDoc,
-  type SubscriptionRow,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { emitEvent } from '@/shared/effect-bridge'
-import { Schema } from 'effect'
+import type { SubscriptionStatus } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { appointmentFromRow, appointmentToRow } from '@/shared/db/mappers/appointment'
+import { chargeFromRow, chargeToRow } from '@/shared/db/mappers/charge'
+import { subscriptionFromRow, subscriptionToRow } from '@/shared/db/mappers/subscription'
+import { must } from '@/shared/db/query'
 import 'server-only'
-
-const decodeSubscription = Schema.decodeUnknownSync(Subscription)
-const decodeCharge = Schema.decodeUnknownSync(Charge)
-const decodeAppointment = Schema.decodeUnknownSync(Appointment)
 
 const ERASURE_ACTOR = 'system:erasure'
 
@@ -34,18 +21,24 @@ export type EraseCustomerCascadeResult = {
 
 export async function hasActiveSubscriptionInOrg(orgId: string, userId: string): Promise<boolean> {
   if (!userId) return false
-  const rows = await readUnderRls<{ one: number }>(orgId, (client) =>
-    client
-      .query<{ one: number }>(
-        `SELECT 1 AS one FROM subscriptions
-           WHERE org_id = $1 AND customer_user_id = $2 AND status = ANY($3) LIMIT 1`,
-        [orgId, userId, ACTIVE_SUBSCRIPTION_STATUSES],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('subscriptions')
+      .select('id')
+      .eq('org_id', orgId)
+      .eq('customer_user_id', userId)
+      .in('status', [...ACTIVE_SUBSCRIPTION_STATUSES])
+      .limit(1),
   )
   return rows.length > 0
 }
 
+/**
+ * @remarks Cancels the subject's active subscriptions (and their pending
+ * charges) and future scheduled appointments in `orgId`. Plain state updates:
+ * the rows are the source of truth.
+ */
 export async function eraseCustomerCascadeInOrg(
   orgId: string,
   userId: string,
@@ -61,7 +54,7 @@ export async function eraseCustomerCascadeInOrg(
   }
 
   const subResult = await cancelActiveSubscriptions(orgId, userId, actor)
-  const cancelledAppointments = await cancelFutureAppointments(orgId, userId, actor)
+  const cancelledAppointments = await cancelFutureAppointments(orgId, userId)
 
   return {
     hadActiveSubscription: subResult.hadActive,
@@ -71,51 +64,47 @@ export async function eraseCustomerCascadeInOrg(
   }
 }
 
-async function readActiveSubscriptions(
-  orgId: string,
-  userId: string,
-): Promise<{ id: string; sub: Subscription }[]> {
-  const rows = await readUnderRls<SubscriptionRow>(orgId, (client) =>
-    client
-      .query<SubscriptionRow>(
-        'SELECT * FROM subscriptions WHERE org_id = $1 AND customer_user_id = $2 AND status = ANY($3)',
-        [orgId, userId, ACTIVE_SUBSCRIPTION_STATUSES],
-      )
-      .then((res) => res.rows),
-  )
-  return rows.map((row) => ({ id: row.id, sub: decodeSubscription(subscriptionRowToDoc(row)) }))
-}
-
 async function cancelActiveSubscriptions(
   orgId: string,
   userId: string,
   actor: string,
 ): Promise<{ hadActive: boolean; cancelledSubscriptions: number; cancelledCharges: number }> {
-  const subscriptions = await readActiveSubscriptions(orgId, userId)
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('subscriptions')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('customer_user_id', userId)
+      .in('status', [...ACTIVE_SUBSCRIPTION_STATUSES]),
+  )
 
   let cancelledSubscriptions = 0
   let cancelledCharges = 0
-  for (const { id, sub } of subscriptions) {
-    if (sub.status === 'cancelled' || sub.status === 'cancelled_for_non_payment') continue
-
-    const cancelled = await emitEvent(
-      SubscriptionConfig,
-      aggregateRef(SubscriptionConfig, orgId, id),
-      {
-        _tag: 'subscription.cancelled',
-        actorId: actor,
-        payload: { cancelledBy: actor },
-      },
+  for (const row of rows) {
+    const sub = subscriptionFromRow(row)
+    const now = new Date().toISOString()
+    must(
+      await db
+        .from('subscriptions')
+        .update(
+          subscriptionToRow({
+            ...sub,
+            status: 'cancelled',
+            cancelAtPeriodEnd: false,
+            cancelledAt: now,
+            nextChargeDate: null,
+            updatedAt: now,
+          }),
+        )
+        .eq('org_id', orgId)
+        .eq('id', row.id),
     )
-    if (!cancelled.ok) {
-      throw new Error(`Failed to cancel subscription ${id}: ${cancelled.error}`)
-    }
     cancelledSubscriptions += 1
-
-    cancelledCharges += await cancelPendingCharges(orgId, id, actor)
+    cancelledCharges += await cancelPendingCharges(orgId, row.id, actor)
   }
 
-  return { hadActive: subscriptions.length > 0, cancelledSubscriptions, cancelledCharges }
+  return { hadActive: rows.length > 0, cancelledSubscriptions, cancelledCharges }
 }
 
 async function cancelPendingCharges(
@@ -123,76 +112,72 @@ async function cancelPendingCharges(
   subscriptionId: string,
   actor: string,
 ): Promise<number> {
-  const charges = await readChargesForSubscription(orgId, subscriptionId)
+  const db = await sessionDb()
+  const rows = must(
+    await db.from('charges').select('*').eq('org_id', orgId).eq('subscription_id', subscriptionId),
+  )
 
   let cancelled = 0
-  for (const { id, charge } of charges) {
+  for (const row of rows) {
+    const charge = chargeFromRow(row)
     if (!PENDING_CHARGE_STATUSES.has(charge.status)) continue
-
     const now = new Date().toISOString()
-    const res = await emitEvent(ChargeConfig, aggregateRef(ChargeConfig, orgId, id), {
-      _tag: 'charge.cancelled',
-      actorId: actor,
-      payload: {
-        changes: { status: 'cancelled', lastActorUid: null, updatedAt: now },
-      },
-    })
-    if (!res.ok) throw new Error(`Failed to cancel charge ${id}: ${res.error}`)
+    must(
+      await db
+        .from('charges')
+        .update(
+          chargeToRow({
+            ...charge,
+            status: 'cancelled',
+            lastActorUid: actor === ERASURE_ACTOR ? null : actor,
+            updatedAt: now,
+          }),
+        )
+        .eq('org_id', orgId)
+        .eq('id', row.id),
+    )
     cancelled += 1
   }
   return cancelled
 }
 
-async function readChargesForSubscription(
-  orgId: string,
-  subscriptionId: string,
-): Promise<{ id: string; charge: Charge }[]> {
-  const rows = await readUnderRls<ChargeRow>(orgId, (client) =>
-    client
-      .query<ChargeRow>('SELECT * FROM charges WHERE org_id = $1 AND subscription_id = $2', [
-        orgId,
-        subscriptionId,
-      ])
-      .then((res) => res.rows),
+async function cancelFutureAppointments(orgId: string, userId: string): Promise<number> {
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('appointments')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('customer_user_id', userId)
+      .eq('status', 'scheduled'),
   )
-  return rows.map((row) => ({ id: row.id, charge: decodeCharge(chargeRowToDoc(row)) }))
-}
-
-async function cancelFutureAppointments(
-  orgId: string,
-  userId: string,
-  actor: string,
-): Promise<number> {
-  const rows = await readUnderRls<AppointmentRow>(orgId, (client) =>
-    client
-      .query<AppointmentRow>(
-        'SELECT * FROM appointments WHERE org_id = $1 AND customer_user_id = $2',
-        [orgId, userId],
-      )
-      .then((res) => res.rows),
-  )
-  const appointments = rows.map((row) => ({
-    id: row.id,
-    appt: decodeAppointment(appointmentRowToDoc(row)),
-  }))
 
   const nowMs = Date.now()
   let cancelled = 0
-  for (const { id, appt } of appointments) {
-    if (appt.status !== 'scheduled') continue
-    if (new Date(appt.startAt).getTime() <= nowMs) continue
-
+  for (const row of rows) {
+    const appt = appointmentFromRow(row)
+    const startMs = new Date(appt.startAt).getTime()
+    if (startMs <= nowMs) continue
     const now = new Date().toISOString()
-    const noticeMinutes = Math.max(
-      0,
-      Math.round((new Date(appt.startAt).getTime() - nowMs) / 60000),
+    must(
+      await db
+        .from('appointments')
+        .update(
+          appointmentToRow(
+            {
+              ...appt,
+              status: 'cancelled',
+              cancelledAt: now,
+              cancelledBy: 'system',
+              cancelledNoticeMinutes: Math.max(0, Math.round((startMs - nowMs) / 60000)),
+              updatedAt: now,
+            },
+            row.member_id,
+          ),
+        )
+        .eq('org_id', orgId)
+        .eq('id', row.id),
     )
-    const res = await emitEvent(AppointmentConfig, aggregateRef(AppointmentConfig, orgId, id), {
-      _tag: 'appointment.cancelled',
-      actorId: actor,
-      payload: { cancelledBy: 'system', cancelledAt: now, noticeMinutes },
-    })
-    if (!res.ok) throw new Error(`Failed to cancel appointment ${id}: ${res.error}`)
     cancelled += 1
   }
   return cancelled

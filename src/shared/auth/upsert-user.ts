@@ -1,7 +1,8 @@
 import 'server-only'
 
 import type { User } from '@/domain'
-import { getUserById, patchUser, putUser } from '@/shared/db/pg/users-store'
+import type { TablesUpdate } from '@/shared/db/database.types'
+import { getUserById, patchUser, putUser } from '@/shared/db/users'
 import type { SessionUser } from './session-user'
 
 export async function upsertUser(session: SessionUser): Promise<void> {
@@ -34,7 +35,7 @@ export async function upsertUser(session: SessionUser): Promise<void> {
     return
   }
   if (existing.anonymizedAt) return
-  const patch: Record<string, unknown> = { email_verified: session.emailVerified }
+  const patch: TablesUpdate<'users'> = { email_verified: session.emailVerified }
   if (session.email !== null) patch.email = session.email
   if (session.displayName !== null) patch.display_name = session.displayName
   if (session.picture !== null) patch.avatar_url = session.picture

@@ -1,10 +1,11 @@
 import { type Attribution, type StoredCustomer, type User } from '@/domain'
-import { CustomerConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/pg/pg-error'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { putUser } from '@/shared/db/pg/users-store'
-import { emitEvent } from '@/shared/effect-bridge'
+import { sessionDb } from '@/shared/db/client'
+import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/errors'
+import { customerToRow } from '@/shared/db/mappers/customer'
+import { must } from '@/shared/db/query'
+import { putUser } from '@/shared/db/users'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { linkCustomerOrg } from '@/shared/identity/org-links'
 import { normalizeBrazilMobile } from '@cbrl/br/phone'
 import { randomUUID } from 'node:crypto'
@@ -57,14 +58,26 @@ function buildUserStub(
 }
 
 async function findCustomerIdByUserId(orgId: string, userId: string): Promise<string | null> {
-  const rows = await readUnderRls<{ id: string }>(orgId, (client) =>
-    client
-      .query<{
-        id: string
-      }>('SELECT id FROM customers WHERE org_id = $1 AND user_id = $2 LIMIT 1', [orgId, userId])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('customers')
+      .select('id')
+      .eq('org_id', orgId)
+      .eq('user_id', userId)
+      .limit(1)
+      .maybeSingle(),
   )
-  return rows[0]?.id ?? null
+  return row?.id ?? null
+}
+
+async function insertCustomer(
+  customer: StoredCustomer,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const db = await sessionDb()
+  const { error } = await db.from('customers').insert(customerToRow(customer))
+  if (error) return { ok: false, error: messageForCategory(classifyError(error)) }
+  return { ok: true }
 }
 
 export async function upsertCustomerWithUser(
@@ -103,15 +116,7 @@ export async function upsertCustomerWithUser(
     createdAt: now,
     updatedAt: now,
   }
-  const created = await emitEvent(
-    CustomerConfig,
-    aggregateRef(CustomerConfig, input.orgId, customerId),
-    {
-      _tag: 'customer.created',
-      actorId: userId,
-      payload: { data: customer },
-    },
-  )
+  const created = await insertCustomer(customer)
   if (!created.ok) return { ok: false, error: created.error }
   await linkCustomerOrg(userId, input.orgId)
 
@@ -139,11 +144,7 @@ export async function ensureSelfSignupCustomer(
     createdAt: now,
     updatedAt: now,
   }
-  const ev = await emitEvent(CustomerConfig, aggregateRef(CustomerConfig, orgId, customerId), {
-    _tag: 'customer.created',
-    actorId: userId,
-    payload: { data: customer },
-  })
+  const ev = await insertCustomer(customer)
   if (!ev.ok) throw new Error(ev.error)
   await linkCustomerOrg(userId, orgId)
   return { customerId, created: true }

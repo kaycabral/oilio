@@ -13,7 +13,7 @@ import {
   type TransactionContext,
 } from '@/domain/effect'
 import { loadOpenOrdersForOrg } from '@/features/orders/adapters/order-financial-read'
-import { getUserById } from '@/shared/db/pg/users-store'
+import { getUserById } from '@/shared/db/users'
 import { commitSaga } from '@/shared/effect-bridge'
 import { listAgendaBlocksByMemberOperationId } from '@/shared/org/agenda-block-read'
 import { listAppointmentsByMemberOperationId } from '@/shared/org/appointment-read'

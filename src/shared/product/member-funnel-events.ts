@@ -1,5 +1,5 @@
 import type { Role } from '@/domain'
-import { getEventStorePool } from '@/shared/db/pg/pool'
+import { sessionDb } from '@/shared/db/client'
 import { logger } from '@cbrl/log'
 import 'server-only'
 
@@ -54,11 +54,16 @@ function columnsFor(event: MemberFunnelEventPayload): FunnelColumns {
 export async function emitMemberFunnelEvent(event: MemberFunnelEventPayload): Promise<void> {
   const c = columnsFor(event)
   try {
-    await getEventStorePool().query(
-      `INSERT INTO member_funnel_events (event, org_id, actor_id, member_uid, role, ts)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [event.event, c.orgId, c.actorId, c.memberUid, c.role, new Date().toISOString()],
-    )
+    const db = await sessionDb()
+    const { error } = await db.from('member_funnel_events').insert({
+      event: event.event,
+      org_id: c.orgId,
+      actor_id: c.actorId,
+      member_uid: c.memberUid,
+      role: c.role,
+      ts: new Date().toISOString(),
+    })
+    if (error) throw error
   } catch (err) {
     logger.error('failed to record member funnel event', {
       scope: 'emitMemberFunnelEvent',

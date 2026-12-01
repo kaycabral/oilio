@@ -1,6 +1,6 @@
 import { Appointment } from '@/domain'
 import { getPublicOrgSummary } from '@/features/self-book/adapters/public-org'
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import {
   type AppointmentRow,
   rowToDoc as appointmentRowToDoc,

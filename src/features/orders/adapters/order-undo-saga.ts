@@ -15,7 +15,7 @@ import {
   type TransactionContext,
 } from '@/domain/effect'
 
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { commitSaga } from '@/shared/effect-bridge'
 import 'server-only'
 

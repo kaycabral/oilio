@@ -17,8 +17,8 @@ import {
   recalcAndPatch,
   snapshotCatalogItem,
 } from '@/features/orders/core/order-helpers'
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
-import { newId } from '@/shared/db/pg/new-id'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
+import { newId } from '@/shared/db/new-id'
 import { formCents } from '@/shared/form-data'
 import { track } from '@/shared/lib/track'
 import { Effect } from 'effect'

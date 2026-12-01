@@ -14,11 +14,11 @@ import {
 
 import { ChargeConfig, SubscriptionConfig, SubscriptionPlanConfig } from '@/domain/aggregates'
 import { aggregateRef, type GuardReader } from '@/domain/effect'
+import { newId } from '@/shared/db/new-id'
 import {
   type SubscriptionRow,
   rowToDoc as subscriptionRowToDoc,
 } from '@/shared/db/pg/effect/subscription-projector'
-import { newId } from '@/shared/db/pg/new-id'
 import { readUnderRls } from '@/shared/db/pg/rls-read'
 import { commitGuardedThenAppend, emitEvent } from '@/shared/effect-bridge'
 import { Effect, Schema } from 'effect'

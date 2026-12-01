@@ -1,28 +1,18 @@
-import { Category } from '@/domain'
-import { type CategoryRow, rowToDoc } from '@/shared/db/pg/effect/category-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
-
-const decodeCategory = Schema.decodeUnknownSync(Category)
+import type { Category } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { categoryFromRow } from '@/shared/db/mappers/category'
+import { must } from '@/shared/db/query'
 
 export async function listCategoriesForOrg(orgId: string): Promise<Category[]> {
-  const rows = await readUnderRls<CategoryRow>(orgId, (client) =>
-    client
-      .query<CategoryRow>('SELECT * FROM categories WHERE org_id = $1 ORDER BY name', [orgId])
-      .then((res) => res.rows),
-  )
-  return rows.map((r) => decodeCategory(rowToDoc(r)))
+  const db = await sessionDb()
+  const rows = must(await db.from('categories').select('*').eq('org_id', orgId).order('name'))
+  return rows.map(categoryFromRow)
 }
 
 export async function getCategoryById(orgId: string, categoryId: string): Promise<Category | null> {
-  const rows = await readUnderRls<CategoryRow>(orgId, (client) =>
-    client
-      .query<CategoryRow>('SELECT * FROM categories WHERE org_id = $1 AND id = $2', [
-        orgId,
-        categoryId,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db.from('categories').select('*').eq('org_id', orgId).eq('id', categoryId).maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeCategory(rowToDoc(row)) : null
+  return row ? categoryFromRow(row) : null
 }

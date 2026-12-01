@@ -1,6 +1,6 @@
 'use server'
 
-import { rememberLastUnit } from '@/shared/db/pg/users-store'
+import { rememberLastUnit } from '@/shared/db/users'
 import { listAccessibleUnits, setActiveUnitCookie } from '@/shared/org/active-unit'
 import { requireOrgCtx } from '@/shared/org/membership'
 

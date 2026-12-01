@@ -13,7 +13,7 @@ import {
   recognizedSaleRevenueCents,
   stockDecrementTargets,
 } from '@/domain'
-import { newId } from '@/shared/db/pg/new-id'
+import { newId } from '@/shared/db/new-id'
 
 import { parsePaymentMethod, validateClosableItems } from '@/features/orders/core/order-helpers'
 

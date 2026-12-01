@@ -1,17 +1,13 @@
 import { classifyError } from '@/shared/errors/classify'
 import { ERROR_MESSAGES, messageForCategory } from '@/shared/errors/messages'
-import { Effect } from 'effect'
 import { describe, expect, it } from 'vitest'
 
 function pgError(code: string, constraint?: string): Error {
   return Object.assign(new Error(`pg error ${code}`), { code, constraint })
 }
 
-function rejectionOf(err: Error): Promise<unknown> {
-  return Effect.runPromise(Effect.die(err)).then(
-    () => undefined,
-    (rejected: unknown) => rejected,
-  )
+function postgrestError(code: string): Record<string, string> {
+  return { message: 'Data API error', details: '', hint: '', code }
 }
 
 describe('classifyError', () => {
@@ -53,9 +49,10 @@ describe('classifyError', () => {
     expect(classifyError(null)).toBe('unknown')
   })
 
-  it('classifies the pg defect an Effect run rejects with (the saga path)', async () => {
-    expect(classifyError(await rejectionOf(pgError('23503')))).toBe('integrity')
-    expect(classifyError(await rejectionOf(pgError('42501')))).toBe('forbidden')
+  it('classifies a plain Data API (PostgREST) error object', () => {
+    expect(classifyError(postgrestError('23503'))).toBe('integrity')
+    expect(classifyError(postgrestError('42501'))).toBe('forbidden')
+    expect(classifyError(postgrestError('PGRST116'))).toBe('unknown')
   })
 })
 
