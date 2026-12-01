@@ -1,6 +1,7 @@
 # ADR 0016 — Reconhecimento de receita por competência (o Razão é o event stream, não a projeção)
 
 - **Status**: accepted
+- **Nota (2026-12-01)**: o regime de competência segue valendo; o Razão passou a ser derivado das tabelas de estado (comandas, comissões, cobranças, caixa), já que o event stream saiu com a ADR [0022](0022-sem-event-sourcing-data-api.md).
 - **Date**: 2026-07-08
 - **Deciders**: kaycabral
 - **Briefs**: [0091 — Razão dimensional (fundação)](https://gitlab.com/cbrl/cbrl/-/wikis/Produto/Funcionalidades/0091-razao-dimensional-fundacao) (materializa esta ADR — a fundação da iniciativa Gestão Financeira)

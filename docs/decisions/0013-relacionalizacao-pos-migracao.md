@@ -1,6 +1,6 @@
 # ADR 0013 — Relacionalização pós-migração (pagar a dívida do contrato Firestore preservado no Postgres)
 
-- **Status**: proposed
+- **Status**: superseded by [0022](0022-sem-event-sourcing-data-api.md)
 - **Date**: 2026-06-25
 - **Deciders**: kaycabral
 - **PRD upstream**: [PRD — Migração oilio→Postgres](https://gitlab.com/cbrl/cbrl/-/wikis/Produto/PRD-Migracao-Oilio-Postgres) (🟢 concluída — esta ADR é a sequência natural: a migração trocou o motor, esta relacionaliza o modelo)

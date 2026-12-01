@@ -1,6 +1,7 @@
 # ADR 0017 — oilio está em produção (fonte única) + regra anti-premissa-stale
 
 - **Status**: accepted
+- **Nota (2026-12-01)**: a regra anti-premissa-stale segue valendo; o que ela dizia sobre imutabilidade do event store e replay deixou de existir com a ADR [0022](0022-sem-event-sourcing-data-api.md).
 - **Date**: 2026-07-08
 - **Deciders**: kaycabral
 - **Issue**: [#1383 — Auditar e corrigir informação stale (pré-prod/re-seed)](https://gitlab.com/cbrl/cbrl/-/issues/1383)

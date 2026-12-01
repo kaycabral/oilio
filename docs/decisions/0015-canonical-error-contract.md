@@ -1,6 +1,7 @@
 # ADR 0015 — Contrato de erro canônico (mensagem genérica ao cliente, detalhe no log)
 
 - **Status**: accepted
+- **Nota (2026-12-01)**: o contrato segue valendo; o erro de banco agora vem do PostgREST (`must()` em `@/shared/db/query`) e é classificado por SQLSTATE em `@/shared/errors/classify`. `PersistencePort`, `@cbrl/pg` e Effect saíram com a ADR [0022](0022-sem-event-sourcing-data-api.md).
 - **Date**: 2026-07-03
 - **Deciders**: kaycabral
 - **Briefs**: [0083 — Contrato de erro canônico](https://gitlab.com/cbrl/cbrl/-/wikis/Produto/Funcionalidades/0083-contrato-de-erro-canonico) (materializa esta ADR — Onda 1·A)

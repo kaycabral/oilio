@@ -3,7 +3,7 @@
 - **Status**: accepted
 - **Date**: 2026-12-01
 - **Deciders**: kaycabral
-- **Supersedes**: [0008](0008-event-sourcing-ddd-effect.md), [0010](0010-event-sourcing-seletivo.md), [0012](0012-relational-event-store-persistence-port.md), [0021](0021-acesso-ao-banco-em-runtime.md)
+- **Supersedes**: [0008](0008-event-sourcing-ddd-effect.md), [0010](0010-event-sourcing-seletivo.md), [0011](0011-postgres-monorepo-pattern.md), [0012](0012-relational-event-store-persistence-port.md), [0013](0013-relacionalizacao-pos-migracao.md), [0021](0021-acesso-ao-banco-em-runtime.md)
 
 ## Context
 

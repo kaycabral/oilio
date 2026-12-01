@@ -1,6 +1,7 @@
 # ADR 0020 — Produção em Supabase (Postgres + Auth) e Vercel; sai GCP/Firebase
 
 - **Status**: accepted
+- **Nota (2026-12-01)**: a escolha de Supabase + Vercel segue valendo; a role `oilio_app`, o Drizzle e o event store citados aqui saíram com a ADR [0022](0022-sem-event-sourcing-data-api.md) (migrations agora pelo Supabase CLI).
 - **Date**: 2026-11-18
 - **Deciders**: kaycabral
 - **Related ADRs**: [0017-oilio-em-producao](0017-oilio-em-producao.md) (estado do ambiente — atualizado nesta data) · [0011-postgres-monorepo-pattern](0011-postgres-monorepo-pattern.md) (D2/D3: migration fora do boot, nunca `push`) · [0010](0010-event-sourcing-seletivo.md)/[0012](0012-relational-event-store-persistence-port.md) (event store imutável)

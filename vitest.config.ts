@@ -33,7 +33,7 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: ['src/**/*.test.ts'],
-          exclude: ['src/**/*.integration.test.ts', 'node_modules/**'],
+          exclude: ['node_modules/**'],
         },
       },
       {
@@ -66,14 +66,14 @@ export default defineConfig({
     ],
     // Unit-coverage gate (piso anti-regressão, PINADO). O número é baixo DE
     // PROPÓSITO: a lógica do web é majoritariamente server-side (server
-    // actions/components) e sua rede real são os testes de integration + e2e
-    // no emulator (exigidos no DoD), não unit. Este gate é só um piso
+    // actions/components) e sua rede real são o pgTAP + e2e contra o stack
+    // Supabase local (exigidos no DoD), não unit. Este gate é só um piso
     // anti-regressão da fatia unit-testável (helpers puros, componentes,
     // reducers de UI).
     coverage: {
       ...coverageBase(),
-      // `src/product` modules proven only by the Postgres integration suite (pool,
-      // schema, port, barrels) stay out of the unit coverage run.
+      // `src/product` I/O and wiring (Data API repository, schema, port, barrels)
+      // are proven by pgTAP and E2E, so they stay out of the unit coverage run.
       exclude: [
         ...coverageBase().exclude,
         'src/product/db/**',

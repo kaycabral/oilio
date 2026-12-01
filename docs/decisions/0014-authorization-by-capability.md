@@ -1,6 +1,7 @@
 # ADR 0014 — Autorização por capability (membro / own-scoped / manager / owner)
 
 - **Status**: accepted
+- **Nota (2026-12-01)**: a decisão segue valendo; as permissões vivem na tabela `memberships` (sem projeção nem event store) e o banco também as aplica via `private.can()` no RLS (ADR [0022](0022-sem-event-sourcing-data-api.md)).
 - **Date**: 2026-06-28
 - **Deciders**: kaycabral
 - **Briefs**: [0075 — Autorização por capability](https://gitlab.com/cbrl/cbrl/-/wikis/Produto/Funcionalidades/0075-autorizacao-granular-papeis) (materializa esta ADR) · [0076 — Modelo de membro por capability](https://gitlab.com/cbrl/cbrl/-/wikis/Produto/Funcionalidades/0076-modelo-membro-capability-perfil-operacional) (sequência: pendura o perfil operacional na membership)

@@ -1,6 +1,7 @@
 # ADR 0009 — Timezone: dois relógios (operacional vs liquidação)
 
 - **Status**: accepted
+- **Nota (2026-12-01)**: a decisão segue valendo; a ADR 0008 citada abaixo foi substituída pela [0022](0022-sem-event-sourcing-data-api.md).
 - **Date**: 2026-05-31
 - **Deciders**: kaycabral
 - **Brief**: [`0015-caixa-financeiro-v0`](https://gitlab.com/cbrl/cbrl/-/wikis/Funcionalidades/0015-caixa-financeiro-v0) § Princípio — dois relógios

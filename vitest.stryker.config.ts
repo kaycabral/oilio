@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 // Dedicated vitest config for Stryker (mutation testing). Stryker only mutates
-// `src/domain/**` (pure TS — reducers, value objects, validators), so the runner
+// `src/domain/**` (pure TS — rules, value objects, validators), so the runner
 // must load ONLY the domain suite, in the cheapest possible environment.
 //
 // The app's main vitest.config.ts uses jsdom + the React plugin + a jest-dom
@@ -35,6 +35,6 @@ export default defineConfig({
     // Only the pure-domain suite — the exact surface Stryker mutates. Component
     // and adapter tests live elsewhere and are irrelevant to domain mutants.
     include: ['src/domain/**/*.test.ts'],
-    exclude: ['src/**/*.integration.test.ts', 'node_modules/**'],
+    exclude: ['node_modules/**'],
   },
 })

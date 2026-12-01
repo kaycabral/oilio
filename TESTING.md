@@ -69,7 +69,7 @@ Baseline (template de referência: `tests/e2e/customers/baseline.spec.ts`):
 - **Excluir** → some e a lista volta a renderizar.
 - **≥1 dado degenerado** — campo opcional ausente / entidade sem vínculo (o que o seed "perfeito" esconde).
 
-> Por que existe: o bug `/customers` 500 (2026-05-28) — 3 bugs triviais (userId nulo, tags undefined, id vazio + ressurreição de projeção no `appendEvent`) que o seed idealizado do journey escondia. Seed realista + cobrir criar→render→excluir é o que pega essa classe.
+> Por que existe: o bug `/customers` 500 (2026-05-28) — 3 bugs triviais (userId nulo, tags undefined, id vazio + linha excluída que voltava) que o seed idealizado do journey escondia. Seed realista + cobrir criar→render→excluir é o que pega essa classe.
 
 ## Anti-patterns
 
@@ -84,11 +84,11 @@ Each test has **one** clearly named responsibility. If the name needs an "and" (
 
 ## Test discipline
 
-- **Single command.** The unit suite runs from the repo root with `pnpm test`; the integration suites with `pnpm test:integration` / `pnpm test:integration:events`. E2E runs with `pnpm test:e2e`. Smoke runs post-deploy in CI against real URLs. If a test needs manual setup before it runs, that's a bug in the setup, not a thing to document as a workaround.
+- **Single command.** The unit suite runs from the repo root with `pnpm test`; the database suite (pgTAP) with `pnpm exec supabase test db --workdir .`. E2E runs with `pnpm test:e2e`. Smoke runs post-deploy in CI against real URLs. If a test needs manual setup before it runs, that's a bug in the setup, not a thing to document as a workaround.
 - **Every new function gets a test.** A public function shipped without a test is incomplete. A bug fix shipped without a regression test that reproduces the bug is incomplete — the regression test is the proof the bug stays fixed.
 - **Named fakes, not inline stubs.** When mocking external I/O outside HTTP (DB, filesystem, queues), build a named fake reusable across tests (`FakeMailer`, `FakeStorage`) instead of scattering ad-hoc `vi.fn()` per test. msw already covers HTTP. Inline stubs duplicate setup and rot independently across tests.
 - **F.I.R.S.T.** Fast (unit/integration in milliseconds, not seconds), Independent (no order coupling, no shared mutable fixtures across tests), Repeatable (no flake from clocks, network, or ordering — fix the test, don't retry it), Self-validating (the test asserts; no `console.log` for the human to eyeball), Timely (written with the feature, not bolted on months later).
-- **Integration com DB**: hit Postgres real (efêmero em docker, `docker/postgres.compose.yaml`; o `test:integration` sobe sozinho), nunca mock o banco — mocks divergem do real e mascaram regressões de migration, constraint e RLS.
+- **Testes de banco**: pgTAP contra o Postgres real do stack local (`supabase/tests/database/`), nunca mock o banco — mocks divergem do real e mascaram regressões de migration, constraint e RLS.
 - **Co-localização**: `Foo.tsx` ↔ `Foo.test.tsx` no mesmo diretório (não em `__tests__/`).
 
 ## Playwright — source of truth
@@ -179,8 +179,9 @@ globalSetup: './tests/e2e/helpers/global-setup.ts',
 // global-setup.ts (resumo)
 export default async function globalSetup() {
   await Promise.all([
-    waitFor('Auth',       tryAuthHealth),            // /auth/v1/health do Supabase local
-    waitFor('EventStore', tryEventStoreRoundtrip),   // conecta no Postgres + query
+    waitFor('Auth',       tryAuthHealth),   // /auth/v1/health do Supabase local
+    waitFor('DataApi',    tryDataApi),      // query no Data API (chave secreta)
+    waitFor('StripeMock', tryStripeMock),   // stripe-mock do runner
   ])
   // Throw com timeout 30s se o stack local estiver unhealthy — falha alto, não vira flake
 }
@@ -207,8 +208,7 @@ Test isolation via namespacing (UUID/timestamp prefix em todo ID gerado por seed
 ```bash
 # Tudo roda da raiz do repo (um app só, sem workspaces)
 pnpm test                       # Vitest unit (projetos node + dom), com catraca de cobertura
-pnpm test:integration           # base de produtos + gate do app contra Postgres efêmero
-pnpm test:integration:events    # event store + gate do app contra Postgres efêmero
+pnpm exec supabase test db --workdir .  # pgTAP: RLS, grants e funções SQL (exige `pnpm db:start`)
 pnpm test:e2e                   # Playwright (exige `pnpm db:start`)
 pnpm test:smoke                 # smoke pós-deploy (SMOKE_BASE_URL)
 ```
@@ -285,18 +285,18 @@ Total: ~848 unit + integration, 32 E2E specs / 78 E2E tests.
 
 ## Pré-requisitos por app pra E2E não falhar
 
-| App            | Setup obrigatório antes do `test:e2e`                                                                                            |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| apps/cbrl.dev  | nada — landing estática                                                                                                          |
-| apps/focusely  | nada — sem backend                                                                                                               |
-| oilio (raiz)   | Stack Supabase local no ar (`pnpm db:start`). O `test:e2e` aplica as migrations, builda e sobe o Next (como `oilio_app`) sozinho |
-| apps/imovil    | `pnpm run db:start` (Firebase emulators) + `.env.local`                                                                          |
-| apps/gabar/web | `.env.development.local` (com `NEXT_PUBLIC_FIREBASE_*` ou emulator)                                                              |
+| App            | Setup obrigatório antes do `test:e2e`                                                                             |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| apps/cbrl.dev  | nada — landing estática                                                                                           |
+| apps/focusely  | nada — sem backend                                                                                                |
+| oilio (raiz)   | Stack Supabase local no ar (`pnpm db:start`). O `test:e2e` builda e sobe o Next (Data API do stack local) sozinho |
+| apps/imovil    | `pnpm run db:start` (Firebase emulators) + `.env.local`                                                           |
+| apps/gabar/web | `.env.development.local` (com `NEXT_PUBLIC_FIREBASE_*` ou emulator)                                               |
 
 Sem o stack local/env, o `globalSetup` falha ("local Supabase may be down") ou o Playwright dá timeout em `config.webServer`. Não é falha do teste — é setup faltando.
 
 ## Where it plugs in
 
 - O `CLAUDE.md` de cada app linka este documento (link Markdown comum, **não** `@-import` — logo não fica always-loaded no contexto do agente; é doc de consulta).
-- CI no GitHub Actions bloqueia o merge: unit + integration + suíte E2E completa em todo PR, pipeline completo toda noite (fluxo em [`docs/production.md`](docs/production.md#fluxo-de-uma-mudança)). Smoke post-deploy ainda não existe.
+- CI no GitHub Actions bloqueia o merge: unit + pgTAP + suíte E2E completa em todo PR, pipeline completo toda noite (fluxo em [`docs/production.md`](docs/production.md#fluxo-de-uma-mudança)). Smoke post-deploy ainda não existe.
 - Unit: teste que renderiza (componente ou hook) é `.test.tsx` e roda em jsdom; o resto é `.test.ts` e roda em node (projetos `dom`/`node` do `vitest.config.ts`).
