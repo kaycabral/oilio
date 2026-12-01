@@ -1,6 +1,7 @@
 'use client'
 
 import { PhoneInput } from '@/components/PhoneInput'
+import { deleteAccountAction } from '@/features/settings/adapters/privacy.actions'
 import { updateProfile } from '@/features/settings/adapters/profile.actions'
 import { useAutosaveForm } from '@/hooks/use-autosave-form'
 import { AccountSettings, DateField, Input, SettingsItem, type SettingsAccount } from '@cbrl/design'
@@ -16,7 +17,7 @@ export function AccountProfile({
   defaults: ProfileDefaults
 }) {
   const uid = useId()
-  const { formProps, error, pending, saveSoon } = useAutosaveForm(
+  const { formProps, error, pending, saveSoon, saveAction } = useAutosaveForm(
     updateProfile,
     'Perfil atualizado.',
   )
@@ -24,14 +25,16 @@ export function AccountProfile({
 
   return (
     <form {...formProps} className="contents" aria-busy={pending}>
+      {saveAction}
       <AccountSettings
         account={account}
+        onDeleteAccount={deleteAccountAction}
         profileRows={
           <>
             <SettingsItem
               htmlFor={`${uid}-profile-name`}
               label="Nome completo"
-              description={error ?? 'Como você aparece para sua equipe'}
+              description={error ?? undefined}
             >
               <Input
                 id={`${uid}-profile-name`}
@@ -41,11 +44,7 @@ export function AccountProfile({
                 minLength={2}
               />
             </SettingsItem>
-            <SettingsItem
-              htmlFor={`${uid}-profile-mobile`}
-              label="Celular"
-              description="Usado para login e notificações"
-            >
+            <SettingsItem htmlFor={`${uid}-profile-mobile`} label="Celular">
               <PhoneInput
                 id={`${uid}-profile-mobile`}
                 name="mobile"

@@ -17,6 +17,7 @@ import {
   seedAppointment,
   seedCustomerShadowForUser,
   seedInvite,
+  seedMembershipFor,
   seedOrg,
   signInAndAttachSession,
   timestamptzToIso,
@@ -137,6 +138,7 @@ test.describe('account-level PII anonymization', () => {
     })
     await setInviteAcceptedBy(subject.orgId, inviteId, subject.uid)
     const recordId = await seedRecordFor(subject.orgId, subject.unitIds[0]!, subject.uid)
+    await seedMembershipFor(subject.orgId, `e2e-coowner-${subject.uid}`, { role: 'owner' })
 
     const other = await seedOrg({ memberOperationCount: 0 })
     const otherBefore = await readUserRow(other.uid)

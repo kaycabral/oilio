@@ -22,6 +22,7 @@ import {
   type SettingsSectionKey,
 } from '@/features/settings/core/settings-sections'
 import { AccountProfile } from '@/features/settings/ui/AccountProfile'
+import { openSettings } from '@/features/settings/ui/open-settings'
 import {
   BillingPanelSection,
   NotificationsPanel,
@@ -312,7 +313,7 @@ function useUnits() {
     switchTo: canSwitch ? (id: string) => void setActiveUnit(id) : null,
     create: canCreate
       ? () => {
-          if (needsUpgrade) window.location.hash = settingsHash('billing')
+          if (needsUpgrade) openSettings('billing')
           else orgActions.openNewUnit()
         }
       : null,

@@ -3,6 +3,7 @@
 import { UserMenu } from '@/components/user-menu'
 import { unitUsesAgenda } from '@/domain'
 import { NotificationBell } from '@/features/notifications/ui/NotificationBell'
+import { openSettings } from '@/features/settings/ui/open-settings'
 import { SettingsModal, settingsHash } from '@/features/settings/ui/SettingsModal'
 import { isFeatureEnabled } from '@/shared/flags'
 import { useOrg } from '@/shared/org/org-context'
@@ -55,7 +56,7 @@ export function AppShell({
           avatarUrl: user.avatarUrl,
           label: 'Configurações',
           onOpen: () => {
-            window.location.hash = SETTINGS_ENTRY_HASH
+            openSettings('account')
           },
         }}
         account={
@@ -113,7 +114,7 @@ function useSettingsShortcut() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === ',' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault()
-        window.location.hash = SETTINGS_ENTRY_HASH
+        openSettings('account')
       }
     }
     window.addEventListener('keydown', onKeyDown)

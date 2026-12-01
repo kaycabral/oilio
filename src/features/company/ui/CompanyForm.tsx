@@ -23,13 +23,14 @@ const VERTICAL_LABELS: Record<Vertical, string> = {
 }
 
 export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }) {
-  const { formProps, error, pending, saveSoon } = useAutosaveForm(
+  const { formProps, error, pending, saveSoon, saveAction } = useAutosaveForm(
     updateCompany,
     'Negócio atualizado',
   )
 
   return (
     <form {...formProps} className="contents" aria-busy={pending}>
+      {saveAction}
       <fieldset disabled={!canManage} className="contents">
         <SettingsGroup title="Negócio">
           <SettingsItem htmlFor="company-name" label="Nome" description={error ?? undefined}>
