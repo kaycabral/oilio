@@ -34,7 +34,6 @@ function pro(overrides: Partial<MemberOperation> = {}): MemberOperation {
 
 const base = {
   orgId: 'org-1',
-  actorId: 'actor',
   targetUserId: 'user-1',
 }
 
@@ -51,8 +50,8 @@ describe('resolveMemberOperatorRoleStep', () => {
     })
     expect(step.kind).toBe('create')
     if (step.kind === 'create') {
-      expect(step.input._tag).toBe('member_operation.created')
-      expect(step.path).toContain('/memberOperations/')
+      expect(step.memberOperation.userId).toBe('user-1')
+      expect(step.memberOperation.unitIds).toEqual([])
     }
   })
 

@@ -1,15 +1,15 @@
 import {
-  Appointment,
-  DEFAULT_UNIT_TIMEZONE,
-  Subscription,
-  canCustomerCancelAppointment,
-  canCustomerCancelSubscription,
-  normalizeCancellationPolicy,
+  type Appointment,
   type CatalogItem,
+  DEFAULT_UNIT_TIMEZONE,
   type MemberOperation,
   type Order,
   type Org,
   type StoredUnit,
+  type Subscription,
+  canCustomerCancelAppointment,
+  canCustomerCancelSubscription,
+  normalizeCancellationPolicy,
 } from '@/domain'
 import { appointmentPriceLabel } from '@/features/me/core/appointment-price'
 import { describeCancelReason } from '@/features/me/core/cancel-notice'
@@ -18,25 +18,16 @@ import type { SubscriptionRowData } from '@/features/me/ui/SubscriptionRow'
 import { loadClosedOrdersByAppointmentForOrg } from '@/features/orders/adapters/order-financial-read'
 import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
-import {
-  rowToDoc as appointmentRowToDoc,
-  type AppointmentRow,
-} from '@/shared/db/pg/effect/appointment-projector'
-import {
-  rowToDoc as subscriptionRowToDoc,
-  type SubscriptionRow,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { appointmentFromRow } from '@/shared/db/mappers/appointment'
+import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
+import { must } from '@/shared/db/query'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
 import { listMemberOperationsForOrg } from '@/shared/org/member-operation-read'
 import { getOrg } from '@/shared/org/org'
 import { listStoredUnitsForOrg } from '@/shared/org/unit-read'
-import { Schema } from 'effect'
 import { redirect } from 'next/navigation'
 import 'server-only'
-
-const decodeAppointment = Schema.decodeUnknownSync(Appointment)
-const decodeSubscription = Schema.decodeUnknownSync(Subscription)
 
 export type MyAppointmentsPageData = {
   upcoming: AppointmentRowData[]
@@ -45,22 +36,19 @@ export type MyAppointmentsPageData = {
 
 async function loadAppointmentsAcrossOrgs(userId: string): Promise<Appointment[]> {
   const orgIds = await listLinkedOrgIds(userId)
-  const perOrg = await Promise.all(
-    orgIds.map((tid) =>
-      readUnderRls<AppointmentRow>(tid, (client) =>
-        client
-          .query<AppointmentRow>(
-            'SELECT * FROM appointments WHERE org_id = $1 AND customer_user_id = $2',
-            [tid, userId],
-          )
-          .then((res) => res.rows),
-      ).then((rows) => rows.map((row) => decodeAppointment(appointmentRowToDoc(row)))),
-    ),
+  if (orgIds.length === 0) return []
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('appointments')
+      .select('*')
+      .in('org_id', orgIds)
+      .eq('customer_user_id', userId)
+      .order('start_at', { ascending: false }),
   )
-  return perOrg.flat().sort((a, b) => b.startAt.localeCompare(a.startAt))
+  return rows.map(appointmentFromRow)
 }
 
-// global User (no org membership required). Cross-org fetch via the identity
 function buildAppointmentRow(
   a: Appointment,
   ctx: {
@@ -194,19 +182,12 @@ export type MySubscriptionsPageData =
 
 async function loadSubscriptionsAcrossOrgs(userId: string): Promise<Subscription[]> {
   const orgIds = await listLinkedOrgIds(userId)
-  const perOrg = await Promise.all(
-    orgIds.map((tid) =>
-      readUnderRls<SubscriptionRow>(tid, (client) =>
-        client
-          .query<SubscriptionRow>(
-            'SELECT * FROM subscriptions WHERE org_id = $1 AND customer_user_id = $2',
-            [tid, userId],
-          )
-          .then((res) => res.rows),
-      ).then((rows) => rows.map((row) => decodeSubscription(subscriptionRowToDoc(row)))),
-    ),
+  if (orgIds.length === 0) return []
+  const db = await sessionDb()
+  const rows = must(
+    await db.from('subscriptions').select('*').in('org_id', orgIds).eq('customer_user_id', userId),
   )
-  return perOrg.flat()
+  return rows.map(subscriptionFromRow)
 }
 
 export async function loadMySubscriptionsPage(): Promise<MySubscriptionsPageData> {

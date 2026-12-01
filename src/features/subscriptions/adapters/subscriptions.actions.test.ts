@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-type EmitArgs = [unknown, string, { _tag: string; payload: Record<string, unknown> }]
+import { callsOf, type FakeQuery } from '@/shared/db/test/fake-db'
 
 const mocks = vi.hoisted(() => ({
   requireManagerCtx: vi.fn(),
   requireRecurringManagerCtx: vi.fn(),
-  readUnderRls: vi.fn(),
+  readRows: vi.fn<() => Record<string, unknown>[]>(() => []),
+  queries: [] as FakeQuery[],
   getSubscriptionPlanById: vi.fn(),
   getOrgTier: vi.fn<() => Promise<'free' | 'pro' | 'advanced'>>(() => Promise.resolve('advanced')),
-  emitEvent: vi.fn((..._args: EmitArgs) => Promise.resolve({ ok: true as const })),
 }))
 
 vi.mock('@/shared/org/membership', () => ({
@@ -18,17 +18,31 @@ vi.mock('@/shared/org/membership', () => ({
 }))
 
 vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))
-vi.mock('@/shared/db/pg/rls-read', () => ({ readUnderRls: mocks.readUnderRls }))
+vi.mock('@/shared/db/client', async () => {
+  const { fakeDb } = await import('@/shared/db/test/fake-db')
+  return {
+    sessionDb: () => {
+      const db = fakeDb((query) =>
+        query.calls.some((c) => c.method === 'update') ? [{ id: 'sub-1' }] : mocks.readRows(),
+      )
+      mocks.queries = db.queries
+      return Promise.resolve(db)
+    },
+  }
+})
 vi.mock('@/shared/org/subscription-plan-read', () => ({
   getSubscriptionPlanById: mocks.getSubscriptionPlanById,
 }))
-vi.mock('@/shared/effect-bridge', () => ({ emitEvent: mocks.emitEvent }))
 vi.mock('@/features/notifications/adapters/reactor-dispatch', () => ({
   dispatchNotificationReactions: vi.fn(() => Promise.resolve(undefined)),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { changeSubscriptionPlan, createSubscription } from './subscriptions.actions'
+
+function updates(): (readonly unknown[])[] {
+  return mocks.queries.flatMap((q) => callsOf(q, 'update'))
+}
 
 function makeCtx() {
   return {
@@ -84,8 +98,14 @@ function subscriptionRow({
   }
 }
 
-function stubReads({ subscription, plan }: { subscription: unknown; plan?: unknown }) {
-  mocks.readUnderRls.mockResolvedValue(subscription === null ? [] : [subscription])
+function stubReads({
+  subscription,
+  plan,
+}: {
+  subscription: Record<string, unknown> | null
+  plan?: unknown
+}) {
+  mocks.readRows.mockReturnValue(subscription === null ? [] : [subscription])
   mocks.getSubscriptionPlanById.mockResolvedValue(plan ?? null)
 }
 
@@ -108,7 +128,7 @@ describe('createSubscription — tier gate (brief 0088)', () => {
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error).toContain('Pro')
     expect(mocks.getSubscriptionPlanById).not.toHaveBeenCalled()
-    expect(mocks.emitEvent).not.toHaveBeenCalled()
+    expect(updates()).toHaveLength(0)
   })
 })
 
@@ -153,7 +173,7 @@ describe('changeSubscriptionPlan', () => {
     })
     const r = await changeSubscriptionPlan('sub-1', 'plan-a')
     expect(r).toEqual({ ok: false, error: 'Assinatura já está nesse plano' })
-    expect(mocks.emitEvent).not.toHaveBeenCalled()
+    expect(updates()).toHaveLength(0)
   })
 
   it('rejeita plano de destino inexistente', async () => {
@@ -197,15 +217,9 @@ describe('changeSubscriptionPlan', () => {
     const r = await changeSubscriptionPlan('sub-1', 'plan-b')
     expect(r).toEqual({ ok: true })
 
-    expect(mocks.emitEvent).toHaveBeenCalledTimes(1)
-    const call = mocks.emitEvent.mock.calls[0]
-    if (!call) throw new Error('emitEvent not called')
-    const [, ref, event] = call
-    expect(ref).toEqual({ type: 'subscription', orgId: 'org-1', id: 'sub-1' })
-    expect(event._tag).toBe('subscription.plan_changed')
-    const payload = event.payload
-    expect(payload.planId).toBe('plan-b')
-    expect(payload.changedBy).toBe('user-1')
+    const [patch] = updates()[0] ?? []
+    if (typeof patch !== 'object' || patch === null) throw new Error('expected an update')
+    const payload: Record<string, unknown> = { ...patch }
     const plan = payload.plan
     if (typeof plan !== 'object' || plan === null)
       throw new Error('expected a plan snapshot object')

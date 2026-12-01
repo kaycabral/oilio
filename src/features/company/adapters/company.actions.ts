@@ -1,10 +1,13 @@
 'use server'
 
 import { type Vertical, VERTICALS } from '@/domain'
-import { OrgConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { parseBranding, parseWebsite } from '@/features/company/core/company-form'
-import { emitEvent } from '@/shared/effect-bridge'
+import { sessionDb } from '@/shared/db/client'
+import type { TablesUpdate } from '@/shared/db/database.types'
+import { toJsonValue } from '@/shared/db/mappers/json'
+import { must } from '@/shared/db/query'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { requireManagerCtx } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
@@ -32,19 +35,15 @@ export async function updateCompany(formData: FormData): Promise<UpdateCompanyRe
   const website = parseWebsite(formData)
   if (typeof website === 'string') return { ok: false, error: website }
 
-  const updated = await emitEvent(OrgConfig, aggregateRef(OrgConfig, orgId, orgId), {
-    _tag: 'org.updated',
-    actorId: r.ctx.session.uid,
-    payload: {
-      changes: {
-        name,
-        vertical,
-        ...website,
-        ...branding,
-      },
-    },
-  })
-  if (!updated.ok) return { ok: false, error: updated.error }
+  const patch: TablesUpdate<'orgs'> = { name, vertical, updated_at: new Date().toISOString() }
+  if ('website' in website) patch.website = website.website
+  if ('branding' in branding) patch.branding = toJsonValue(branding.branding)
+  try {
+    const db = await sessionDb()
+    must(await db.from('orgs').update(patch).eq('org_id', orgId))
+  } catch (err) {
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
 
   revalidatePath('/', 'layout')
   return { ok: true }
