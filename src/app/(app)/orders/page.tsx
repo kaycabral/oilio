@@ -16,15 +16,13 @@ export default async function OrdersPage({
   if (data.kind === 'no-unit') {
     return (
       <Main width="default">
-        <div className="space-y-6">
-          <PageHeader title="Vendas" />
-          <EmptyState
-            icon={<Store />}
-            title="Nenhuma unidade ativa"
-            description="Cadastre uma unidade para registrar vendas e atendimentos."
-            actionSlot={<Link href="/units/new">Cadastrar unidade</Link>}
-          />
-        </div>
+        <PageHeader title="Vendas" />
+        <EmptyState
+          icon={<Store />}
+          title="Nenhuma unidade ativa"
+          description="Cadastre uma unidade para registrar vendas e atendimentos."
+          actionSlot={<Link href="/units/new">Cadastrar unidade</Link>}
+        />
       </Main>
     )
   }

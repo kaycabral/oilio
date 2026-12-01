@@ -1,7 +1,6 @@
 'use client'
 
 import { PhoneInput } from '@/components/PhoneInput'
-import { SheetDialogContent } from '@/components/sheet-dialog-content'
 import {
   getBusinessHoursForDay,
   resolveCatalogItemForUnit,
@@ -33,6 +32,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SheetDialogContent,
 } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState, useTransition } from 'react'
@@ -230,9 +230,7 @@ export function AppointmentDialog({
       <SheetDialogContent
         title={copy.title}
         description={copy.description}
-        submitLabel={submitLabel}
-        submitDisabled={pending || !isValid}
-        form={MAIN_FORM_ID}
+        submit={{ label: submitLabel, disabled: pending || !isValid, form: MAIN_FORM_ID }}
       >
         <form
           id={MAIN_FORM_ID}

@@ -18,10 +18,8 @@ export default async function NotificationsPage({
 
   return (
     <Main width="default">
-      <div className="space-y-6">
-        <PageHeader title="Notificações" />
-        <NotificationsList notifications={notifications} activeType={activeType} />
-      </div>
+      <PageHeader title="Notificações" />
+      <NotificationsList notifications={notifications} activeType={activeType} />
     </Main>
   )
 }

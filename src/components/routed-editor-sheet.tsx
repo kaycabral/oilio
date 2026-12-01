@@ -1,7 +1,7 @@
 'use client'
 
 import { toRoute } from '@/shared/routes'
-import { Dialog, DialogContent, SHEET_DIALOG_CLASS, SheetBar, useIsMobile } from '@cbrl/design'
+import { RoutedEditorSheet as DesignRoutedEditorSheet } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import type * as React from 'react'
 
@@ -18,29 +18,15 @@ export function RoutedEditorSheet({
   submitLabel: string
   children: React.ReactNode
 }) {
-  const mobile = useIsMobile()
   const router = useRouter()
-  if (!mobile) return children
-  const close = () => router.push(toRoute(closeHref))
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) close()
-      }}
+    <DesignRoutedEditorSheet
+      title={title}
+      onClose={() => router.push(toRoute(closeHref))}
+      closeLabel="Fechar"
+      submit={{ label: submitLabel, form: formId }}
     >
-      <DialogContent showCloseButton={false} className={SHEET_DIALOG_CLASS}>
-        <SheetBar
-          title={title}
-          closeLabel="Fechar"
-          onClose={close}
-          submitLabel={submitLabel}
-          form={formId}
-        />
-        <div className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-8">
-          {children}
-        </div>
-      </DialogContent>
-    </Dialog>
+      {children}
+    </DesignRoutedEditorSheet>
   )
 }

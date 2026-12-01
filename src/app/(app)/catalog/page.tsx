@@ -26,24 +26,22 @@ export default async function CatalogPage({
 
   return (
     <Main width="default">
-      <div className="space-y-6">
-        <CatalogList
-          items={items}
-          categoryLabelById={categoryLabelById}
-          categories={categories}
-          kindFilter={kindFilter}
-          categoryFilter={categoryFilter}
-          searchQuery={searchQuery}
-          createKind={createKind}
-          canManage={canManage}
-          canDelete={canDelete}
-          isFiltered={state === 'filtered-empty'}
-        />
+      <CatalogList
+        items={items}
+        categoryLabelById={categoryLabelById}
+        categories={categories}
+        kindFilter={kindFilter}
+        categoryFilter={categoryFilter}
+        searchQuery={searchQuery}
+        createKind={createKind}
+        canManage={canManage}
+        canDelete={canDelete}
+        isFiltered={state === 'filtered-empty'}
+      />
 
-        {state !== 'empty' ? (
-          <CategoryManager categories={categories} canManage={canManage} canDelete={canDelete} />
-        ) : null}
-      </div>
+      {state !== 'empty' ? (
+        <CategoryManager categories={categories} canManage={canManage} canDelete={canDelete} />
+      ) : null}
     </Main>
   )
 }

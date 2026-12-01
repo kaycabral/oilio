@@ -18,24 +18,22 @@ export default async function MeProfilePage() {
 
   return (
     <Main width="narrow">
-      <div className="space-y-6">
-        <header>
-          <h1 className="text-2xl font-semibold">Meu perfil</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Corrija seus dados pessoais (LGPD, art. 18). A alteração reflete em todas as telas onde
-            seu nome aparece.
-          </p>
-        </header>
+      <header>
+        <h1 className="text-2xl font-semibold">Meu perfil</h1>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Corrija seus dados pessoais (LGPD, art. 18). A alteração reflete em todas as telas onde
+          seu nome aparece.
+        </p>
+      </header>
 
-        <AccountProfile
-          account={{ name: user.displayName, email: user.email, avatarUrl: user.avatarUrl }}
-          defaults={{
-            name: user.displayName ?? '',
-            mobile: user.mobile ?? '',
-            birthDate: user.birthDate ?? '',
-          }}
-        />
-      </div>
+      <AccountProfile
+        account={{ name: user.displayName, email: user.email, avatarUrl: user.avatarUrl }}
+        defaults={{
+          name: user.displayName ?? '',
+          mobile: user.mobile ?? '',
+          birthDate: user.birthDate ?? '',
+        }}
+      />
     </Main>
   )
 }

@@ -70,8 +70,9 @@ test.describe('Financeiro — captura de custo fixo (brief 0092)', () => {
       await authedPage.getByRole('button', { name: 'Novo custo fixo' }).click()
       await authedPage.getByLabel('Nome').fill('Aluguel')
       await authedPage.getByLabel('Valor mensal (R$)').fill('0')
-      const submit = authedPage.getByRole('button', { name: 'Adicionar custo fixo' })
-      await expect(submit).toBeDisabled()
+      await authedPage.getByRole('button', { name: 'Adicionar custo fixo' }).click()
+      await expect(authedPage.getByLabel('Valor mensal (R$)')).toBeVisible()
+      await expect(authedPage.getByText('Nenhum custo fixo')).toBeVisible()
     })
 
     test('Cenário 2: editar o valor não retroage (vigência versionada)', async ({

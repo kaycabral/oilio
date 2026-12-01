@@ -1,7 +1,6 @@
 'use client'
 
-import { SheetDialogContent } from '@/components/sheet-dialog-content'
-import { AppBarActions, AppBarButton, Button, Dialog } from '@cbrl/design'
+import { AppBarActions, AppBarButton, Button, Dialog, SheetDialogContent } from '@cbrl/design'
 import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { InviteForm } from './InviteForm'

@@ -9,7 +9,6 @@ import {
 } from '@/domain'
 import { createBlock, updateBlock } from '@/features/agenda/adapters/blocks.actions'
 import { oneOffToLocal } from '@/features/agenda/core/block-time'
-import { useDialogFields } from '@/hooks/use-dialog-fields'
 import {
   CreateDialog,
   Input,
@@ -57,7 +56,6 @@ export function BlockForm({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [kind, setKind] = useState<AgendaBlockKind>(block?.kind ?? 'recurring')
-  const fields = useDialogFields()
   const ids = useId()
   const reasonId = `${ids}-reason`
   const openId = `${ids}-open`
@@ -71,8 +69,7 @@ export function BlockForm({
       ? oneOffToLocal(block.startAt, block.endAt, orgTimezone)
       : { date: '', start: '09:00', end: '10:00' }
 
-  function onSubmit() {
-    const formData = fields.readFormData()
+  function onSubmit(formData: FormData) {
     setError(null)
     startTransition(async () => {
       const res = block ? await updateBlock(block.id, formData) : await createBlock(formData)
@@ -92,16 +89,10 @@ export function BlockForm({
       }}
       title={block ? 'Editar bloqueio' : 'Novo bloqueio'}
       onSubmit={onSubmit}
-      canSubmit={fields.isValid}
       pending={pending}
       submitLabel={block ? 'Salvar' : 'Criar'}
     >
-      <fieldset
-        ref={fields.ref}
-        onInput={fields.refresh}
-        onChange={fields.refresh}
-        className="contents"
-      >
+      <>
         {owner.scope === 'unit' ? (
           <>
             <input type="hidden" name="unitId" value={owner.unitId} />
@@ -273,7 +264,7 @@ export function BlockForm({
         )}
 
         {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      </fieldset>
+      </>
     </CreateDialog>
   )
 }

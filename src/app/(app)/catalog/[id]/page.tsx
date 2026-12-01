@@ -13,37 +13,35 @@ export default async function EditCatalogItemPage({ params }: { params: Promise<
 
   return (
     <Main width="narrow">
-      <div className="space-y-6">
-        <Breadcrumbs
-          crumbs={[
-            { label: 'Catálogo', href: '/catalog' },
-            { label: item.name, href: null },
-          ]}
-        />
-        <PageHeader title="Editar item" />
-        <CatalogItemForm
-          key={item.updatedAt}
-          kind={item.kind}
-          item={item}
-          units={units}
-          categories={categories}
-        />
+      <Breadcrumbs
+        crumbs={[
+          { label: 'Catálogo', href: '/catalog' },
+          { label: item.name, href: null },
+        ]}
+      />
+      <PageHeader title="Editar item" />
+      <CatalogItemForm
+        key={item.updatedAt}
+        kind={item.kind}
+        item={item}
+        units={units}
+        categories={categories}
+      />
 
-        {isCatalogService(item) ? (
-          <section className="space-y-2">
-            <h2 className="text-lg font-semibold">Profissionais que executam</h2>
-            <p className="text-muted-foreground text-sm">
-              Quem aparece no calendário público pra este serviço — mesmo dado também editável em{' '}
-              <strong>Profissionais</strong>.
-            </p>
-            <ServiceMemberOperationsForm
-              key={item.updatedAt}
-              service={item}
-              memberOperations={memberOperations}
-            />
-          </section>
-        ) : null}
-      </div>
+      {isCatalogService(item) ? (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Profissionais que executam</h2>
+          <p className="text-muted-foreground text-sm">
+            Quem aparece no calendário público pra este serviço — mesmo dado também editável em{' '}
+            <strong>Profissionais</strong>.
+          </p>
+          <ServiceMemberOperationsForm
+            key={item.updatedAt}
+            service={item}
+            memberOperations={memberOperations}
+          />
+        </section>
+      ) : null}
     </Main>
   )
 }

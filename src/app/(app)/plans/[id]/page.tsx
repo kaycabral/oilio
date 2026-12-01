@@ -16,22 +16,20 @@ export default async function EditPlanPage({ params }: { params: Promise<{ id: s
 
   return (
     <Main width="narrow">
-      <div className="space-y-4">
-        <Breadcrumbs
-          crumbs={[
-            { label: 'Planos', href: '/plans' },
-            { label: plan.name, href: null },
-          ]}
-        />
-        <PageHeader title="Editar plano" />
-        <PlanForm
-          key={plan.updatedAt}
-          plan={plan}
-          units={units}
-          catalogItems={catalogItems}
-          categories={categories}
-        />
-      </div>
+      <Breadcrumbs
+        crumbs={[
+          { label: 'Planos', href: '/plans' },
+          { label: plan.name, href: null },
+        ]}
+      />
+      <PageHeader title="Editar plano" />
+      <PlanForm
+        key={plan.updatedAt}
+        plan={plan}
+        units={units}
+        catalogItems={catalogItems}
+        categories={categories}
+      />
     </Main>
   )
 }

@@ -15,7 +15,7 @@ import { FixedCostList } from './FixedCostList'
 
 export function FinanceView(props: FinancePageProps) {
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <FinanceHeader unitId={props.hasActiveUnit ? props.unitId : null} />
 
       {props.hasActiveUnit ? (
@@ -29,7 +29,7 @@ export function FinanceView(props: FinancePageProps) {
           description="Cadastre uma unidade para começar a registrar custos fixos."
         />
       )}
-    </div>
+    </>
   )
 }
 

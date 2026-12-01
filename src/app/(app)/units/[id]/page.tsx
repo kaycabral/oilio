@@ -26,26 +26,24 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
 
   return (
     <Main width="narrow">
-      <div className="space-y-6">
-        <Breadcrumbs
-          crumbs={[
-            { label: 'Negócios', href: toRoute('/organizations') },
-            { label: unit.name, href: null },
-          ]}
-        />
-        <Typography variant="pageTitle">Editar unidade</Typography>
-        <UnitForm key={unit.updatedAt} unit={unit} />
+      <Breadcrumbs
+        crumbs={[
+          { label: 'Negócios', href: toRoute('/organizations') },
+          { label: unit.name, href: null },
+        ]}
+      />
+      <Typography variant="pageTitle">Editar unidade</Typography>
+      <UnitForm key={unit.updatedAt} unit={unit} />
 
-        <UnitAgendaSettings unit={unit} />
+      <UnitAgendaSettings unit={unit} />
 
-        {fiscalBlock()}
+      {fiscalBlock()}
 
-        <UnitPublishCard orgId={orgId} unitId={unit.id} mode={unit.agenda.mode} />
+      <UnitPublishCard orgId={orgId} unitId={unit.id} mode={unit.agenda.mode} />
 
-        {isUnitBookable(unit) && org?.slug ? (
-          <UnitBookingQr orgSlug={org.slug} unitSlug={unit.slug} unitName={unit.name} />
-        ) : null}
-      </div>
+      {isUnitBookable(unit) && org?.slug ? (
+        <UnitBookingQr orgSlug={org.slug} unitSlug={unit.slug} unitName={unit.name} />
+      ) : null}
     </Main>
   )
 }

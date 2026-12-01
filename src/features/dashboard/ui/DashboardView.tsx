@@ -25,7 +25,7 @@ export function DashboardView({
   customersById,
 }: DashboardPageProps) {
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title="Painel"
         description={filterSummary(filters)}
@@ -100,6 +100,6 @@ export function DashboardView({
           customersById={customersById}
         />
       </div>
-    </div>
+    </>
   )
 }

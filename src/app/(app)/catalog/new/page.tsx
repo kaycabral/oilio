@@ -17,30 +17,28 @@ export default async function NewCatalogItemPage({
 
   return (
     <Main width="narrow">
-      <div className="space-y-4">
-        <Breadcrumbs
-          crumbs={[
-            { label: 'Catálogo', href: '/catalog' },
-            { label: 'Novo', href: null },
-          ]}
-        />
-        <PageHeader title="Novo item" />
-        <ResetAfterSubmit>
-          <RoutedEditorSheet
-            title="Novo item"
-            closeHref="/catalog"
+      <Breadcrumbs
+        crumbs={[
+          { label: 'Catálogo', href: '/catalog' },
+          { label: 'Novo', href: null },
+        ]}
+      />
+      <PageHeader title="Novo item" />
+      <ResetAfterSubmit>
+        <RoutedEditorSheet
+          title="Novo item"
+          closeHref="/catalog"
+          formId="new-catalog-form"
+          submitLabel="Criar"
+        >
+          <CatalogItemForm
+            kind={kind}
+            units={units}
+            categories={categories}
             formId="new-catalog-form"
-            submitLabel="Criar"
-          >
-            <CatalogItemForm
-              kind={kind}
-              units={units}
-              categories={categories}
-              formId="new-catalog-form"
-            />
-          </RoutedEditorSheet>
-        </ResetAfterSubmit>
-      </div>
+          />
+        </RoutedEditorSheet>
+      </ResetAfterSubmit>
     </Main>
   )
 }

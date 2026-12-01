@@ -15,30 +15,28 @@ export default async function NewPlanPage() {
 
   return (
     <Main width="narrow">
-      <div className="space-y-4">
-        <Breadcrumbs
-          crumbs={[
-            { label: 'Planos', href: '/plans' },
-            { label: 'Novo', href: null },
-          ]}
-        />
-        <PageHeader title="Novo plano" />
-        <ResetAfterSubmit>
-          <RoutedEditorSheet
-            title="Novo plano"
-            closeHref="/plans"
+      <Breadcrumbs
+        crumbs={[
+          { label: 'Planos', href: '/plans' },
+          { label: 'Novo', href: null },
+        ]}
+      />
+      <PageHeader title="Novo plano" />
+      <ResetAfterSubmit>
+        <RoutedEditorSheet
+          title="Novo plano"
+          closeHref="/plans"
+          formId="new-plans-form"
+          submitLabel="Criar"
+        >
+          <PlanForm
+            units={units}
+            catalogItems={catalogItems}
+            categories={categories}
             formId="new-plans-form"
-            submitLabel="Criar"
-          >
-            <PlanForm
-              units={units}
-              catalogItems={catalogItems}
-              categories={categories}
-              formId="new-plans-form"
-            />
-          </RoutedEditorSheet>
-        </ResetAfterSubmit>
-      </div>
+          />
+        </RoutedEditorSheet>
+      </ResetAfterSubmit>
     </Main>
   )
 }
