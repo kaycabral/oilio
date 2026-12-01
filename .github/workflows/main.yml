@@ -80,7 +80,7 @@ jobs:
     name: Upload app
     needs: deploy
     if: always() && needs.deploy.result == 'success'
-    uses: kaycabral/toolkit/.github/workflows/vercel-deploy.yml@1fdc9c76774f0bac22d61046225a48191ae13198 # ci/vercel-prebuilt-deploys
+    uses: kaycabral/toolkit/.github/workflows/vercel-deploy.yml@c905302b418b8f1bac084f49120324ee33429f5f # main
     with:
       environment: production
       project-id: ${{ vars.VERCEL_PROJECT_ID }}
@@ -106,7 +106,7 @@ jobs:
   promote:
     name: Promote
     needs: [upload-app, smoke]
-    uses: kaycabral/toolkit/.github/workflows/vercel-promote.yml@1fdc9c76774f0bac22d61046225a48191ae13198 # ci/vercel-prebuilt-deploys
+    uses: kaycabral/toolkit/.github/workflows/vercel-promote.yml@c905302b418b8f1bac084f49120324ee33429f5f # main
     with:
       url: ${{ needs.upload-app.outputs.url }}
     # Required for the called job to read its environment's VERCEL_TOKEN.
