@@ -1,5 +1,4 @@
 import { isCatalogService, type MemberOperation, type StoredMemberOperation } from '@/domain'
-import type { EventInput } from '@/domain/effect'
 
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
@@ -27,41 +26,35 @@ export async function validateServiceUnitIntersection(
 
 export type MemberOperatorRoleStep =
   | { readonly kind: 'none' }
-  | {
-      readonly kind: 'create'
-      readonly path: string
-      readonly proId: string
-      readonly input: EventInput<'member_operation.created'>
-    }
+  | { readonly kind: 'create'; readonly memberOperation: StoredMemberOperation }
 
+/** @remarks
+ * Whether a role change to professional needs a new member operation: only
+ * when the person has none yet (readiness is derived on read).
+ */
 export async function resolveMemberOperatorRoleStep(args: {
   orgId: string
-  actorId: string
   targetUserId: string
   willBeMemberOperator: boolean
 }): Promise<MemberOperatorRoleStep> {
-  const { orgId, actorId, targetUserId, willBeMemberOperator } = args
+  const { orgId, targetUserId, willBeMemberOperator } = args
   if (!willBeMemberOperator) return { kind: 'none' }
 
   const existingPro: MemberOperation | null = await getMemberOperationByUserId(orgId, targetUserId)
   if (existingPro) return { kind: 'none' }
 
   const now = new Date().toISOString()
-  const proId = newId()
-  const stored: StoredMemberOperation = {
-    id: proId,
-    orgId,
-    userId: targetUserId,
-    defaultCommission: null,
-    unitIds: [],
-    catalogServiceIds: [],
-    createdAt: now,
-    updatedAt: now,
-  }
   return {
     kind: 'create',
-    path: `orgs/${orgId}/memberOperations/${proId}`,
-    proId,
-    input: { _tag: 'member_operation.created', actorId, payload: { data: stored } },
+    memberOperation: {
+      id: newId(),
+      orgId,
+      userId: targetUserId,
+      defaultCommission: null,
+      unitIds: [],
+      catalogServiceIds: [],
+      createdAt: now,
+      updatedAt: now,
+    },
   }
 }

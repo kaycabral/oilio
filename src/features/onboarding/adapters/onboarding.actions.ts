@@ -1,28 +1,19 @@
 'use server'
 
-import {
-  DEFAULT_ORG_BRANDING,
-  defaultPermissionsForRole,
-  membershipDocId,
-  slugify,
-  type Membership,
-  type Role,
-} from '@/domain'
-import { MembershipConfig, OrgConfig } from '@/domain/aggregates'
-import { aggregateRef, appendEventToTx, type TransactionContext } from '@/domain/effect'
-import { withUserOnboardingLock } from '@/features/onboarding/adapters/onboarding-lock'
+import { slugify } from '@/domain'
 import { parseOrgForm } from '@/features/onboarding/core/org-form'
 import { getSessionUser } from '@/shared/auth/session'
-import { newId } from '@/shared/db/new-id'
-import { getPublicOrgDocBySlug } from '@/shared/db/public-org'
-import { patchUser } from '@/shared/db/users'
-import { commitSaga } from '@/shared/effect-bridge'
+import { sessionDb } from '@/shared/db/client'
 import { getOrgBilling } from '@/shared/org/billing-read'
 import { getUserMemberships } from '@/shared/org/membership'
-
-const SLUG_MAX_ATTEMPTS = 20
+import { logger } from '@cbrl/log'
 
 export type CreateOrgResult = { ok: true; orgId: string } | { ok: false; error: string }
+
+const SECOND_ORG_DENIED =
+  'O plano Grátis permite 1 negócio. Faça upgrade de um negócio para o Pro para criar outro.'
+
+const GENERIC_ERROR = 'Não foi possível concluir a criação da conta. Tente de novo.'
 
 async function secondOrgDenied(userId: string): Promise<string | null> {
   const ownerOrgIds = (await getUserMemberships(userId))
@@ -30,12 +21,21 @@ async function secondOrgDenied(userId: string): Promise<string | null> {
     .map((m) => m.orgId)
   if (ownerOrgIds.length === 0) return null
   const billings = await Promise.all(ownerOrgIds.map((id) => getOrgBilling(id)))
-  const hasPaid = billings.some((b) => b.tier !== 'free')
-  return hasPaid
-    ? null
-    : 'O plano Grátis permite 1 negócio. Faça upgrade de um negócio para o Pro para criar outro.'
+  return billings.some((b) => b.tier !== 'free') ? null : SECOND_ORG_DENIED
 }
 
+function messageOf(error: { message: string }): string {
+  if (error.message === 'second_org_requires_paid_plan') return SECOND_ORG_DENIED
+  if (error.message === 'slug_unavailable') {
+    return 'Could not generate a unique slug from the company name'
+  }
+  return GENERIC_ERROR
+}
+
+/** @remarks
+ * Creates the org and the caller's owner membership through `create_org`,
+ * which also enforces the one-free-org rule and picks a free slug, atomically.
+ */
 export async function createOrg(formData: FormData): Promise<CreateOrgResult> {
   const session = await getSessionUser()
   if (!session) return { ok: false, error: 'Not signed in' }
@@ -48,81 +48,15 @@ export async function createOrg(formData: FormData): Promise<CreateOrgResult> {
   if (typeof parsed === 'string') return { ok: false, error: parsed }
   const { name, vertical } = parsed
 
-  const slug = await generateUniqueSlug(name)
-  if (!slug) return { ok: false, error: 'Could not generate a unique slug from the company name' }
-
-  const orgId = newId()
-  const now = new Date().toISOString()
-
-  const org = {
-    id: orgId,
-    name,
-    slug,
-    vertical,
-    ownerUserId: session.uid,
-    branding: { ...DEFAULT_ORG_BRANDING },
-    createdAt: now,
-    updatedAt: now,
-  }
-
-  const ownerRole: Role = 'owner'
-  const membership: Membership = {
-    id: membershipDocId(orgId, session.uid),
-    orgId,
-    userId: session.uid,
-    role: ownerRole,
-    status: 'active',
-    invitedBy: null,
-    joinedAt: now,
-    updatedAt: now,
-    rlsUnitScope: null,
-    permissions: defaultPermissionsForRole(ownerRole),
-  }
-
-  const genericError = 'Não foi possível concluir a criação da conta. Tente de novo.'
-
-  const lockedOutcome = await withUserOnboardingLock(session.uid, async () => {
-    const denial = await secondOrgDenied(session.uid)
-    if (denial) return { ok: false as const, error: denial }
-
-    const outcome = await commitSaga([
-      (tx: TransactionContext) =>
-        appendEventToTx(
-          OrgConfig,
-          aggregateRef(OrgConfig, orgId, orgId),
-          {
-            _tag: 'org.created',
-            actorId: session.uid,
-            payload: { data: org },
-          },
-          tx,
-        ),
-      (tx: TransactionContext) =>
-        appendEventToTx(
-          MembershipConfig,
-          aggregateRef(MembershipConfig, orgId, membership.id),
-          {
-            _tag: 'membership.created',
-            actorId: session.uid,
-            payload: { data: membership },
-          },
-          tx,
-        ),
-    ])
-    return outcome.ok ? { ok: true as const } : { ok: false as const, error: genericError }
+  const db = await sessionDb()
+  const { data, error } = await db.rpc('create_org', {
+    p_name: name,
+    p_slug: slugify(name) || 'empresa',
+    p_vertical: vertical,
   })
-  if (!lockedOutcome.ok) return { ok: false, error: lockedOutcome.error }
-  await patchUser(session.uid, { current_org_id: orgId }, now)
-
-  return { ok: true, orgId }
-}
-
-async function generateUniqueSlug(name: string): Promise<string | null> {
-  const base = slugify(name) || 'empresa'
-  for (let i = 0; i < SLUG_MAX_ATTEMPTS; i++) {
-    const candidate = i === 0 ? base : `${base}-${i + 1}`
-    const taken = await getPublicOrgDocBySlug(candidate)
-    if (!taken) return candidate
+  if (error) {
+    logger.warn('create org failed', { scope: 'createOrg', code: error.code })
+    return { ok: false, error: messageOf(error) }
   }
-  return null
+  return { ok: true, orgId: data }
 }

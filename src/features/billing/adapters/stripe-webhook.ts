@@ -1,14 +1,11 @@
-import { OrgBillingConfig } from '@/domain/aggregates/org-billing/config'
-import { aggregateRef } from '@/domain/effect'
 import type { OrgBillingStatus, StoredOrgBilling } from '@/domain/types/org-billing'
 import { tierFromPriceId } from '@/shared/billing/stripe-prices'
-import { getEventStorePool } from '@/shared/db/pg/pool'
-import { emitEvent } from '@/shared/effect-bridge'
-import { getOrgBilling } from '@/shared/org/billing-read'
+import type { OilioClient } from '@/shared/db/client'
+import { orgBillingFromRow, orgBillingToRow } from '@/shared/db/mappers/org-billing'
+import { must } from '@/shared/db/query'
+import { freeOrgBilling } from '@/shared/org/billing-read'
 import 'server-only'
 import type Stripe from 'stripe'
-
-const WEBHOOK_ACTOR_ID = 'system:stripe-webhook'
 
 const HANDLED_EVENTS = new Set<Stripe.Event['type']>([
   'checkout.session.completed',
@@ -24,13 +21,28 @@ export function isHandledEvent(type: Stripe.Event['type']): boolean {
   return HANDLED_EVENTS.has(type)
 }
 
-async function orgIdFromCustomer(customerId: string | null): Promise<string | null> {
+async function orgIdFromCustomer(
+  db: OilioClient,
+  customerId: string | null,
+): Promise<string | null> {
   if (!customerId) return null
-  const res = await getEventStorePool().query<{ org_id: string }>(
-    'SELECT org_id FROM org_billing_stripe_index WHERE stripe_customer_id = $1',
-    [customerId],
+  const row = must(
+    await db
+      .from('org_billing')
+      .select('org_id')
+      .eq('stripe_customer_id', customerId)
+      .maybeSingle(),
   )
-  return res.rows[0]?.org_id ?? null
+  return row?.org_id ?? null
+}
+
+async function loadBilling(db: OilioClient, orgId: string): Promise<StoredOrgBilling> {
+  const row = must(await db.from('org_billing').select('*').eq('org_id', orgId).maybeSingle())
+  return row ? orgBillingFromRow(row) : freeOrgBilling(orgId)
+}
+
+async function saveBilling(db: OilioClient, billing: StoredOrgBilling): Promise<void> {
+  must(await db.from('org_billing').upsert(orgBillingToRow(billing), { onConflict: 'org_id' }))
 }
 
 function customerId(
@@ -81,41 +93,45 @@ function fieldsFromSubscription(sub: Stripe.Subscription): Partial<StoredOrgBill
   return fields
 }
 
-async function emitUpdate(
+/** @remarks Merges `changes` into the org's billing row (created on first write). */
+async function applyChanges(
+  db: OilioClient,
   orgId: string,
-  tag: 'org_billing.updated' | 'org_billing.canceled',
   changes: Partial<StoredOrgBilling>,
 ): Promise<void> {
-  const res = await emitEvent(OrgBillingConfig, aggregateRef(OrgBillingConfig, orgId, orgId), {
-    _tag: tag,
-    actorId: WEBHOOK_ACTOR_ID,
-    payload: { changes: { ...changes, id: orgId, orgId } },
+  const existing = await loadBilling(db, orgId)
+  const now = new Date().toISOString()
+  await saveBilling(db, {
+    ...existing,
+    ...changes,
+    id: orgId,
+    orgId,
+    createdAt: existing.createdAt || now,
+    updatedAt: now,
   })
-  if (!res.ok) throw new Error(`org_billing ${tag} failed for ${orgId}: ${res.error}`)
 }
 
 async function handleSubscriptionChange(
+  db: OilioClient,
   sub: Stripe.Subscription,
-  tag: 'org_billing.updated' | 'org_billing.canceled',
+  canceled: boolean,
 ): Promise<void> {
-  const orgId = sub.metadata.orgId || (await orgIdFromCustomer(customerId(sub.customer)))
+  const orgId = sub.metadata.orgId || (await orgIdFromCustomer(db, customerId(sub.customer)))
   if (!orgId) return
   const changes = fieldsFromSubscription(sub)
-  if (tag === 'org_billing.canceled') {
+  if (canceled) {
     changes.tier = 'free'
     changes.status = 'canceled'
   }
-  await emitUpdate(orgId, tag, changes)
+  await applyChanges(db, orgId, changes)
 }
 
 async function handleCheckoutCompleted(
+  db: OilioClient,
   session: Stripe.Checkout.Session,
   retrieveSubscription: (id: string) => Promise<Stripe.Subscription>,
 ): Promise<void> {
-  const orgId =
-    session.client_reference_id ||
-    session.metadata?.orgId ||
-    (await orgIdFromCustomer(customerId(session.customer)))
+  const orgId = await orgIdFromSession(db, session)
   if (!orgId) return
 
   const subId =
@@ -123,69 +139,72 @@ async function handleCheckoutCompleted(
   if (!subId) return
 
   const sub = await retrieveSubscription(subId)
-  const existing = await getOrgBilling(orgId)
-  const sub_fields = fieldsFromSubscription(sub)
-
-  const data: StoredOrgBilling = {
-    ...existing,
-    ...sub_fields,
-    id: orgId,
-    orgId,
-    tier: sub_fields.tier ?? existing.tier,
-    billingCycle: sub_fields.billingCycle ?? existing.billingCycle,
-    status: sub_fields.status ?? 'active',
-    stripeCustomerId: sub_fields.stripeCustomerId ?? existing.stripeCustomerId,
-  }
-
-  const res = await emitEvent(OrgBillingConfig, aggregateRef(OrgBillingConfig, orgId, orgId), {
-    _tag: 'org_billing.activated',
-    actorId: WEBHOOK_ACTOR_ID,
-    payload: { data },
+  const existing = await loadBilling(db, orgId)
+  const subFields = fieldsFromSubscription(sub)
+  await applyChanges(db, orgId, {
+    ...subFields,
+    tier: subFields.tier ?? existing.tier,
+    billingCycle: subFields.billingCycle ?? existing.billingCycle,
+    status: subFields.status ?? 'active',
+    stripeCustomerId: subFields.stripeCustomerId ?? existing.stripeCustomerId,
   })
-  if (!res.ok) throw new Error(`org_billing.activated failed for ${orgId}: ${res.error}`)
 }
 
-async function handlePaymentFailed(invoice: Stripe.Invoice): Promise<void> {
-  const orgId = await orgIdFromCustomer(customerId(invoice.customer))
+async function handlePaymentFailed(db: OilioClient, invoice: Stripe.Invoice): Promise<void> {
+  const orgId = await orgIdFromCustomer(db, customerId(invoice.customer))
   if (!orgId) return
-  await emitUpdate(orgId, 'org_billing.updated', { status: 'past_due' })
+  await applyChanges(db, orgId, { status: 'past_due' })
 }
 
-async function orgIdFromSession(session: Stripe.Checkout.Session): Promise<string | null> {
+async function orgIdFromSession(
+  db: OilioClient,
+  session: Stripe.Checkout.Session,
+): Promise<string | null> {
   return (
     session.client_reference_id ||
     session.metadata?.orgId ||
-    (await orgIdFromCustomer(customerId(session.customer)))
+    (await orgIdFromCustomer(db, customerId(session.customer)))
   )
 }
 
-async function handleAsyncPaymentFailed(session: Stripe.Checkout.Session): Promise<void> {
-  const orgId = await orgIdFromSession(session)
+async function handleAsyncPaymentFailed(
+  db: OilioClient,
+  session: Stripe.Checkout.Session,
+): Promise<void> {
+  const orgId = await orgIdFromSession(db, session)
   if (!orgId) return
-  await emitUpdate(orgId, 'org_billing.updated', { status: 'past_due' })
+  await applyChanges(db, orgId, { status: 'past_due' })
 }
 
+/** @remarks
+ * Applies a verified Stripe event to `org_billing`. `db` is the service
+ * client the webhook route owns (the table has no user writers).
+ */
 export async function handleStripeEvent(
   event: Stripe.Event,
-  deps: { retrieveSubscription: (id: string) => Promise<Stripe.Subscription> },
+  deps: {
+    db: OilioClient
+    retrieveSubscription: (id: string) => Promise<Stripe.Subscription>
+  },
 ): Promise<void> {
+  const { db } = deps
   switch (event.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded':
-      await handleCheckoutCompleted(event.data.object, deps.retrieveSubscription)
+      await handleCheckoutCompleted(db, event.data.object, deps.retrieveSubscription)
       return
     case 'checkout.session.async_payment_failed':
-      await handleAsyncPaymentFailed(event.data.object)
+      await handleAsyncPaymentFailed(db, event.data.object)
       return
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
-      await handleSubscriptionChange(event.data.object, 'org_billing.updated')
+      await handleSubscriptionChange(db, event.data.object, false)
       return
     case 'customer.subscription.deleted':
-      await handleSubscriptionChange(event.data.object, 'org_billing.canceled')
+      await handleSubscriptionChange(db, event.data.object, true)
       return
     case 'invoice.payment_failed':
-      await handlePaymentFailed(event.data.object)
+      await handlePaymentFailed(db, event.data.object)
       return
     default:
       return

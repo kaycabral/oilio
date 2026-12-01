@@ -9,17 +9,21 @@ import {
   normalizeCatalogItemKind,
   normalizeServicePriceVisibility,
 } from '@/domain'
-import { CatalogItemConfig, MemberOperationConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
+import {
+  deleteCatalogItemRow,
+  insertCatalogItem,
+  patchCatalogItem,
+  saveCatalogItem,
+  setMemberOperationServices,
+  toCatalogItem,
+} from '@/features/catalog/adapters/catalog-item-write'
 import {
   parseCommissionFromForm,
   parseUnitOverrides,
 } from '@/features/catalog/core/catalog-item-form'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
-import { deleteOrgProjectionDoc } from '@/shared/db/effect/delete-projection'
 import { isForeignKeyViolation } from '@/shared/db/errors'
 import { newId } from '@/shared/db/new-id'
-import { emitEvent } from '@/shared/effect-bridge'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formCents, formString } from '@/shared/form-data'
@@ -35,6 +39,15 @@ import { runProductGate } from '@/shared/product'
 import { revalidatePath } from 'next/cache'
 
 export type CatalogItemMutationResult = { ok: true } | { ok: false; error: string }
+
+async function attempt(write: () => Promise<void>): Promise<CatalogItemMutationResult> {
+  try {
+    await write()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
+}
 
 type StoredFields = 'id' | 'orgId' | 'archivedAt' | 'createdAt' | 'updatedAt'
 type CatalogItemPayload = CatalogItem extends infer T
@@ -156,7 +169,7 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
 
   const id = newId()
   const now = new Date().toISOString()
-  const item = {
+  const item = toCatalogItem({
     id,
     orgId,
     ...parsed,
@@ -164,12 +177,8 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
     archivedAt: null,
     createdAt: now,
     updatedAt: now,
-  } as CatalogItem
-  const created = await emitEvent(CatalogItemConfig, aggregateRef(CatalogItemConfig, orgId, id), {
-    _tag: 'catalog_item.created',
-    actorId: r.ctx.session.uid,
-    payload: { data: item },
   })
+  const created = await attempt(() => insertCatalogItem(item))
   if (!created.ok) return { ok: false, error: created.error }
   revalidatePath('/catalog')
   return { ok: true }
@@ -187,14 +196,12 @@ export async function updateCatalogItem(
 
   const changes = parsed.kind === 'product' ? omitGtinFields(parsed) : parsed
 
-  const updated = await emitEvent(
-    CatalogItemConfig,
-    aggregateRef(CatalogItemConfig, orgId, catalogItemId),
-    {
-      _tag: 'catalog_item.updated',
-      actorId: r.ctx.session.uid,
-      payload: { changes },
-    },
+  const existing = await getCatalogItemById(orgId, catalogItemId)
+  if (!existing) return { ok: false, error: 'Item não encontrado' }
+  const updated = await attempt(() =>
+    saveCatalogItem(
+      toCatalogItem({ ...existing, ...changes, updatedAt: new Date().toISOString() }),
+    ),
   )
   if (!updated.ok) return { ok: false, error: updated.error }
   revalidatePath('/catalog')
@@ -210,14 +217,8 @@ export async function deleteCatalogItem(catalogItemId: string): Promise<CatalogI
     return archiveCatalogItem(catalogItemId)
   }
 
-  const deleted = await emitEvent(
-    CatalogItemConfig,
-    aggregateRef(CatalogItemConfig, orgId, catalogItemId),
-    { _tag: 'catalog_item.deleted', actorId: r.ctx.session.uid, payload: {} },
-  )
-  if (!deleted.ok) return { ok: false, error: deleted.error }
   try {
-    await deleteOrgProjectionDoc(aggregateRef(CatalogItemConfig, orgId, catalogItemId))
+    await deleteCatalogItemRow(orgId, catalogItemId)
   } catch (err) {
     if (isForeignKeyViolation(err)) {
       return {
@@ -238,10 +239,8 @@ export async function archiveCatalogItem(
   const r = await requireOwnerCtx()
   if (!r.ok) return r
   const archivedAt = archived ? new Date().toISOString() : null
-  const res = await emitEvent(
-    CatalogItemConfig,
-    aggregateRef(CatalogItemConfig, r.ctx.membership.orgId, catalogItemId),
-    { _tag: 'catalog_item.archived', actorId: r.ctx.session.uid, payload: { archivedAt } },
+  const res = await attempt(() =>
+    patchCatalogItem(r.ctx.membership.orgId, catalogItemId, { archived_at: archivedAt }),
   )
   if (!res.ok) return { ok: false, error: res.error }
   revalidatePath('/catalog')
@@ -298,14 +297,8 @@ export async function setServiceMemberOperations(
   }
 
   for (const u of updates) {
-    const res = await emitEvent(
-      MemberOperationConfig,
-      aggregateRef(MemberOperationConfig, orgId, u.proId),
-      {
-        _tag: 'member_operation.updated',
-        actorId: r.ctx.session.uid,
-        payload: { changes: { catalogServiceIds: u.nextCatalogServiceIds } },
-      },
+    const res = await attempt(() =>
+      setMemberOperationServices(orgId, u.proId, u.nextCatalogServiceIds),
     )
     if (!res.ok) return { ok: false, error: res.error }
   }

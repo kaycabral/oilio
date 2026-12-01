@@ -879,14 +879,31 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "close_order":
-{ Args: { "p_accrue_commissions": boolean,"p_member_names"?: Json,"p_order_id": string,"p_org_id": string,"p_payment_method"?: string,"p_subscription_id"?: string }; Returns: number
+            "accept_invite":
+{ Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
+              "outcome": string,"role": string
+            }[]
                            },
-"supersede_fixed_cost":
-{ Args: { "p_amount_cents": number,"p_effective_from": string,"p_fixed_cost_id": string,"p_next_id": string,"p_org_id": string }; Returns: undefined
+"cancel_own_subscription":
+{ Args: { "p_org_id": string,"p_subscription_id": string }; Returns: boolean
                            },
-"undo_close_order":
-{ Args: { "p_order_id": string,"p_org_id": string }; Returns: undefined
+"create_org":
+{ Args: { "p_name": string,"p_slug": string,"p_vertical": string }; Returns: string
+                           },
+"invite_preview":
+{ Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
+              "org_name": string,"outcome": string,"role": string
+            }[]
+                           },
+"join_org_as_customer":
+{ Args: { "p_acquisition"?: Json,"p_org_id": string }; Returns: {
+              "created": boolean,"customer_id": string
+            }[]
+                           },
+"register_customer":
+{ Args: { "p_acquisition"?: Json,"p_birth_date"?: string,"p_email"?: string,"p_mobile": string,"p_name": string,"p_org_id": string }; Returns: {
+              "customer_id": string,"user_id": string
+            }[]
                            }
           }
           Enums: {
