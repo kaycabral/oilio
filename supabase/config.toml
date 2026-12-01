@@ -4,7 +4,7 @@
 # file mirrors it where it matters: no Data API, no Storage, no Realtime, and
 # Google as the only sign-in provider for real users. Email/password exists only
 # here, so E2E can sign seeded users in.
-project_id = "oilio"
+project_id = "oilio-int"
 
 [api]
 # oilio talks to Postgres directly as `oilio_app`; the Data API stays off, as in
