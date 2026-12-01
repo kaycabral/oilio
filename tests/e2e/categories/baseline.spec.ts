@@ -1,6 +1,5 @@
-import { CategoryConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import {
   pgListByOrg,
   pgProjectionExists,
@@ -21,10 +20,7 @@ async function planRefCount(orgId: string, categoryId: string): Promise<number> 
 
 test.describe('Category — baseline (#1003)', () => {
   test('projeção ausente: leitura não falha (retorna null)', async ({ org }) => {
-    const exists = await pgProjectionExists(
-      'categories',
-      aggregateRef(CategoryConfig, org.orgId, 'inexistente'),
-    )
+    const exists = await pgProjectionExists('categories', rowRef(org.orgId, 'inexistente'))
     expect(exists).toBe(false)
   })
 
@@ -35,7 +31,7 @@ test.describe('Category — baseline (#1003)', () => {
       color: '#3366ff',
       active: true,
     })
-    const row = await pgReadProjection('categories', aggregateRef(CategoryConfig, org.orgId, id))
+    const row = await pgReadProjection('categories', rowRef(org.orgId, id))
     expect(row).not.toBeNull()
     expect(row?.name).toBe('Cabelo')
     expect(row?.icon).toBe('scissors')
@@ -50,7 +46,7 @@ test.describe('Category — baseline (#1003)', () => {
       color: null,
       active: false,
     })
-    const row = await pgReadProjection('categories', aggregateRef(CategoryConfig, org.orgId, id))
+    const row = await pgReadProjection('categories', rowRef(org.orgId, id))
     expect(row).not.toBeNull()
     expect(row?.icon).toBeNull()
     expect(row?.color).toBeNull()

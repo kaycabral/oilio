@@ -11,3 +11,4 @@ pnpm-lock.yaml
 **/next-env.d.ts
 supabase/migrations
 .husky/_/**
+src/shared/db/database.types.ts

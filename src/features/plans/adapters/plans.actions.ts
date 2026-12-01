@@ -1,20 +1,34 @@
 'use server'
 
 import { type SubscriptionPlan } from '@/domain'
-import { SubscriptionPlanConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
+import {
+  deletePlanRow,
+  insertPlan,
+  savePlan,
+  setPlanArchivedAt,
+} from '@/features/plans/adapters/plan-write'
 import { findDanglingCoverageRef, parsePlanForm } from '@/features/plans/core/plan-form'
-import { listCatalogItemIds } from '@/shared/db/effect/catalog-item-read'
-import { deleteOrgProjectionDoc } from '@/shared/db/effect/delete-projection'
-import { newId } from '@/shared/db/pg/new-id'
-import { emitEvent } from '@/shared/effect-bridge'
+import { listCatalogItemIds } from '@/shared/db/catalog-item-read'
+import { newId } from '@/shared/db/new-id'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { listCategoriesForOrg } from '@/shared/org/category-read'
 import { canDeletePlan } from '@/shared/org/delete-guard'
 import { requireRecurringManagerCtx, requireRecurringOwnerCtx } from '@/shared/org/membership'
+import { getSubscriptionPlanById } from '@/shared/org/subscription-plan-read'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 export type PlanMutationResult = { ok: true } | { ok: false; error: string }
+
+async function attempt(write: () => Promise<void>): Promise<PlanMutationResult> {
+  try {
+    await write()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
+}
 
 async function validateCoverageRefs(
   orgId: string,
@@ -63,11 +77,7 @@ export async function createPlan(formData: FormData): Promise<PlanMutationResult
     createdAt: now,
     updatedAt: now,
   }
-  const created = await emitEvent(
-    SubscriptionPlanConfig,
-    aggregateRef(SubscriptionPlanConfig, r.ctx.membership.orgId, id),
-    { _tag: 'subscription_plan.created', actorId: r.ctx.session.uid, payload: { data: plan } },
-  )
+  const created = await attempt(() => insertPlan(plan))
   if (!created.ok) return { ok: false, error: created.error }
   revalidatePath('/plans')
   redirect('/plans')
@@ -86,23 +96,24 @@ export async function updatePlan(planId: string, formData: FormData): Promise<Pl
   )
   if (coverageError) return { ok: false, error: coverageError }
 
+  const existing = await getSubscriptionPlanById(r.ctx.membership.orgId, planId)
+  if (!existing) return { ok: false, error: 'Plano não encontrado' }
   const { unitAllowlist, allowedTimeScope, bookingLimits, ...rest } = parsed
-  const updated = await emitEvent(
-    SubscriptionPlanConfig,
-    aggregateRef(SubscriptionPlanConfig, r.ctx.membership.orgId, planId),
-    {
-      _tag: 'subscription_plan.updated',
-      actorId: r.ctx.session.uid,
-      payload: {
-        changes: {
-          ...rest,
-          unitAllowlist: unitAllowlist ?? null,
-          allowedTimeScope: allowedTimeScope ?? null,
-          bookingLimits: bookingLimits ?? null,
-        },
-      },
-    },
-  )
+  const {
+    unitAllowlist: _unitAllowlist,
+    allowedTimeScope: _allowedTimeScope,
+    bookingLimits: _bookingLimits,
+    ...base
+  } = existing
+  const next: SubscriptionPlan = {
+    ...base,
+    ...rest,
+    ...(unitAllowlist ? { unitAllowlist } : {}),
+    ...(allowedTimeScope ? { allowedTimeScope } : {}),
+    ...(bookingLimits ? { bookingLimits } : {}),
+    updatedAt: new Date().toISOString(),
+  }
+  const updated = await attempt(() => savePlan(next))
   if (!updated.ok) return { ok: false, error: updated.error }
   revalidatePath('/plans')
   redirect('/plans')
@@ -117,13 +128,8 @@ export async function deletePlan(planId: string): Promise<PlanMutationResult> {
     return archivePlan(planId)
   }
 
-  const deleted = await emitEvent(
-    SubscriptionPlanConfig,
-    aggregateRef(SubscriptionPlanConfig, orgId, planId),
-    { _tag: 'subscription_plan.deleted', actorId: r.ctx.session.uid, payload: {} },
-  )
-  if (!deleted.ok) return { ok: false, error: deleted.error }
-  await deleteOrgProjectionDoc(aggregateRef(SubscriptionPlanConfig, orgId, planId))
+  const deleted = await attempt(() => deletePlanRow(orgId, planId))
+  if (!deleted.ok) return deleted
   revalidatePath('/plans')
   return { ok: true }
 }
@@ -132,11 +138,7 @@ export async function archivePlan(planId: string, archived = true): Promise<Plan
   const r = await requireRecurringOwnerCtx()
   if (!r.ok) return r
   const archivedAt = archived ? new Date().toISOString() : null
-  const res = await emitEvent(
-    SubscriptionPlanConfig,
-    aggregateRef(SubscriptionPlanConfig, r.ctx.membership.orgId, planId),
-    { _tag: 'subscription_plan.archived', actorId: r.ctx.session.uid, payload: { archivedAt } },
-  )
+  const res = await attempt(() => setPlanArchivedAt(r.ctx.membership.orgId, planId, archivedAt))
   if (!res.ok) return { ok: false, error: res.error }
   revalidatePath('/plans')
   return { ok: true }

@@ -2,38 +2,34 @@ import {
   mergeAllowedTimeScopes,
   mergeBookingLimits,
   remainingUsage,
-  Subscription,
   type AllowedTimeScope,
   type BookingLimits,
+  type Subscription,
   type SubscriptionCoverageEntry,
 } from '@/domain'
 import { getSessionUser } from '@/shared/auth/session'
-import {
-  rowToDoc as subscriptionRowToDoc,
-  type SubscriptionRow,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
+import { must } from '@/shared/db/query'
 import { getOrgBySlug } from '@/shared/org/org'
-import { Schema } from 'effect'
 import 'server-only'
 
 const SCOPE_BEARING_STATUSES: Subscription['status'][] = ['active', 'past_due']
-
-const decodeSubscription = Schema.decodeUnknownSync(Subscription)
 
 async function readScopeBearingSubscriptions(
   orgId: string,
   customerUserId: string,
 ): Promise<Subscription[]> {
-  const rows = await readUnderRls<SubscriptionRow>(orgId, (client) =>
-    client
-      .query<SubscriptionRow>(
-        'SELECT * FROM subscriptions WHERE org_id = $1 AND customer_user_id = $2 AND status = ANY($3)',
-        [orgId, customerUserId, SCOPE_BEARING_STATUSES],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('subscriptions')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('customer_user_id', customerUserId)
+      .in('status', SCOPE_BEARING_STATUSES),
   )
-  return rows.map((r) => decodeSubscription(subscriptionRowToDoc(r)))
+  return rows.map(subscriptionFromRow)
 }
 
 export type CustomerSubscriptionScope = {

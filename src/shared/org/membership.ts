@@ -1,28 +1,26 @@
 import {
   canManageOrg,
-  Membership,
   membershipDocId,
   resolveSubjectName,
   ROLE_SUBJECT_NOUN,
+  type Membership,
   type MembershipPermissions,
   type Role,
   type User,
 } from '@/domain'
 import { hasCapability, type Capability } from '@/domain/billing/capabilities'
 import { getSessionUser, type SessionUser } from '@/shared/auth/session'
-import { rowToDoc, type MembershipRow } from '@/shared/db/pg/effect/membership-projector'
-import { getPublicOrgNamesByIds } from '@/shared/db/pg/public-org-directory'
-import { readAsSubject, readUnderRls } from '@/shared/db/pg/rls-read'
-import { getUserById, getUsersByIds } from '@/shared/db/pg/users-store'
+import { sessionDb } from '@/shared/db/client'
+import { membershipFromRow } from '@/shared/db/mappers/membership'
+import { getPublicOrgNamesByIds } from '@/shared/db/public-org'
+import { must } from '@/shared/db/query'
+import { getUserById, getUsersByIds } from '@/shared/db/users'
 import { track } from '@/shared/lib/track'
 import { getOrgTier } from '@/shared/org/billing-read'
 import { isSupabaseConfigured } from '@cbrl/supabase'
-import { Schema } from 'effect'
 import type { Route } from 'next'
 import { redirect } from 'next/navigation'
 import 'server-only'
-
-const decodeMembership = Schema.decodeUnknownSync(Membership)
 
 export type OrgContext = {
   user: User
@@ -34,27 +32,24 @@ export async function getUserDoc(uid: string): Promise<User | null> {
 }
 
 export async function getMembership(orgId: string, uid: string): Promise<Membership | null> {
-  const rows = await readUnderRls<MembershipRow>(orgId, (client) =>
-    client
-      .query<MembershipRow>('SELECT * FROM memberships WHERE org_id = $1 AND id = $2', [
-        orgId,
-        membershipDocId(orgId, uid),
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('memberships')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', membershipDocId(orgId, uid))
+      .maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeMembership(rowToDoc(row)) : null
+  return row ? membershipFromRow(row) : null
 }
 
 export async function getUserMemberships(uid: string): Promise<Membership[]> {
-  const rows = await readAsSubject<MembershipRow>(uid, (client) =>
-    client
-      .query<MembershipRow>("SELECT * FROM memberships WHERE user_id = $1 AND status = 'active'", [
-        uid,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db.from('memberships').select('*').eq('user_id', uid).eq('status', 'active'),
   )
-  return rows.map((r) => decodeMembership(rowToDoc(r)))
+  return rows.map(membershipFromRow)
 }
 
 export type OrgMember = {
@@ -65,23 +60,17 @@ export type OrgMember = {
 }
 
 export async function listActiveOrgMemberships(orgId: string): Promise<Membership[]> {
-  const rows = await readUnderRls<MembershipRow>(orgId, (client) =>
-    client
-      .query<MembershipRow>("SELECT * FROM memberships WHERE org_id = $1 AND status = 'active'", [
-        orgId,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db.from('memberships').select('*').eq('org_id', orgId).eq('status', 'active'),
   )
-  return rows.map((r) => decodeMembership(rowToDoc(r)))
+  return rows.map(membershipFromRow)
 }
 
 export async function listMembershipsForOrg(orgId: string): Promise<Membership[]> {
-  const rows = await readUnderRls<MembershipRow>(orgId, (client) =>
-    client
-      .query<MembershipRow>('SELECT * FROM memberships WHERE org_id = $1', [orgId])
-      .then((res) => res.rows),
-  )
-  return rows.map((r) => decodeMembership(rowToDoc(r)))
+  const db = await sessionDb()
+  const rows = must(await db.from('memberships').select('*').eq('org_id', orgId))
+  return rows.map(membershipFromRow)
 }
 
 export async function listOrgMembers(orgId: string): Promise<OrgMember[]> {
@@ -105,16 +94,14 @@ export async function listOrgMembers(orgId: string): Promise<OrgMember[]> {
 }
 
 export async function listBookableMemberUserIds(orgId: string): Promise<Set<string>> {
-  const rows = await readUnderRls<{ user_id: string }>(orgId, (client) =>
-    client
-      .query<{
-        user_id: string
-      }>(
-        `SELECT user_id FROM memberships
-         WHERE org_id = $1 AND status = 'active' AND permissions->>'canBeBooked' = 'true'`,
-        [orgId],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('memberships')
+      .select('user_id')
+      .eq('org_id', orgId)
+      .eq('status', 'active')
+      .eq('permissions->>canBeBooked', 'true'),
   )
   return new Set(rows.map((r) => r.user_id))
 }

@@ -7,7 +7,7 @@ import {
   type StoredUnit,
 } from '@/domain'
 import { filterCatalogItems, normalizeKindFilter } from '@/features/catalog/core/catalog-item-form'
-import { getCatalogItemById, listCatalogItems } from '@/shared/db/effect/catalog-item-read'
+import { getCatalogItemById, listCatalogItems } from '@/shared/db/catalog-item-read'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
 import { listCategoriesForOrg } from '@/shared/org/category-read'
 import {

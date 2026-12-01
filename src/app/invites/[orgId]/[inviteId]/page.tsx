@@ -1,11 +1,9 @@
 import { CenteredScreen } from '@/components/centered-screen'
 import { roleLabel } from '@/domain'
-import { verifyInviteToken } from '@/features/invites/adapters/invite-token'
+import { getInvitePreview } from '@/features/invites/adapters/invite-preview'
 import { AcceptInviteForm } from '@/features/invites/ui/AcceptInviteForm'
 import { getSessionUser } from '@/shared/auth/session'
-import { getInviteById } from '@/shared/org/invite-read'
 import { getUserDoc } from '@/shared/org/membership'
-import { getOrg } from '@/shared/org/org'
 import { emitMemberFunnelEvent } from '@/shared/product/member-funnel-events'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
@@ -45,42 +43,39 @@ async function AcceptInvitePageContent({
     )
   }
 
-  const invite = await getInviteById(orgId, inviteId)
-  if (!invite) {
+  const invite = await getInvitePreview(orgId, inviteId, token)
+  if (invite.status === 'not_found') {
     return (
       <CenteredScreen>
         <h1 className="mb-2 text-xl font-semibold">Convite não encontrado</h1>
       </CenteredScreen>
     )
   }
-
-  if (invite.status !== 'pending') {
-    return (
-      <CenteredScreen>
-        <h1 className="mb-2 text-xl font-semibold">Convite já utilizado</h1>
-        <p className="text-muted-foreground text-sm">Status: {invite.status}</p>
-      </CenteredScreen>
-    )
-  }
-  if (new Date(invite.expiresAt).getTime() < Date.now()) {
-    return (
-      <CenteredScreen>
-        <h1 className="mb-2 text-xl font-semibold">Convite expirado</h1>
-      </CenteredScreen>
-    )
-  }
-  if (!verifyInviteToken(token, invite.tokenHash)) {
+  if (invite.status === 'invalid_token') {
     return (
       <CenteredScreen>
         <h1 className="mb-2 text-xl font-semibold">Token inválido</h1>
       </CenteredScreen>
     )
   }
+  if (invite.status === 'used') {
+    return (
+      <CenteredScreen>
+        <h1 className="mb-2 text-xl font-semibold">Convite já utilizado</h1>
+      </CenteredScreen>
+    )
+  }
+  if (invite.status === 'expired') {
+    return (
+      <CenteredScreen>
+        <h1 className="mb-2 text-xl font-semibold">Convite expirado</h1>
+      </CenteredScreen>
+    )
+  }
 
   await emitMemberFunnelEvent({ event: 'member_invite_opened', orgId })
 
-  const org = await getOrg(orgId)
-  const orgName = org?.name ?? 'esta empresa'
+  const orgName = invite.orgName ?? 'esta empresa'
 
   const session = await getSessionUser()
   if (!session) {

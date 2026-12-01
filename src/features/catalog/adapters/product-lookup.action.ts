@@ -14,7 +14,7 @@ export const lookupProductForForm = withActionContext(
 
     try {
       const startedAt = Date.now()
-      const result = await lookupByGtin(getProductSource(), rawCode)
+      const result = await lookupByGtin(await getProductSource(), rawCode)
       const latencyMs = Date.now() - startedAt
 
       if (result.kind === 'invalid') {

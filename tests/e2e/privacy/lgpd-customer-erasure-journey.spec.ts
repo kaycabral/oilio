@@ -1,8 +1,6 @@
 import { anonymizedSubjectCode, isAnonymized } from '@/domain'
-import { AppointmentConfig } from '@/domain/aggregates/appointment/config'
-import { CustomerConfig } from '@/domain/aggregates/customer/config'
-import { aggregateRef } from '@/domain/effect'
 import { expect, test } from '../fixtures'
+import { rowRef, updateRows } from '../helpers/admin-db'
 import {
   blockedSubjectMarkerExists,
   pgQueryProjection,
@@ -25,41 +23,28 @@ const asStr = (v: unknown): string | undefined => (typeof v === 'string' ? v : u
 // global account lives in the Postgres `users` table; the `users_anonymized_pii_
 async function anonymizeUser(userId: string): Promise<void> {
   const now = new Date().toISOString()
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(
-      `UPDATE users
-         SET display_name = NULL,
-             mobile = NULL,
-             email = NULL,
-             birth_date = NULL,
-             avatar_url = NULL,
-             anonymized_at = $2,
-             updated_at = $2
-       WHERE uid = $1`,
-      [userId, now],
-    )
-  } finally {
-    await client.end()
-  }
+  await updateRows(
+    'users',
+    { uid: userId },
+    {
+      display_name: null,
+      mobile: null,
+      email: null,
+      birth_date: null,
+      avatar_url: null,
+      anonymized_at: now,
+      updated_at: now,
+    },
+  )
 }
 
 async function archiveCustomerForUser(orgId: string, customerId: string): Promise<void> {
   const now = new Date().toISOString()
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(
-      `UPDATE customers SET archived_at = $3, updated_at = $3
-         WHERE org_id = $1 AND id = $2`,
-      [orgId, customerId, now],
-    )
-  } finally {
-    await client.end()
-  }
+  await updateRows(
+    'customers',
+    { org_id: orgId, id: customerId },
+    { archived_at: now, updated_at: now },
+  )
 }
 
 function atNoonUtc(offsetDays: number): string {
@@ -102,10 +87,7 @@ test.describe(
       expect(JSON.stringify(after)).not.toContain(subject.email)
       expect(JSON.stringify(after)).not.toContain('E2E Owner')
 
-      const custDoc = await pgReadProjection(
-        'customers',
-        aggregateRef(CustomerConfig, subject.orgId, customerId),
-      )
+      const custDoc = await pgReadProjection('customers', rowRef(subject.orgId, customerId))
       expect(asStr(custDoc?.user_id)).toEqual(subject.uid)
     })
 
@@ -157,7 +139,7 @@ test.describe(
       await page.close()
     })
 
-    test('Cenário 4: privacy events carry zero PII (only opaque refs + field names)', async ({
+    test('Cenário 4: erasure leaves only the opaque ref on the account row', async ({
       context,
     }) => {
       const subject = await seedOrg({ memberOperationCount: 0 })
@@ -171,8 +153,8 @@ test.describe(
       await page.waitForURL(/\/login/, { timeout: 15_000 })
       await page.close()
 
-      const mine = await pgQueryProjection('pii_events', 'subject_ref', subject.uid)
-      expect(mine.length).toBeGreaterThan(0)
+      const mine = (await pgQueryProjection('users', 'uid', subject.uid))[0]
+      expect(mine?.anonymized_at).toBeTruthy()
       const serialized = JSON.stringify(mine)
       expect(serialized).not.toContain('E2E Owner')
       expect(serialized).not.toContain(originalEmail)
@@ -305,10 +287,7 @@ test.describe(
       expect(await blockedSubjectMarkerExists(subject.orgId, subject.uid)).toBe(true)
       await setSubscriptionStatus(subject.orgId, subId, 'cancelled')
 
-      const retained = await pgReadProjection(
-        'appointments',
-        aggregateRef(AppointmentConfig, subject.orgId, pastAppt),
-      )
+      const retained = await pgReadProjection('appointments', rowRef(subject.orgId, pastAppt))
       expect(retained).not.toBeNull()
       expect(asStr(retained?.status)).toBe('completed')
     })

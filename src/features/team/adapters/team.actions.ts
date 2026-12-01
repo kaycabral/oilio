@@ -8,27 +8,32 @@ import {
   membershipDocId,
   type Role,
   ROLES,
+  type StoredInvite,
 } from '@/domain'
-import { InviteConfig, MemberOperationConfig, MembershipConfig } from '@/domain/aggregates'
 import { generateInviteToken } from '@/features/invites/adapters/invite-token'
+import {
+  resolveMemberOperatorRoleStep,
+  validateServiceUnitIntersection,
+} from '@/features/team/adapters/member-write-helpers'
+import {
+  deleteMemberOperationRow,
+  insertInvite,
+  insertMemberOperation,
+  patchMembership,
+  updateMemberOperationRow,
+} from '@/features/team/adapters/member-writes'
 import { offboardMemberInOrg, type OffboardWarning } from '@/features/team/adapters/offboard-member'
 import { assertTeamSeatQuota } from '@/features/team/adapters/team-quota'
 import { buildMemberInviteWhatsapp } from '@/features/team/core/member-invite'
 import { parseMemberOperationForm } from '@/features/team/core/member-operation-form'
 import { getSessionUser } from '@/shared/auth/session'
-import { deleteOrgProjectionDoc } from '@/shared/db/effect/delete-projection'
-import { newId } from '@/shared/db/pg/new-id'
-import { isForeignKeyViolation } from '@/shared/db/pg/pg-error'
-import { emitEvent } from '@/shared/effect-bridge'
+import { isForeignKeyViolation } from '@/shared/db/errors'
+import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { canDeleteMemberOperation } from '@/shared/org/delete-guard'
-import { type StoredInvite, writeInvitePii } from '@/shared/org/invite-read'
-import {
-  deleteMemberOperationPii,
-  writeMemberOperationPii,
-} from '@/shared/org/member-operation-read'
+import { writeMemberOperationPii } from '@/shared/org/member-operation-read'
 import {
   assertCanManage,
   getActiveOrgContext,
@@ -39,21 +44,19 @@ import {
 import { getOrg } from '@/shared/org/org'
 import { emitMemberFunnelEvent } from '@/shared/product/member-funnel-events'
 import { resolveBaseUrl } from '@/shared/site-url'
+import { normalizeBrazilMobile } from '@cbrl/br/phone'
 import { revalidatePath } from 'next/cache'
 
-import {
-  aggregateRef,
-  appendEventToTx,
-  type SagaStep,
-  type TransactionContext,
-} from '@/domain/effect'
-import { commitSaga } from '@/shared/effect-bridge'
+type Failure = { ok: false; error: string }
 
-import { normalizeBrazilMobile } from '@cbrl/br/phone'
-import {
-  resolveMemberOperatorRoleStep,
-  validateServiceUnitIntersection,
-} from './member-write-helpers'
+async function attempt(write: () => Promise<unknown>): Promise<Failure | null> {
+  try {
+    await write()
+    return null
+  } catch (err) {
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
+}
 
 export type CreateInviteResult =
   { ok: true; inviteLink: string; whatsappHref: string } | { ok: false; error: string }
@@ -104,13 +107,8 @@ export async function createInvite(formData: FormData): Promise<CreateInviteResu
   }
   const base = await resolveBaseUrl()
 
-  await writeInvitePii(ctx.membership.orgId, inviteId, { mobile })
-  const created = await emitEvent(
-    InviteConfig,
-    aggregateRef(InviteConfig, ctx.membership.orgId, stored.id),
-    { _tag: 'invite.created', actorId: session.uid, payload: { data: stored } },
-  )
-  if (!created.ok) return { ok: false, error: created.error }
+  const failed = await attempt(() => insertInvite(stored, mobile))
+  if (failed) return failed
 
   const inviteLink = `${base}/invites/${ctx.membership.orgId}/${stored.id}?token=${raw}`
 
@@ -151,18 +149,19 @@ export async function updateMemberOperation(
   )
   if (invariantErr) return { ok: false, error: invariantErr }
 
-  const { taxIdentity, ...operational } = parsed
-  await writeMemberOperationPii(r.ctx.membership.orgId, memberOperationId, { taxIdentity })
-  const updated = await emitEvent(
-    MemberOperationConfig,
-    aggregateRef(MemberOperationConfig, r.ctx.membership.orgId, memberOperationId),
-    {
-      _tag: 'member_operation.updated',
-      actorId: r.ctx.session.uid,
-      payload: { changes: { ...operational } },
-    },
-  )
-  if (!updated.ok) return { ok: false, error: updated.error }
+  const { taxIdentity, defaultCommission, unitIds, catalogServiceIds } = parsed
+  const orgId = r.ctx.membership.orgId
+  let found = true
+  const failed = await attempt(async () => {
+    found = await updateMemberOperationRow(orgId, memberOperationId, {
+      defaultCommission,
+      unitIds,
+      catalogServiceIds,
+    })
+    if (found) await writeMemberOperationPii(orgId, memberOperationId, { taxIdentity })
+  })
+  if (failed) return failed
+  if (!found) return { ok: false, error: 'Profissional não encontrado' }
 
   revalidatePath('/', 'layout')
   return { ok: true }
@@ -176,16 +175,8 @@ export async function deleteMemberOperation(
   if (!(await canDeleteMemberOperation(r.ctx.membership.orgId, memberOperationId))) {
     return { ok: false, error: 'Profissional tem vínculo ativo — desative ou remova do time.' }
   }
-  const deleted = await emitEvent(
-    MemberOperationConfig,
-    aggregateRef(MemberOperationConfig, r.ctx.membership.orgId, memberOperationId),
-    { _tag: 'member_operation.deleted', actorId: r.ctx.session.uid, payload: {} },
-  )
-  if (!deleted.ok) return { ok: false, error: deleted.error }
   try {
-    await deleteOrgProjectionDoc(
-      aggregateRef(MemberOperationConfig, r.ctx.membership.orgId, memberOperationId),
-    )
+    await deleteMemberOperationRow(r.ctx.membership.orgId, memberOperationId)
   } catch (err) {
     if (isForeignKeyViolation(err)) {
       return {
@@ -195,7 +186,6 @@ export async function deleteMemberOperation(
     }
     return { ok: false as const, error: messageForCategory(classifyError(err)) }
   }
-  await deleteMemberOperationPii(r.ctx.membership.orgId, memberOperationId)
   revalidatePath('/', 'layout')
   return { ok: true }
 }
@@ -211,7 +201,6 @@ export async function changeMemberRole(
   const r = await requireManagerCtx()
   if (!r.ok) return r
   const { orgId } = r.ctx.membership
-  const actorId = r.ctx.session.uid
 
   if (!ASSIGNABLE_ROLES.includes(newRole)) {
     return { ok: false, error: 'Invalid target role' }
@@ -230,40 +219,17 @@ export async function changeMemberRole(
 
   const proStep = await resolveMemberOperatorRoleStep({
     orgId,
-    actorId,
     targetUserId,
     willBeMemberOperator,
   })
-  const steps: SagaStep[] = [
-    (tx: TransactionContext) =>
-      appendEventToTx(
-        MembershipConfig,
-        aggregateRef(MembershipConfig, orgId, membershipId),
-        {
-          _tag: 'membership.updated',
-          actorId,
-          payload: {
-            changes: { role: newRole, permissions: defaultPermissionsForRole(newRole) },
-          },
-        },
-        tx,
-      ),
-  ]
-  if (proStep.kind !== 'none') {
-    steps.push((tx: TransactionContext) =>
-      appendEventToTx(
-        MemberOperationConfig,
-        aggregateRef(MemberOperationConfig, orgId, proStep.proId),
-        proStep.input,
-        tx,
-      ),
-    )
-  }
-  const outcome = await commitSaga(steps)
-  if (!outcome.ok) return { ok: false, error: outcome.error }
-  if (proStep.kind === 'create') {
-    await writeMemberOperationPii(orgId, proStep.proId, { taxIdentity: null })
-  }
+  const failed = await attempt(async () => {
+    await patchMembership(orgId, membershipId, {
+      role: newRole,
+      permissions: defaultPermissionsForRole(newRole),
+    })
+    if (proStep.kind === 'create') await insertMemberOperation(proStep.memberOperation)
+  })
+  if (failed) return failed
   revalidatePath('/', 'layout')
   revalidatePath(`/team/${targetUserId}`)
   return { ok: true }
@@ -293,16 +259,8 @@ export async function setMemberStatus(
   if (member.role === 'owner') return { ok: false, error: 'Cannot deactivate the owner' }
   if (member.status === status) return { ok: true }
 
-  const updated = await emitEvent(
-    MembershipConfig,
-    aggregateRef(MembershipConfig, orgId, membershipId),
-    {
-      _tag: 'membership.updated',
-      actorId,
-      payload: { changes: { status } },
-    },
-  )
-  if (!updated.ok) return { ok: false, error: updated.error }
+  const failed = await attempt(() => patchMembership(orgId, membershipId, { status }))
+  if (failed) return failed
 
   revalidatePath('/', 'layout')
   revalidatePath(`/team/${targetUserId}`)
@@ -322,7 +280,7 @@ export async function removeMemberFromTeam(targetUserId: string): Promise<Remove
     return { ok: false, error: 'Cannot remove yourself from the team' }
   }
 
-  const result = await offboardMemberInOrg(orgId, targetUserId, actorId)
+  const result = await offboardMemberInOrg(orgId, targetUserId)
   if (!result.ok) return result
 
   if (result.warnings.length === 0) {

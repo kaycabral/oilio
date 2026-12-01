@@ -1,17 +1,10 @@
 import type { StoredMemberOperation } from '@/domain'
-import { AppointmentConfig } from '@/domain/aggregates/appointment/config'
-import { InviteConfig } from '@/domain/aggregates/invite/config'
-import { MemberOperationConfig } from '@/domain/aggregates/member-operation/config'
-import { aggregateRef } from '@/domain/effect'
-import {
-  MEMBER_OPERATION_COLUMNS,
-  memberOperationColumnValues,
-} from '@/shared/db/pg/effect/member-operation-projector'
-import { upsertMemberOperationPii } from '@/shared/db/pg/pii-sidecars-store'
+import { memberOperationToRow } from '@/shared/db/mappers/member-operation'
+import { must } from '@/shared/db/query'
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
+import { adminDb, rowRef, updateRows } from '../helpers/admin-db'
 import {
-  pgProjectionExists,
   pgQueryProjection,
   pgReadProjection,
   seedAppointment,
@@ -45,60 +38,29 @@ async function seedMemberOperationPiiFor(
     createdAt: now,
     updatedAt: now,
   }
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('BEGIN')
-    await client.query(
-      `INSERT INTO events (aggregate_type, aggregate_id, version, org_id, envelope)
-       VALUES ('member_operation', $1, 1, $2, $3)`,
-      [
-        pid,
-        orgId,
-        {
-          _tag: 'member_operation.created',
-          version: 1,
-          timestamp: now,
-          actorId: 'e2e-seed',
-          schemaVersion: 1,
-          payload: { data: doc },
-        },
-      ],
-    )
-    const placeholders = MEMBER_OPERATION_COLUMNS.map((_, i) => `$${i + 1}`).join(', ')
-    await client.query(
-      `INSERT INTO member_operations (${MEMBER_OPERATION_COLUMNS.join(', ')}) VALUES (${placeholders})`,
-      [...memberOperationColumnValues(doc, 1)],
-    )
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    await client.end()
-  }
-  await upsertMemberOperationPii({
-    orgId,
-    id: pid,
-    taxIdentity: { kind: 'individual', taxId: '39053344705' },
-  })
+  must(
+    await adminDb()
+      .from('member_operations')
+      .insert({
+        ...memberOperationToRow(doc),
+        tax_identity: { kind: 'individual', taxId: '39053344705' },
+      }),
+  )
   return pid
 }
 
 async function setInviteAcceptedBy(orgId: string, inviteId: string, userId: string): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(`UPDATE invites SET accepted_by_uid = $1 WHERE org_id = $2 AND id = $3`, [
-      userId,
-      orgId,
-      inviteId,
-    ])
-  } finally {
-    await client.end()
-  }
+  await updateRows('invites', { org_id: orgId, id: inviteId }, { accepted_by_uid: userId })
+}
+
+async function memberOperationPiiExists(orgId: string, id: string): Promise<boolean> {
+  const row = await pgReadProjection('member_operations', rowRef(orgId, id))
+  return row?.tax_identity != null
+}
+
+async function invitePiiExists(orgId: string, id: string): Promise<boolean> {
+  const row = await pgReadProjection('invites', rowRef(orgId, id))
+  return row?.mobile != null
 }
 
 async function seedRecordFor(orgId: string, unitId: string, userId: string): Promise<string> {
@@ -145,15 +107,8 @@ test.describe('account-level PII anonymization', () => {
 
     const before = await readUserRow(subject.uid)
     expect(before?.display_name).toBeTruthy()
-    expect(
-      await pgProjectionExists(
-        'member_operations_pii',
-        aggregateRef(MemberOperationConfig, subject.orgId, `e2e-prof-${subject.uid}`),
-      ),
-    ).toBe(true)
-    expect(
-      await pgProjectionExists('invites_pii', aggregateRef(InviteConfig, subject.orgId, inviteId)),
-    ).toBe(true)
+    expect(await memberOperationPiiExists(subject.orgId, `e2e-prof-${subject.uid}`)).toBe(true)
+    expect(await invitePiiExists(subject.orgId, inviteId)).toBe(true)
 
     await signInAndAttachSession(context, subject.email, subject.password)
     const page = await context.newPage()
@@ -170,20 +125,10 @@ test.describe('account-level PII anonymization', () => {
     const serialized = JSON.stringify(after)
     expect(serialized).not.toContain(subject.email)
 
-    expect(
-      await pgProjectionExists(
-        'member_operations_pii',
-        aggregateRef(MemberOperationConfig, subject.orgId, `e2e-prof-${subject.uid}`),
-      ),
-    ).toBe(false)
-    expect(
-      await pgProjectionExists('invites_pii', aggregateRef(InviteConfig, subject.orgId, inviteId)),
-    ).toBe(false)
+    expect(await memberOperationPiiExists(subject.orgId, `e2e-prof-${subject.uid}`)).toBe(false)
+    expect(await invitePiiExists(subject.orgId, inviteId)).toBe(false)
 
-    const record = await pgReadProjection(
-      'appointments',
-      aggregateRef(AppointmentConfig, subject.orgId, recordId),
-    )
+    const record = await pgReadProjection('appointments', rowRef(subject.orgId, recordId))
     expect(record?.customer_user_id).toEqual(subject.uid)
 
     expect(await readUserRow(other.uid)).toEqual(otherBefore)

@@ -2,38 +2,32 @@
 
 import {
   CUSTOMER_CANCEL_REASON_MESSAGES,
-  Subscription,
+  type Subscription,
   canCustomerCancelSubscription,
 } from '@/domain'
-import { SubscriptionConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { getSessionUser } from '@/shared/auth/session'
-import {
-  rowToDoc as subscriptionRowToDoc,
-  type SubscriptionRow,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { emitEvent } from '@/shared/effect-bridge'
-import { Schema } from 'effect'
+import { sessionDb } from '@/shared/db/client'
+import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
+import { must } from '@/shared/db/query'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 
 export type SelfCancelResult = { ok: true } | { ok: false; error: string }
-
-const decodeSubscription = Schema.decodeUnknownSync(Subscription)
 
 async function loadSubscriptionById(
   orgId: string,
   subscriptionId: string,
 ): Promise<Subscription | null> {
-  const rows = await readUnderRls<SubscriptionRow>(orgId, (client) =>
-    client
-      .query<SubscriptionRow>('SELECT * FROM subscriptions WHERE org_id = $1 AND id = $2', [
-        orgId,
-        subscriptionId,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('subscriptions')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', subscriptionId)
+      .maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeSubscription(subscriptionRowToDoc(row)) : null
+  return row ? subscriptionFromRow(row) : null
 }
 
 export async function cancelOwnSubscription(input: {
@@ -51,16 +45,18 @@ export async function cancelOwnSubscription(input: {
     return { ok: false, error: CUSTOMER_CANCEL_REASON_MESSAGES[decision.reason] }
   }
 
-  const scheduled = await emitEvent(
-    SubscriptionConfig,
-    aggregateRef(SubscriptionConfig, input.orgId, input.subscriptionId),
-    {
-      _tag: 'subscription.cancel_scheduled',
-      actorId: session.uid,
-      payload: { cancelledBy: session.uid, cancellationReason: 'self_cancel' },
-    },
-  )
-  if (!scheduled.ok) return { ok: false, error: scheduled.error }
+  try {
+    const db = await sessionDb()
+    const cancelled = must(
+      await db.rpc('cancel_own_subscription', {
+        p_org_id: input.orgId,
+        p_subscription_id: input.subscriptionId,
+      }),
+    )
+    if (!cancelled) return { ok: false, error: CUSTOMER_CANCEL_REASON_MESSAGES.already_cancelled }
+  } catch (err) {
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
 
   return { ok: true }
 }

@@ -1,41 +1,37 @@
-import { AgendaBlock } from '@/domain'
-import { rowToDoc, type AgendaBlockRow } from '@/shared/db/pg/effect/agenda-block-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
+import type { AgendaBlock } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { agendaBlockFromRow } from '@/shared/db/mappers/agenda-block'
+import { must } from '@/shared/db/query'
 
-const decodeAgendaBlock = Schema.decodeUnknownSync(AgendaBlock)
-
+/** @remarks
+ * Agenda blocks of a unit. `memberOperationId` narrows to the blocks of that
+ * professional plus the unit-wide ones (no professional).
+ */
 export async function listAgendaBlocksForUnit(
   orgId: string,
   unitId: string,
   memberOperationId = '',
 ): Promise<AgendaBlock[]> {
-  const rows = await readUnderRls<AgendaBlockRow>(
-    orgId,
-    (client) =>
-      client
-        .query<AgendaBlockRow>('SELECT * FROM agenda_blocks WHERE org_id = $1 AND unit_id = $2', [
-          orgId,
-          unitId,
-        ])
-        .then((res) => res.rows),
-    unitId,
-    memberOperationId,
-  )
-  return rows.map((r) => decodeAgendaBlock(rowToDoc(r)))
+  const db = await sessionDb()
+  let query = db.from('agenda_blocks').select('*').eq('org_id', orgId).eq('unit_id', unitId)
+  if (memberOperationId !== '') {
+    query = query.or(`member_operation_id.is.null,member_operation_id.eq.${memberOperationId}`)
+  }
+  const rows = must(await query)
+  return rows.map(agendaBlockFromRow)
 }
 
 export async function listAgendaBlocksByMemberOperationId(
   orgId: string,
   memberOperationId: string,
 ): Promise<AgendaBlock[]> {
-  const rows = await readUnderRls<AgendaBlockRow>(orgId, (client) =>
-    client
-      .query<AgendaBlockRow>(
-        'SELECT * FROM agenda_blocks WHERE org_id = $1 AND member_operation_id = $2',
-        [orgId, memberOperationId],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('agenda_blocks')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('member_operation_id', memberOperationId),
   )
-  return rows.map((r) => decodeAgendaBlock(rowToDoc(r)))
+  return rows.map(agendaBlockFromRow)
 }

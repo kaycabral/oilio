@@ -1,60 +1,47 @@
-import { Charge, Commission, Order, Subscription } from '@/domain'
+import type { Charge, Commission, Order, Subscription } from '@/domain'
 import type { GoalPeriodWindow } from '@/features/copilot/core/tracking'
 import { isActiveSubscription, subscriptionMrrCents } from '@/features/dashboard/core/kpis'
-import { type ChargeRow, rowToDoc as chargeRowToDoc } from '@/shared/db/pg/effect/charge-projector'
-import {
-  type CommissionRow,
-  rowToDoc as commissionRowToDoc,
-} from '@/shared/db/pg/effect/commission-projector'
-import { type OrderRow, rowToDoc as orderRowToDoc } from '@/shared/db/pg/effect/order-projector'
-import {
-  type SubscriptionRow,
-  rowToDoc as subscriptionRowToDoc,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
+import { sessionDb } from '@/shared/db/client'
+import { chargeFromRow } from '@/shared/db/mappers/charge'
+import { commissionFromRow } from '@/shared/db/mappers/commission'
+import { orderFromRow } from '@/shared/db/mappers/order'
+import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
+import { must } from '@/shared/db/query'
 import 'server-only'
-
-const decodeOrder = Schema.decodeUnknownSync(Order)
-const decodeCommission = Schema.decodeUnknownSync(Commission)
-const decodeCharge = Schema.decodeUnknownSync(Charge)
-const decodeSubscription = Schema.decodeUnknownSync(Subscription)
 
 async function loadClosedOrders(
   orgId: string,
   unitId: string,
   window: GoalPeriodWindow,
 ): Promise<Order[]> {
-  const rows = await readUnderRls<OrderRow>(
-    orgId,
-    (client) =>
-      client
-        .query<OrderRow>(
-          `SELECT * FROM orders
-             WHERE org_id = $1 AND status = 'closed'
-               AND closed_at >= $2 AND closed_at <= $3 AND unit_id = $4`,
-          [orgId, window.fromIso, window.toIso, unitId],
-        )
-        .then((res) => res.rows),
-    unitId,
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('orders')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('status', 'closed')
+      .gte('closed_at', window.fromIso)
+      .lte('closed_at', window.toIso)
+      .eq('unit_id', unitId),
   )
-  return rows.map((r) => decodeOrder(orderRowToDoc(r)))
+  return rows.map(orderFromRow)
 }
 
 async function loadCommissionsInWindow(
   orgId: string,
   window: GoalPeriodWindow,
 ): Promise<Commission[]> {
-  const rows = await readUnderRls<CommissionRow>(orgId, (client) =>
-    client
-      .query<CommissionRow>(
-        `SELECT * FROM commissions
-           WHERE org_id = $1 AND created_at >= $2 AND created_at <= $3`,
-        [orgId, window.fromIso, window.toIso],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('commissions')
+      .select('*')
+      .eq('org_id', orgId)
+      .gte('created_at', window.fromIso)
+      .lte('created_at', window.toIso),
   )
-  return rows.map((r) => decodeCommission(commissionRowToDoc(r)))
+  return rows.map(commissionFromRow)
 }
 
 async function loadPaidChargesInWindow(
@@ -62,35 +49,26 @@ async function loadPaidChargesInWindow(
   unitId: string,
   window: GoalPeriodWindow,
 ): Promise<Charge[]> {
-  const rows = await readUnderRls<ChargeRow>(
-    orgId,
-    (client) =>
-      client
-        .query<ChargeRow>(
-          `SELECT * FROM charges
-             WHERE org_id = $1 AND status = 'paid'
-               AND paid_at >= $2 AND paid_at <= $3 AND unit_id = $4`,
-          [orgId, window.fromIso, window.toIso, unitId],
-        )
-        .then((res) => res.rows),
-    unitId,
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('charges')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('status', 'paid')
+      .gte('paid_at', window.fromIso)
+      .lte('paid_at', window.toIso)
+      .eq('unit_id', unitId),
   )
-  return rows.map((r) => decodeCharge(chargeRowToDoc(r)))
+  return rows.map(chargeFromRow)
 }
 
 async function loadSubscriptionsForUnit(orgId: string, unitId: string): Promise<Subscription[]> {
-  const rows = await readUnderRls<SubscriptionRow>(
-    orgId,
-    (client) =>
-      client
-        .query<SubscriptionRow>('SELECT * FROM subscriptions WHERE org_id = $1 AND unit_id = $2', [
-          orgId,
-          unitId,
-        ])
-        .then((res) => res.rows),
-    unitId,
+  const db = await sessionDb()
+  const rows = must(
+    await db.from('subscriptions').select('*').eq('org_id', orgId).eq('unit_id', unitId),
   )
-  return rows.map((r) => decodeSubscription(subscriptionRowToDoc(r)))
+  return rows.map(subscriptionFromRow)
 }
 
 export type GoalActuals = {

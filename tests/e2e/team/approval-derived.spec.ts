@@ -1,7 +1,6 @@
-import { patchUser } from '@/shared/db/pg/users-store'
 import { expect, test } from '../fixtures'
 import { nextWeekday } from '../helpers/date'
-import { seedService, uniqueWhatsapp } from '../helpers/session'
+import { patchUser, seedService, uniqueWhatsapp } from '../helpers/session'
 import { MemberOperationsPage, PublicBookingPage, orgSlug } from '../pages'
 
 function memberOperatorUserId(memberOperationId: string): string {

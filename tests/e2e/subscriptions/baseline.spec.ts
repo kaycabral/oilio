@@ -1,6 +1,5 @@
-import { SubscriptionConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { expect, test } from '../fixtures'
+import { rowRef, updateRows } from '../helpers/admin-db'
 import { rowAction } from '../helpers/list'
 import { chooseOptionByIndex } from '../helpers/select'
 import type { SeededOrg } from '../helpers/session'
@@ -12,17 +11,11 @@ import {
 } from '../helpers/session'
 
 async function deactivateCustomer(org: SeededOrg, customerId: string): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(
-      'UPDATE customers SET deactivated_at = now() WHERE org_id = $1 AND id = $2',
-      [org.orgId, customerId],
-    )
-  } finally {
-    await client.end()
-  }
+  await updateRows(
+    'customers',
+    { org_id: org.orgId, id: customerId },
+    { deactivated_at: new Date().toISOString() },
+  )
 }
 
 function stringColumn(
@@ -91,10 +84,7 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     const activeUnitId = org.unitIds[0]
     const subscriptionId = authedPage.url().split('/subscriptions/')[1]!.split(/[/?#]/)[0]!
 
-    const subRow = await pgReadProjection(
-      'subscriptions',
-      aggregateRef(SubscriptionConfig, org.orgId, subscriptionId),
-    )
+    const subRow = await pgReadProjection('subscriptions', rowRef(org.orgId, subscriptionId))
     expect(stringColumn(subRow, 'unit_id')).toBe(activeUnitId)
 
     const charges = (await pgListByOrg('charges', org.orgId)).filter(

@@ -4,20 +4,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   getUserById: vi.fn(),
-  readUnderRls: vi.fn(),
+  readUnderRls: vi.fn<() => Promise<Record<string, unknown>[]>>(),
   getOrgTier: vi.fn(),
   track: vi.fn(),
 }))
 
 vi.mock('@/shared/auth/session', () => ({ getSessionUser: mocks.getSessionUser }))
-vi.mock('@/shared/db/pg/users-store', () => ({
+vi.mock('@/shared/db/users', () => ({
   getUserById: mocks.getUserById,
   getUsersByIds: vi.fn(),
 }))
-vi.mock('@/shared/db/pg/rls-read', () => ({
-  readUnderRls: mocks.readUnderRls,
-  readAsSubject: vi.fn(),
-}))
+vi.mock('@/shared/db/client', async () => {
+  const { fakeDb } = await import('@/shared/db/test/fake-db')
+  return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readUnderRls())) }
+})
 vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))
 vi.mock('@/shared/lib/track', () => ({ track: mocks.track }))
 

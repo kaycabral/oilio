@@ -1,51 +1,45 @@
-import { Commission, type LiquidationStatus, Order } from '@/domain'
+import type { Commission, LiquidationStatus, Order } from '@/domain'
 import type { CashReportRange } from '@/features/cash/core/range'
 import {
   type CommissionsSectionData,
   shapeCommissionsSection,
 } from '@/features/reports/core/commissions'
-import {
-  type CommissionRow,
-  rowToDoc as commissionRowToDoc,
-} from '@/shared/db/pg/effect/commission-projector'
-import { type OrderRow, rowToDoc as orderRowToDoc } from '@/shared/db/pg/effect/order-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { commissionFromRow } from '@/shared/db/mappers/commission'
+import { orderFromRow } from '@/shared/db/mappers/order'
+import { must } from '@/shared/db/query'
 import { listOrgMembers } from '@/shared/org/membership'
-import { Schema } from 'effect'
 import 'server-only'
-
-const decodeCommission = Schema.decodeUnknownSync(Commission)
-const decodeOrder = Schema.decodeUnknownSync(Order)
 
 async function loadCommissionsInWindow(
   orgId: string,
   range: CashReportRange,
 ): Promise<Commission[]> {
-  const rows = await readUnderRls<CommissionRow>(orgId, (client) =>
-    client
-      .query<CommissionRow>(
-        `SELECT * FROM commissions
-           WHERE org_id = $1 AND created_at >= $2 AND created_at <= $3
-           ORDER BY created_at ASC`,
-        [orgId, range.fromIso, range.toIso],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('commissions')
+      .select('*')
+      .eq('org_id', orgId)
+      .gte('created_at', range.fromIso)
+      .lte('created_at', range.toIso)
+      .order('created_at'),
   )
-  return rows.map((r) => decodeCommission(commissionRowToDoc(r)))
+  return rows.map(commissionFromRow)
 }
 
 async function loadClosedOrdersInWindow(orgId: string, range: CashReportRange): Promise<Order[]> {
-  const rows = await readUnderRls<OrderRow>(orgId, (client) =>
-    client
-      .query<OrderRow>(
-        `SELECT * FROM orders
-           WHERE org_id = $1 AND status = 'closed'
-             AND closed_at >= $2 AND closed_at <= $3`,
-        [orgId, range.fromIso, range.toIso],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('orders')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('status', 'closed')
+      .gte('closed_at', range.fromIso)
+      .lte('closed_at', range.toIso),
   )
-  return rows.map((r) => decodeOrder(orderRowToDoc(r)))
+  return rows.map(orderFromRow)
 }
 
 export async function loadCommissionsSectionData(args: {

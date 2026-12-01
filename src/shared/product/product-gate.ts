@@ -14,7 +14,7 @@ export async function resolveGate(
   attrs: { name?: string } = {},
 ): Promise<ProductGateResult> {
   const startedAt = Date.now()
-  const outcome = await resolveProduct(getProductSource(), rawGtin, attrs)
+  const outcome = await resolveProduct(await getProductSource(), rawGtin, attrs)
   const latencyMs = Date.now() - startedAt
 
   if (outcome.kind === 'skipped') {

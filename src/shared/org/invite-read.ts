@@ -1,84 +1,47 @@
-import { StoredInvite, type Invite, type InvitePii } from '@/domain'
-import { rowToDoc, type InviteRow } from '@/shared/db/pg/effect/invite-projector'
-import {
-  deleteInvitePii as deleteInvitePiiRow,
-  getInvitePiiByIds,
-  upsertInvitePii,
-} from '@/shared/db/pg/pii-sidecars-store'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
+import type { Invite, InvitePii, StoredInvite } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { inviteFromRow } from '@/shared/db/mappers/invite'
+import { must } from '@/shared/db/query'
 
 export type { InvitePii, StoredInvite } from '@/domain'
 
-const decodeStoredInvite = Schema.decodeUnknownSync(StoredInvite)
-
-function mergeWithPii(i: StoredInvite, pii: InvitePii | undefined): Invite {
-  return { ...i, mobile: pii?.mobile ?? '' }
-}
-
-async function fetchPiiByIds(
-  orgId: string,
-  ids: readonly string[],
-): Promise<Map<string, InvitePii>> {
-  const unique = [...new Set(ids.filter((id) => Boolean(id)))]
-  return getInvitePiiByIds(orgId, unique)
-}
-
-export async function enrichInvites(
-  orgId: string,
-  invites: readonly StoredInvite[],
-): Promise<Invite[]> {
-  if (invites.length === 0) return []
-  const pii = await fetchPiiByIds(
-    orgId,
-    invites.map((i) => i.id),
-  )
-  return invites.map((i) => mergeWithPii(i, pii.get(i.id)))
-}
-
 export async function listInvitesForOrg(orgId: string): Promise<Invite[]> {
-  const rows = await readUnderRls<InviteRow>(orgId, (client) =>
-    client
-      .query<InviteRow>('SELECT * FROM invites WHERE org_id = $1', [orgId])
-      .then((res) => res.rows),
-  )
-  const stored = rows.map((r) => decodeStoredInvite(rowToDoc(r)))
-  return enrichInvites(orgId, stored)
+  const db = await sessionDb()
+  const rows = must(await db.from('invites').select('*').eq('org_id', orgId))
+  return rows.map(inviteFromRow)
 }
 
 export async function getInviteById(orgId: string, inviteId: string): Promise<Invite | null> {
-  const rows = await readUnderRls<InviteRow>(orgId, (client) =>
-    client
-      .query<InviteRow>('SELECT * FROM invites WHERE org_id = $1 AND id = $2', [orgId, inviteId])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db.from('invites').select('*').eq('org_id', orgId).eq('id', inviteId).maybeSingle(),
   )
-  const row = rows[0]
-  if (!row) return null
-  const [enriched] = await enrichInvites(orgId, [decodeStoredInvite(rowToDoc(row))])
-  return enriched ?? null
+  return row ? inviteFromRow(row) : null
 }
 
 export async function listInvitesByStatus(
   orgId: string,
   status: StoredInvite['status'],
 ): Promise<Invite[]> {
-  const rows = await readUnderRls<InviteRow>(orgId, (client) =>
-    client
-      .query<InviteRow>('SELECT * FROM invites WHERE org_id = $1 AND status = $2', [orgId, status])
-      .then((res) => res.rows),
-  )
-  const stored = rows.map((r) => decodeStoredInvite(rowToDoc(r)))
-  return enrichInvites(orgId, stored)
+  const db = await sessionDb()
+  const rows = must(await db.from('invites').select('*').eq('org_id', orgId).eq('status', status))
+  return rows.map(inviteFromRow)
 }
 
+/** @remarks Sets the invite's delivery WhatsApp (`invites.mobile`). */
 export async function writeInvitePii(
   orgId: string,
   inviteId: string,
   pii: InvitePii,
 ): Promise<void> {
-  await upsertInvitePii({ orgId, id: inviteId, mobile: pii.mobile })
+  const db = await sessionDb()
+  must(
+    await db.from('invites').update({ mobile: pii.mobile }).eq('org_id', orgId).eq('id', inviteId),
+  )
 }
 
+/** @remarks Erases the invite's WhatsApp in place (LGPD). */
 export async function deleteInvitePii(orgId: string, inviteId: string): Promise<void> {
-  await deleteInvitePiiRow(orgId, inviteId)
+  const db = await sessionDb()
+  must(await db.from('invites').update({ mobile: null }).eq('org_id', orgId).eq('id', inviteId))
 }

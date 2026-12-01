@@ -1,6 +1,6 @@
 # src/domain — Domain kernel
 
-O anel mais interno do app: aggregates Event-Sourced, read-model types/schemas, value objects e regras puras. Consumido por `features/*` e `shared/*`; é a fonte da verdade do modelo.
+O anel mais interno do app: types/schemas do modelo, value objects e regras puras. Consumido por `features/*` e `shared/*`; é a fonte da verdade do modelo.
 
 ## Regras (enforçadas por lint — `@cbrl/eslint-config` layering)
 
@@ -10,7 +10,7 @@ O anel mais interno do app: aggregates Event-Sourced, read-model types/schemas, 
 
 ## ⚠️ Mudança de tipo → atualizar schema Postgres
 
-Se um tipo aqui mapeia uma projeção do Postgres, qualquer mudança (campo, nullability, enum) **exige atualizar o schema Drizzle (`src/shared/db/pg/schema/`) + uma migration em `drizzle/` na mesma PR** — e a policy RLS se a coluna entra no escopo de org. Sem isso, schema e tipos divergem. As constraints (CHECK/FK/NOT NULL) são a fonte de integridade no banco — provadas por integration (`*.events.pg.integration.test.ts`), não por rules de cliente (Firestore saiu no cutover #1202).
+Se um tipo aqui mapeia uma tabela do Postgres, qualquer mudança (campo, nullability, enum) **exige uma migration em `supabase/migrations/`, regenerar `src/shared/db/database.types.ts` (`pnpm db:types`) e ajustar o mapper em `src/shared/db/mappers/` na mesma PR** — e a policy RLS se a coluna entra no escopo de org. As constraints (CHECK/FK/NOT NULL) são a fonte de integridade no banco.
 
 ## Invariante de campo obrigatório → vive no núcleo, não na casca (#1283)
 

@@ -82,7 +82,7 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
       await authedPage.getByRole('button', { name: 'Assinar o Pro' }).click()
 
       await expect(authedPage).toHaveURL(/^https:\/\/checkout\.stripe\.com\/pay\/.*cs_test_/)
-      expect((await readStripeBinding(org.orgId)).stripeCustomerId).toBe(customerId)
+      expect((await readStripeBinding(org.orgId)).stripeCustomerId).toBeNull()
     })
 
     test('webhook assinado de checkout concluído ativa o Pro com a assinatura do Stripe', async ({

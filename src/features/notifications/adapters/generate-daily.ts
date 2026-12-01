@@ -8,75 +8,53 @@ import {
   unitBusinessHours,
   type BusinessHours,
 } from '@/domain'
-import {
-  CustomerConfig,
-  SubscriptionConfig,
-  UnitConfig,
-  createNotification,
-} from '@/domain/aggregates'
-import { PersistencePort, collectionRef, type EventValidationError } from '@/domain/effect'
-import { decodeAs } from '@/shared/db/converter'
-import { listAllOrgIds } from '@/shared/db/pg/public-org-directory'
-import { getUserById } from '@/shared/db/pg/users-store'
-import { Effect, Schema } from 'effect'
+import { createNotification } from '@/features/notifications/adapters/create-notification'
+import type { OilioClient } from '@/shared/db/client'
+import { must, uniqueIds } from '@/shared/db/query'
+import { Schema } from 'effect'
 
-const UnitDoc = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  timezone: Schema.String,
-  agenda: UnitAgendaConfig,
-})
-type UnitDoc = typeof UnitDoc.Type
+const decodeAgenda = Schema.decodeUnknownSync(UnitAgendaConfig)
 
-const SubscriptionDoc = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  customerId: Schema.String,
-  status: Schema.String,
-  currentPeriod: Schema.Struct({ startAt: Schema.String, endAt: Schema.String }),
-})
+const CurrentPeriod = Schema.Struct({ endAt: Schema.String })
+const decodeCurrentPeriod = Schema.decodeUnknownOption(CurrentPeriod)
 
-const CustomerDoc = Schema.Struct({
-  id: Schema.String,
-  userId: Schema.String,
-})
+type DailyUnit = { id: string; timezone: string; agenda: UnitAgendaConfig }
 
-export function generateDailyNotifications(
+/** @remarks
+ * Daily cron, per unit shortly before it opens: birthdays of the org's
+ * customers and the subscription touches (expiring tomorrow, expired
+ * yesterday, overdue for a week). `db` is the cron route's service client.
+ */
+export async function generateDailyNotifications(
+  db: OilioClient,
   now: Date = new Date(),
-): Effect.Effect<number, EventValidationError, PersistencePort> {
-  return Effect.gen(function* () {
-    const persistence = yield* PersistencePort
-    const orgIds = yield* Effect.promise(() => listAllOrgIds())
-    let created = 0
+): Promise<number> {
+  const orgs = must(await db.from('orgs').select('org_id'))
+  let created = 0
 
-    for (const orgId of orgIds) {
-      if (!orgId) continue
+  for (const { org_id: orgId } of orgs) {
+    const rows = must(await db.from('units').select('id, timezone, agenda').eq('org_id', orgId))
+    const units: DailyUnit[] = rows.map((r) => ({
+      id: r.id,
+      timezone: r.timezone,
+      agenda: decodeAgenda(r.agenda),
+    }))
 
-      const unitDocs = yield* persistence.getDocs(collectionRef(UnitConfig, orgId))
-      const units = unitDocs.map((r) => decodeAs(UnitDoc, r))
-
-      for (const unit of units) {
-        if (!unit.id) continue
-
-        const unitTime = toOrgTime(now.toISOString(), unit.timezone)
-        const today = unitTime.dateISO
-        const currentMinutes = unitTime.hour * 60 + unitTime.minute
-
-        if (
-          !shouldProcessUnit(unitBusinessHours(unit.agenda), today, unit.timezone, currentMinutes)
-        )
-          continue
-
-        const birthdayCount = yield* generateBirthdayNotifications(orgId, unit, today)
-        created += birthdayCount
-
-        const subCount = yield* generateSubscriptionTouchNotifications(orgId, unit, today)
-        created += subCount
+    for (const unit of units) {
+      const unitTime = toOrgTime(now.toISOString(), unit.timezone)
+      const today = unitTime.dateISO
+      const currentMinutes = unitTime.hour * 60 + unitTime.minute
+      if (
+        !shouldProcessUnit(unitBusinessHours(unit.agenda), today, unit.timezone, currentMinutes)
+      ) {
+        continue
       }
+      created += await generateBirthdayNotifications(db, orgId, unit, today)
+      created += await generateSubscriptionTouchNotifications(db, orgId, unit, today)
     }
+  }
 
-    return created
-  })
+  return created
 }
 
 function shouldProcessUnit(
@@ -94,95 +72,84 @@ function shouldProcessUnit(
   return currentMinutes >= windowStart && currentMinutes <= windowEnd
 }
 
-function generateBirthdayNotifications(
+async function generateBirthdayNotifications(
+  db: OilioClient,
   orgId: string,
-  unit: UnitDoc,
+  unit: DailyUnit,
   today: string,
-): Effect.Effect<number, EventValidationError, PersistencePort> {
-  return Effect.gen(function* () {
-    const persistence = yield* PersistencePort
-    const monthDay = today.slice(5)
-    const customerDocs = yield* persistence.getDocs(collectionRef(CustomerConfig, orgId))
-    let created = 0
+): Promise<number> {
+  const monthDay = today.slice(5)
+  const customers = must(await db.from('customers').select('id, user_id').eq('org_id', orgId))
+  const userIds = uniqueIds(customers.map((c) => c.user_id))
+  if (userIds.length === 0) return 0
+  const users = must(await db.from('users').select('uid, birth_date').in('uid', userIds))
+  const birthDateByUid = new Map(users.map((u) => [u.uid, u.birth_date] as const))
+  let created = 0
 
-    for (const raw of customerDocs) {
-      const customer = decodeAs(CustomerDoc, raw)
-      if (!customer.userId) continue
-      const user = yield* Effect.promise(() => getUserById(customer.userId))
-      if (!user) continue
-      const birthDate = 'birthDate' in user ? user.birthDate : null
-      if (!birthDate) continue
+  for (const customer of customers) {
+    const birthDate = birthDateByUid.get(customer.user_id)
+    if (!birthDate || birthDate.slice(5) !== monthDay) continue
 
-      const customerMonthDay = birthDate.slice(5)
-      if (customerMonthDay !== monthDay) continue
+    const { endUtc } = getOrgDayBoundsUtc(today, unit.timezone)
+    const made = await createNotification(db, {
+      orgId,
+      unitId: unit.id,
+      type: 'birthday',
+      source: 'cron',
+      customerId: customer.id,
+      appointmentId: null,
+      subscriptionId: null,
+      payload: { date: today },
+      eventKey: `birthday-${today}-customer-${customer.id}-unit-${unit.id}`,
+      validUntil: endUtc,
+    })
+    if (made) created++
+  }
 
-      const { endUtc } = getOrgDayBoundsUtc(today, unit.timezone)
-      const eventKey = `birthday-${today}-customer-${customer.id}-unit-${unit.id}`
-
-      const result = yield* createNotification({
-        orgId,
-        unitId: unit.id,
-        type: 'birthday',
-        source: 'cron',
-        customerId: customer.id,
-        appointmentId: null,
-        subscriptionId: null,
-        payload: { date: today },
-        eventKey,
-        validUntil: endUtc,
-        actorId: 'system:cron-daily',
-      })
-      if (result) created++
-    }
-
-    return created
-  })
+  return created
 }
 
-function generateSubscriptionTouchNotifications(
+async function generateSubscriptionTouchNotifications(
+  db: OilioClient,
   orgId: string,
-  unit: UnitDoc,
+  unit: DailyUnit,
   today: string,
-): Effect.Effect<number, EventValidationError, PersistencePort> {
-  return Effect.gen(function* () {
-    const persistence = yield* PersistencePort
-    const subDocs = yield* persistence.getDocs(collectionRef(SubscriptionConfig, orgId), [
-      { kind: 'where', field: 'status', op: 'in', value: ['active', 'past_due'] },
-    ])
-    let created = 0
+): Promise<number> {
+  const subscriptions = must(
+    await db
+      .from('subscriptions')
+      .select('id, customer_id, current_period')
+      .eq('org_id', orgId)
+      .in('status', ['active', 'past_due']),
+  )
+  const tomorrow = shiftDateInOrgTz(today, 1, unit.timezone)
+  const yesterday = shiftDateInOrgTz(today, -1, unit.timezone)
+  const sevenDaysAgo = shiftDateInOrgTz(today, -7, unit.timezone)
+  let created = 0
 
-    const tomorrow = shiftDateInOrgTz(today, 1, unit.timezone)
-    const yesterday = shiftDateInOrgTz(today, -1, unit.timezone)
-    const sevenDaysAgo = shiftDateInOrgTz(today, -7, unit.timezone)
+  for (const sub of subscriptions) {
+    const period = decodeCurrentPeriod(sub.current_period)
+    if (period._tag === 'None' || !period.value.endAt) continue
 
-    for (const raw of subDocs) {
-      const sub = decodeAs(SubscriptionDoc, raw)
-      if (!sub.currentPeriod?.endAt) continue
-
-      const endDate = toOrgTime(sub.currentPeriod.endAt, unit.timezone).dateISO
-      const touches = matchSubscriptionTouches(endDate, tomorrow, yesterday, sevenDaysAgo)
-
-      for (const touch of touches) {
-        const eventKey = `${touch.type}-sub-${sub.id}-unit-${unit.id}`
-        const result = yield* createNotification({
-          orgId,
-          unitId: unit.id,
-          type: touch.type,
-          source: 'cron',
-          customerId: sub.customerId,
-          appointmentId: null,
-          subscriptionId: sub.id,
-          payload: { periodEndDate: endDate },
-          eventKey,
-          validUntil: touch.validUntil,
-          actorId: 'system:cron-daily',
-        })
-        if (result) created++
-      }
+    const endDate = toOrgTime(period.value.endAt, unit.timezone).dateISO
+    for (const touch of matchSubscriptionTouches(endDate, tomorrow, yesterday, sevenDaysAgo)) {
+      const made = await createNotification(db, {
+        orgId,
+        unitId: unit.id,
+        type: touch.type,
+        source: 'cron',
+        customerId: sub.customer_id,
+        appointmentId: null,
+        subscriptionId: sub.id,
+        payload: { periodEndDate: endDate },
+        eventKey: `${touch.type}-sub-${sub.id}-unit-${unit.id}`,
+        validUntil: touch.validUntil,
+      })
+      if (made) created++
     }
+  }
 
-    return created
-  })
+  return created
 }
 
 type SubscriptionTouch = {

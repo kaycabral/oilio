@@ -8,7 +8,7 @@ import {
   type SubscriptionPlan,
 } from '@/domain'
 import { isCapabilityLocked } from '@/features/billing/adapters/capability-lock'
-import { listCatalogItems } from '@/shared/db/effect/catalog-item-read'
+import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { filterBySearch } from '@/shared/list/filter-by-search'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
 import { listCategoriesForOrg } from '@/shared/org/category-read'

@@ -1,8 +1,7 @@
-import { CatalogItemConfig, SubscriptionConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import type { Page } from '@playwright/test'
 import { Schema } from 'effect'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import { rowAction } from '../helpers/list'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import {
@@ -21,19 +20,13 @@ const CurrentPeriod = Schema.Struct({ consumed: Schema.optional(Schema.Number) }
 const decodeCurrentPeriod = Schema.decodeUnknownSync(CurrentPeriod)
 
 async function readConsumed(orgId: string, subId: string): Promise<number> {
-  const row = await pgReadProjection(
-    'subscriptions',
-    aggregateRef(SubscriptionConfig, orgId, subId),
-  )
+  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
   if (!row) return 0
   return decodeCurrentPeriod(row.current_period).consumed ?? 0
 }
 
 async function readStock(orgId: string, itemId: string): Promise<number> {
-  const row = await pgReadProjection(
-    'catalog_items',
-    aggregateRef(CatalogItemConfig, orgId, itemId),
-  )
+  const row = await pgReadProjection('catalog_items', rowRef(orgId, itemId))
   const stock = row?.stock
   return typeof stock === 'number' ? stock : Number(stock ?? '0')
 }

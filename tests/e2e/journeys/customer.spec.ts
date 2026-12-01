@@ -1,10 +1,10 @@
-import { putUser } from '@/shared/db/pg/users-store'
 import { buildUser } from '@/shared/fixtures/domain-builders'
 import { expect, test } from '../fixtures'
 import { nextWeekday } from '../helpers/date'
 import {
   createE2EIdentity,
   linkMemberOperationToServices,
+  putUserRow as putUser,
   seedService,
   signInAndAttachSession,
   uniqueWhatsapp,

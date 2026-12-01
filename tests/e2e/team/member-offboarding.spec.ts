@@ -1,18 +1,8 @@
 import { membershipDocId } from '@/domain'
-import {
-  AgendaBlockConfig,
-  AppointmentConfig,
-  CommissionConfig,
-  InviteConfig,
-  MemberOperationConfig,
-  MembershipConfig,
-} from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import { Schema } from 'effect'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import {
   pgProjectionExists,
-  pgReadEventStream,
   pgReadProjection,
   readMemberOperationByUserId,
   readUser,
@@ -26,57 +16,29 @@ import {
 } from '../helpers/session'
 import { MemberOperationsPage } from '../pages'
 
-const MembershipStatusEventSchema = Schema.Struct({
-  _tag: Schema.optional(Schema.String),
-  payload: Schema.optional(
-    Schema.Struct({
-      changes: Schema.optional(Schema.Struct({ status: Schema.optional(Schema.String) })),
-    }),
-  ),
-})
-const decodeMembershipStatusEvent = Schema.decodeUnknownSync(MembershipStatusEventSchema)
-
-async function listMembershipStatusEvents(orgId: string, membershipId: string): Promise<string[]> {
-  const stream = await pgReadEventStream(aggregateRef(MembershipConfig, orgId, membershipId))
-  return stream
-    .map((e) => decodeMembershipStatusEvent(e))
-    .filter((e) => e._tag === 'membership.updated')
-    .map((e) => e.payload?.changes?.status)
-    .filter((s): s is string => typeof s === 'string')
-}
-
 async function memberOperationPiiExists(
   orgId: string,
   memberOperationId: string,
 ): Promise<boolean> {
-  return pgProjectionExists(
-    'member_operations_pii',
-    aggregateRef(MemberOperationConfig, orgId, memberOperationId),
-  )
+  return pgProjectionExists('member_operations', rowRef(orgId, memberOperationId))
 }
 
 async function readMembershipStatus(orgId: string, membershipId: string): Promise<string | null> {
-  const row = await pgReadProjection(
-    'memberships',
-    aggregateRef(MembershipConfig, orgId, membershipId),
-  )
+  const row = await pgReadProjection('memberships', rowRef(orgId, membershipId))
   return typeof row?.status === 'string' ? row.status : null
 }
 
 async function readAppointmentStatus(orgId: string, appointmentId: string): Promise<string | null> {
-  const row = await pgReadProjection(
-    'appointments',
-    aggregateRef(AppointmentConfig, orgId, appointmentId),
-  )
+  const row = await pgReadProjection('appointments', rowRef(orgId, appointmentId))
   return typeof row?.status === 'string' ? row.status : null
 }
 
 async function blockExists(orgId: string, blockId: string): Promise<boolean> {
-  return pgProjectionExists('agenda_blocks', aggregateRef(AgendaBlockConfig, orgId, blockId))
+  return pgProjectionExists('agenda_blocks', rowRef(orgId, blockId))
 }
 
 async function inviteExists(orgId: string, inviteId: string): Promise<boolean> {
-  return pgProjectionExists('invites', aggregateRef(InviteConfig, orgId, inviteId))
+  return pgProjectionExists('invites', rowRef(orgId, inviteId))
 }
 
 test.describe('Equipe — offboarding de membro (#1103)', { tag: '@critical' }, () => {
@@ -95,7 +57,6 @@ test.describe('Equipe — offboarding de membro (#1103)', { tag: '@critical' }, 
       'operational',
     )
     expect(await memberOperationPiiExists(org.orgId, proId)).toBe(true)
-    expect(await listMembershipStatusEvents(org.orgId, membershipId)).toEqual([])
 
     const pros = new MemberOperationsPage(authedPage)
     await pros.gotoList()
@@ -105,7 +66,6 @@ test.describe('Equipe — offboarding de membro (#1103)', { tag: '@critical' }, 
     await authedPage.getByRole('button', { name: 'Remover do time' }).click()
 
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
-    expect(await listMembershipStatusEvents(org.orgId, membershipId)).toContain('revoked')
 
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
     expect(await readMemberOperationByUserId(org.orgId, proUserId)).not.toBeNull()
@@ -114,11 +74,6 @@ test.describe('Equipe — offboarding de membro (#1103)', { tag: '@critical' }, 
 
     await pros.gotoList()
     await expect(authedPage.getByText('Profissional 1')).toHaveCount(0)
-
-    const beforeCount = (await listMembershipStatusEvents(org.orgId, membershipId)).filter(
-      (s) => s === 'revoked',
-    ).length
-    expect(beforeCount).toBe(1)
   })
 
   test('não é possível remover o owner (identidade imutável)', async ({ org, authedPage }) => {
@@ -220,12 +175,7 @@ test.describe('Equipe — cascade de offboarding (#1104)', { tag: '@critical' },
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
     await expect.poll(() => readAppointmentStatus(org.orgId, futureAppt)).toBe('cancelled')
-    expect(
-      await pgReadProjection(
-        'appointments',
-        aggregateRef(AppointmentConfig, org.orgId, futureAppt),
-      ),
-    ).not.toBeNull()
+    expect(await pgReadProjection('appointments', rowRef(org.orgId, futureAppt))).not.toBeNull()
     expect(await readAppointmentStatus(org.orgId, pastAppt)).toBe('scheduled')
 
     await expect.poll(() => blockExists(org.orgId, proBlock)).toBe(false)
@@ -265,10 +215,7 @@ test.describe('Equipe — cascade de offboarding (#1105)', { tag: '@critical' },
 
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
-    const commission = await pgReadProjection(
-      'commissions',
-      aggregateRef(CommissionConfig, org.orgId, pendingCommission),
-    )
+    const commission = await pgReadProjection('commissions', rowRef(org.orgId, pendingCommission))
     expect(commission?.liquidation_status).toBe('pendente')
     expect(commission?.attributed_user_id).toBe(proUserId)
   })

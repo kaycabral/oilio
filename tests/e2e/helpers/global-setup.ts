@@ -1,3 +1,4 @@
+import { adminDb } from './admin-db'
 import { e2eSupabase } from './app-env'
 import { STRIPE_SECRET_KEY } from './secrets'
 import { stripeApiBase } from './stripe-mock'
@@ -5,18 +6,12 @@ import { stripeApiBase } from './stripe-mock'
 const TIMEOUT_MS = 30_000
 const INTERVAL_MS = 200
 
-async function tryEventStoreRoundtrip(): Promise<boolean> {
-  if (!process.env.OILIO_DATABASE_URL) return true
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
+async function tryDataApi(): Promise<boolean> {
   try {
-    await client.connect()
-    await client.query('SELECT 1')
-    return true
+    const { error } = await adminDb().from('orgs').select('org_id').limit(1)
+    return error === null
   } catch {
     return false
-  } finally {
-    await client.end().catch(() => {})
   }
 }
 
@@ -58,7 +53,7 @@ export default async function globalSetup(): Promise<void> {
   stripeApiBase()
   await Promise.all([
     waitFor('Auth', tryAuthHealth),
-    waitFor('EventStore', tryEventStoreRoundtrip),
+    waitFor('DataApi', tryDataApi),
     waitFor('StripeMock', tryStripeMock),
   ])
 }

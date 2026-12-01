@@ -1,32 +1,22 @@
-import { DEFAULT_UNIT_TIMEZONE, type Org, StoredOrg, normalizeOrgBranding } from '@/domain'
-import { type OrgRow, rowToDoc } from '@/shared/db/pg/effect/org-projector'
-import { getPublicOrgDocBySlug } from '@/shared/db/pg/public-org-directory'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { DEFAULT_UNIT_TIMEZONE, type Org } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { orgFromRow } from '@/shared/db/mappers/org'
+import { getPublicOrgBySlug, type PublicOrg } from '@/shared/db/public-org'
+import { must } from '@/shared/db/query'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
-import { Schema } from 'effect'
 import 'server-only'
 
-const decodeOrg = Schema.decodeUnknownSync(StoredOrg)
-
-function normalizeOrg(t: StoredOrg): Org {
-  return {
-    ...t,
-    branding: normalizeOrgBranding(t.branding),
-  }
-}
+export type { PublicOrg } from '@/shared/db/public-org'
 
 export async function getOrg(orgId: string): Promise<Org | null> {
-  const rows = await readUnderRls<OrgRow>(orgId, (client) =>
-    client.query<OrgRow>('SELECT * FROM orgs WHERE org_id = $1', [orgId]).then((res) => res.rows),
-  )
-  const row = rows[0]
-  return row ? normalizeOrg(decodeOrg(rowToDoc(row))) : null
+  const db = await sessionDb()
+  const row = must(await db.from('orgs').select('*').eq('org_id', orgId).maybeSingle())
+  return row ? orgFromRow(row) : null
 }
 
-export async function getOrgBySlug(slug: string): Promise<Org | null> {
-  const doc = await getPublicOrgDocBySlug(slug)
-  if (!doc) return null
-  return normalizeOrg(decodeOrg(doc))
+/** @remarks The public profile of an org (self-booking), readable by anyone. */
+export async function getOrgBySlug(slug: string): Promise<PublicOrg | null> {
+  return getPublicOrgBySlug(slug)
 }
 
 export async function getOrgRepresentativeTimezone(orgId: string): Promise<string> {

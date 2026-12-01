@@ -1,6 +1,6 @@
 'use server'
 
-import { Charge, Subscription, computeBillingPeriod } from '@/domain'
+import { type Charge, computeBillingPeriod } from '@/domain'
 import {
   nextChargeAfterFailure,
   nextSubscriptionStatusAfterFailure,
@@ -8,56 +8,28 @@ import {
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-import { SubscriptionConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { dispatchNotificationReactions } from '@/features/notifications/adapters/reactor-dispatch'
 import {
-  buildMarkFailedSteps,
-  buildMarkPaidSteps,
-  buildRenewSteps,
-} from '@/features/subscriptions/adapters/subscription-charges-saga'
-import { deleteOrgProjectionDoc } from '@/shared/db/effect/delete-projection'
-import { type ChargeRow, rowToDoc as chargeRowToDoc } from '@/shared/db/pg/effect/charge-projector'
+  applySubscriptionTransition,
+  attemptWrite,
+  deleteSubscriptionRow,
+  getChargeById,
+  getSubscriptionById,
+  updateSubscription,
+} from '@/features/subscriptions/adapters/subscription-store'
 import {
-  type SubscriptionRow,
-  rowToDoc as subscriptionRowToDoc,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { newId } from '@/shared/db/pg/new-id'
-import { isForeignKeyViolation } from '@/shared/db/pg/pg-error'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { commitSaga, emitEvent } from '@/shared/effect-bridge'
+  cancelledPatch,
+  chargeFailedPatch,
+  renewedPatch,
+  settledPatch,
+} from '@/features/subscriptions/adapters/subscription-transitions'
+import { isForeignKeyViolation } from '@/shared/db/errors'
+import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { requireOwnerCtx, requireRecurringManagerCtx } from '@/shared/org/membership'
-import { Schema } from 'effect'
 
 import type { ChargeMutationResult } from '@/features/subscriptions/core/subscription-results'
-
-const decodeCharge = Schema.decodeUnknownSync(Charge)
-const decodeSubscription = Schema.decodeUnknownSync(Subscription)
-
-async function getChargeById(orgId: string, chargeId: string): Promise<Charge | null> {
-  const rows = await readUnderRls<ChargeRow>(orgId, (client) =>
-    client
-      .query<ChargeRow>('SELECT * FROM charges WHERE org_id = $1 AND id = $2', [orgId, chargeId])
-      .then((res) => res.rows),
-  )
-  const row = rows[0]
-  return row ? decodeCharge(chargeRowToDoc(row)) : null
-}
-
-async function getSubscriptionById(orgId: string, id: string): Promise<Subscription | null> {
-  const rows = await readUnderRls<SubscriptionRow>(orgId, (client) =>
-    client
-      .query<SubscriptionRow>('SELECT * FROM subscriptions WHERE org_id = $1 AND id = $2', [
-        orgId,
-        id,
-      ])
-      .then((res) => res.rows),
-  )
-  const row = rows[0]
-  return row ? decodeSubscription(subscriptionRowToDoc(row)) : null
-}
 
 export async function markChargePaid(chargeId: string): Promise<ChargeMutationResult> {
   const r = await requireRecurringManagerCtx()
@@ -77,18 +49,23 @@ export async function markChargePaid(chargeId: string): Promise<ChargeMutationRe
   const actorId = r.ctx.session.uid
   const now = new Date().toISOString()
 
-  const outcome = await commitSaga(
-    buildMarkPaidSteps({
+  const outcome = await attemptWrite(() =>
+    applySubscriptionTransition({
       orgId,
-      actorId,
-      chargeId,
       subscriptionId: charge.subscriptionId,
-      attempts: charge.attempts,
-      now,
-      periodStartAt: charge.periodStartAt,
-      amountCents: charge.amountCents,
-      unitId: charge.unitId,
-      settle: sub.status !== 'cancelled',
+      subscriptionPatch: settledPatch(sub.status, now),
+      charge: {
+        id: chargeId,
+        patch: {
+          status: 'paid',
+          paid_at: now,
+          failed_at: null,
+          failure_reason: null,
+          attempts: charge.attempts + 1,
+          last_actor_uid: actorId,
+          updated_at: now,
+        },
+      },
     }),
   )
   if (!outcome.ok) return { ok: false, error: outcome.error }
@@ -130,17 +107,22 @@ export async function markChargeFailed(
     })
   }
 
-  const outcome = await commitSaga(
-    buildMarkFailedSteps({
+  const outcome = await attemptWrite(() =>
+    applySubscriptionTransition({
       orgId,
-      actorId,
-      chargeId,
       subscriptionId,
-      now,
-      nextChargeStatus: nextCharge.status,
-      nextChargeAttempts: nextCharge.attempts,
-      subStatus,
-      failureReason,
+      subscriptionPatch: chargeFailedPatch(subStatus, now),
+      charge: {
+        id: chargeId,
+        patch: {
+          status: nextCharge.status,
+          failed_at: now,
+          failure_reason: failureReason,
+          attempts: nextCharge.attempts,
+          last_actor_uid: actorId,
+          updated_at: now,
+        },
+      },
     }),
   )
   if (!outcome.ok) return { ok: false, error: outcome.error }
@@ -162,14 +144,8 @@ export async function renewSubscription(subscriptionId: string): Promise<ChargeM
   const now = new Date().toISOString()
 
   if (sub.cancelAtPeriodEnd) {
-    const cancelled = await emitEvent(
-      SubscriptionConfig,
-      aggregateRef(SubscriptionConfig, r.ctx.membership.orgId, subscriptionId),
-      {
-        _tag: 'subscription.cancelled',
-        actorId: r.ctx.session.uid,
-        payload: { cancelledBy: r.ctx.session.uid },
-      },
+    const cancelled = await attemptWrite(() =>
+      updateSubscription(orgId, subscriptionId, cancelledPatch(now)),
     )
     if (!cancelled.ok) return { ok: false, error: cancelled.error }
     revalidatePath('/subscriptions')
@@ -210,15 +186,12 @@ export async function renewSubscription(subscriptionId: string): Promise<ChargeM
     })
   }
 
-  const outcome = await commitSaga(
-    buildRenewSteps({
+  const outcome = await attemptWrite(() =>
+    applySubscriptionTransition({
       orgId,
-      actorId,
       subscriptionId,
-      charge,
-      periodStart: nextPeriod.startAt,
-      periodEnd: nextPeriod.endAt,
-      nextChargeDate: nextPeriod.endAt,
+      subscriptionPatch: renewedPatch(nextPeriod, nextPeriod.endAt, now),
+      newCharge: charge,
     }),
   )
   if (!outcome.ok) return { ok: false, error: outcome.error }
@@ -234,18 +207,8 @@ export async function deleteSubscription(subscriptionId: string): Promise<Charge
 
   const orgId = r.ctx.membership.orgId
 
-  const deleted = await emitEvent(
-    SubscriptionConfig,
-    aggregateRef(SubscriptionConfig, orgId, subscriptionId),
-    {
-      _tag: 'subscription.deleted',
-      actorId: r.ctx.session.uid,
-      payload: { deletedBy: r.ctx.session.uid },
-    },
-  )
-  if (!deleted.ok) return { ok: false, error: deleted.error }
   try {
-    await deleteOrgProjectionDoc(aggregateRef(SubscriptionConfig, orgId, subscriptionId))
+    await deleteSubscriptionRow(orgId, subscriptionId)
   } catch (err) {
     if (isForeignKeyViolation(err)) {
       return {

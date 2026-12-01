@@ -1,4 +1,3 @@
-import { getEventStorePool } from '@/shared/db/pg/pool'
 import { logger } from '@cbrl/log'
 import 'server-only'
 
@@ -75,30 +74,12 @@ function columnsFor(event: ProductEventPayload): {
   }
 }
 
-export async function emitProductEvent(event: ProductEventPayload): Promise<void> {
-  const c = columnsFor(event)
-  try {
-    await getEventStorePool().query(
-      `INSERT INTO product_events
-         (event, gtin14, result, source, latency_ms, query_len, result_count, reason, ts)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [
-        event.event,
-        c.gtin14,
-        c.result,
-        c.source,
-        c.latencyMs,
-        c.queryLen,
-        c.resultCount,
-        c.reason,
-        new Date().toISOString(),
-      ],
-    )
-  } catch (err) {
-    logger.error('failed to record product event', {
-      scope: 'emitProductEvent',
-      event: event.event,
-      err,
-    })
-  }
+/** @remarks Product-base telemetry as a structured log line (no table since the event store was removed). */
+export function emitProductEvent(event: ProductEventPayload): Promise<void> {
+  logger.info('product event', {
+    scope: 'emitProductEvent',
+    event: event.event,
+    ...columnsFor(event),
+  })
+  return Promise.resolve()
 }

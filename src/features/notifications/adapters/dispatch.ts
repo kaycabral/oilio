@@ -1,7 +1,5 @@
 import { renderNotificationTemplate, type NotificationTemplateVars } from '@/domain'
-import { NotificationConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import { emitEvent } from '@/shared/effect-bridge'
+import { dispatchedNotification } from '@/features/notifications/adapters/mark'
 import { getCustomerById } from '@/shared/org/customer-read'
 import { getNotificationById } from '@/shared/org/notification-read'
 import { whatsappUrl } from '@cbrl/br/phone'
@@ -12,7 +10,7 @@ export type DispatchResult = { ok: true; link: string } | { ok: false; error: st
 export async function dispatchNotificationWhatsapp(
   orgId: string,
   notificationId: string,
-  actorUid: string,
+  _actorUid: string,
 ): Promise<DispatchResult> {
   const notif = await getNotificationById(orgId, notificationId)
   if (!notif) return { ok: false, error: 'Notificação não encontrada' }
@@ -49,15 +47,10 @@ export async function dispatchNotificationWhatsapp(
   const link = whatsappUrl(customer.mobile, rendered)
   if (!link) return { ok: false, error: 'WhatsApp do cliente é inválido' }
 
-  const result = await emitEvent(
-    NotificationConfig,
-    aggregateRef(NotificationConfig, orgId, notificationId),
-    {
-      _tag: 'notification.dispatched',
-      actorId: actorUid,
-      payload: { channel: 'wa_link', templateBody: body },
-    },
-  )
+  const result = await dispatchedNotification(orgId, notificationId, {
+    channel: 'wa_link',
+    templateBody: body,
+  })
   if (!result.ok) return { ok: false, error: result.error }
 
   return { ok: true, link }

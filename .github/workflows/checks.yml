@@ -11,29 +11,19 @@ permissions: {}
 
 jobs:
   static:
-    name: Static (format · lint · types · migrations)
+    name: Static (format · lint · types)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
-    env:
-      # drizzle.config.ts requires a URL; check/generate never connect.
-      OILIO_DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
-      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: kaycabral/toolkit/.github/actions/setup@bbf51e77698631fd010739c2f40a0061d24e6819 # main
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - uses: kaycabral/toolkit/.github/actions/drizzle-migrations@bbf51e77698631fd010739c2f40a0061d24e6819 # main
-        with:
-          folders: drizzle drizzle/product
-          check: pnpm db:check
-          generate: pnpm db:generate
 
   unit:
     name: Unit
@@ -48,32 +38,40 @@ jobs:
       - uses: kaycabral/toolkit/.github/actions/setup@bbf51e77698631fd010739c2f40a0061d24e6819 # main
       - run: pnpm test
 
-  # Native constraints, RLS and the event store against a real, ephemeral
-  # Postgres (docker/postgres.compose.yaml). Each suite owns its database.
-  integration:
-    name: Integration (${{ matrix.suite.name }})
+  # Migrations applied to a fresh LOCAL Supabase stack (Docker), then the
+  # migration hygiene (applied ones are immutable, generated types match) and
+  # the pgTAP suites (access model and SQL functions).
+  database:
+    name: Database (migrations · RLS · functions)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        suite:
-          - name: product
-            run: pnpm test:integration
-          - name: event store
-            run: pnpm test:integration:events
     steps:
+      - name: Keep ephemeral ports clear of the local Supabase stack
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="61000 65535"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: kaycabral/toolkit/.github/actions/setup@bbf51e77698631fd010739c2f40a0061d24e6819 # main
-      - run: ${{ matrix.suite.run }}
+      - name: Start the local Supabase stack
+        run: |
+          if ! pnpm db:start; then
+            echo "::warning::supabase start failed; tearing the stack down and retrying once."
+            pnpm exec supabase stop --no-backup --workdir .
+            pnpm db:start
+          fi
+      - name: Supabase CLI on PATH
+        run: echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - uses: kaycabral/toolkit/.github/actions/supabase-migrations@57a4ad92cdbdcbc1d7db3e1799af02cb6df33f4c # main
+        with:
+          types-path: src/shared/db/database.types.ts
+      - run: pnpm exec supabase test db --workdir .
 
   # The whole Playwright suite against the LOCAL Supabase stack, on the
-  # production build, sharded. The app under test connects as `oilio_app` (no
-  # BYPASSRLS), exactly as in production. 4 shards x 3 workers keeps a PR at
+  # production build, sharded. The app under test talks to the Data API as
+  # `anon`/`authenticated` under RLS, exactly as in production. 4 shards x 3 workers keeps a PR at
   # ~10 jobs, inside the account's 20 concurrent jobs with room for a second PR.
   #
   # Playwright's native sharding (even test count per shard): per-spec durations
@@ -81,9 +79,6 @@ jobs:
   # per shard is no steadier than 3 (measured in #19).
   e2e:
     name: E2E (${{ matrix.shard }}/4)
-    # Temporarily off: flaky/failing E2E is blocking merges. Turn back on when
-    # kaycabral/oilio#105 is resolved.
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

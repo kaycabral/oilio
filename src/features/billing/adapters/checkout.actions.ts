@@ -1,12 +1,9 @@
 'use server'
 
-import { OrgBillingConfig } from '@/domain/aggregates/org-billing/config'
 import { type BillingCycle, type Tier } from '@/domain/billing/tiers'
-import { aggregateRef } from '@/domain/effect'
 import { settingsHash } from '@/features/settings/core/settings-sections'
 import { getStripe } from '@/shared/billing/stripe-client'
 import { stripePriceId } from '@/shared/billing/stripe-prices'
-import { emitEvent } from '@/shared/effect-bridge'
 import { formString } from '@/shared/form-data'
 import { getOrgBilling } from '@/shared/org/billing-read'
 import { guardCapability } from '@/shared/org/membership'
@@ -29,11 +26,12 @@ function appUrl(): string {
   return requireEnv('NEXT_PUBLIC_SITE_URL')
 }
 
-async function resolveStripeCustomer(
-  orgId: string,
-  actorUid: string,
-  ownerEmail: string | null,
-): Promise<string> {
+/** @remarks
+ * The org's Stripe customer: the stored one, else the one tagged with the org
+ * in Stripe, else a new one (idempotent per org). The id reaches `org_billing`
+ * through the Stripe webhook, the only writer of that table.
+ */
+async function resolveStripeCustomer(orgId: string, ownerEmail: string | null): Promise<string> {
   const billing = await getOrgBilling(orgId)
   if (billing.stripeCustomerId) return billing.stripeCustomerId
 
@@ -50,12 +48,6 @@ async function resolveStripeCustomer(
       { idempotencyKey: `org-billing-customer:${orgId}` },
     ))
 
-  const res = await emitEvent(OrgBillingConfig, aggregateRef(OrgBillingConfig, orgId, orgId), {
-    _tag: 'org_billing.updated',
-    actorId: actorUid,
-    payload: { changes: { id: orgId, orgId, stripeCustomerId: customer.id } },
-  })
-  if (!res.ok) throw new Error(`persist stripe customer failed: ${res.error}`)
   return customer.id
 }
 
@@ -74,7 +66,7 @@ export async function startCheckout(formData: FormData): Promise<CheckoutResult>
 
   let checkoutUrl: string
   try {
-    const customerId = await resolveStripeCustomer(orgId, r.ctx.session.uid, r.ctx.session.email)
+    const customerId = await resolveStripeCustomer(orgId, r.ctx.session.email)
     const quantity = Math.max(1, (await listUnitsForOrg(orgId)).length)
 
     const stripe = getStripe()

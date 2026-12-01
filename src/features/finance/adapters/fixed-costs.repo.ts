@@ -1,28 +1,17 @@
 import 'server-only'
 
-import { FixedCost, FixedCostOverride } from '@/domain'
-import {
-  rowToDoc as overrideRowToDoc,
-  type FixedCostOverrideRow,
-} from '@/shared/db/pg/effect/fixed-cost-override-projector'
-import {
-  rowToDoc as fixedCostRowToDoc,
-  type FixedCostRow,
-} from '@/shared/db/pg/effect/fixed-cost-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
-
-const decodeFixedCost = Schema.decodeUnknownSync(FixedCost)
-const decodeOverride = Schema.decodeUnknownSync(FixedCostOverride)
+import type { FixedCost, FixedCostOverride } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { fixedCostFromRow } from '@/shared/db/mappers/fixed-cost'
+import { fixedCostOverrideFromRow } from '@/shared/db/mappers/fixed-cost-override'
+import { must } from '@/shared/db/query'
 
 export async function getFixedCostById(orgId: string, id: string): Promise<FixedCost | null> {
-  const rows = await readUnderRls<FixedCostRow>(orgId, (client) =>
-    client
-      .query<FixedCostRow>('SELECT * FROM fixed_costs WHERE org_id = $1 AND id = $2', [orgId, id])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db.from('fixed_costs').select('*').eq('org_id', orgId).eq('id', id).maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeFixedCost(fixedCostRowToDoc(row)) : null
+  return row ? fixedCostFromRow(row) : null
 }
 
 export async function getFixedCostOverride(
@@ -30,57 +19,54 @@ export async function getFixedCostOverride(
   seriesId: string,
   month: string,
 ): Promise<FixedCostOverride | null> {
-  const rows = await readUnderRls<FixedCostOverrideRow>(orgId, (client) =>
-    client
-      .query<FixedCostOverrideRow>(
-        'SELECT * FROM fixed_cost_overrides WHERE org_id = $1 AND series_id = $2 AND month = $3',
-        [orgId, seriesId, month],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('fixed_cost_overrides')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('series_id', seriesId)
+      .eq('month', month)
+      .maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeOverride(overrideRowToDoc(row)) : null
+  return row ? fixedCostOverrideFromRow(row) : null
 }
 
 export async function readActiveFixedCosts(orgId: string): Promise<FixedCost[]> {
-  const rows = await readUnderRls<FixedCostRow>(orgId, (client) =>
-    client
-      .query<FixedCostRow>(
-        `SELECT * FROM fixed_costs
-         WHERE org_id = $1 AND archived_at IS NULL
-         ORDER BY unit_id, series_id, effective_from`,
-        [orgId],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('fixed_costs')
+      .select('*')
+      .eq('org_id', orgId)
+      .is('archived_at', null)
+      .order('unit_id')
+      .order('series_id')
+      .order('effective_from'),
   )
-  return rows.map((row) => decodeFixedCost(fixedCostRowToDoc(row)))
+  return rows.map(fixedCostFromRow)
 }
 
 export async function readFixedCostOverrides(orgId: string): Promise<FixedCostOverride[]> {
-  const rows = await readUnderRls<FixedCostOverrideRow>(orgId, (client) =>
-    client
-      .query<FixedCostOverrideRow>('SELECT * FROM fixed_cost_overrides WHERE org_id = $1', [orgId])
-      .then((res) => res.rows),
-  )
-  return rows.map((row) => decodeOverride(overrideRowToDoc(row)))
+  const db = await sessionDb()
+  const rows = must(await db.from('fixed_cost_overrides').select('*').eq('org_id', orgId))
+  return rows.map(fixedCostOverrideFromRow)
 }
 
 export async function listActiveFixedCostsForUnit(
   orgId: string,
   unitId: string,
 ): Promise<FixedCost[]> {
-  const rows = await readUnderRls<FixedCostRow>(
-    orgId,
-    (client) =>
-      client
-        .query<FixedCostRow>(
-          `SELECT * FROM fixed_costs
-           WHERE org_id = $1 AND unit_id = $2 AND archived_at IS NULL
-           ORDER BY name, effective_from`,
-          [orgId, unitId],
-        )
-        .then((res) => res.rows),
-    unitId,
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('fixed_costs')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('unit_id', unitId)
+      .is('archived_at', null)
+      .order('name')
+      .order('effective_from'),
   )
-  return rows.map((row) => decodeFixedCost(fixedCostRowToDoc(row)))
+  return rows.map(fixedCostFromRow)
 }

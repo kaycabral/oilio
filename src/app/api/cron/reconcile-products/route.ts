@@ -1,8 +1,7 @@
 import { reconcilePendingProducts } from '@/features/catalog/adapters/reconcile-products'
 import { isAuthorizedCron } from '@/shared/cron-auth'
-import { PostgresLayerLive } from '@/shared/db/effect'
+import { serviceDb } from '@/shared/db/service'
 import { withRequestContext } from '@cbrl/log'
-import { Effect } from 'effect'
 import { NextResponse } from 'next/server'
 
 async function postHandler(request: Request) {
@@ -15,12 +14,7 @@ async function postHandler(request: Request) {
   const parsedNow = nowParam ? new Date(nowParam) : new Date()
   const now = Number.isNaN(parsedNow.getTime()) ? new Date() : parsedNow
 
-  const reconciled = await Effect.runPromise(
-    reconcilePendingProducts(now).pipe(
-      Effect.catchDefect(() => Effect.succeed(0)),
-      Effect.provide(PostgresLayerLive),
-    ),
-  )
+  const reconciled = await reconcilePendingProducts(serviceDb(), now).catch(() => 0)
 
   return NextResponse.json({ ok: true, reconciled })
 }

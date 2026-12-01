@@ -1,11 +1,9 @@
 'use server'
 
 import { isUnitPubliclyLive } from '@/domain'
-import { CustomerConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import { deleteOrgProjectionDoc } from '@/shared/db/effect/delete-projection'
-import { isForeignKeyViolation } from '@/shared/db/pg/pg-error'
-import { emitEvent } from '@/shared/effect-bridge'
+import { sessionDb } from '@/shared/db/client'
+import { isForeignKeyViolation } from '@/shared/db/errors'
+import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { getCustomerUserId } from '@/shared/org/customer-read'
@@ -78,18 +76,9 @@ export async function deleteCustomer(customerId: string): Promise<CustomerMutati
   }
 
   if (!impact.hasFootprint) {
-    const deleted = await emitEvent(
-      CustomerConfig,
-      aggregateRef(CustomerConfig, orgId, customerId),
-      {
-        _tag: 'customer.deleted',
-        actorId: r.ctx.session.uid,
-        payload: {},
-      },
-    )
-    if (!deleted.ok) return { ok: false, error: deleted.error }
     try {
-      await deleteOrgProjectionDoc(aggregateRef(CustomerConfig, orgId, customerId))
+      const db = await sessionDb()
+      must(await db.from('customers').delete().eq('org_id', orgId).eq('id', customerId))
     } catch (err) {
       if (isForeignKeyViolation(err)) {
         return {
@@ -107,16 +96,18 @@ export async function deleteCustomer(customerId: string): Promise<CustomerMutati
   await eraseCustomerCascadeInOrg(orgId, userId, r.ctx.session.uid)
 
   const now = new Date().toISOString()
-  const archived = await emitEvent(
-    CustomerConfig,
-    aggregateRef(CustomerConfig, orgId, customerId),
-    {
-      _tag: 'customer.updated',
-      actorId: r.ctx.session.uid,
-      payload: { changes: { deactivatedAt: now } },
-    },
-  )
-  if (!archived.ok) return { ok: false, error: archived.error }
+  try {
+    const db = await sessionDb()
+    must(
+      await db
+        .from('customers')
+        .update({ deactivated_at: now, updated_at: now })
+        .eq('org_id', orgId)
+        .eq('id', customerId),
+    )
+  } catch (err) {
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
   revalidatePath('/customers')
   return { ok: true }
 }

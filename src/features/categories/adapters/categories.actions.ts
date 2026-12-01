@@ -1,21 +1,51 @@
 'use server'
 
 import { type Category } from '@/domain'
-import { CategoryConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { parseCategoryForm } from '@/features/categories/core/category-form'
 import {
   countActiveCatalogItemsInCategory,
   countCatalogItemsInCategory,
-} from '@/shared/db/effect/catalog-item-read'
-import { deleteOrgProjectionDoc } from '@/shared/db/effect/delete-projection'
-import { newId } from '@/shared/db/pg/new-id'
-import { emitEvent } from '@/shared/effect-bridge'
+} from '@/shared/db/catalog-item-read'
+import { sessionDb } from '@/shared/db/client'
+import type { TablesUpdate } from '@/shared/db/database.types'
+import { categoryToRow } from '@/shared/db/mappers/category'
+import { newId } from '@/shared/db/new-id'
+import { must } from '@/shared/db/query'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'
 import { anyPlanIncludesCategory } from '@/shared/org/subscription-plan-read'
 import { revalidatePath } from 'next/cache'
 
 export type CategoryMutationResult = { ok: true } | { ok: false; error: string }
+
+async function attempt(write: () => Promise<void>): Promise<CategoryMutationResult> {
+  try {
+    await write()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
+}
+
+async function patchCategory(
+  orgId: string,
+  categoryId: string,
+  patch: TablesUpdate<'categories'>,
+): Promise<CategoryMutationResult> {
+  return attempt(async () => {
+    const db = await sessionDb()
+    const rows = must(
+      await db
+        .from('categories')
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq('org_id', orgId)
+        .eq('id', categoryId)
+        .select('id'),
+    )
+    if (rows.length === 0) throw new Error('Category not found')
+  })
+}
 
 export async function createCategory(formData: FormData): Promise<CategoryMutationResult> {
   const r = await requireManagerCtx()
@@ -34,10 +64,9 @@ export async function createCategory(formData: FormData): Promise<CategoryMutati
     createdAt: now,
     updatedAt: now,
   }
-  const created = await emitEvent(CategoryConfig, aggregateRef(CategoryConfig, orgId, id), {
-    _tag: 'category.created',
-    actorId: r.ctx.session.uid,
-    payload: { data: category },
+  const created = await attempt(async () => {
+    const db = await sessionDb()
+    must(await db.from('categories').insert(categoryToRow(category)))
   })
   if (!created.ok) return { ok: false, error: created.error }
   revalidatePath('/categories')
@@ -54,10 +83,11 @@ export async function updateCategory(
   const parsed = parseCategoryForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
-  const updated = await emitEvent(CategoryConfig, aggregateRef(CategoryConfig, orgId, categoryId), {
-    _tag: 'category.updated',
-    actorId: r.ctx.session.uid,
-    payload: { changes: { ...parsed } },
+  const updated = await patchCategory(orgId, categoryId, {
+    name: parsed.name,
+    icon: parsed.icon,
+    color: parsed.color,
+    active: parsed.active,
   })
   if (!updated.ok) return { ok: false, error: updated.error }
   revalidatePath('/categories')
@@ -91,13 +121,11 @@ export async function deleteCategory(categoryId: string): Promise<CategoryMutati
     return archiveCategory(categoryId)
   }
 
-  const deleted = await emitEvent(CategoryConfig, aggregateRef(CategoryConfig, orgId, categoryId), {
-    _tag: 'category.deleted',
-    actorId: r.ctx.session.uid,
-    payload: {},
+  const deleted = await attempt(async () => {
+    const db = await sessionDb()
+    must(await db.from('categories').delete().eq('org_id', orgId).eq('id', categoryId))
   })
-  if (!deleted.ok) return { ok: false, error: deleted.error }
-  await deleteOrgProjectionDoc(aggregateRef(CategoryConfig, orgId, categoryId))
+  if (!deleted.ok) return deleted
   revalidatePath('/categories')
   revalidatePath('/catalog')
   return { ok: true }
@@ -110,11 +138,7 @@ export async function archiveCategory(
   const r = await requireOwnerCtx()
   if (!r.ok) return r
   const archivedAt = archived ? new Date().toISOString() : null
-  const res = await emitEvent(
-    CategoryConfig,
-    aggregateRef(CategoryConfig, r.ctx.membership.orgId, categoryId),
-    { _tag: 'category.archived', actorId: r.ctx.session.uid, payload: { archivedAt } },
-  )
+  const res = await patchCategory(r.ctx.membership.orgId, categoryId, { archived_at: archivedAt })
   if (!res.ok) return { ok: false, error: res.error }
   revalidatePath('/categories')
   revalidatePath('/catalog')

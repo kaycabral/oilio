@@ -1,126 +1,97 @@
-import { StoredUnit, type TaxIdentity, type Unit, type UnitPii } from '@/domain'
-import { rowToDoc, type UnitRow } from '@/shared/db/pg/effect/unit-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import {
-  deleteUnitsPii,
-  getUnitsPiiByIds,
-  getUnitTaxIdentityById,
-  upsertUnitsPii,
-  upsertUnitTaxIdentity,
-} from '@/shared/db/pg/units-pii-store'
-import { Schema } from 'effect'
-
-const decodeStoredUnit = Schema.decodeUnknownSync(StoredUnit)
+import type { StoredUnit, TaxIdentity, Unit, UnitPii } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { toJsonOrNull } from '@/shared/db/mappers/json'
+import { storedUnitFromRow, unitFromRow, unitTaxIdentityFromRow } from '@/shared/db/mappers/unit'
+import { must } from '@/shared/db/query'
 
 export type { StoredUnit, UnitPii } from '@/domain'
 
-function mergeWithPii(u: StoredUnit, pii: UnitPii | undefined): Unit {
-  return {
-    ...u,
-    mobile: pii?.mobile ?? '',
-    email: pii?.email ?? null,
-  }
-}
-
-export async function enrichUnits(orgId: string, units: readonly StoredUnit[]): Promise<Unit[]> {
-  if (units.length === 0) return []
-  const pii = await getUnitsPiiByIds(
-    orgId,
-    units.map((u) => u.id),
-  )
-  return units.map((u) => mergeWithPii(u, pii.get(u.id)))
-}
-
 export async function listUnitsForOrg(orgId: string): Promise<Unit[]> {
-  const rows = await readUnderRls<UnitRow>(orgId, (client) =>
-    client
-      .query<UnitRow>('SELECT * FROM units WHERE org_id = $1 ORDER BY name', [orgId])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db.from('units').select('*').eq('org_id', orgId).is('archived_at', null).order('name'),
   )
-  const stored = rows.map((r) => decodeStoredUnit(rowToDoc(r))).filter((u) => !u.archivedAt)
-  return enrichUnits(orgId, stored)
+  return rows.map(unitFromRow)
 }
 
 export async function listStoredUnitsForOrg(orgId: string): Promise<StoredUnit[]> {
-  const rows = await readUnderRls<UnitRow>(orgId, (client) =>
-    client
-      .query<UnitRow>('SELECT * FROM units WHERE org_id = $1 ORDER BY name', [orgId])
-      .then((res) => res.rows),
-  )
-  return rows.map((r) => decodeStoredUnit(rowToDoc(r)))
+  const db = await sessionDb()
+  const rows = must(await db.from('units').select('*').eq('org_id', orgId).order('name'))
+  return rows.map(storedUnitFromRow)
 }
 
 export async function getUnitById(orgId: string, unitId: string): Promise<Unit | null> {
-  const rows = await readUnderRls<UnitRow>(orgId, (client) =>
-    client
-      .query<UnitRow>('SELECT * FROM units WHERE org_id = $1 AND id = $2', [orgId, unitId])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db.from('units').select('*').eq('org_id', orgId).eq('id', unitId).maybeSingle(),
   )
-  const row = rows[0]
-  if (!row) return null
-  const [enriched] = await enrichUnits(orgId, [decodeStoredUnit(rowToDoc(row))])
-  return enriched ?? null
+  return row ? unitFromRow(row) : null
 }
 
 export async function listUnitSlugs(orgId: string): Promise<{ id: string; slug: string }[]> {
-  const rows = await readUnderRls<{ id: string; slug: string }>(orgId, (client) =>
-    client
-      .query<{
-        id: string
-        slug: string
-      }>('SELECT id, slug FROM units WHERE org_id = $1', [orgId])
-      .then((res) => res.rows),
-  )
-  return rows.map((r) => ({ id: r.id, slug: r.slug }))
+  const db = await sessionDb()
+  return must(await db.from('units').select('id, slug').eq('org_id', orgId))
 }
 
 export async function listUnitIds(orgId: string): Promise<string[]> {
-  const rows = await readUnderRls<{ id: string }>(orgId, (client) =>
-    client
-      .query<{ id: string }>('SELECT id FROM units WHERE org_id = $1', [orgId])
-      .then((res) => res.rows),
-  )
+  const db = await sessionDb()
+  const rows = must(await db.from('units').select('id').eq('org_id', orgId))
   return rows.map((r) => r.id)
 }
 
 export async function listUnitTimezones(
   orgId: string,
 ): Promise<{ id: string; timezone: string }[]> {
-  const rows = await readUnderRls<{ id: string; timezone: string }>(orgId, (client) =>
-    client
-      .query<{
-        id: string
-        timezone: string
-      }>('SELECT id, timezone FROM units WHERE org_id = $1', [orgId])
-      .then((res) => res.rows),
-  )
-  return rows.map((r) => ({ id: r.id, timezone: r.timezone }))
+  const db = await sessionDb()
+  return must(await db.from('units').select('id, timezone').eq('org_id', orgId))
 }
 
 export async function getUnitTimezone(orgId: string, unitId: string): Promise<string | null> {
-  const rows = await readUnderRls<{ timezone: string }>(orgId, (client) =>
-    client
-      .query<{
-        timezone: string
-      }>('SELECT timezone FROM units WHERE org_id = $1 AND id = $2', [orgId, unitId])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db.from('units').select('timezone').eq('org_id', orgId).eq('id', unitId).maybeSingle(),
   )
-  return rows[0]?.timezone ?? null
+  return row?.timezone ?? null
 }
 
+/** @remarks Sets the unit's contact PII (`units.mobile`/`units.email`). */
 export async function writeUnitPii(orgId: string, unitId: string, pii: UnitPii): Promise<void> {
-  await upsertUnitsPii(orgId, unitId, pii)
+  const db = await sessionDb()
+  must(
+    await db
+      .from('units')
+      .update({ mobile: pii.mobile, email: pii.email })
+      .eq('org_id', orgId)
+      .eq('id', unitId),
+  )
 }
 
+/** @remarks Erases the unit's contact PII in place (LGPD). */
 export async function deleteUnitPii(orgId: string, unitId: string): Promise<void> {
-  await deleteUnitsPii(orgId, unitId)
+  const db = await sessionDb()
+  must(
+    await db
+      .from('units')
+      .update({ mobile: null, email: null })
+      .eq('org_id', orgId)
+      .eq('id', unitId),
+  )
 }
 
 export async function getUnitTaxIdentity(
   orgId: string,
   unitId: string,
 ): Promise<TaxIdentity | null> {
-  return getUnitTaxIdentityById(orgId, unitId)
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('units')
+      .select('tax_identity')
+      .eq('org_id', orgId)
+      .eq('id', unitId)
+      .maybeSingle(),
+  )
+  return row ? unitTaxIdentityFromRow(row) : null
 }
 
 export async function writeUnitTaxIdentity(
@@ -128,5 +99,12 @@ export async function writeUnitTaxIdentity(
   unitId: string,
   taxIdentity: TaxIdentity | null,
 ): Promise<void> {
-  await upsertUnitTaxIdentity(orgId, unitId, taxIdentity)
+  const db = await sessionDb()
+  must(
+    await db
+      .from('units')
+      .update({ tax_identity: toJsonOrNull(taxIdentity) })
+      .eq('org_id', orgId)
+      .eq('id', unitId),
+  )
 }

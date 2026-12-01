@@ -11,14 +11,17 @@ import {
   isCatalogService,
   isOperational,
 } from '@/domain'
-import { AppointmentConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 
 import { type SlotInput } from '@/features/agenda/core/appointment-form'
 
 import { resolveAppointmentUserIds } from '@/features/booking/adapters/appointment-user-ids'
-import { getCatalogItemById } from '@/shared/db/effect/catalog-item-read'
-import { emitEvent, type WriteSecurity } from '@/shared/effect-bridge'
+import { isSlotTaken, logDoubleBookBlocked } from '@/features/booking/adapters/commit-appointment'
+import { getCatalogItemById } from '@/shared/db/catalog-item-read'
+import { sessionDb } from '@/shared/db/client'
+import { appointmentToRow } from '@/shared/db/mappers/appointment'
+import { must } from '@/shared/db/query'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { listAgendaBlocksForUnit } from '@/shared/org/agenda-block-read'
 import { listMemberOperationAppointmentsInRange } from '@/shared/org/appointment-read'
 import { getMemberOperationById } from '@/shared/org/member-operation-read'
@@ -107,6 +110,53 @@ export async function checkSlotConflicts(args: {
   return { error: `Conflito com ${labels.join(', ')}`, conflicts: labels }
 }
 
+export const DOUBLE_BOOK_MESSAGE =
+  'O profissional já tem um atendimento nesse horário (pode ser em outra unidade). Recarregue a agenda e escolha outro.'
+
+/** @remarks
+ * Writes `next` over the stored appointment (status changes, edits and
+ * reschedules alike). An overlap with another scheduled appointment of the
+ * professional fails on `appointments_no_double_book` and comes back as the
+ * double-booking message; any other database error as its generic category
+ * message.
+ */
+export async function writeAppointment(
+  next: Appointment,
+  memberId: string,
+  context: { actorUid: string; via: string },
+): Promise<{ ok: true } | { ok: false; error: string; conflicts?: string[] }> {
+  const db = await sessionDb()
+  const { data, error } = await db
+    .from('appointments')
+    .update(appointmentToRow(next, memberId))
+    .eq('org_id', next.orgId)
+    .eq('id', next.id)
+    .select('id')
+  if (error) {
+    if (isSlotTaken(error)) {
+      logDoubleBookBlocked(next, context.actorUid, context.via)
+      return { ok: false, error: DOUBLE_BOOK_MESSAGE, conflicts: ['agendamento existente'] }
+    }
+    return { ok: false, error: messageForCategory(classifyError(error)) }
+  }
+  if (data.length === 0) return { ok: false, error: 'Agendamento não encontrado' }
+  return { ok: true }
+}
+
+/** @remarks The membership id behind a professional (`member_operations.member_id`). */
+export async function memberIdOf(orgId: string, memberOperationId: string): Promise<string | null> {
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('member_operations')
+      .select('member_id')
+      .eq('org_id', orgId)
+      .eq('id', memberOperationId)
+      .maybeSingle(),
+  )
+  return row?.member_id ?? null
+}
+
 export async function persistAppointmentUpdate(args: {
   orgId: string
   actorUid: string
@@ -117,76 +167,49 @@ export async function persistAppointmentUpdate(args: {
   endAt: string
   resolved: ReturnType<typeof resolveCatalogItemForUnit>
   serviceOrUnitChanged: boolean
-  security?: WriteSecurity
 }): Promise<AppointmentMutationResult> {
-  const { orgId, actorUid, appointmentId, parsed, previous, startAt, endAt, resolved, security } =
-    args
-  const userIdsChanged =
-    parsed.customerId !== previous.customerId ||
-    parsed.memberOperationId !== previous.memberOperationId
-  let customerUserId = previous.customerUserId
-  let memberOperatorUserId = previous.memberOperatorUserId
-  if (userIdsChanged) {
-    const userIds = await resolveAppointmentUserIds(
-      orgId,
-      parsed.customerId,
-      parsed.memberOperationId,
-    )
-    if (!userIds.ok) return userIds
-    customerUserId = userIds.ids.customerUserId
-    memberOperatorUserId = userIds.ids.memberOperatorUserId
-  }
+  const { orgId, actorUid, appointmentId, parsed, previous, startAt, endAt, resolved } = args
+  const userIds = await resolveAppointmentUserIds(
+    orgId,
+    parsed.customerId,
+    parsed.memberOperationId,
+  )
+  if (!userIds.ok) return userIds
 
   const now = new Date().toISOString()
-  const isReschedule = startAt !== previous.startAt
-  const changes: Record<string, unknown> = {
+  const rescheduledBy: AppointmentActorRole = 'staff'
+  const next: Appointment = {
+    ...previous,
     unitId: parsed.unitId,
     memberOperationId: parsed.memberOperationId,
     serviceId: parsed.serviceId,
     customerId: parsed.customerId,
     startAt,
     endAt,
-    customerUserId,
-    memberOperatorUserId,
-  }
-  if (args.serviceOrUnitChanged) {
-    changes.servicePriceCentsSnapshot = resolved.priceCents
-    changes.serviceDurationMinutesSnapshot = resolved.durationMinutes
-    changes.commissionSnapshot = resolved.commission
+    customerUserId: userIds.ids.customerUserId,
+    memberOperatorUserId: userIds.ids.memberOperatorUserId,
+    ...(args.serviceOrUnitChanged
+      ? {
+          servicePriceCentsSnapshot: resolved.priceCents,
+          serviceDurationMinutesSnapshot: resolved.durationMinutes,
+          commissionSnapshot: resolved.commission,
+        }
+      : {}),
+    ...(startAt !== previous.startAt
+      ? {
+          rescheduledAt: now,
+          rescheduledBy,
+          rescheduledNoticeMinutes: computeNoticeMinutes(previous.startAt, now),
+        }
+      : {}),
+    updatedAt: now,
   }
 
-  const apptRef = aggregateRef(AppointmentConfig, orgId, appointmentId)
-  const edited = await emitEvent(
-    AppointmentConfig,
-    apptRef,
-    {
-      _tag: 'appointment.updated',
-      actorId: actorUid,
-      payload: { changes },
-    },
-    security,
-  )
-  if (!edited.ok) return { ok: false, error: edited.error }
-  if (isReschedule) {
-    const rescheduledBy: AppointmentActorRole = 'staff'
-    const resched = await emitEvent(
-      AppointmentConfig,
-      apptRef,
-      {
-        _tag: 'appointment.rescheduled',
-        actorId: actorUid,
-        payload: {
-          newStartAt: startAt,
-          newEndAt: endAt,
-          rescheduledBy,
-          rescheduledAt: now,
-          noticeMinutes: computeNoticeMinutes(previous.startAt, now),
-        },
-      },
-      security,
-    )
-    if (!resched.ok) return { ok: false, error: resched.error }
-  }
+  const written = await writeAppointment(next, userIds.ids.memberId, {
+    actorUid,
+    via: 'internal_panel',
+  })
+  if (!written.ok) return written
 
   revalidatePath('/agenda')
   return { ok: true, appointmentId }

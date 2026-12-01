@@ -1,4 +1,4 @@
-import type { MemberOperation, Org, PublicCatalogItem, Unit } from '@/domain'
+import type { Org, PublicCatalogItem, Unit } from '@/domain'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import { Button } from '@cbrl/design'
 import Image from 'next/image'
@@ -19,11 +19,11 @@ export function UnitCatalog({
   coverageBanner,
   coveredItemIds,
 }: {
-  org: Org
-  unit: Unit
+  org: Pick<Org, 'name' | 'branding'>
+  unit: Pick<Unit, 'name' | 'slug' | 'address'>
   slug: string
   catalogServiceItems: PublicCatalogItem[]
-  memberOperation: MemberOperation | null
+  memberOperation: { id: string; name: string } | null
   showUnitHeader: boolean
   isLoggedIn: boolean
   coverageBanner?: ReactNode

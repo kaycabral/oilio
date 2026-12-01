@@ -24,7 +24,7 @@ export async function deleteAccount(subject: {
   if (!plan.ok) return { ok: false, error: plan.error }
 
   for (const orgId of plan.leaveOrgIds) {
-    const left = await offboardMemberInOrg(orgId, subject.uid, subject.uid)
+    const left = await offboardMemberInOrg(orgId, subject.uid)
     if (!left.ok) return { ok: false, error: left.error }
   }
 

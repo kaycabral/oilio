@@ -3,17 +3,15 @@
 // account — customer, default card, active subscription and a paid invoice — so
 // the Cobrança panel shows the payment method, the invoice table and the native
 // cancellation zone exactly as production would. Without a test key (CI, offline
-// seed) the caller falls back to the tier-only projection.
+// seed) the caller falls back to a tier-only row.
 //
 // The projected fields are derived the SAME way the webhook derives them
 // (`fieldsFromSubscription` in features/billing/adapters/stripe-webhook.ts):
 // tier/cycle from the price id, `currentPeriodEnd` from the subscription ITEM
-// (not the subscription), status via the same mapping. Emitting them through the
-// canonical `org_billing.activated` event also populates the
-// `org_billing_stripe_index` (customerId → orgId) via the projector, so a real
-// webhook could resolve this org by customer.
+// (not the subscription), status via the same mapping.
 
 import type { BillingCycle, Tier } from '@/domain/billing/tiers'
+import type { OrgBillingStatus } from '@/domain/types/org-billing'
 import { STRIPE_API_VERSION } from '@/shared/billing/stripe-api-version'
 import Stripe from 'stripe'
 
@@ -34,7 +32,7 @@ function seedPriceId(tier: Exclude<Tier, 'free'>, cycle: BillingCycle): string |
 const TEST_PAYMENT_METHOD = 'pm_card_visa'
 
 export type LiveBillingFields = {
-  status: string
+  status: OrgBillingStatus
   stripeCustomerId: string
   stripeSubscriptionId: string
   currentPeriodEnd: string | null
@@ -53,12 +51,12 @@ function stripeTestKey(): string | null {
 }
 
 // True when a usable Stripe TEST secret is present (the caller then activates a
-// real subscription; otherwise it falls back to the tier-only projection).
+// real subscription; otherwise it falls back to a tier-only row).
 export function hasStripeTestKey(): boolean {
   return stripeTestKey() !== null
 }
 
-function mapStatus(status: Stripe.Subscription.Status): string {
+function mapStatus(status: Stripe.Subscription.Status): OrgBillingStatus {
   switch (status) {
     case 'active':
       return 'active'

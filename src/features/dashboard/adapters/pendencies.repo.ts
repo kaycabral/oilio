@@ -1,36 +1,20 @@
-import { Order } from '@/domain'
+import type { Order } from '@/domain'
 import {
   type DashboardPendencies,
   selectInactiveCustomerPendencies,
   selectOpenOrderPendencies,
 } from '@/features/dashboard/core/pendencies'
-import { type OrderRow, rowToDoc as orderRowToDoc } from '@/shared/db/pg/effect/order-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { orderFromRow } from '@/shared/db/mappers/order'
+import { must } from '@/shared/db/query'
 import { listCustomersForOrg } from '@/shared/org/customer-read'
-import { Schema } from 'effect'
 import 'server-only'
 
-const decodeOrder = Schema.decodeUnknownSync(Order)
-
 async function loadOpenOrders(orgId: string, unitId: string | null): Promise<Order[]> {
-  const params: unknown[] = [orgId]
-  let unitClause = ''
-  if (unitId) {
-    params.push(unitId)
-    unitClause = ` AND unit_id = $${params.length}`
-  }
-  const rows = await readUnderRls<OrderRow>(
-    orgId,
-    (client) =>
-      client
-        .query<OrderRow>(
-          `SELECT * FROM orders WHERE org_id = $1 AND status = 'open'${unitClause}`,
-          params,
-        )
-        .then((res) => res.rows),
-    unitId ?? '',
-  )
-  return rows.map((r) => decodeOrder(orderRowToDoc(r)))
+  const db = await sessionDb()
+  let query = db.from('orders').select('*').eq('org_id', orgId).eq('status', 'open')
+  if (unitId) query = query.eq('unit_id', unitId)
+  return must(await query).map(orderFromRow)
 }
 
 export async function loadDashboardPendencies(

@@ -1,16 +1,12 @@
-import { isCatalogProduct, isCatalogService, isOrderEditable, Subscription } from '@/domain'
+import { isCatalogProduct, isCatalogService, isOrderEditable } from '@/domain'
 import {
+  loadActiveSubscriptionForCustomer,
   loadCommissionsForOrder,
   loadOrderById,
 } from '@/features/orders/adapters/order-financial-read'
 import type { OrderDetailProps } from '@/features/orders/ui/OrderDetail'
 import { getSessionUser } from '@/shared/auth/session'
-import { listCatalogItems } from '@/shared/db/effect/catalog-item-read'
-import {
-  rowToDoc as subscriptionRowToDoc,
-  type SubscriptionRow,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { getCustomerById, listActiveCustomersForOrg } from '@/shared/org/customer-read'
 import {
   getActiveOrgContext,
@@ -18,27 +14,8 @@ import {
   listOrgMembers,
 } from '@/shared/org/membership'
 import { isSupabaseConfigured } from '@cbrl/supabase'
-import { Schema } from 'effect'
 import { notFound, redirect } from 'next/navigation'
 import 'server-only'
-
-const decodeSubscription = Schema.decodeUnknownSync(Subscription)
-
-async function loadActiveSubscription(
-  orgId: string,
-  customerId: string,
-): Promise<Subscription | null> {
-  const rows = await readUnderRls<SubscriptionRow>(orgId, (client) =>
-    client
-      .query<SubscriptionRow>(
-        "SELECT * FROM subscriptions WHERE org_id = $1 AND customer_id = $2 AND status = 'active' LIMIT 1",
-        [orgId, customerId],
-      )
-      .then((res) => res.rows),
-  )
-  const row = rows[0]
-  return row ? decodeSubscription(subscriptionRowToDoc(row)) : null
-}
 
 export async function loadOrderDetailPage(orderId: string): Promise<OrderDetailProps> {
   if (!isSupabaseConfigured()) redirect('/')
@@ -62,7 +39,7 @@ export async function loadOrderDetailPage(orderId: string): Promise<OrderDetailP
       ? loadCommissionsForOrder(ctx.membership.orgId, orderId)
       : Promise.resolve([]),
     order.customerId
-      ? loadActiveSubscription(ctx.membership.orgId, order.customerId)
+      ? loadActiveSubscriptionForCustomer(ctx.membership.orgId, order.customerId)
       : Promise.resolve(null),
   ])
 

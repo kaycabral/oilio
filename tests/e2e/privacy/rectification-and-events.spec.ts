@@ -2,21 +2,12 @@ import { expect, test } from '../fixtures'
 import { pgQueryProjection, seedOrg, signInAndAttachSession } from '../helpers/session'
 import { teamRow } from '../helpers/team'
 
-async function listPiiEvents(subjectRef: string): Promise<Array<Record<string, unknown>>> {
-  return pgQueryProjection('pii_events', 'subject_ref', subjectRef)
+async function readUserRow(uid: string): Promise<Record<string, unknown> | undefined> {
+  return (await pgQueryProjection('users', 'uid', uid))[0]
 }
 
-function assertNoPiiInEvents(events: Array<Record<string, unknown>>, pii: string[]): void {
-  const serialized = JSON.stringify(events)
-  for (const value of pii) {
-    if (value) expect(serialized).not.toContain(value)
-  }
-}
-
-test.describe('self-service rectification + pii_* events', () => {
-  test('editing own profile reflects live across screens and emits a PII-free pii_rectified', async ({
-    context,
-  }) => {
+test.describe('self-service rectification + erasure', () => {
+  test('editing own profile reflects live across screens', async ({ context }) => {
     const owner = await seedOrg({ memberOperationCount: 0 })
     await signInAndAttachSession(context, owner.email, owner.password)
     const page = await context.newPage()
@@ -37,18 +28,9 @@ test.describe('self-service rectification + pii_* events', () => {
 
     const userRows = await pgQueryProjection('users', 'uid', owner.uid)
     expect(userRows[0]?.display_name).toEqual(newName)
-
-    const events = await listPiiEvents(owner.uid)
-    const rectified = events.filter((e) => e.event === 'pii_rectified')
-    expect(rectified.length).toBeGreaterThan(0)
-    const last = rectified.at(-1)
-    expect(last?.subject_ref).toEqual(owner.uid)
-    expect(last?.scope).toEqual('account')
-    expect(last?.fields_changed).toContain('displayName')
-    assertNoPiiInEvents(rectified, [newName, owner.email])
   })
 
-  test('erasure emits PII-free pii_erasure_requested + pii_anonymized', async ({ context }) => {
+  test('erasure scrubs the account row of every PII value', async ({ context }) => {
     const owner = await seedOrg({ memberOperationCount: 0 })
     const originalEmail = owner.email
     await signInAndAttachSession(context, owner.email, owner.password)
@@ -60,14 +42,10 @@ test.describe('self-service rectification + pii_* events', () => {
     await page.getByRole('button', { name: 'Excluir meus dados', exact: true }).click()
     await page.waitForURL('**/login', { timeout: 15_000 })
 
-    const events = await listPiiEvents(owner.uid)
-    const requested = events.filter((e) => e.event === 'pii_erasure_requested')
-    const anonymized = events.filter((e) => e.event === 'pii_anonymized')
-    expect(requested.length).toBeGreaterThan(0)
-    expect(anonymized.length).toBeGreaterThan(0)
-    expect(requested.at(0)?.scope).toEqual('account')
-    expect(anonymized.at(0)?.scope).toEqual('account')
-
-    assertNoPiiInEvents([...requested, ...anonymized], ['E2E Owner', originalEmail])
+    const row = await readUserRow(owner.uid)
+    expect(row?.anonymized_at).toBeTruthy()
+    const serialized = JSON.stringify(row)
+    expect(serialized).not.toContain('E2E Owner')
+    expect(serialized).not.toContain(originalEmail)
   })
 })

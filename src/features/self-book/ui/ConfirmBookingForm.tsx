@@ -45,7 +45,7 @@ export function ConfirmBookingForm({
   cancellationPolicy: CancellationPolicy
   changeSlotHref: string
   viewerName: string | null
-  unitMobile: string
+  unitMobile: string | null
   unitName: string
 }) {
   const router = useRouter()
@@ -58,10 +58,12 @@ export function ConfirmBookingForm({
     existingStartAt: string
   } | null>(null)
 
-  const whatsappHref = whatsappUrl(
-    unitMobile,
-    `Oi! Sou cliente assinante e gostaria de agendar em ${unitName} fora do meu plano. Pode me ajudar?`,
-  )
+  const whatsappHref = unitMobile
+    ? whatsappUrl(
+        unitMobile,
+        `Oi! Sou cliente assinante e gostaria de agendar em ${unitName} fora do meu plano. Pode me ajudar?`,
+      )
+    : null
 
   let submitLabel = 'Confirmar agendamento'
   if (pending) submitLabel = 'Confirmando…'

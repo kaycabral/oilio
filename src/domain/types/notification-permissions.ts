@@ -1,4 +1,4 @@
-import type { NotificationType } from '../aggregates/notification/types'
+import type { NotificationType } from '@/domain/types/notification'
 import { canManageOrg, type Role } from './enums'
 
 export const MANAGER_ONLY_NOTIFICATION_TYPES = [

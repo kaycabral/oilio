@@ -13,11 +13,10 @@ vi.mock('@/shared/lib/track', () => ({ track: mocks.track }))
 vi.mock('@cbrl/log', () => ({ logger: { error: vi.fn(), info: vi.fn() } }))
 vi.mock('@/shared/billing/stripe-sync', () => ({ syncStripeSubscriptionQuantity: vi.fn() }))
 vi.mock('@/shared/billing/unit-cost-preview', () => ({ getUnitAdditionCost: vi.fn() }))
-vi.mock('@/shared/db/effect/catalog-item-read', () => ({ listCatalogItems: vi.fn() }))
-vi.mock('@/shared/db/pg/effect/postgres-layer', () => ({ deletePostgresProjection: vi.fn() }))
-vi.mock('@/shared/db/pg/pg-error', () => ({ isForeignKeyViolation: vi.fn() }))
-vi.mock('@/shared/db/pg/new-id', () => ({ newId: vi.fn() }))
-vi.mock('@/shared/effect-bridge', () => ({ emitEvent: vi.fn() }))
+vi.mock('@/shared/db/catalog-item-read', () => ({ listCatalogItems: vi.fn() }))
+vi.mock('@/shared/db/client', () => ({ sessionDb: vi.fn() }))
+vi.mock('@/shared/db/errors', () => ({ isForeignKeyViolation: vi.fn() }))
+vi.mock('@/shared/db/new-id', () => ({ newId: vi.fn() }))
 vi.mock('@/shared/errors/classify', () => ({ classifyError: vi.fn() }))
 vi.mock('@/shared/errors/messages', () => ({ messageForCategory: vi.fn() }))
 vi.mock('@/shared/org/delete-guard', () => ({ canDeleteUnit: vi.fn() }))
@@ -25,15 +24,13 @@ vi.mock('@/shared/org/member-operation-read', () => ({
   hasOperationalMemberOperationInUnit: vi.fn(),
 }))
 vi.mock('@/shared/org/unit-read', () => ({
-  deleteUnitPii: vi.fn(),
   getUnitById: vi.fn(),
   listUnitSlugs: vi.fn(),
-  writeUnitPii: vi.fn(),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 
-import { trackUnitWizardEvent } from './units.actions'
+import { trackUnitWizardEvent } from '@/features/units/adapters/units.actions'
 
 function managerCtx() {
   return {

@@ -1,23 +1,26 @@
 import { Schema } from 'effect'
 import { expect, test } from '../fixtures'
+import { rowRef, updateRows } from '../helpers/admin-db'
 import { readJson } from '../helpers/rest-json'
 import { CRON_SECRET } from '../helpers/secrets'
-import { pgQueryProjection, seedCustomer, seedSubscription } from '../helpers/session'
+import {
+  pgQueryProjection,
+  pgReadProjection,
+  seedCustomer,
+  seedSubscription,
+} from '../helpers/session'
 
 async function patchSubscriptionPeriod(orgId: string, subId: string, endAt: string): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(
-      `UPDATE subscriptions
-         SET current_period = jsonb_set(current_period, '{endAt}', to_jsonb($3::text))
-       WHERE org_id = $1 AND id = $2`,
-      [orgId, subId, endAt],
-    )
-  } finally {
-    await client.end()
+  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
+  const current = row?.current_period
+  if (current === null || typeof current !== 'object' || Array.isArray(current)) {
+    throw new Error(`patchSubscriptionPeriod: subscription ${subId} not found`)
   }
+  await updateRows(
+    'subscriptions',
+    { org_id: orgId, id: subId },
+    { current_period: { ...current, endAt } },
+  )
 }
 
 async function readExpiringTomorrowNotifications(

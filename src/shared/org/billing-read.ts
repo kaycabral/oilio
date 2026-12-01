@@ -1,11 +1,9 @@
 import type { Tier } from '@/domain/billing/tiers'
-import { StoredOrgBilling } from '@/domain/types/org-billing'
-import { type OrgBillingRow, rowToDoc } from '@/shared/db/pg/effect/org-billing-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
+import type { StoredOrgBilling } from '@/domain/types/org-billing'
+import { sessionDb } from '@/shared/db/client'
+import { orgBillingFromRow } from '@/shared/db/mappers/org-billing'
+import { must } from '@/shared/db/query'
 import 'server-only'
-
-const decodeOrgBilling = Schema.decodeUnknownSync(StoredOrgBilling)
 
 export function freeOrgBilling(orgId: string): StoredOrgBilling {
   return {
@@ -25,13 +23,9 @@ export function freeOrgBilling(orgId: string): StoredOrgBilling {
 }
 
 export async function getOrgBilling(orgId: string): Promise<StoredOrgBilling> {
-  const rows = await readUnderRls<OrgBillingRow>(orgId, (client) =>
-    client
-      .query<OrgBillingRow>('SELECT * FROM org_billing WHERE org_id = $1', [orgId])
-      .then((res) => res.rows),
-  )
-  const row = rows[0]
-  return row ? decodeOrgBilling(rowToDoc(row)) : freeOrgBilling(orgId)
+  const db = await sessionDb()
+  const row = must(await db.from('org_billing').select('*').eq('org_id', orgId).maybeSingle())
+  return row ? orgBillingFromRow(row) : freeOrgBilling(orgId)
 }
 
 export async function getOrgTier(orgId: string): Promise<Tier> {

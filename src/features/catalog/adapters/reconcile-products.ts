@@ -1,82 +1,51 @@
-import { CatalogItemConfig } from '@/domain/aggregates'
-import type { EventValidationError } from '@/domain/effect'
-import { aggregateRef, appendEvent, collectionRef, PersistencePort } from '@/domain/effect'
-import { listAllOrgIds } from '@/shared/db/pg/public-org-directory'
+import type { OilioClient } from '@/shared/db/client'
+import { must } from '@/shared/db/query'
 import { resolveGate } from '@/shared/product'
-import { Effect, Option, Schema } from 'effect'
 
-const PendingItemDoc = Schema.Struct({
-  id: Schema.String,
-  gtin14: Schema.NullOr(Schema.String),
-})
+type PendingItem = { org_id: string; id: string; gtin14: string | null }
 
-export function reconcilePendingProducts(
+/** @remarks
+ * Resolves the GTIN of every catalog product flagged `reconciliation_pending`,
+ * across orgs. `db` is the trusted cron client (service role); an item whose
+ * lookup fails stays pending for the next run.
+ */
+export async function reconcilePendingProducts(
+  db: OilioClient,
   now: Date = new Date(),
-): Effect.Effect<number, never, PersistencePort> {
-  return Effect.gen(function* () {
-    const persistence = yield* PersistencePort
-    const orgIds = yield* Effect.promise(() => listAllOrgIds())
-    let reconciled = 0
-
-    for (const orgId of orgIds) {
-      if (!orgId) continue
-
-      const pendingDocs = yield* persistence.getDocs(collectionRef(CatalogItemConfig, orgId), [
-        { kind: 'where', field: 'reconciliationPending', op: '==', value: true },
-      ])
-
-      for (const raw of pendingDocs) {
-        const ok = yield* reconcileOne(orgId, raw, now)
-        if (ok) reconciled++
-      }
-    }
-
-    return reconciled
-  })
-}
-
-function reconcileOne(
-  orgId: string,
-  raw: unknown,
-  now: Date,
-): Effect.Effect<boolean, never, PersistencePort> {
-  return Effect.gen(function* () {
-    const decoded = Schema.decodeUnknownOption(PendingItemDoc)(raw)
-    if (Option.isNone(decoded) || !decoded.value.id) return false
-    const item = decoded.value
-
-    if (!item.gtin14) {
-      yield* clearMarker(orgId, item.id, null, now)
-      return true
-    }
-
-    const outcome = yield* Effect.promise(() => resolveGate(item.gtin14 ?? '').catch(() => null))
-    if (outcome === null) return false
-
-    const resolvedGtin = outcome.kind === 'skipped' ? item.gtin14 : outcome.gtin14
-    yield* clearMarker(orgId, item.id, resolvedGtin, now)
-    return true
-  }).pipe(
-    Effect.catch(() => Effect.succeed(false)),
-    Effect.catchDefect(() => Effect.succeed(false)),
+): Promise<number> {
+  const pending = must(
+    await db.from('catalog_items').select('org_id, id, gtin14').eq('reconciliation_pending', true),
   )
+  let reconciled = 0
+  for (const item of pending) {
+    if (await reconcileOne(db, item, now)) reconciled++
+  }
+  return reconciled
 }
 
-function clearMarker(
-  orgId: string,
-  itemId: string,
-  gtin14: string | null,
-  now: Date,
-): Effect.Effect<void, EventValidationError, PersistencePort> {
-  return appendEvent(CatalogItemConfig, aggregateRef(CatalogItemConfig, orgId, itemId), {
-    _tag: 'catalog_item.updated',
-    actorId: 'system:cron-reconcile',
-    payload: {
-      changes: {
-        gtin14,
-        reconciliationPending: false,
-        reconciliationLastAttempt: now.toISOString(),
-      },
-    },
-  }).pipe(Effect.asVoid)
+async function reconcileOne(db: OilioClient, item: PendingItem, now: Date): Promise<boolean> {
+  try {
+    let gtin14: string | null = null
+    if (item.gtin14) {
+      const outcome = await resolveGate(item.gtin14).catch(() => null)
+      if (outcome === null) return false
+      gtin14 = outcome.kind === 'skipped' ? item.gtin14 : outcome.gtin14
+    }
+    const at = now.toISOString()
+    must(
+      await db
+        .from('catalog_items')
+        .update({
+          gtin14,
+          reconciliation_pending: false,
+          reconciliation_last_attempt: at,
+          updated_at: at,
+        })
+        .eq('org_id', item.org_id)
+        .eq('id', item.id),
+    )
+    return true
+  } catch {
+    return false
+  }
 }

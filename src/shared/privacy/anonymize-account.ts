@@ -1,6 +1,8 @@
 import { buildUserAnonymizationScrub } from '@/domain'
-import { readAsSubject, readUnderRls } from '@/shared/db/pg/rls-read'
-import { getUserById, patchUser } from '@/shared/db/pg/users-store'
+import { sessionDb } from '@/shared/db/client'
+import type { TablesUpdate } from '@/shared/db/database.types'
+import { must } from '@/shared/db/query'
+import { getUserById, patchUser } from '@/shared/db/users'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
 import { deleteInvitePii } from '@/shared/org/invite-read'
 import { deleteMemberOperationPii } from '@/shared/org/member-operation-read'
@@ -8,7 +10,7 @@ import { eraseCustomerCascadeInOrg } from '@/shared/privacy/erase-customer-casca
 import { emitPiiEvent } from '@/shared/privacy/pii-events'
 import 'server-only'
 
-function anonymizationColumnPatch(now: string): Record<string, unknown> {
+export function anonymizationColumnPatch(now: string): TablesUpdate<'users'> {
   const scrub = buildUserAnonymizationScrub(now)
   return {
     display_name: scrub.displayName,
@@ -29,6 +31,11 @@ export type AnonymizeAccountResult = {
   hadActiveSubscription: boolean
 }
 
+/**
+ * @remarks LGPD erasure of the session user's account: cancels what is still
+ * running in each of their orgs, nulls the PII they left in org rows and
+ * anonymizes the `users` row in place (PII columns null + `anonymized_at`).
+ */
 export async function anonymizeAccount(userId: string): Promise<AnonymizeAccountResult> {
   if (!userId) return { scrubbedAccount: false, scrubbedPiiDocs: 0, hadActiveSubscription: false }
 
@@ -59,15 +66,11 @@ export async function anonymizeAccount(userId: string): Promise<AnonymizeAccount
 }
 
 async function enumerateSubjectOrgs(userId: string): Promise<string[]> {
-  const linkedOrgIds = await listLinkedOrgIds(userId)
-  const orgIds = new Set(linkedOrgIds)
+  const orgIds = new Set(await listLinkedOrgIds(userId))
 
-  const membershipOrgs = await readAsSubject<{ org_id: string }>(userId, (client) =>
-    client
-      .query<{ org_id: string }>('SELECT org_id FROM memberships WHERE user_id = $1', [userId])
-      .then((res) => res.rows),
-  )
-  for (const m of membershipOrgs) orgIds.add(m.org_id)
+  const db = await sessionDb()
+  const memberships = must(await db.from('memberships').select('org_id').eq('user_id', userId))
+  for (const m of memberships) orgIds.add(m.org_id)
 
   const user = await getUserById(userId)
   if (user?.currentOrgId) orgIds.add(user.currentOrgId)
@@ -76,32 +79,24 @@ async function enumerateSubjectOrgs(userId: string): Promise<string[]> {
 }
 
 async function scrubOrgPii(orgIds: string[], userId: string): Promise<number> {
+  const db = await sessionDb()
   let deleted = 0
   for (const orgId of orgIds) {
-    const proIds = await readUnderRls<{ id: string }>(orgId, (client) =>
-      client
-        .query<{
-          id: string
-        }>('SELECT id FROM member_operations WHERE org_id = $1 AND user_id = $2', [orgId, userId])
-        .then((res) => res.rows),
+    const memberOperations = must(
+      await db.from('member_operations').select('id').eq('org_id', orgId).eq('user_id', userId),
     )
-    for (const pro of proIds) {
-      await deleteMemberOperationPii(orgId, pro.id)
+    for (const { id } of memberOperations) {
+      await deleteMemberOperationPii(orgId, id)
       deleted += 1
     }
 
-    const inviteIds = await readUnderRls<{ id: string }>(orgId, (client) =>
-      client
-        .query<{
-          id: string
-        }>('SELECT id FROM invites WHERE org_id = $1 AND accepted_by_uid = $2', [orgId, userId])
-        .then((res) => res.rows),
+    const invites = must(
+      await db.from('invites').select('id').eq('org_id', orgId).eq('accepted_by_uid', userId),
     )
-    for (const inv of inviteIds) {
-      await deleteInvitePii(orgId, inv.id)
+    for (const { id } of invites) {
+      await deleteInvitePii(orgId, id)
       deleted += 1
     }
   }
-
   return deleted
 }

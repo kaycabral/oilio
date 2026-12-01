@@ -5,14 +5,6 @@ const mocks = vi.hoisted(() => ({
   getOrgBilling: vi.fn(),
   listUnitsForOrg: vi.fn(),
   stripePriceId: vi.fn(),
-  emitEvent:
-    vi.fn<
-      (
-        config: unknown,
-        ref: unknown,
-        event: { _tag: string; payload: Record<string, unknown> },
-      ) => Promise<{ ok: true }>
-    >(),
   customersCreate:
     vi.fn<
       (
@@ -30,7 +22,6 @@ vi.mock('@/shared/org/membership', () => ({ guardCapability: mocks.guardCapabili
 vi.mock('@/shared/org/billing-read', () => ({ getOrgBilling: mocks.getOrgBilling }))
 vi.mock('@/shared/org/unit-read', () => ({ listUnitsForOrg: mocks.listUnitsForOrg }))
 vi.mock('@/shared/billing/stripe-prices', () => ({ stripePriceId: mocks.stripePriceId }))
-vi.mock('@/shared/effect-bridge', () => ({ emitEvent: mocks.emitEvent }))
 vi.mock('@cbrl/env', () => ({ requireEnv: mocks.requireEnv }))
 vi.mock('@/shared/routes', () => ({ toRoute: (u: string) => u }))
 vi.mock('@/shared/billing/stripe-client', () => ({
@@ -70,7 +61,6 @@ function billing(over: Record<string, unknown> = {}): Record<string, unknown> {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mocks.emitEvent.mockResolvedValue({ ok: true })
   mocks.customersSearch.mockResolvedValue({ data: [] })
 })
 
@@ -102,7 +92,7 @@ describe('startCheckout', () => {
     expect(res).toEqual({ ok: false, error: 'Plano sem cobrança (Grátis não requer checkout)' })
   })
 
-  it('lazily creates a Stripe customer (persisting it) when the org has none', async () => {
+  it('lazily creates a Stripe customer when the org has none', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: null }))
@@ -118,12 +108,7 @@ describe('startCheckout', () => {
       { metadata: { orgId: 'org-1' }, email: 'owner@org.test' },
       { idempotencyKey: 'org-billing-customer:org-1' },
     )
-    expect(mocks.emitEvent).toHaveBeenCalledTimes(1)
-    const emitArgs = mocks.emitEvent.mock.calls[0]
-    expect(emitArgs?.[2]).toMatchObject({
-      _tag: 'org_billing.updated',
-      payload: { changes: { stripeCustomerId: 'cus_new' } },
-    })
+    expect(mocks.checkoutCreate.mock.calls[0]?.[0]).toMatchObject({ customer: 'cus_new' })
   })
 
   it('reuses a Stripe customer found by metadata.orgId instead of creating a duplicate', async () => {
@@ -144,9 +129,6 @@ describe('startCheckout', () => {
     })
     expect(mocks.customersCreate).not.toHaveBeenCalled()
     expect(mocks.checkoutCreate.mock.calls[0]?.[0]).toMatchObject({ customer: 'cus_from_stripe' })
-    expect(mocks.emitEvent.mock.calls[0]?.[2]).toMatchObject({
-      payload: { changes: { stripeCustomerId: 'cus_from_stripe' } },
-    })
   })
 
   it('passes a per-org idempotency key when it must create (#1373 concurrency guard)', async () => {
@@ -184,7 +166,7 @@ describe('startCheckout', () => {
     expect(searchOrder).toBeLessThan(createOrder)
   })
 
-  it('reuses the existing Stripe customer (idempotent, no create/persist)', async () => {
+  it('reuses the existing Stripe customer (idempotent, no create)', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_existing' }))
@@ -196,7 +178,7 @@ describe('startCheckout', () => {
     )
 
     expect(mocks.customersCreate).not.toHaveBeenCalled()
-    expect(mocks.emitEvent).not.toHaveBeenCalled()
+    expect(mocks.customersSearch).not.toHaveBeenCalled()
   })
 
   it('creates a subscription Checkout Session with quantity = active units', async () => {

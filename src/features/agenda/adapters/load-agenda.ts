@@ -19,7 +19,7 @@ import {
 } from '@/domain'
 import type { AgendaViewProps } from '@/features/agenda/ui/AgendaView'
 import { getSessionUser } from '@/shared/auth/session'
-import { listCatalogItems } from '@/shared/db/effect/catalog-item-read'
+import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listAgendaBlocksForUnit } from '@/shared/org/agenda-block-read'
 import {

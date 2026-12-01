@@ -1,28 +1,23 @@
 import {
   canManageOrg,
-  Charge,
-  Subscription,
+  type Charge,
   type Customer,
+  type Subscription,
   type SubscriptionPlan,
   type SubscriptionStatus,
 } from '@/domain'
 import { isCapabilityLocked } from '@/features/billing/adapters/capability-lock'
-import { rowToDoc as chargeRowToDoc, type ChargeRow } from '@/shared/db/pg/effect/charge-projector'
-import {
-  rowToDoc as subscriptionRowToDoc,
-  type SubscriptionRow,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { getSubscriptionById } from '@/features/subscriptions/adapters/subscription-store'
+import { sessionDb } from '@/shared/db/client'
+import { chargeFromRow } from '@/shared/db/mappers/charge'
+import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
+import { must } from '@/shared/db/query'
 import { filterBySearch } from '@/shared/list/filter-by-search'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
 import { getCustomerById, listCustomersForOrg } from '@/shared/org/customer-read'
 import { requireCapabilityPage } from '@/shared/org/membership'
 import { listSubscriptionPlansForOrg } from '@/shared/org/subscription-plan-read'
-import { Schema } from 'effect'
 import 'server-only'
-
-const decodeSubscription = Schema.decodeUnknownSync(Subscription)
-const decodeCharge = Schema.decodeUnknownSync(Charge)
 
 export type SubscriptionsFilter = 'open' | 'cancelled' | 'all'
 
@@ -42,39 +37,17 @@ async function loadSubscriptionStatusSlice(
   orgId: string,
   filter: SubscriptionsFilter,
 ): Promise<Subscription[]> {
-  const rows = await readUnderRls<SubscriptionRow>(orgId, (client) => {
-    if (filter === 'open') {
-      return client
-        .query<SubscriptionRow>(
-          'SELECT * FROM subscriptions WHERE org_id = $1 AND status = ANY($2) ORDER BY created_at DESC LIMIT 200',
-          [orgId, OPEN_STATUSES],
-        )
-        .then((res) => res.rows)
-    }
-    if (filter === 'cancelled') {
-      return client
-        .query<SubscriptionRow>(
-          "SELECT * FROM subscriptions WHERE org_id = $1 AND status = 'cancelled' ORDER BY created_at DESC LIMIT 200",
-          [orgId],
-        )
-        .then((res) => res.rows)
-    }
-    return client
-      .query<SubscriptionRow>(
-        'SELECT * FROM subscriptions WHERE org_id = $1 ORDER BY created_at DESC LIMIT 200',
-        [orgId],
-      )
-      .then((res) => res.rows)
-  })
-  return rows.map((r) => decodeSubscription(subscriptionRowToDoc(r)))
+  const db = await sessionDb()
+  let query = db.from('subscriptions').select('*').eq('org_id', orgId)
+  if (filter === 'open') query = query.in('status', OPEN_STATUSES)
+  if (filter === 'cancelled') query = query.eq('status', 'cancelled')
+  const rows = must(await query.order('created_at', { ascending: false }).limit(200))
+  return rows.map(subscriptionFromRow)
 }
 
 async function hasAnySubscription(orgId: string): Promise<boolean> {
-  const rows = await readUnderRls<{ id: string }>(orgId, (client) =>
-    client
-      .query<{ id: string }>('SELECT id FROM subscriptions WHERE org_id = $1 LIMIT 1', [orgId])
-      .then((res) => res.rows),
-  )
+  const db = await sessionDb()
+  const rows = must(await db.from('subscriptions').select('id').eq('org_id', orgId).limit(1))
   return rows.length > 0
 }
 
@@ -133,35 +106,21 @@ export type SubscriptionDetailData =
     }
   | { locked: true }
 
-async function loadSubscriptionByIdForDetail(
-  orgId: string,
-  id: string,
-): Promise<Subscription | null> {
-  const rows = await readUnderRls<SubscriptionRow>(orgId, (client) =>
-    client
-      .query<SubscriptionRow>('SELECT * FROM subscriptions WHERE org_id = $1 AND id = $2', [
-        orgId,
-        id,
-      ])
-      .then((res) => res.rows),
-  )
-  const row = rows[0]
-  return row ? decodeSubscription(subscriptionRowToDoc(row)) : null
-}
-
 async function loadChargesForSubscription(
   orgId: string,
   subscriptionId: string,
 ): Promise<Charge[]> {
-  const rows = await readUnderRls<ChargeRow>(orgId, (client) =>
-    client
-      .query<ChargeRow>(
-        'SELECT * FROM charges WHERE org_id = $1 AND subscription_id = $2 ORDER BY due_date DESC LIMIT 50',
-        [orgId, subscriptionId],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('charges')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('subscription_id', subscriptionId)
+      .order('due_date', { ascending: false })
+      .limit(50),
   )
-  return rows.map((r) => decodeCharge(chargeRowToDoc(r)))
+  return rows.map(chargeFromRow)
 }
 
 export async function loadSubscriptionDetail(id: string): Promise<SubscriptionDetailData | null> {
@@ -171,7 +130,7 @@ export async function loadSubscriptionDetail(id: string): Promise<SubscriptionDe
 
   if (await isCapabilityLocked(orgId, 'plans.recurring')) return { locked: true }
 
-  const subscription = await loadSubscriptionByIdForDetail(orgId, id)
+  const subscription = await getSubscriptionById(orgId, id)
   if (!subscription) return null
   const canManage = canManageOrg(ctx.membership.role)
 

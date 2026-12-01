@@ -420,9 +420,11 @@ export { buildPlanSnapshot } from './utils/plan-snapshot'
 
 export { lawfulPriceCents } from './utils/lawful-price'
 
+export { Notification, NotificationSource, NotificationType } from './types/notification'
 export {
   isActiveMembershipStatus,
   isActiveOrderStatus,
   isActiveSubscriptionStatus,
   isFutureScheduledAppointment,
 } from './utils/active-reference'
+export { deriveOperationalStatus, type OperationalInputs } from './utils/operational-status'

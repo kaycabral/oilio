@@ -1,12 +1,9 @@
-import { SubscriptionConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import type { Page } from '@playwright/test'
-import { Schema } from 'effect'
 import { expect, test } from '../fixtures'
+import { rowRef } from '../helpers/admin-db'
 import { chooseOptionByIndex } from '../helpers/select'
 import {
   pgQueryProjection,
-  pgReadEventStream,
   pgReadProjection,
   seedCustomer,
   seedSubscription,
@@ -14,27 +11,8 @@ import {
   setActiveUnitCookie,
 } from '../helpers/session'
 
-const EventEnvelope = Schema.Struct({
-  _tag: Schema.String,
-  payload: Schema.Struct({ unitId: Schema.optional(Schema.String) }),
-})
-const decodeEvent = Schema.decodeUnknownSync(EventEnvelope)
-
-async function createdEventUnitId(orgId: string, subId: string): Promise<string | undefined> {
-  const stream = await pgReadEventStream(aggregateRef(SubscriptionConfig, orgId, subId))
-  for (const raw of stream) {
-    const event = decodeEvent(raw)
-    if (event._tag !== 'subscription.created') continue
-    return event.payload.unitId
-  }
-  return undefined
-}
-
 async function projectedUnitId(orgId: string, subId: string): Promise<string | undefined> {
-  const row = await pgReadProjection(
-    'subscriptions',
-    aggregateRef(SubscriptionConfig, orgId, subId),
-  )
+  const row = await pgReadProjection('subscriptions', rowRef(orgId, subId))
   const unitId = row?.unit_id
   return typeof unitId === 'string' ? unitId : undefined
 }
@@ -121,10 +99,7 @@ test.describe(
 
       const subId = authedPage.url().split('/subscriptions/')[1]!.split(/[/?#]/)[0]!
 
-      const eventUnitId = await createdEventUnitId(org.orgId, subId)
-      const projected = await projectedUnitId(org.orgId, subId)
-      expect(eventUnitId).toBe(unitA)
-      expect(projected).toBe(eventUnitId)
+      expect(await projectedUnitId(org.orgId, subId)).toBe(unitA)
     })
   },
 )

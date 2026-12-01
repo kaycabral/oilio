@@ -17,7 +17,7 @@ export const searchProductsByNameForForm = withActionContext(
 
     try {
       const startedAt = Date.now()
-      const results = await searchProductsByName(getProductSource(), rawQuery)
+      const results = await searchProductsByName(await getProductSource(), rawQuery)
       const latencyMs = Date.now() - startedAt
 
       const queryLen = normalizeSearchTerm(rawQuery).length

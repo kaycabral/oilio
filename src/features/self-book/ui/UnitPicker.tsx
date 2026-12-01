@@ -10,8 +10,8 @@ export function UnitPicker({
   slug,
   coverageBanner,
 }: {
-  org: Org
-  units: Unit[]
+  org: Pick<Org, 'name' | 'branding'>
+  units: (Pick<Unit, 'id' | 'name' | 'slug' | 'address'> & { mobile: string | null })[]
   slug: string
   coverageBanner?: ReactNode
 }) {

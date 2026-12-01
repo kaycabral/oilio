@@ -14,7 +14,7 @@ vi.mock('./order-financial-read', () => ({
 }))
 vi.mock('@/shared/org/membership', () => ({ listOrgMembers: mocks.listOrgMembers }))
 
-const { resolveSubscriptionConsumption, buildOrderCommissions } =
+const { resolveSubscriptionConsumption, resolveCommissionAccrual } =
   await import('./order-write-helpers')
 
 function coveredItem(overrides: Partial<OrderItem> = {}): OrderItem {
@@ -80,34 +80,28 @@ describe('order close — conditional tier gate (brief 0088 AC-02)', () => {
     expect(mocks.loadActiveSubscriptionForCustomer).toHaveBeenCalledWith('org-1', 'cust-1')
   })
 
-  it('Free: buildOrderCommissions não grava comissão (efeito suprimido)', async () => {
+  it('Free: commissions do not accrue (effect suppressed)', async () => {
     mocks.getOrgTier.mockResolvedValue('free')
 
-    const commissions = await buildOrderCommissions({
-      orgId: 'org-1',
-      orderId: 'order-1',
-      items: [coveredItem({ coverage: 'sale' })],
-      paymentMethod: 'cash',
-      closedAt: '2026-06-01T12:00:00.000Z',
-    })
+    const accrual = await resolveCommissionAccrual({ orgId: 'org-1', paymentMethod: 'cash' })
 
-    expect(commissions).toEqual([])
+    expect(accrual).toEqual({ accrue: false, memberNames: {} })
     expect(mocks.listOrgMembers).not.toHaveBeenCalled()
   })
 
-  it('Pro: buildOrderCommissions apura a comissão do item', async () => {
+  it('Pro: commissions accrue with the member names', async () => {
     mocks.getOrgTier.mockResolvedValue('pro')
     mocks.listOrgMembers.mockResolvedValue([{ userId: 'member-1', name: 'Zé' }])
 
-    const commissions = await buildOrderCommissions({
-      orgId: 'org-1',
-      orderId: 'order-1',
-      items: [coveredItem({ coverage: 'sale' })],
-      paymentMethod: 'cash',
-      closedAt: '2026-06-01T12:00:00.000Z',
-    })
+    const accrual = await resolveCommissionAccrual({ orgId: 'org-1', paymentMethod: 'cash' })
 
-    expect(commissions.length).toBeGreaterThan(0)
-    expect(commissions[0]?.attributedUserId).toBe('member-1')
+    expect(accrual).toEqual({ accrue: true, memberNames: { 'member-1': 'Zé' } })
+  })
+
+  it('no payment method: nothing accrues', async () => {
+    const accrual = await resolveCommissionAccrual({ orgId: 'org-1', paymentMethod: null })
+
+    expect(accrual.accrue).toBe(false)
+    expect(mocks.getOrgTier).not.toHaveBeenCalled()
   })
 })

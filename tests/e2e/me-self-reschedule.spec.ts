@@ -1,6 +1,5 @@
-import { AppointmentConfig } from '@/domain/aggregates/appointment/config'
-import { aggregateRef } from '@/domain/effect'
 import { expect, test } from './fixtures'
+import { rowRef } from './helpers/admin-db'
 import {
   pgReadProjection,
   seedAppointment,
@@ -66,14 +65,11 @@ test.describe('Me — reagendamento self-service do cliente', { tag: '@critical'
     await me.pickTime(time)
     await me.confirmRescheduleButton().click()
 
-    await expect(me.confirmRescheduleButton()).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Reagendar' })).toBeHidden()
     await expect(me.appointmentByService('Corte Reagendável')).toBeVisible()
     await expect(page.getByText(/atualize a página/i)).toHaveCount(0)
 
-    const apptRow = await pgReadProjection(
-      'appointments',
-      aggregateRef(AppointmentConfig, seed.orgId, apptId),
-    )
+    const apptRow = await pgReadProjection('appointments', rowRef(seed.orgId, apptId))
     expect(apptRow).not.toBeNull()
     expect(apptRow?.status).toBe('scheduled')
     expect(new Date(String(apptRow?.start_at)).toISOString()).not.toBe(startAt)

@@ -1,51 +1,34 @@
-import { getEventStorePool } from '@/shared/db/pg/pool'
-import { getPublicOrgNamesByIds } from '@/shared/db/pg/public-org-directory'
-import { readAsSubject } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { getPublicOrgNamesByIds } from '@/shared/db/public-org'
+import { must } from '@/shared/db/query'
 import 'server-only'
 
+/** @remarks Links the session user `userId` to `orgId` as a customer; idempotent. */
 export async function linkCustomerOrg(userId: string, orgId: string): Promise<void> {
   if (!userId || !orgId) return
-  const pool = getEventStorePool()
-  const client = await pool.connect()
-  try {
-    await client.query('BEGIN')
-    await client.query('SELECT set_config($1, $2, true)', ['app.current_user_id', userId])
-    await client.query(
-      `INSERT INTO org_links (user_id, org_id, linked_at)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, org_id) DO NOTHING`,
-      [userId, orgId, new Date().toISOString()],
-    )
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    client.release()
-  }
+  const db = await sessionDb()
+  must(
+    await db
+      .from('org_links')
+      .upsert(
+        { user_id: userId, org_id: orgId, linked_at: new Date().toISOString() },
+        { onConflict: 'user_id,org_id', ignoreDuplicates: true },
+      ),
+  )
 }
 
 export async function listLinkedOrgIds(userId: string): Promise<string[]> {
   if (!userId) return []
-  const rows = await readAsSubject<{ org_id: string }>(userId, (client) =>
-    client
-      .query<{ org_id: string }>('SELECT org_id FROM org_links WHERE user_id = $1', [userId])
-      .then((res) => res.rows),
-  )
+  const db = await sessionDb()
+  const rows = must(await db.from('org_links').select('org_id').eq('user_id', userId))
   return rows.map((r) => r.org_id)
 }
 
 export async function isLinkedToOrg(userId: string, orgId: string): Promise<boolean> {
   if (!userId || !orgId) return false
-  const rows = await readAsSubject<{ one: number }>(userId, (client) =>
-    client
-      .query<{
-        one: number
-      }>('SELECT 1 AS one FROM org_links WHERE user_id = $1 AND org_id = $2 LIMIT 1', [
-        userId,
-        orgId,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db.from('org_links').select('org_id').eq('user_id', userId).eq('org_id', orgId).limit(1),
   )
   return rows.length > 0
 }

@@ -7,14 +7,13 @@
 // tomorrow, recurring + one-off agenda blocks, and cash movements
 // (despesa/sangria/suprimento).
 //
-// Everything is written through the canonical event-first path (org-base
-// primitives + the saga helpers); ids are fixed so a re-run reproduces the
+// Everything is written through the org-base primitives + the cascade
+// helpers; ids are fixed so a re-run reproduces the
 // exact same org (idempotent after the reset).
 
-import { membershipDocId } from '@/domain'
-import { MembershipConfig } from '@/domain/aggregates'
 import { DEV_USER } from '@/shared/auth/dev-user'
-import { putUser } from '@/shared/db/pg/users-store'
+import { membershipToRow } from '@/shared/db/mappers/membership'
+import { must } from '@/shared/db/query'
 import { buildAppointment, buildMembership, buildUser } from '@/shared/fixtures/domain-builders'
 import {
   agendaAlwaysOpen,
@@ -35,7 +34,7 @@ import {
 } from '@/shared/fixtures/seed-domain-builders'
 import { ensureAuthIdentity } from './auth'
 import { seedClosedSale } from './closed-sale'
-import { emitOne } from './emit'
+import { putUser, seedDb } from './db'
 import { seedMemberOperation } from './member-operation-saga'
 import {
   seedAgendaBlock,
@@ -337,13 +336,15 @@ export async function seedBarbearia(): Promise<void> {
   // `member_operator`). Mirrors the production invite-accept path, where a
   // member-operation row is created iff the invite role is `member_operator`.
   await ensureAuthIdentity({ uid: RECEP, email: 'recep@cbrl.local', displayName: 'Paula Recepção' })
-  await emitOne(MembershipConfig, ORG_ID, membershipDocId(ORG_ID, RECEP), {
-    _tag: 'membership.created',
-    actorId: OWNER.uid,
-    payload: {
-      data: buildMembership(ORG_ID, RECEP, now, { role: 'receptionist', invitedBy: OWNER.uid }),
-    },
-  })
+  must(
+    await seedDb()
+      .from('memberships')
+      .insert(
+        membershipToRow(
+          buildMembership(ORG_ID, RECEP, now, { role: 'receptionist', invitedBy: OWNER.uid }),
+        ),
+      ),
+  )
   await putUser(
     buildUser(RECEP, now, {
       displayName: 'Paula Recepção',
@@ -571,8 +572,8 @@ export async function seedBarbearia(): Promise<void> {
         serviceId: a.svc,
         startAt,
         endAt: daysFromNow(a.day, a.hour + 1),
-        // `created` always projects `scheduled`; the terminal outcome is applied
-        // right after via `seedAppointmentOutcome` (event-first, like production).
+        // Born `scheduled`; the terminal outcome is applied right after via
+        // `seedAppointmentOutcome`, like the operator marking it.
         status: 'scheduled',
         servicePriceCentsSnapshot: 4500,
         serviceDurationMinutesSnapshot: 30,

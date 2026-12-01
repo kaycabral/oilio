@@ -1,13 +1,11 @@
-import { type Attribution, type StoredCustomer, type User } from '@/domain'
-import { CustomerConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/pg/pg-error'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { putUser } from '@/shared/db/pg/users-store'
-import { emitEvent } from '@/shared/effect-bridge'
-import { linkCustomerOrg } from '@/shared/identity/org-links'
+import { type Attribution } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/errors'
+import { toJsonOrNull } from '@/shared/db/mappers/json'
+import { must } from '@/shared/db/query'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { normalizeBrazilMobile } from '@cbrl/br/phone'
-import { randomUUID } from 'node:crypto'
 
 const WHATSAPP_IN_USE_ERROR =
   'Esse número de WhatsApp já pertence a outro cliente. Envie um convite para que a pessoa faça o próprio cadastro.'
@@ -26,47 +24,11 @@ export type UpsertCustomerInput = {
 export type UpsertCustomerResult =
   { ok: true; customerId: string; userId: string } | { ok: false; error: string }
 
-function buildUserStub(
-  userId: string,
-  input: UpsertCustomerInput,
-  mobile: string,
-  now: string,
-): User {
-  return {
-    uid: userId,
-    email: input.email,
-    displayName: input.name,
-    avatarUrl: null,
-    emailVerified: false,
-    currentOrgId: null,
-    mobile,
-    birthDate: input.birthDate,
-    taxIdentity: null,
-    bio: null,
-    specialties: null,
-    completionCompleted: false,
-    claimedAt: null,
-    termsAcceptedAt: null,
-    termsVersion: null,
-    privacyAcceptedAt: null,
-    privacyVersion: null,
-    anonymizedAt: null,
-    createdAt: now,
-    updatedAt: now,
-  }
-}
-
-async function findCustomerIdByUserId(orgId: string, userId: string): Promise<string | null> {
-  const rows = await readUnderRls<{ id: string }>(orgId, (client) =>
-    client
-      .query<{
-        id: string
-      }>('SELECT id FROM customers WHERE org_id = $1 AND user_id = $2 LIMIT 1', [orgId, userId])
-      .then((res) => res.rows),
-  )
-  return rows[0]?.id ?? null
-}
-
+/** @remarks
+ * Registers a customer who has no account yet (`register_customer`): an
+ * unclaimed `users` row, the org's customer and its link, in one transaction.
+ * The database requires `canManageCustomers` on the org.
+ */
 export async function upsertCustomerWithUser(
   input: UpsertCustomerInput,
 ): Promise<UpsertCustomerResult> {
@@ -75,76 +37,44 @@ export async function upsertCustomerWithUser(
     return { ok: false, error: 'Informe um celular com DDD e 9 dígitos (ex.: 11 91234-5678)' }
   }
 
-  const now = new Date().toISOString()
-
-  const userId = randomUUID()
-  try {
-    await putUser(buildUserStub(userId, input, mobile, now))
-  } catch (err) {
-    if (isUniqueViolation(err, USERS_MOBILE_UNIQUE)) {
+  const db = await sessionDb()
+  const { data, error } = await db.rpc('register_customer', {
+    p_org_id: input.orgId,
+    p_name: input.name,
+    p_mobile: mobile,
+    p_email: input.email ?? undefined,
+    p_birth_date: input.birthDate ?? undefined,
+    p_acquisition: toJsonOrNull(input.acquisition ?? null) ?? undefined,
+  })
+  if (error) {
+    if (isUniqueViolation(error, USERS_MOBILE_UNIQUE)) {
       return { ok: false, error: WHATSAPP_IN_USE_ERROR }
     }
-    throw err
+    return { ok: false, error: messageForCategory(classifyError(error)) }
   }
-
-  const existingId = await findCustomerIdByUserId(input.orgId, userId)
-  if (existingId) {
-    return { ok: true, customerId: existingId, userId }
-  }
-
-  const customerId = randomUUID()
-  const customer: StoredCustomer = {
-    id: customerId,
-    orgId: input.orgId,
-    userId,
-    archivedAt: null,
-    deactivatedAt: null,
-    acquisition: input.acquisition ?? null,
-    createdAt: now,
-    updatedAt: now,
-  }
-  const created = await emitEvent(
-    CustomerConfig,
-    aggregateRef(CustomerConfig, input.orgId, customerId),
-    {
-      _tag: 'customer.created',
-      actorId: userId,
-      payload: { data: customer },
-    },
-  )
-  if (!created.ok) return { ok: false, error: created.error }
-  await linkCustomerOrg(userId, input.orgId)
-
-  return { ok: true, customerId, userId }
+  const row = data[0]
+  if (!row) throw new Error('Customer registration returned no row')
+  return { ok: true, customerId: row.customer_id, userId: row.user_id }
 }
 
+/** @remarks
+ * Makes the session user `userId` a customer of `orgId` (`join_org_as_customer`),
+ * linking the org; idempotent.
+ */
 export async function ensureSelfSignupCustomer(
   orgId: string,
   userId: string,
   acquisition: Attribution | null = null,
 ): Promise<{ customerId: string; created: boolean }> {
-  const existingId = await findCustomerIdByUserId(orgId, userId)
-  if (existingId) {
-    return { customerId: existingId, created: false }
-  }
-  const customerId = randomUUID()
-  const now = new Date().toISOString()
-  const customer: StoredCustomer = {
-    id: customerId,
-    orgId,
-    userId,
-    archivedAt: null,
-    deactivatedAt: null,
-    acquisition,
-    createdAt: now,
-    updatedAt: now,
-  }
-  const ev = await emitEvent(CustomerConfig, aggregateRef(CustomerConfig, orgId, customerId), {
-    _tag: 'customer.created',
-    actorId: userId,
-    payload: { data: customer },
-  })
-  if (!ev.ok) throw new Error(ev.error)
-  await linkCustomerOrg(userId, orgId)
-  return { customerId, created: true }
+  if (!userId) throw new Error('Missing user')
+  const db = await sessionDb()
+  const rows = must(
+    await db.rpc('join_org_as_customer', {
+      p_org_id: orgId,
+      p_acquisition: toJsonOrNull(acquisition) ?? undefined,
+    }),
+  )
+  const row = rows[0]
+  if (!row) throw new Error('Customer registration returned no row')
+  return { customerId: row.customer_id, created: row.created }
 }

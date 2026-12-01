@@ -1,12 +1,7 @@
-// Dev seed for local manual testing — the Postgres event-store rebuild of the
-// rich pre-cutover demo (the Firestore seed removed in #1202).
-//
-// Writes through the SAME canonical path as production: `emitEvent` /
-// `commitSaga` over the Postgres event store (reducer → projection in one ACID
-// tx), the PII sidecars + the global `users` table off the event payload, and
-// Supabase Auth identities (local stack) for the personas a tester logs in as. NO raw INSERTs,
-// no dual-writes, no `SecurityContext` bypass — the RLS GUC is derived per-write
-// from each `AggregateRef.orgId`.
+// Dev seed for local manual testing — the rich demo, written straight into the
+// state tables (ADR 0022) through the service-role Data API client and the
+// app's row mappers, plus Supabase Auth identities (local stack) for the
+// personas a tester logs in as.
 //
 // It seeds the isolated orgs (paridade with the old seed) plus a second one for
 // the default dev login:
@@ -28,15 +23,15 @@ import { seedBarbearia } from './seed/barbearia'
 import { seedCbrl } from './seed/cbrl'
 import { seedFormalizacao } from './seed/formalizacao'
 import { seedComercio, seedPizzaria } from './seed/pizzaria-comercio'
-import { resetEventStore } from './seed/reset'
+import { resetDatabase } from './seed/reset'
 import { bootSeed, shutdownSeed } from './seed/runtime'
 import { seedZeSegundoNegocio } from './seed/ze-segundo-negocio'
 
 async function main(): Promise<void> {
   const pool = bootSeed()
 
-  console.log('▸ resetting local oilio event store…')
-  await resetEventStore(pool)
+  console.log('▸ resetting local oilio database…')
+  await resetDatabase(pool)
 
   console.log('▸ seeding Barbearia do Zé (rich org)…')
   await seedBarbearia()

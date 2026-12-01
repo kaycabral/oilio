@@ -7,9 +7,8 @@ import {
   isValidUnitSlug,
   slugifyUnitName,
   type StoredUnit,
+  type Unit,
 } from '@/domain'
-import { UnitConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { settingsUrl } from '@/features/settings/core/settings-sections'
 import { assertActiveUnitQuota } from '@/features/units/adapters/units-quota'
 import {
@@ -24,18 +23,19 @@ import {
 } from '@/features/units/core/unit-form'
 import { syncStripeSubscriptionQuantity } from '@/shared/billing/stripe-sync'
 import { getUnitAdditionCost, type UnitAdditionCost } from '@/shared/billing/unit-cost-preview'
-import { listCatalogItems } from '@/shared/db/effect/catalog-item-read'
-import { deletePostgresProjection } from '@/shared/db/pg/effect/postgres-layer'
-import { newId } from '@/shared/db/pg/new-id'
-import { isForeignKeyViolation } from '@/shared/db/pg/pg-error'
-import { emitEvent } from '@/shared/effect-bridge'
+import { listCatalogItems } from '@/shared/db/catalog-item-read'
+import { sessionDb } from '@/shared/db/client'
+import { isForeignKeyViolation } from '@/shared/db/errors'
+import { unitPiiToRow, unitToRow } from '@/shared/db/mappers/unit'
+import { newId } from '@/shared/db/new-id'
+import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { track } from '@/shared/lib/track'
 import { canDeleteUnit } from '@/shared/org/delete-guard'
 import { hasOperationalMemberOperationInUnit } from '@/shared/org/member-operation-read'
 import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'
-import { deleteUnitPii, getUnitById, listUnitSlugs, writeUnitPii } from '@/shared/org/unit-read'
+import { getUnitById, listUnitSlugs } from '@/shared/org/unit-read'
 import { toRoute } from '@/shared/routes'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -43,6 +43,31 @@ import { redirect } from 'next/navigation'
 export type UnitMutationResult = { ok: true } | { ok: false; error: string }
 
 const SLUG_MAX_ATTEMPTS = 50
+
+async function attempt(write: () => Promise<void>): Promise<UnitMutationResult> {
+  try {
+    await write()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
+}
+
+function storedOf(unit: Unit): StoredUnit {
+  const { mobile: _mobile, email: _email, ...stored } = unit
+  return stored
+}
+
+async function saveUnit(unit: StoredUnit, pii: { mobile: string; email: string | null } | null) {
+  const db = await sessionDb()
+  must(
+    await db
+      .from('units')
+      .update({ ...unitToRow(unit), ...(pii ? unitPiiToRow(pii) : {}) })
+      .eq('org_id', unit.orgId)
+      .eq('id', unit.id),
+  )
+}
 
 async function resolveUnitSlug({
   orgId,
@@ -117,19 +142,15 @@ export async function createUnit(formData: FormData): Promise<UnitMutationResult
     createdAt: now,
     updatedAt: now,
   }
-  await writeUnitPii(r.ctx.membership.orgId, unitId, {
-    mobile: parsed.mobile,
-    email: parsed.email,
+  const created = await attempt(async () => {
+    const db = await sessionDb()
+    must(
+      await db.from('units').insert({
+        ...unitToRow(stored),
+        ...unitPiiToRow({ mobile: parsed.mobile, email: parsed.email }),
+      }),
+    )
   })
-  const created = await emitEvent(
-    UnitConfig,
-    aggregateRef(UnitConfig, r.ctx.membership.orgId, unitId),
-    {
-      _tag: 'unit.created',
-      actorId: r.ctx.session.uid,
-      payload: { data: stored },
-    },
-  )
   if (!created.ok) return { ok: false, error: created.error }
   await syncStripeSubscriptionQuantity(orgId)
   revalidatePath('/', 'layout')
@@ -160,31 +181,22 @@ export async function updateUnit(unitId: string, formData: FormData): Promise<Un
     }
   }
 
-  await writeUnitPii(r.ctx.membership.orgId, unitId, {
-    mobile: parsed.mobile,
-    email: parsed.email,
-  })
-  const updated = await emitEvent(
-    UnitConfig,
-    aggregateRef(UnitConfig, r.ctx.membership.orgId, unitId),
-    {
-      _tag: 'unit.updated',
-      actorId: r.ctx.session.uid,
-      payload: {
-        changes: {
-          name: parsed.name,
-          slug,
-          address: parsed.address,
-          timezone: inferTimezoneFromAddress(parsed.address.state, parsed.address.city),
-          agenda: assembleAgenda(
-            parsed.hoursMode,
-            parsed.businessHours,
-            existing.agenda,
-            parsed.hoursMode === 'appointment' ? parseAppointmentConfig(formData) : null,
-          ),
-        },
-      },
-    },
+  const next: StoredUnit = {
+    ...storedOf(existing),
+    name: parsed.name,
+    slug,
+    address: parsed.address,
+    timezone: inferTimezoneFromAddress(parsed.address.state, parsed.address.city),
+    agenda: assembleAgenda(
+      parsed.hoursMode,
+      parsed.businessHours,
+      existing.agenda,
+      parsed.hoursMode === 'appointment' ? parseAppointmentConfig(formData) : null,
+    ),
+    updatedAt: new Date().toISOString(),
+  }
+  const updated = await attempt(() =>
+    saveUnit(next, { mobile: parsed.mobile, email: parsed.email }),
   )
   if (!updated.ok) return { ok: false, error: updated.error }
   revalidatePath('/', 'layout')
@@ -275,14 +287,9 @@ export async function deleteUnit(unitId: string): Promise<UnitMutationResult> {
     return archiveUnit(unitId)
   }
 
-  const deleted = await emitEvent(UnitConfig, aggregateRef(UnitConfig, orgId, unitId), {
-    _tag: 'unit.deleted',
-    actorId: r.ctx.session.uid,
-    payload: {},
-  })
-  if (!deleted.ok) return { ok: false, error: deleted.error }
   try {
-    await deletePostgresProjection(aggregateRef(UnitConfig, orgId, unitId))
+    const db = await sessionDb()
+    must(await db.from('units').delete().eq('org_id', orgId).eq('id', unitId))
   } catch (err) {
     if (isForeignKeyViolation(err)) {
       return {
@@ -293,7 +300,6 @@ export async function deleteUnit(unitId: string): Promise<UnitMutationResult> {
     }
     return { ok: false as const, error: messageForCategory(classifyError(err)) }
   }
-  await deleteUnitPii(orgId, unitId)
   await syncStripeSubscriptionQuantity(orgId)
   revalidatePath('/', 'layout')
   return { ok: true }
@@ -308,14 +314,10 @@ export async function archiveUnit(unitId: string, archived = true): Promise<Unit
     if (quotaError) return { ok: false, error: quotaError }
   }
   const archivedAt = archived ? new Date().toISOString() : null
-  const res = await emitEvent(
-    UnitConfig,
-    aggregateRef(UnitConfig, r.ctx.membership.orgId, unitId),
-    {
-      _tag: 'unit.archived',
-      actorId: r.ctx.session.uid,
-      payload: { archivedAt },
-    },
+  const existing = await getUnitById(orgId, unitId)
+  if (!existing) return { ok: false, error: 'Unidade não encontrada' }
+  const res = await attempt(() =>
+    saveUnit({ ...storedOf(existing), archivedAt, updatedAt: new Date().toISOString() }, null),
   )
   if (!res.ok) return { ok: false, error: res.error }
   await syncStripeSubscriptionQuantity(r.ctx.membership.orgId)

@@ -1,17 +1,9 @@
 import { anonymizedLabel, buildUserAnonymizationScrub, membershipDocId } from '@/domain'
-import {
-  AgendaBlockConfig,
-  AppointmentConfig,
-  CommissionConfig,
-  InviteConfig,
-  MemberOperationConfig,
-  MembershipConfig,
-} from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import { patchUser } from '@/shared/db/pg/users-store'
 import { expect, test } from '../fixtures'
+import { rowRef, updateRows } from '../helpers/admin-db'
 import {
   blockedSubjectMarkerExists,
+  patchUser,
   pgProjectionExists,
   pgReadProjection,
   readMemberOperationByUserId,
@@ -33,52 +25,40 @@ async function memberOperationPiiExists(
   orgId: string,
   memberOperationId: string,
 ): Promise<boolean> {
-  return pgProjectionExists(
-    'member_operations_pii',
-    aggregateRef(MemberOperationConfig, orgId, memberOperationId),
-  )
+  return pgProjectionExists('member_operations', rowRef(orgId, memberOperationId))
 }
 
 async function inviteStillExists(orgId: string, inviteId: string): Promise<boolean> {
-  return pgProjectionExists('invites', aggregateRef(InviteConfig, orgId, inviteId))
+  return pgProjectionExists('invites', rowRef(orgId, inviteId))
 }
 
 async function readMembershipStatus(orgId: string, membershipId: string): Promise<string | null> {
-  const row = await pgReadProjection(
-    'memberships',
-    aggregateRef(MembershipConfig, orgId, membershipId),
-  )
+  const row = await pgReadProjection('memberships', rowRef(orgId, membershipId))
   const status = row?.status
   return typeof status === 'string' ? status : null
 }
 
 async function readAppointmentStatus(orgId: string, appointmentId: string): Promise<string | null> {
-  const row = await pgReadProjection(
-    'appointments',
-    aggregateRef(AppointmentConfig, orgId, appointmentId),
-  )
+  const row = await pgReadProjection('appointments', rowRef(orgId, appointmentId))
   const status = row?.status
   return typeof status === 'string' ? status : null
 }
 
 async function appointmentExists(orgId: string, appointmentId: string): Promise<boolean> {
-  return pgProjectionExists('appointments', aggregateRef(AppointmentConfig, orgId, appointmentId))
+  return pgProjectionExists('appointments', rowRef(orgId, appointmentId))
 }
 
 async function readCommissionLiquidationStatus(
   orgId: string,
   commissionId: string,
 ): Promise<string | null> {
-  const row = await pgReadProjection(
-    'commissions',
-    aggregateRef(CommissionConfig, orgId, commissionId),
-  )
+  const row = await pgReadProjection('commissions', rowRef(orgId, commissionId))
   const status = row?.liquidation_status
   return typeof status === 'string' ? status : null
 }
 
 async function blockExists(orgId: string, blockId: string): Promise<boolean> {
-  return pgProjectionExists('agenda_blocks', aggregateRef(AgendaBlockConfig, orgId, blockId))
+  return pgProjectionExists('agenda_blocks', rowRef(orgId, blockId))
 }
 
 async function anonymizeUser(uid: string): Promise<void> {
@@ -104,17 +84,11 @@ async function anonymizeUser(uid: string): Promise<void> {
 
 async function archiveCustomerShadow(orgId: string, customerId: string): Promise<void> {
   const now = new Date().toISOString()
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(
-      'UPDATE customers SET archived_at = $1, updated_at = $1 WHERE org_id = $2 AND id = $3',
-      [now, orgId, customerId],
-    )
-  } finally {
-    await client.end()
-  }
+  await updateRows(
+    'customers',
+    { org_id: orgId, id: customerId },
+    { archived_at: now, updated_at: now },
+  )
 }
 
 async function seedCommissionWithSnapshot(

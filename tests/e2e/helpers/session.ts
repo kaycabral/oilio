@@ -1,20 +1,9 @@
 import { createIdentity } from '@/shared/auth/identity-provisioning'
 import { expect, type BrowserContext, type Page } from '@playwright/test'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { appBaseUrl, e2eSupabase } from './app-env'
-
-let cachedAdmin: SupabaseClient | undefined
-function authAdmin(): SupabaseClient {
-  if (cachedAdmin) return cachedAdmin
-  const { apiUrl, secretKey } = e2eSupabase()
-  cachedAdmin = createClient(apiUrl, secretKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-  return cachedAdmin
-}
+import { appBaseUrl } from './app-env'
 
 export async function createE2EIdentity(email: string, password: string): Promise<string> {
-  const { uid } = await createIdentity(authAdmin(), { email, password })
+  const { uid } = await createIdentity(adminDb(), { email, password })
   return uid
 }
 
@@ -39,16 +28,12 @@ export type SeededOrg = {
 }
 
 import {
-  Appointment as AppointmentSchema,
-  CatalogItem as CatalogItemSchema,
   defaultPermissionsForRole,
+  deriveOperationalStatus,
   EMPTY_BUSINESS_HOURS,
   goalDocId,
   membershipDocId,
-  Membership as MembershipSchema,
   Role as RoleSchema,
-  StoredMemberOperation as StoredMemberOperationSchema,
-  Subscription as SubscriptionSchema,
   type AgendaBlock,
   type AllowedTimeScope,
   type Appointment,
@@ -61,8 +46,6 @@ import {
   type Charge,
   type Commission,
   type Goal,
-  type InvitePii,
-  type MemberOperationPii,
   type Membership,
   type MembershipPermissions,
   type Order,
@@ -82,97 +65,46 @@ import {
   type UnitPii,
   type User,
 } from '@/domain'
+import { SupabaseProductSource } from '@/product'
+import type { TablesUpdate } from '@/shared/db/database.types'
+import { agendaBlockToRow } from '@/shared/db/mappers/agenda-block'
+import { appointmentFromRow, appointmentToRow } from '@/shared/db/mappers/appointment'
 import {
-  AgendaBlockConfig,
-  AppointmentConfig,
-  CatalogItemConfig,
-  CategoryConfig,
-  ChargeConfig,
-  CommissionConfig,
-  CustomerConfig,
-  deriveOperationalStatus,
-  GoalConfig,
-  InviteConfig,
-  MemberOperationConfig,
-  MembershipConfig,
-  OrderConfig,
-  OrgConfig,
-  SubscriptionConfig,
-  SubscriptionPlanConfig,
-  UnitConfig,
-} from '@/domain/aggregates'
-import { aggregateRef, type AggregateRef } from '@/domain/effect'
+  catalogItemFromRow,
+  catalogItemToRow,
+  catalogItemUnitRows,
+} from '@/shared/db/mappers/catalog-item'
+import { categoryToRow } from '@/shared/db/mappers/category'
+import { chargeToRow } from '@/shared/db/mappers/charge'
+import { commissionToRow } from '@/shared/db/mappers/commission'
+import { customerToRow } from '@/shared/db/mappers/customer'
+import { goalToRow } from '@/shared/db/mappers/goal'
+import { inviteToRow } from '@/shared/db/mappers/invite'
 import {
-  AGENDA_BLOCK_COLUMNS,
-  agendaBlockColumnValues,
-} from '@/shared/db/pg/effect/agenda-block-projector'
-import {
-  APPOINTMENT_COLUMNS,
-  appointmentColumnValues,
-  rowToDoc as appointmentRowToDoc,
-  type AppointmentRow,
-} from '@/shared/db/pg/effect/appointment-projector'
-import {
-  CATALOG_ITEM_COLUMNS,
-  catalogItemColumnValues,
-  rowToDoc as catalogItemRowToDoc,
-  type CatalogItemRow,
-} from '@/shared/db/pg/effect/catalog-item-projector'
-import { CATEGORY_COLUMNS, categoryColumnValues } from '@/shared/db/pg/effect/category-projector'
-import { CHARGE_COLUMNS, chargeColumnValues } from '@/shared/db/pg/effect/charge-projector'
-import {
-  COMMISSION_COLUMNS,
-  commissionColumnValues,
-} from '@/shared/db/pg/effect/commission-projector'
-import { CUSTOMER_COLUMNS, customerColumnValues } from '@/shared/db/pg/effect/customer-projector'
-import { GOAL_COLUMNS, goalColumnValues } from '@/shared/db/pg/effect/goal-projector'
-import {
-  INVITE_COLUMNS,
-  inviteColumnValues,
-  type InviteRow,
-} from '@/shared/db/pg/effect/invite-projector'
-import {
-  MEMBER_OPERATION_COLUMNS,
-  MEMBER_OPERATION_SERVICES_DELETE,
-  MEMBER_OPERATION_SERVICES_INSERT,
-  MEMBER_OPERATION_UNITS_INSERT,
-  memberOperationColumnValues,
-  rowToDoc as memberOperationRowToDoc,
+  memberOperationFromRow,
   memberOperationServiceRows,
+  memberOperationToRow,
   memberOperationUnitRows,
-  type MemberOperationRow,
-} from '@/shared/db/pg/effect/member-operation-projector'
+} from '@/shared/db/mappers/member-operation'
+import { membershipFromRow, membershipToRow } from '@/shared/db/mappers/membership'
+import { orderToRow } from '@/shared/db/mappers/order'
+import { orgToRow } from '@/shared/db/mappers/org'
+import { orgBillingToRow } from '@/shared/db/mappers/org-billing'
+import { subscriptionFromRow, subscriptionToRow } from '@/shared/db/mappers/subscription'
 import {
-  MEMBERSHIP_COLUMNS,
-  membershipColumnValues,
-  rowToDoc as membershipRowToDoc,
-  type MembershipRow,
-} from '@/shared/db/pg/effect/membership-projector'
-import { ORDER_COLUMNS, orderColumnValues } from '@/shared/db/pg/effect/order-projector'
-import {
-  ORG_COLUMNS,
-  orgColumnValues,
-  PUBLIC_DIRECTORY_UPSERT,
-  publicOrgDirectoryValues,
-} from '@/shared/db/pg/effect/org-projector'
-import {
-  SUBSCRIPTION_PLAN_COLUMNS,
-  subscriptionPlanColumnValues,
-} from '@/shared/db/pg/effect/subscription-plan-projector'
-import {
-  SUBSCRIPTION_COLUMNS,
-  subscriptionColumnValues,
-  rowToDoc as subscriptionRowToDoc,
-  type SubscriptionRow,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { UNIT_COLUMNS, unitColumnValues } from '@/shared/db/pg/effect/unit-projector'
-import { upsertInvitePii, upsertMemberOperationPii } from '@/shared/db/pg/pii-sidecars-store'
-import { upsertUnitsPii } from '@/shared/db/pg/units-pii-store'
-import { getUserById, putUser } from '@/shared/db/pg/users-store'
+  subscriptionPlanIncludedCategoryRows,
+  subscriptionPlanIncludedItemRows,
+  subscriptionPlanToRow,
+  subscriptionPlanUnitAllowlistRows,
+} from '@/shared/db/mappers/subscription-plan'
+import { unitPiiToRow, unitToRow } from '@/shared/db/mappers/unit'
+import { userFromRow, userToRow } from '@/shared/db/mappers/user'
+import { must } from '@/shared/db/query'
 import { buildStoredCustomer, buildUser } from '@/shared/fixtures/domain-builders'
 import { buildAddress } from '@/shared/fixtures/seed-domain-builders'
-import { Schema, SchemaTransformation } from 'effect'
+import { Schema } from 'effect'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
+import { adminDb, rowRef, selectRows, type RowRef, type TableName } from './admin-db'
 
 function uniqueSuffix() {
   return `${Date.now()}-${randomBytes(4).toString('hex')}`
@@ -372,42 +304,26 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
     }
     await seedMembershipDoc(proMembership)
     await seedMemberOperationDoc(orgId, proDoc)
-    const proPii: MemberOperationPii = { taxIdentity: null }
-    await upsertMemberOperationPii({ orgId, id: pid, taxIdentity: proPii.taxIdentity })
   }
 
   return { uid, email, password, orgId, unitIds, memberOperationIds }
 }
 
-async function readMembershipRowById(membershipId: string): Promise<MembershipRow | null> {
-  const rows = await pgQueryProjection('memberships', 'id', membershipId)
-  const row = rows[0]
-  return row ? Schema.decodeUnknownSync(MembershipRowSchema)(row) : null
-}
-
 async function readMembershipDoc(membershipId: string): Promise<Membership> {
-  const row = await readMembershipRowById(membershipId)
+  const row = must(
+    await adminDb().from('memberships').select('*').eq('id', membershipId).maybeSingle(),
+  )
   if (!row) throw new Error(`setMembership*: membership ${membershipId} not found`)
-  return Schema.decodeUnknownSync(MembershipSchema)(membershipRowToDoc(row))
+  return membershipFromRow(row)
 }
 
 export async function setMembershipRole(membershipId: string, role: string): Promise<void> {
   const current = await readMembershipDoc(membershipId)
   const nextRole = Schema.decodeUnknownSync(RoleSchema)(role)
-  const next: Membership = {
+  await writeMembership({
     ...current,
     role: nextRole,
     permissions: defaultPermissionsForRole(nextRole),
-  }
-  const ref = aggregateRef(MembershipConfig, next.orgId, membershipId)
-  await mutateProjectionPostgres({
-    ref,
-    updatedTag: 'membership.updated',
-    data: next,
-    updatedAt: new Date().toISOString(),
-    columns: MEMBERSHIP_COLUMNS,
-    valuesAt: (v) => membershipColumnValues(next, ref, v),
-    table: 'memberships',
   })
 }
 
@@ -416,20 +332,24 @@ export async function setSubscriptionStatus(
   subscriptionId: string,
   status: SubscriptionStatus,
 ): Promise<void> {
-  const ref = aggregateRef(SubscriptionConfig, orgId, subscriptionId)
-  const row = await readProjectionRow<SubscriptionRow>('subscriptions', ref)
+  const db = adminDb()
+  const row = must(
+    await db
+      .from('subscriptions')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', subscriptionId)
+      .maybeSingle(),
+  )
   if (!row) throw new Error(`setSubscriptionStatus: subscription ${subscriptionId} not found`)
-  const current = Schema.decodeUnknownSync(SubscriptionSchema)(subscriptionRowToDoc(row))
-  const next: Subscription = { ...current, status }
-  await mutateProjectionPostgres({
-    ref,
-    updatedTag: 'subscription.updated',
-    data: next,
-    updatedAt: new Date().toISOString(),
-    columns: SUBSCRIPTION_COLUMNS,
-    valuesAt: (v) => subscriptionColumnValues(next, v),
-    table: 'subscriptions',
-  })
+  const next: Subscription = { ...subscriptionFromRow(row), status }
+  must(
+    await db
+      .from('subscriptions')
+      .update({ ...subscriptionToRow(next), updated_at: new Date().toISOString() })
+      .eq('org_id', orgId)
+      .eq('id', subscriptionId),
+  )
 }
 
 export async function setMembershipUnitId(
@@ -437,17 +357,7 @@ export async function setMembershipUnitId(
   unitId: string | null,
 ): Promise<void> {
   const current = await readMembershipDoc(membershipId)
-  const next: Membership = { ...current, rlsUnitScope: unitId }
-  const ref = aggregateRef(MembershipConfig, next.orgId, membershipId)
-  await mutateProjectionPostgres({
-    ref,
-    updatedTag: 'membership.updated',
-    data: next,
-    updatedAt: new Date().toISOString(),
-    columns: MEMBERSHIP_COLUMNS,
-    valuesAt: (v) => membershipColumnValues(next, ref, v),
-    table: 'memberships',
-  })
+  await writeMembership({ ...current, rlsUnitScope: unitId })
 }
 
 export async function seedMember(
@@ -571,7 +481,6 @@ export async function seedLoginableMemberOperation(
   }
   await seedMembershipDoc(membership)
   await seedMemberOperationDoc(orgId, proDoc)
-  await upsertMemberOperationPii({ orgId, id: memberOperationId, taxIdentity: null })
 
   return { ...auth, memberOperationId }
 }
@@ -693,7 +602,7 @@ export type SeedAppointmentInput = {
 }
 
 async function readCustomerUserId(orgId: string, customerId: string): Promise<string> {
-  const row = await pgReadProjection('customers', aggregateRef(CustomerConfig, orgId, customerId))
+  const row = await pgReadProjection('customers', rowRef(orgId, customerId))
   const uid = row?.user_id
   if (typeof uid !== 'string' || !uid) {
     throw new Error(`seedAppointment: customer ${customerId} has no userId`)
@@ -744,50 +653,10 @@ async function readMemberOperationUserId(
   orgId: string,
   memberOperationId: string,
 ): Promise<string | null> {
-  const row = await pgReadProjection(
-    'member_operations',
-    aggregateRef(MemberOperationConfig, orgId, memberOperationId),
-  )
+  const row = await pgReadProjection('member_operations', rowRef(orgId, memberOperationId))
   const uid = row?.user_id
   return typeof uid === 'string' && uid ? uid : null
 }
-
-const TimestamptzRowCell = Schema.Union([Schema.String, Schema.Date]).pipe(
-  Schema.decodeTo(
-    Schema.String,
-    SchemaTransformation.transform<string, string | Date>({
-      decode: (value) => (value instanceof Date ? value.toISOString() : value),
-      encode: (value) => value,
-    }),
-  ),
-)
-
-const MemberOperationRowSchema = Schema.Struct({
-  org_id: Schema.String,
-  id: Schema.String,
-  last_event_version: Schema.Union([Schema.String, Schema.Number]),
-  user_id: Schema.String,
-  member_id: Schema.String,
-  default_commission: Schema.Unknown,
-  unit_ids: Schema.Unknown,
-  catalog_service_ids: Schema.Unknown,
-  created_at: TimestamptzRowCell,
-  updated_at: TimestamptzRowCell,
-})
-
-const MembershipRowSchema = Schema.Struct({
-  org_id: Schema.String,
-  id: Schema.String,
-  user_id: Schema.String,
-  last_event_version: Schema.Union([Schema.String, Schema.Number]),
-  role: Schema.String,
-  status: Schema.String,
-  rls_unit_scope: Schema.Union([Schema.String, Schema.Null]),
-  invited_by: Schema.Union([Schema.String, Schema.Null]),
-  joined_at: TimestamptzRowCell,
-  permissions: Schema.Unknown,
-  updated_at: TimestamptzRowCell,
-})
 
 export type ReadMemberOperationResult = { id: string; operationalStatus: string }
 
@@ -795,18 +664,20 @@ export async function readMemberOperationByUserId(
   orgId: string,
   userId: string,
 ): Promise<ReadMemberOperationResult | null> {
-  const rows = await pgQueryProjection('member_operations', 'user_id', userId)
-  const row = rows.find((r) => r.org_id === orgId) ?? null
-  if (!row) return null
-  const typedRow = Schema.decodeUnknownSync(MemberOperationRowSchema)(row)
-  const stored = Schema.decodeUnknownSync(StoredMemberOperationSchema)(
-    memberOperationRowToDoc(typedRow),
+  const row = must(
+    await adminDb()
+      .from('member_operations')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('user_id', userId)
+      .maybeSingle(),
   )
+  if (!row) return null
+  const stored = memberOperationFromRow(row)
   const user = await readUser(stored.userId)
-  const mobile = user && 'mobile' in user && typeof user.mobile === 'string' ? user.mobile : null
   const operationalStatus = deriveOperationalStatus({
     inviteAccepted: true,
-    mobile,
+    mobile: user?.mobile ?? null,
     unitIds: stored.unitIds,
     catalogServiceIds: stored.catalogServiceIds,
   })
@@ -817,19 +688,11 @@ async function ensureMemberOperationExists(
   orgId: string,
   memberOperationId: string,
 ): Promise<void> {
-  if (
-    await pgProjectionExists(
-      'member_operations',
-      aggregateRef(MemberOperationConfig, orgId, memberOperationId),
-    )
-  )
-    return
+  if (await pgProjectionExists('member_operations', rowRef(orgId, memberOperationId))) return
   const now = new Date().toISOString()
   const proUid = `e2e-prof-user-${memberOperationId}`
   const membershipId = membershipDocId(orgId, proUid)
-  if (
-    !(await pgProjectionExists('memberships', aggregateRef(MembershipConfig, orgId, membershipId)))
-  ) {
+  if (!(await pgProjectionExists('memberships', rowRef(orgId, membershipId)))) {
     await seedMembershipDoc({
       id: membershipId,
       orgId,
@@ -857,8 +720,7 @@ async function ensureMemberOperationExists(
 }
 
 async function ensureServiceExists(orgId: string, serviceId: string): Promise<void> {
-  if (await pgProjectionExists('catalog_items', aggregateRef(CatalogItemConfig, orgId, serviceId)))
-    return
+  if (await pgProjectionExists('catalog_items', rowRef(orgId, serviceId))) return
   const now = new Date().toISOString()
   const doc: CatalogServiceItem = {
     id: serviceId,
@@ -909,16 +771,10 @@ export async function seedAppointment(input: SeedAppointmentInput): Promise<stri
     createdAt: now,
     updatedAt: now,
   }
-  const ref = aggregateRef(AppointmentConfig, input.orgId, id)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'appointment.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: APPOINTMENT_COLUMNS,
-    values: appointmentColumnValues(doc, ref, 1),
-    table: 'appointments',
-  })
+  const memberId = await memberIdOf(input.orgId, input.memberOperationId)
+  if (memberId === null)
+    throw new Error(`seedAppointment: no member for ${input.memberOperationId}`)
+  must(await adminDb().from('appointments').insert(appointmentToRow(doc, memberId)))
   return id
 }
 
@@ -967,19 +823,14 @@ export async function blockedSubjectMarkerExists(orgId: string, userId: string):
 }
 
 export async function seedOrgLink(userId: string, orgId: string): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(
-      `INSERT INTO org_links (user_id, org_id, linked_at)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, org_id) DO NOTHING`,
-      [userId, orgId, new Date().toISOString()],
-    )
-  } finally {
-    await client.end()
-  }
+  must(
+    await adminDb()
+      .from('org_links')
+      .upsert(
+        { user_id: userId, org_id: orgId, linked_at: new Date().toISOString() },
+        { onConflict: 'user_id,org_id', ignoreDuplicates: true },
+      ),
+  )
 }
 
 export async function seedOrgBilling(
@@ -990,34 +841,28 @@ export async function seedOrgBilling(
     unitQuantity?: number
   },
 ): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    const now = new Date().toISOString()
-    await client.query(
-      `INSERT INTO org_billing
-         (org_id, id, last_event_version, tier, status, billing_cycle, unit_quantity,
-          stripe_customer_id, stripe_subscription_id, current_period_end, cancel_at_period_end,
-          created_at, updated_at)
-       VALUES ($1, $1, 1, $2, 'active', $3, $4, $5, $6, $7, false, $8, $8)
-       ON CONFLICT (org_id) DO UPDATE SET
-         tier = EXCLUDED.tier, status = EXCLUDED.status, billing_cycle = EXCLUDED.billing_cycle,
-         unit_quantity = EXCLUDED.unit_quantity, updated_at = EXCLUDED.updated_at`,
-      [
-        orgId,
-        opts.tier,
-        opts.billingCycle ?? 'monthly',
-        opts.unitQuantity ?? 1,
-        `cus_seed_${orgId}`,
-        `sub_seed_${orgId}`,
-        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-        now,
-      ],
-    )
-  } finally {
-    await client.end()
-  }
+  const now = new Date().toISOString()
+  must(
+    await adminDb()
+      .from('org_billing')
+      .upsert(
+        orgBillingToRow({
+          id: orgId,
+          orgId,
+          tier: opts.tier,
+          status: 'active',
+          billingCycle: opts.billingCycle ?? 'monthly',
+          unitQuantity: opts.unitQuantity ?? 1,
+          stripeCustomerId: `cus_seed_${orgId}`,
+          stripeSubscriptionId: `sub_seed_${orgId}`,
+          currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          cancelAtPeriodEnd: false,
+          createdAt: now,
+          updatedAt: now,
+        }),
+        { onConflict: 'org_id' },
+      ),
+  )
 }
 
 export async function readOrgLink(
@@ -1132,16 +977,7 @@ export async function seedSubscription(
     createdAt: now,
     updatedAt: now,
   }
-  const ref = aggregateRef(SubscriptionConfig, orgId, subId)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'subscription.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: SUBSCRIPTION_COLUMNS,
-    values: subscriptionColumnValues(doc, 1),
-    table: 'subscriptions',
-  })
+  must(await adminDb().from('subscriptions').insert(subscriptionToRow(doc)))
   return subId
 }
 
@@ -1180,16 +1016,7 @@ export async function seedPaidCharge(
     createdAt: now,
     updatedAt: now,
   }
-  const ref = aggregateRef(ChargeConfig, orgId, chargeId)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'charge.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: CHARGE_COLUMNS,
-    values: chargeColumnValues(doc, ref, 1),
-    table: 'charges',
-  })
+  must(await adminDb().from('charges').insert(chargeToRow(doc)))
   return chargeId
 }
 
@@ -1197,41 +1024,15 @@ export async function seedRazaoRevenue(
   orgId: string,
   opts: { unitId: string; amountCents: number; periodStartAt: string },
 ): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(
-      `INSERT INTO events (aggregate_type, aggregate_id, version, org_id, envelope, occurred_at)
-       VALUES ($1, $2, 1, $3, $4, $5)`,
-      [
-        'charge',
-        `e2e-razao-${uniqueSuffix()}`,
-        orgId,
-        {
-          _tag: 'charge.succeeded',
-          version: 1,
-          timestamp: opts.periodStartAt,
-          actorId: 'e2e-seed',
-          schemaVersion: 1,
-          payload: {
-            changes: {
-              status: 'paid',
-              paidAt: opts.periodStartAt,
-              attempts: 1,
-              periodStartAt: opts.periodStartAt,
-              amountCents: opts.amountCents,
-              unitId: opts.unitId,
-              updatedAt: opts.periodStartAt,
-            },
-          },
-        },
-        opts.periodStartAt,
-      ],
-    )
-  } finally {
-    await client.end()
-  }
+  const customerId = await seedCustomer(orgId)
+  const subscriptionId = await seedSubscription(orgId, customerId, { unitId: opts.unitId })
+  await seedPaidCharge(orgId, {
+    unitId: opts.unitId,
+    amountCents: opts.amountCents,
+    paidAt: opts.periodStartAt,
+    subscriptionId,
+    customerId,
+  })
 }
 
 export async function seedService(
@@ -1291,30 +1092,38 @@ export async function linkMemberOperationToServices(
   memberOperationId: string,
   catalogServiceIds: string[],
 ): Promise<void> {
-  const ref = aggregateRef(MemberOperationConfig, orgId, memberOperationId)
-  const row = await readProjectionRow<MemberOperationRow>('member_operations', ref)
+  const db = adminDb()
+  const row = must(
+    await db
+      .from('member_operations')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', memberOperationId)
+      .maybeSingle(),
+  )
   if (!row)
     throw new Error(`linkMemberOperationToServices: memberOperation ${memberOperationId} not found`)
-  const current = Schema.decodeUnknownSync(StoredMemberOperationSchema)(
-    memberOperationRowToDoc(row),
-  )
-  const next: StoredMemberOperation = { ...current, catalogServiceIds: [...catalogServiceIds] }
-  await mutateProjectionPostgres({
-    ref,
-    updatedTag: 'member_operation.updated',
-    data: next,
+  const next: StoredMemberOperation = {
+    ...memberOperationFromRow(row),
+    catalogServiceIds: [...catalogServiceIds],
     updatedAt: new Date().toISOString(),
-    columns: MEMBER_OPERATION_COLUMNS,
-    valuesAt: (v) => memberOperationColumnValues(next, v),
-    table: 'member_operations',
-    extraWrites: [
-      { sql: MEMBER_OPERATION_SERVICES_DELETE, params: [orgId, memberOperationId] },
-      ...memberOperationServiceRows(next).map((params) => ({
-        sql: MEMBER_OPERATION_SERVICES_INSERT,
-        params,
-      })),
-    ],
-  })
+  }
+  must(
+    await db
+      .from('member_operations')
+      .update(memberOperationToRow(next))
+      .eq('org_id', orgId)
+      .eq('id', memberOperationId),
+  )
+  must(
+    await db
+      .from('member_operation_services')
+      .delete()
+      .eq('org_id', orgId)
+      .eq('member_operation_id', memberOperationId),
+  )
+  const services = memberOperationServiceRows(next)
+  if (services.length > 0) must(await db.from('member_operation_services').insert(services))
 }
 
 export async function seedProduct(
@@ -1442,9 +1251,7 @@ export async function seedCategory(
 }
 
 export async function deleteCategory(orgId: string, categoryId: string): Promise<void> {
-  await withEventStoreClient(async (q) => {
-    await q(`DELETE FROM categories WHERE org_id = $1 AND id = $2`, [orgId, categoryId])
-  })
+  must(await adminDb().from('categories').delete().eq('org_id', orgId).eq('id', categoryId))
 }
 
 export async function seedUnit(
@@ -1514,12 +1321,15 @@ export async function readCatalogItem(
   orgId: string,
   catalogItemId: string,
 ): Promise<CatalogItem | null> {
-  const row = await readProjectionRow<CatalogItemRow>(
-    'catalog_items',
-    aggregateRef(CatalogItemConfig, orgId, catalogItemId),
+  const row = must(
+    await adminDb()
+      .from('catalog_items')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', catalogItemId)
+      .maybeSingle(),
   )
-  if (!row) return null
-  return Schema.decodeUnknownSync(CatalogItemSchema)(catalogItemRowToDoc(row))
+  return row ? catalogItemFromRow(row) : null
 }
 
 export async function patchAppointmentSnapshot(
@@ -1530,36 +1340,35 @@ export async function patchAppointmentSnapshot(
     commissionSnapshot: { kind: 'percentage' | 'fixed'; value: number } | null
   },
 ): Promise<void> {
-  const ref = aggregateRef(AppointmentConfig, orgId, appointmentId)
-  const row = await readProjectionRow<AppointmentRow>('appointments', ref)
-  if (!row) throw new Error(`patchAppointmentSnapshot: appointment ${appointmentId} not found`)
-  const current = Schema.decodeUnknownSync(AppointmentSchema)(appointmentRowToDoc(row))
-  const next: Appointment = {
-    ...current,
-    servicePriceCentsSnapshot: snapshot.servicePriceCentsSnapshot,
-    commissionSnapshot: snapshot.commissionSnapshot,
-  }
-  await mutateProjectionPostgres({
-    ref,
-    updatedTag: 'appointment.updated',
-    data: next,
-    updatedAt: new Date().toISOString(),
-    columns: APPOINTMENT_COLUMNS,
-    valuesAt: (v) => appointmentColumnValues(next, ref, v),
-    table: 'appointments',
-  })
+  const rows = must(
+    await adminDb()
+      .from('appointments')
+      .update({
+        service_price_cents_snapshot: snapshot.servicePriceCentsSnapshot,
+        commission_snapshot: snapshot.commissionSnapshot,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('org_id', orgId)
+      .eq('id', appointmentId)
+      .select('id'),
+  )
+  if (rows.length === 0)
+    throw new Error(`patchAppointmentSnapshot: appointment ${appointmentId} not found`)
 }
 
 export async function readAppointment(
   orgId: string,
   appointmentId: string,
 ): Promise<Appointment | null> {
-  const row = await readProjectionRow<AppointmentRow>(
-    'appointments',
-    aggregateRef(AppointmentConfig, orgId, appointmentId),
+  const row = must(
+    await adminDb()
+      .from('appointments')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', appointmentId)
+      .maybeSingle(),
   )
-  if (!row) return null
-  return Schema.decodeUnknownSync(AppointmentSchema)(appointmentRowToDoc(row))
+  return row ? appointmentFromRow(row) : null
 }
 
 export async function listAppointmentIds(orgId: string): Promise<string[]> {
@@ -1568,7 +1377,7 @@ export async function listAppointmentIds(orgId: string): Promise<string[]> {
 }
 
 export async function blockExists(orgId: string, blockId: string): Promise<boolean> {
-  return pgProjectionExists('agenda_blocks', aggregateRef(AgendaBlockConfig, orgId, blockId))
+  return pgProjectionExists('agenda_blocks', rowRef(orgId, blockId))
 }
 
 export async function seedOpenOrder(input: {
@@ -1609,16 +1418,7 @@ export async function seedOpenOrder(input: {
     createdAt,
     updatedAt: createdAt,
   }
-  const ref = aggregateRef(OrderConfig, input.orgId, id)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'order.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: ORDER_COLUMNS,
-    values: orderColumnValues(doc, ref, 1),
-    table: 'orders',
-  })
+  must(await adminDb().from('orders').insert(orderToRow(doc)))
   return id
 }
 
@@ -1666,16 +1466,7 @@ export async function seedClosedOrder(input: {
     createdAt: now,
     updatedAt: now,
   }
-  const ref = aggregateRef(OrderConfig, input.orgId, id)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'order.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: ORDER_COLUMNS,
-    values: orderColumnValues(doc, ref, 1),
-    table: 'orders',
-  })
+  must(await adminDb().from('orders').insert(orderToRow(doc)))
   return id
 }
 
@@ -1710,16 +1501,7 @@ export async function seedCommission(input: {
     paymentProof: null,
     createdAt: now,
   }
-  const ref = aggregateRef(CommissionConfig, input.orgId, id)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'commission.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: COMMISSION_COLUMNS,
-    values: commissionColumnValues(doc, ref, 1),
-    table: 'commissions',
-  })
+  must(await adminDb().from('commissions').insert(commissionToRow(doc)))
   return id
 }
 
@@ -1836,27 +1618,25 @@ export async function seedInvite(
     createdAt: now,
     updatedAt: now,
   }
-  await seedInviteDoc(input.orgId, inviteDoc)
-  const invitePii: InvitePii = { mobile: input.mobile }
-  await upsertInvitePii({ orgId: input.orgId, id: inviteId, mobile: invitePii.mobile })
+  await seedInviteDoc(input.orgId, inviteDoc, input.mobile)
   return { inviteId, rawToken }
 }
 
 export async function readInviteStatus(orgId: string, inviteId: string): Promise<string | null> {
-  const row = await readProjectionRow<InviteRow>(
-    'invites',
-    aggregateRef(InviteConfig, orgId, inviteId),
-  )
-  return row ? row.status : null
+  return (await readInvite(orgId, inviteId))?.status ?? null
 }
 
 export async function readInvite(
   orgId: string,
   inviteId: string,
 ): Promise<{ status: string; acceptedByUid: string | null; acceptedAt: string | null } | null> {
-  const row = await readProjectionRow<InviteRow>(
-    'invites',
-    aggregateRef(InviteConfig, orgId, inviteId),
+  const row = must(
+    await adminDb()
+      .from('invites')
+      .select('status, accepted_by_uid, accepted_at')
+      .eq('org_id', orgId)
+      .eq('id', inviteId)
+      .maybeSingle(),
   )
   if (!row) return null
   return {
@@ -1875,9 +1655,11 @@ export type ReadMembershipResult = {
 }
 
 export async function readMembership(membershipId: string): Promise<ReadMembershipResult | null> {
-  const row = await readMembershipRowById(membershipId)
+  const row = must(
+    await adminDb().from('memberships').select('*').eq('id', membershipId).maybeSingle(),
+  )
   if (!row) return null
-  const doc = Schema.decodeUnknownSync(MembershipSchema)(membershipRowToDoc(row))
+  const doc = membershipFromRow(row)
   return {
     orgId: doc.orgId,
     role: doc.role,
@@ -1888,7 +1670,12 @@ export async function readMembership(membershipId: string): Promise<ReadMembersh
 }
 
 export async function readUser(uid: string): Promise<User | null> {
-  return getUserById(uid)
+  const row = must(await adminDb().from('users').select('*').eq('uid', uid).maybeSingle())
+  return row ? userFromRow(row) : null
+}
+
+export async function putUserRow(user: User): Promise<void> {
+  await putUserDoc(user)
 }
 
 export async function signInAndAttachSession(
@@ -1963,8 +1750,7 @@ export async function seedProductBase(opts: {
   brand?: string | null
   source?: 'official' | 'external' | 'org-contributed'
 }): Promise<void> {
-  const { PostgresProductSource } = await import('@/product')
-  await new PostgresProductSource().upsert({
+  await new SupabaseProductSource(adminDb()).upsert({
     gtin14: opts.gtin14,
     name: opts.name ?? 'Produto Semeado',
     brand: opts.brand ?? null,
@@ -1975,225 +1761,139 @@ export async function seedProductBase(opts: {
 export async function readProductBase(
   gtin14: string,
 ): Promise<{ name: string; source: string } | null> {
-  const { PostgresProductSource } = await import('@/product')
-  const row = await new PostgresProductSource().findByGtin14(gtin14)
+  const row = await new SupabaseProductSource(adminDb()).findByGtin14(gtin14)
   return row === null ? null : { name: row.name, source: row.source }
 }
 
 export async function deleteProductBaseForWorker(gtins: readonly string[]): Promise<void> {
   if (gtins.length === 0) return
-  const { getDb, product } = await import('@/product')
-  const { inArray } = await import('drizzle-orm')
-  await getDb()
-    .delete(product)
-    .where(inArray(product.gtin14, [...gtins]))
+  must(
+    await adminDb()
+      .from('product')
+      .delete()
+      .in('gtin14', [...gtins]),
+  )
 }
 
-async function seedCatalogItemPostgres(orgId: string, id: string, doc: CatalogItem): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  const ref = aggregateRef(CatalogItemConfig, orgId, id)
-  try {
-    await client.query('BEGIN')
-    await client.query(
-      `INSERT INTO events (aggregate_type, aggregate_id, version, org_id, envelope)
-       VALUES ($1, $2, 1, $3, $4)`,
-      [
-        ref.type,
-        ref.id,
-        ref.orgId,
-        {
-          _tag: 'catalog_item.created',
-          version: 1,
-          timestamp: doc.createdAt,
-          actorId: 'e2e-seed',
-          schemaVersion: 1,
-          payload: { data: doc },
-        },
-      ],
-    )
-    const placeholders = CATALOG_ITEM_COLUMNS.map((_, i) => `$${i + 1}`).join(', ')
-    await client.query(
-      `INSERT INTO catalog_items (${CATALOG_ITEM_COLUMNS.join(', ')}) VALUES (${placeholders})`,
-      catalogItemColumnValues(doc, 1),
-    )
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    await client.end()
-  }
+async function memberIdOf(orgId: string, memberOperationId: string | null): Promise<string | null> {
+  if (memberOperationId === null) return null
+  const row = must(
+    await adminDb()
+      .from('member_operations')
+      .select('member_id')
+      .eq('org_id', orgId)
+      .eq('id', memberOperationId)
+      .maybeSingle(),
+  )
+  return row?.member_id ?? null
 }
 
-async function seedCatalogItemDoc(orgId: string, id: string, doc: CatalogItem): Promise<void> {
-  await seedCatalogItemPostgres(orgId, id, doc)
+async function existingUnitIds(orgId: string, unitIds: readonly string[]): Promise<string[]> {
+  if (unitIds.length === 0) return []
+  const rows = must(
+    await adminDb()
+      .from('units')
+      .select('id')
+      .eq('org_id', orgId)
+      .in('id', [...unitIds]),
+  )
+  const found = new Set(rows.map((row) => row.id))
+  return unitIds.filter((id) => found.has(id))
 }
 
-function withDerivedMemberId(
-  table: string,
-  columns: readonly string[],
-): { columnList: string; valueSuffix: string; conflictSet: string } {
-  const placeholders = columns.map((_, i) => `$${i + 1}`).join(', ')
-  if (table !== 'appointments' && table !== 'agenda_blocks') {
-    return {
-      columnList: columns.join(', '),
-      valueSuffix: placeholders,
-      conflictSet: columns.map((col, i) => `${col} = $${i + 1}`).join(', '),
-    }
-  }
-  const orgIdRef = `$${columns.indexOf('org_id') + 1}`
-  const memberOpIdRef = `$${columns.indexOf('member_operation_id') + 1}`
-  const memberIdDerived = `(SELECT mo.member_id FROM member_operations mo WHERE mo.org_id = ${orgIdRef} AND mo.id = ${memberOpIdRef})`
-  return {
-    columnList: [...columns, 'member_id'].join(', '),
-    valueSuffix: `${placeholders}, ${memberIdDerived}`,
-    conflictSet: [
-      ...columns.map((col, i) => `${col} = $${i + 1}`),
-      `member_id = ${memberIdDerived}`,
-    ].join(', '),
-  }
+async function seedCatalogItemDoc(orgId: string, _id: string, doc: CatalogItem): Promise<void> {
+  const db = adminDb()
+  must(await db.from('catalog_items').insert(catalogItemToRow(doc)))
+  const linked = new Set(await existingUnitIds(orgId, doc.unitIds))
+  const rows = catalogItemUnitRows(doc).filter((row) => linked.has(row.unit_id))
+  if (rows.length > 0) must(await db.from('catalog_item_units').insert(rows))
 }
 
-async function seedIdentityPostgres(args: {
-  ref: AggregateRef
-  createdTag: string
-  data: unknown
-  createdAt: string
-  columns: readonly string[]
-  values: readonly unknown[]
-  table: string
-  extraWrites?: readonly { sql: string; params: readonly unknown[] }[]
-}): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('BEGIN')
-    await client.query(
-      `INSERT INTO events (aggregate_type, aggregate_id, version, org_id, envelope)
-       VALUES ($1, $2, 1, $3, $4)`,
-      [
-        args.ref.type,
-        args.ref.id,
-        args.ref.orgId,
-        {
-          _tag: args.createdTag,
-          version: 1,
-          timestamp: args.createdAt,
-          actorId: 'e2e-seed',
-          schemaVersion: 1,
-          payload: { data: args.data },
-        },
-      ],
-    )
-    const { columnList, valueSuffix } = withDerivedMemberId(args.table, args.columns)
-    await client.query(`INSERT INTO ${args.table} (${columnList}) VALUES (${valueSuffix})`, [
-      ...args.values,
-    ])
-    for (const w of args.extraWrites ?? []) {
-      await client.query(w.sql, [...w.params])
-    }
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    await client.end()
-  }
+async function putUserDoc(user: User): Promise<void> {
+  must(await adminDb().from('users').upsert(userToRow(user), { onConflict: 'uid' }))
 }
 
-async function mutateProjectionPostgres(args: {
-  ref: AggregateRef
-  updatedTag: string
-  data: unknown
-  updatedAt: string
-  columns: readonly string[]
-  valuesAt: (version: number) => readonly unknown[]
-  table: string
-  extraWrites?: readonly { sql: string; params: readonly unknown[] }[]
-}): Promise<void> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('BEGIN')
-    const cur = await client.query<{ last_event_version: number }>(
-      `SELECT last_event_version FROM ${args.table} WHERE org_id = $1 AND id = $2`,
-      [args.ref.orgId, args.ref.id],
-    )
-    const nextVersion = (cur.rows[0]?.last_event_version ?? 1) + 1
-    await client.query(
-      `INSERT INTO events (aggregate_type, aggregate_id, version, org_id, envelope)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [
-        args.ref.type,
-        args.ref.id,
-        nextVersion,
-        args.ref.orgId,
-        {
-          _tag: args.updatedTag,
-          version: nextVersion,
-          timestamp: args.updatedAt,
-          actorId: 'e2e-seed',
-          schemaVersion: 1,
-          payload: { data: args.data },
-        },
-      ],
-    )
-    const values = args.valuesAt(nextVersion)
-    const { columnList, valueSuffix, conflictSet } = withDerivedMemberId(args.table, args.columns)
-    await client.query(
-      `INSERT INTO ${args.table} (${columnList}) VALUES (${valueSuffix})
-       ON CONFLICT (org_id, id) DO UPDATE SET ${conflictSet}`,
-      [...values],
-    )
-    for (const w of args.extraWrites ?? []) {
-      await client.query(w.sql, [...w.params])
-    }
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    await client.end()
-  }
+async function seedOrgDoc(_orgId: string, doc: StoredOrg): Promise<void> {
+  must(await adminDb().from('orgs').insert(orgToRow(doc)))
 }
 
-async function withEventStoreClient<T>(
-  fn: (
-    q: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>,
-  ) => Promise<T>,
-): Promise<T> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    return await fn((sql, params) => client.query(sql, params))
-  } finally {
-    await client.end()
-  }
+async function seedUnitDoc(_orgId: string, _unitId: string, doc: StoredUnit): Promise<void> {
+  must(await adminDb().from('units').insert(unitToRow(doc)))
+}
+
+async function upsertUnitsPii(orgId: string, unitId: string, pii: UnitPii): Promise<void> {
+  must(await adminDb().from('units').update(unitPiiToRow(pii)).eq('org_id', orgId).eq('id', unitId))
+}
+
+async function seedMembershipDoc(membership: Membership): Promise<void> {
+  must(await adminDb().from('memberships').insert(membershipToRow(membership)))
+}
+
+async function writeMembership(membership: Membership): Promise<void> {
+  must(
+    await adminDb()
+      .from('memberships')
+      .update({ ...membershipToRow(membership), updated_at: new Date().toISOString() })
+      .eq('org_id', membership.orgId)
+      .eq('id', membership.id),
+  )
+}
+
+async function seedMemberOperationDoc(_orgId: string, doc: StoredMemberOperation): Promise<void> {
+  const db = adminDb()
+  must(await db.from('member_operations').insert(memberOperationToRow(doc)))
+  const units = memberOperationUnitRows(doc)
+  if (units.length > 0) must(await db.from('member_operation_units').insert(units))
+  const services = memberOperationServiceRows(doc)
+  if (services.length > 0) must(await db.from('member_operation_services').insert(services))
+}
+
+async function seedCustomerDoc(_orgId: string, doc: StoredCustomer): Promise<void> {
+  must(await adminDb().from('customers').insert(customerToRow(doc)))
+}
+
+async function seedInviteDoc(_orgId: string, doc: StoredInvite, mobile: string): Promise<void> {
+  must(await adminDb().from('invites').insert(inviteToRow(doc, mobile)))
+}
+
+async function seedCategoryDoc(_orgId: string, doc: Category): Promise<void> {
+  must(await adminDb().from('categories').insert(categoryToRow(doc)))
+}
+
+async function seedSubscriptionPlanDoc(_orgId: string, doc: SubscriptionPlan): Promise<void> {
+  const db = adminDb()
+  must(await db.from('subscription_plans').insert(subscriptionPlanToRow(doc)))
+  const items = subscriptionPlanIncludedItemRows(doc)
+  if (items.length > 0) must(await db.from('plan_included_items').insert(items))
+  const categories = subscriptionPlanIncludedCategoryRows(doc)
+  if (categories.length > 0) must(await db.from('plan_included_categories').insert(categories))
+  const allowlist = subscriptionPlanUnitAllowlistRows(doc)
+  if (allowlist.length > 0) must(await db.from('plan_unit_allowlist').insert(allowlist))
+}
+
+async function seedAgendaBlockDoc(orgId: string, doc: AgendaBlock): Promise<void> {
+  const memberId = await memberIdOf(orgId, doc.memberOperationId)
+  must(
+    await adminDb()
+      .from('agenda_blocks')
+      .insert({ ...agendaBlockToRow(doc), member_id: memberId }),
+  )
+}
+
+async function seedGoalDoc(_orgId: string, doc: Goal): Promise<void> {
+  must(await adminDb().from('goals').insert(goalToRow(doc)))
 }
 
 export async function pgReadProjection(
-  table: string,
-  ref: AggregateRef,
+  table: TableName,
+  ref: RowRef,
 ): Promise<Record<string, unknown> | null> {
-  return withEventStoreClient(async (q) => {
-    const res = await q(`SELECT * FROM ${table} WHERE org_id = $1 AND id = $2`, [ref.orgId, ref.id])
-    return res.rows[0] ?? null
-  })
+  const rows = await selectRows(table, { org_id: ref.orgId, id: ref.id })
+  return rows[0] ?? null
 }
 
-export async function pgProjectionExists(table: string, ref: AggregateRef): Promise<boolean> {
-  return withEventStoreClient(async (q) => {
-    const res = await q(`SELECT 1 FROM ${table} WHERE org_id = $1 AND id = $2 LIMIT 1`, [
-      ref.orgId,
-      ref.id,
-    ])
-    return res.rows.length > 0
-  })
+export async function pgProjectionExists(table: TableName, ref: RowRef): Promise<boolean> {
+  return (await pgReadProjection(table, ref)) !== null
 }
 
 export function timestamptzToIso(value: unknown): string | null {
@@ -2204,217 +1904,48 @@ export function timestamptzToIso(value: unknown): string | null {
 }
 
 export async function pgQueryProjection(
-  table: string,
+  table: TableName,
   whereColumn: string,
-  value: unknown,
+  value: string | number | boolean | null,
 ): Promise<Record<string, unknown>[]> {
-  return withEventStoreClient(async (q) => {
-    const res = await q(`SELECT * FROM ${table} WHERE ${whereColumn} = $1`, [value])
-    return res.rows
-  })
+  return selectRows(table, { [whereColumn]: value })
 }
 
 export async function pgListByOrg(
-  table: string,
+  table: TableName,
   orgId: string,
 ): Promise<Record<string, unknown>[]> {
-  return withEventStoreClient(async (q) => {
-    const res = await q(`SELECT * FROM ${table} WHERE org_id = $1`, [orgId])
-    return res.rows
-  })
-}
-
-export async function pgReadEventStream(ref: AggregateRef): Promise<unknown[]> {
-  return withEventStoreClient(async (q) => {
-    const res = await q(
-      `SELECT envelope FROM events
-       WHERE aggregate_type = $1 AND org_id = $2 AND aggregate_id = $3
-       ORDER BY version ASC`,
-      [ref.type, ref.orgId, ref.id],
-    )
-    return res.rows.map((r) => r.envelope)
-  })
-}
-
-async function readProjectionRow<Row extends Record<string, unknown>>(
-  table: string,
-  ref: AggregateRef,
-): Promise<Row | null> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    const res = await client.query<Row>(`SELECT * FROM ${table} WHERE org_id = $1 AND id = $2`, [
-      ref.orgId,
-      ref.id,
-    ])
-    return res.rows[0] ?? null
-  } finally {
-    await client.end()
-  }
-}
-
-async function putUserDoc(user: User): Promise<void> {
-  await putUser(user)
-}
-
-async function seedOrgDoc(orgId: string, doc: StoredOrg): Promise<void> {
-  const ref = aggregateRef(OrgConfig, orgId, orgId)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'org.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: ORG_COLUMNS,
-    values: orgColumnValues(doc, 1),
-    table: 'orgs',
-    extraWrites: [{ sql: PUBLIC_DIRECTORY_UPSERT, params: publicOrgDirectoryValues(doc) }],
-  })
-}
-
-async function seedUnitDoc(orgId: string, unitId: string, doc: StoredUnit): Promise<void> {
-  await seedIdentityPostgres({
-    ref: aggregateRef(UnitConfig, orgId, unitId),
-    createdTag: 'unit.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: UNIT_COLUMNS,
-    values: unitColumnValues(doc, 1),
-    table: 'units',
-  })
-}
-
-async function seedMembershipDoc(membership: Membership): Promise<void> {
-  const ref = aggregateRef(MembershipConfig, membership.orgId, membership.id)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'membership.created',
-    data: membership,
-    createdAt: membership.joinedAt,
-    columns: MEMBERSHIP_COLUMNS,
-    values: membershipColumnValues(membership, ref, 1),
-    table: 'memberships',
-  })
-}
-
-async function seedMemberOperationDoc(orgId: string, doc: StoredMemberOperation): Promise<void> {
-  await seedIdentityPostgres({
-    ref: aggregateRef(MemberOperationConfig, orgId, doc.id),
-    createdTag: 'member_operation.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: MEMBER_OPERATION_COLUMNS,
-    values: memberOperationColumnValues(doc, 1),
-    table: 'member_operations',
-    extraWrites: [
-      ...memberOperationUnitRows(doc).map((params) => ({
-        sql: MEMBER_OPERATION_UNITS_INSERT,
-        params,
-      })),
-      ...memberOperationServiceRows(doc).map((params) => ({
-        sql: MEMBER_OPERATION_SERVICES_INSERT,
-        params,
-      })),
-    ],
-  })
-}
-
-async function seedCustomerDoc(orgId: string, doc: StoredCustomer): Promise<void> {
-  const ref = aggregateRef(CustomerConfig, orgId, doc.id)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'customer.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: CUSTOMER_COLUMNS,
-    values: customerColumnValues(doc, ref, 1),
-    table: 'customers',
-  })
-}
-
-async function seedInviteDoc(orgId: string, doc: StoredInvite): Promise<void> {
-  const ref = aggregateRef(InviteConfig, orgId, doc.id)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'invite.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: INVITE_COLUMNS,
-    values: inviteColumnValues(doc, ref, 1),
-    table: 'invites',
-  })
-}
-
-async function seedCategoryDoc(orgId: string, doc: Category): Promise<void> {
-  await seedIdentityPostgres({
-    ref: aggregateRef(CategoryConfig, orgId, doc.id),
-    createdTag: 'category.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: CATEGORY_COLUMNS,
-    values: categoryColumnValues(doc, 1),
-    table: 'categories',
-  })
-}
-
-async function seedSubscriptionPlanDoc(orgId: string, doc: SubscriptionPlan): Promise<void> {
-  await seedIdentityPostgres({
-    ref: aggregateRef(SubscriptionPlanConfig, orgId, doc.id),
-    createdTag: 'subscription_plan.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: SUBSCRIPTION_PLAN_COLUMNS,
-    values: subscriptionPlanColumnValues(doc, 1),
-    table: 'subscription_plans',
-  })
-}
-
-async function seedAgendaBlockDoc(orgId: string, doc: AgendaBlock): Promise<void> {
-  await seedIdentityPostgres({
-    ref: aggregateRef(AgendaBlockConfig, orgId, doc.id),
-    createdTag: 'agenda_block.created',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: AGENDA_BLOCK_COLUMNS,
-    values: agendaBlockColumnValues(doc, 1),
-    table: 'agenda_blocks',
-  })
-}
-
-async function seedGoalDoc(orgId: string, doc: Goal): Promise<void> {
-  const ref = aggregateRef(GoalConfig, orgId, doc.id)
-  await seedIdentityPostgres({
-    ref,
-    createdTag: 'goal.defined',
-    data: doc,
-    createdAt: doc.createdAt,
-    columns: GOAL_COLUMNS,
-    values: goalColumnValues(doc, ref, 1),
-    table: 'goals',
-  })
+  return selectRows(table, { org_id: orgId })
 }
 
 export async function readCatalogItemByNameForAssert(
   orgId: string,
   name: string,
 ): Promise<{ name: string; categoryId: string | null; gtin14: string | null } | null> {
-  const { Client } = await import('pg')
-  const client = new Client({ connectionString: process.env.OILIO_DATABASE_URL })
-  await client.connect()
-  try {
-    const res = await client.query<{
-      name: string
-      category_id: string | null
-      gtin14: string | null
-    }>('SELECT name, category_id, gtin14 FROM catalog_items WHERE org_id = $1 AND name = $2', [
-      orgId,
-      name,
-    ])
-    const row = res.rows[0]
-    return row ? { name: row.name, categoryId: row.category_id, gtin14: row.gtin14 } : null
-  } finally {
-    await client.end()
-  }
+  const row = must(
+    await adminDb()
+      .from('catalog_items')
+      .select('name, category_id, gtin14')
+      .eq('org_id', orgId)
+      .eq('name', name)
+      .maybeSingle(),
+  )
+  return row ? { name: row.name, categoryId: row.category_id, gtin14: row.gtin14 } : null
 }
 
 export const skipOnPostgres = (): boolean => true
+
+export async function patchUser(
+  uid: string,
+  patch: TablesUpdate<'users'>,
+  updatedAt: string,
+): Promise<boolean> {
+  const rows = must(
+    await adminDb()
+      .from('users')
+      .update({ ...patch, updated_at: updatedAt })
+      .eq('uid', uid)
+      .select('uid'),
+  )
+  return rows.length > 0
+}

@@ -1,8 +1,7 @@
-// Idempotent reset of the local `oilio` event store before seeding.
+// Idempotent reset of the local `oilio` database before seeding.
 //
-// The event store is append-only with `UNIQUE(aggregate_type, org_id,
-// aggregate_id, version)`: re-running the seed without a reset would raise 23505
-// on the first `version=1` emit. So the seed TRUNCATEs every table first. This is
+// The seed uses fixed ids, so re-running it without a reset would raise 23505 on
+// the first insert. So the seed TRUNCATEs every table first. This is
 // a LOCAL DEV database — a disposable, re-seedable fixture, never production — so a
 // full truncate is safe HERE, and it is hard-guarded to localhost (below) so it can
 // never touch a remote/shared database. (This says nothing about prod: oilio runs in
@@ -33,15 +32,15 @@ function assertLocalDatabase(): void {
   }
 }
 
-// Every base table in the public schema except drizzle's migration ledger —
+// Every base table in the public schema —
 // discovered from the catalog so a new aggregate table is covered automatically
 // (no hand-maintained list to drift). `RESTART IDENTITY CASCADE` resets any
 // serials and follows FKs, so order doesn't matter.
-export async function resetEventStore(pool: Pool): Promise<void> {
+export async function resetDatabase(pool: Pool): Promise<void> {
   assertLocalDatabase()
   const { rows } = await pool.query<{ tablename: string }>(
     `SELECT tablename FROM pg_tables
-     WHERE schemaname = 'public' AND tablename <> '__drizzle_migrations'`,
+     WHERE schemaname = 'public'`,
   )
   if (rows.length === 0) {
     throw new Error('No tables found to reset — did migrations run? (pnpm db:start)')

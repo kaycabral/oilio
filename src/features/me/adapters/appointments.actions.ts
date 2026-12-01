@@ -1,7 +1,7 @@
 'use server'
 
 import {
-  Appointment,
+  type Appointment,
   type AppointmentActorRole,
   type AppointmentForOverlap,
   canCustomerCancelAppointment,
@@ -10,45 +10,64 @@ import {
   getOrgDayBoundsUtc,
   normalizeCancellationPolicy,
 } from '@/domain'
-import { AppointmentConfig } from '@/domain/aggregates'
-import { aggregateRef, appendEventToTx } from '@/domain/effect'
-import { loadActiveCatalogService } from '@/features/agenda/adapters/appointment-write-helpers'
 import { validateAppointmentWrite } from '@/features/agenda/adapters/validate-appointment-write'
-import { formatNoticeWindow } from '@/features/me/core/cancel-notice'
-import { getSessionUser } from '@/shared/auth/session'
 import {
-  type AppointmentRow,
-  rowToDoc as apptRowToDoc,
-} from '@/shared/db/pg/effect/appointment-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { commitSaga, emitEvent } from '@/shared/effect-bridge'
+  loadOwnAppointmentContext,
+  ownAppointmentUnit,
+} from '@/features/me/adapters/own-appointment-context'
+import { formatNoticeWindow } from '@/features/me/core/cancel-notice'
+import { listPublicBusy } from '@/features/self-book/adapters/public-booking'
+import { getSessionUser } from '@/shared/auth/session'
+import { sessionDb } from '@/shared/db/client'
+import { appointmentFromRow, appointmentToRow } from '@/shared/db/mappers/appointment'
+import { must } from '@/shared/db/query'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { track } from '@/shared/lib/track'
-import { listMemberOperationAppointmentsInRange } from '@/shared/org/appointment-read'
-import { getUnitById } from '@/shared/org/unit-read'
-import { Schema } from 'effect'
-
-const decodeAppointment = Schema.decodeUnknownSync(Appointment)
 
 async function loadAppointmentById(
   orgId: string,
   appointmentId: string,
 ): Promise<Appointment | null> {
-  const rows = await readUnderRls<AppointmentRow>(orgId, (client) =>
-    client
-      .query<AppointmentRow>('SELECT * FROM appointments WHERE org_id = $1 AND id = $2', [
-        orgId,
-        appointmentId,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('appointments')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', appointmentId)
+      .maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeAppointment(apptRowToDoc(row)) : null
+  return row ? appointmentFromRow(row) : null
+}
+
+/** @remarks Persists the new state of the customer's own appointment (status, times, tracking). */
+async function saveOwnAppointment(
+  next: Appointment,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { start_at, end_at, status, tracking, updated_at } = appointmentToRow(next, '')
+  try {
+    const db = await sessionDb()
+    const rows = must(
+      await db
+        .from('appointments')
+        .update({ start_at, end_at, status, tracking, updated_at })
+        .eq('org_id', next.orgId)
+        .eq('id', next.id)
+        .select('id'),
+    )
+    if (rows.length === 0) return { ok: false, error: 'Agendamento não encontrado.' }
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
 }
 
 export type SelfCancelResult = { ok: true } | { ok: false; error: string }
 
-async function readLiveUnitCancellationPolicy(orgId: string, unitId: string): Promise<unknown> {
-  const unit = await getUnitById(orgId, unitId)
+async function readLiveUnitCancellationPolicy(appointmentId: string): Promise<unknown> {
+  const context = await loadOwnAppointmentContext(appointmentId)
+  const unit = context ? ownAppointmentUnit(context) : null
   if (unit && unit.agenda.mode === 'appointment') {
     return unit.agenda.cancellationPolicy
   }
@@ -70,9 +89,7 @@ export async function cancelOwnAppointment(input: {
 
   const policy = appointment.cancellationPolicySnapshot
     ? normalizeCancellationPolicy(appointment.cancellationPolicySnapshot)
-    : normalizeCancellationPolicy(
-        await readLiveUnitCancellationPolicy(input.orgId, appointment.unitId),
-      )
+    : normalizeCancellationPolicy(await readLiveUnitCancellationPolicy(appointment.id))
 
   const check = canCustomerCancelAppointment(appointment, policy)
   if (!check.ok) {
@@ -97,15 +114,14 @@ export async function cancelOwnAppointment(input: {
   const cancelledBy: AppointmentActorRole = 'customer'
   const cancelledNoticeMinutes = computeNoticeMinutes(appointment.startAt, now)
 
-  const cancelled = await emitEvent(
-    AppointmentConfig,
-    aggregateRef(AppointmentConfig, input.orgId, input.appointmentId),
-    {
-      _tag: 'appointment.cancelled',
-      actorId: session.uid,
-      payload: { cancelledBy, cancelledAt: now, noticeMinutes: cancelledNoticeMinutes },
-    },
-  )
+  const cancelled = await saveOwnAppointment({
+    ...appointment,
+    status: 'cancelled',
+    cancelledAt: now,
+    cancelledBy,
+    cancelledNoticeMinutes,
+    updatedAt: now,
+  })
   if (!cancelled.ok) return { ok: false, error: cancelled.error }
 
   return { ok: true }
@@ -134,17 +150,15 @@ export async function loadOwnRescheduleBusy(input: {
     return { ok: false, error: 'Agendamento não encontrado.' }
   }
 
-  const unit = await getUnitById(input.orgId, appointment.unitId)
-  if (!unit) return { ok: false, error: 'Unidade não encontrada.' }
+  const context = await loadOwnAppointmentContext(appointment.id)
+  const unit = context ? ownAppointmentUnit(context) : null
+  if (!context || !unit) return { ok: false, error: 'Unidade não encontrada.' }
 
   const { startUtc, endUtc } = getOrgDayBoundsUtc(input.date, unit.timezone)
-  const busy = await listMemberOperationAppointmentsInRange(
-    input.orgId,
-    appointment.memberOperationId,
-    {
-      startUtc,
-      endUtc,
-    },
+  const busy = (await listPublicBusy(input.orgId, unit.id, { startUtc, endUtc })).filter(
+    (a) =>
+      a.memberOperationId === appointment.memberOperationId &&
+      !(a.startAt === appointment.startAt && a.endAt === appointment.endAt),
   )
   return {
     ok: true,
@@ -178,9 +192,7 @@ export async function rescheduleOwnAppointment(input: {
 
   const policy = appointment.cancellationPolicySnapshot
     ? normalizeCancellationPolicy(appointment.cancellationPolicySnapshot)
-    : normalizeCancellationPolicy(
-        await readLiveUnitCancellationPolicy(input.orgId, appointment.unitId),
-      )
+    : normalizeCancellationPolicy(await readLiveUnitCancellationPolicy(appointment.id))
   const check = canCustomerCancelAppointment(appointment, policy)
   if (!check.ok) {
     switch (check.reason) {
@@ -200,8 +212,9 @@ export async function rescheduleOwnAppointment(input: {
     }
   }
 
-  const unit = await getUnitById(input.orgId, appointment.unitId)
-  if (!unit) return { ok: false, error: 'Unidade não encontrada.' }
+  const context = await loadOwnAppointmentContext(appointment.id)
+  const unit = context ? ownAppointmentUnit(context) : null
+  if (!context || !unit) return { ok: false, error: 'Unidade não encontrada.' }
 
   const [hh, mm] = input.startTime.split(':').map(Number)
   const newStartAt = fromOrgTime(
@@ -212,9 +225,9 @@ export async function rescheduleOwnAppointment(input: {
     new Date(newStartAt).getTime() + appointment.serviceDurationMinutesSnapshot * 60_000,
   ).toISOString()
 
-  const item = await loadActiveCatalogService(input.orgId, appointment.serviceId)
-  if (typeof item === 'string') return { ok: false, error: item }
-  const serviceCategoryId = item.categoryId
+  if (context.service_name === null) return { ok: false, error: 'Serviço não encontrado' }
+  if (!context.service_active) return { ok: false, error: 'Serviço inativo' }
+  const serviceCategoryId = context.service_category_id
 
   const validation = await validateAppointmentWrite({
     orgId: input.orgId,
@@ -237,38 +250,16 @@ export async function rescheduleOwnAppointment(input: {
   if (!validation.ok) return { ok: false, error: validation.error }
 
   const now = new Date().toISOString()
-  const apptRef = aggregateRef(AppointmentConfig, input.orgId, input.appointmentId)
   const rescheduledBy: AppointmentActorRole = 'customer'
-  const moved = await commitSaga([
-    (tx) =>
-      appendEventToTx(
-        AppointmentConfig,
-        apptRef,
-        {
-          _tag: 'appointment.updated',
-          actorId: session.uid,
-          payload: { changes: { startAt: newStartAt, endAt: newEndAt } },
-        },
-        tx,
-      ),
-    (tx) =>
-      appendEventToTx(
-        AppointmentConfig,
-        apptRef,
-        {
-          _tag: 'appointment.rescheduled',
-          actorId: session.uid,
-          payload: {
-            newStartAt,
-            newEndAt,
-            rescheduledBy,
-            rescheduledAt: now,
-            noticeMinutes: computeNoticeMinutes(appointment.startAt, now),
-          },
-        },
-        tx,
-      ),
-  ])
+  const moved = await saveOwnAppointment({
+    ...appointment,
+    startAt: newStartAt,
+    endAt: newEndAt,
+    rescheduledAt: now,
+    rescheduledBy,
+    rescheduledNoticeMinutes: computeNoticeMinutes(appointment.startAt, now),
+    updatedAt: now,
+  })
   if (!moved.ok) return { ok: false, error: moved.error }
 
   track('appointment_rescheduled_self_service', {

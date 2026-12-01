@@ -1,23 +1,23 @@
-// Seed a member operation the SAME way production does — through the
-// invite-accept cascade (`features/invites/adapters/invites.actions.ts`
-// `acceptInviteSaga`): `membership.created` + `member_operation.created` as ONE
-// ACID transaction (`commitSaga`), then the PII sidecar (`member_operations_pii`)
-// and the user's `currentOrgId` patch POST-commit (idempotent, outside the
-// event-store tx).
+// Seed a member operation with the rows the production invite-accept leaves
+// behind (`accept_invite`): the global user identity, the membership, the
+// member-operation row (with its unit/service links and tax identity) and the
+// user's `currentOrgId`.
 //
-// Note: `member_operation.activated` is NOT emitted — operational readiness is
-// DERIVED on read (mobile present ∧ ≥1 unit ∧ ≥1 service), never an event
-// (brief 0068 D4 / #1226). So an "incomplete" operator (no mobile on its User)
-// is simply one whose derived status is not-ready — no separate activation step.
+// Operational readiness is DERIVED on read (mobile present ∧ ≥1 unit ∧ ≥1
+// service), so an "incomplete" operator (no mobile on its User) is simply one
+// whose derived status is not-ready.
 
 import type { CommissionRule, StoredMemberOperation, TaxIdentity } from '@/domain'
-import { membershipDocId } from '@/domain'
-import { MemberOperationConfig, MembershipConfig } from '@/domain/aggregates'
-import { aggregateRef, appendEventToTx, type SagaStep } from '@/domain/effect'
-import { upsertMemberOperationPii } from '@/shared/db/pg/pii-sidecars-store'
-import { patchUser, putUser } from '@/shared/db/pg/users-store'
-import { commitSaga } from '@/shared/effect-bridge'
+import { toJsonOrNull } from '@/shared/db/mappers/json'
+import {
+  memberOperationServiceRows,
+  memberOperationToRow,
+  memberOperationUnitRows,
+} from '@/shared/db/mappers/member-operation'
+import { membershipToRow } from '@/shared/db/mappers/membership'
+import { must } from '@/shared/db/query'
 import { buildMembership, buildUser } from '@/shared/fixtures/domain-builders'
+import { patchUserOrg, putUser, seedDb } from './db'
 import { newId } from './ids'
 
 export interface SeedMemberOperationInput {
@@ -39,12 +39,8 @@ export interface SeedMemberOperationInput {
   now: string
 }
 
-// Persists the global `users/{uid}` identity (PII: displayName/mobile), then
-// runs the membership+member-operation cascade, then the PII sidecar +
-// currentOrgId patch — mirroring the production accept-invite ordering. Returns
-// the new member-operation id.
+// Returns the new member-operation id.
 export async function seedMemberOperation(input: SeedMemberOperationInput): Promise<string> {
-  // 1. Global user identity (PII lives here, never in the event payload).
   await putUser(
     buildUser(input.userId, input.now, {
       displayName: input.displayName,
@@ -70,38 +66,19 @@ export async function seedMemberOperation(input: SeedMemberOperationInput): Prom
     updatedAt: input.now,
   }
 
-  // 2. ACID cascade: membership + member operation in one transaction.
-  const membershipStep: SagaStep = (tx) =>
-    appendEventToTx(
-      MembershipConfig,
-      aggregateRef(MembershipConfig, input.orgId, membershipDocId(input.orgId, input.userId)),
-      { _tag: 'membership.created', actorId: input.invitedBy, payload: { data: membership } },
-      tx,
-    )
-  const memberOperationStep: SagaStep = (tx) =>
-    appendEventToTx(
-      MemberOperationConfig,
-      aggregateRef(MemberOperationConfig, input.orgId, memberOperationId),
-      {
-        _tag: 'member_operation.created',
-        actorId: input.invitedBy,
-        payload: { data: memberOperation },
-      },
-      tx,
-    )
-
-  const outcome = await commitSaga([membershipStep, memberOperationStep])
-  if (!outcome.ok) {
-    throw new Error(`seedMemberOperation cascade failed for ${input.userId}: ${outcome.error}`)
-  }
-
-  // 3. Post-commit, non-aggregate writes (idempotent): PII sidecar + currentOrg.
-  await upsertMemberOperationPii({
-    orgId: input.orgId,
-    id: memberOperationId,
-    taxIdentity: input.taxIdentity ?? null,
-  })
-  await patchUser(input.userId, { current_org_id: input.orgId }, input.now)
+  const db = seedDb()
+  must(await db.from('memberships').insert(membershipToRow(membership)))
+  must(
+    await db.from('member_operations').insert({
+      ...memberOperationToRow(memberOperation),
+      tax_identity: toJsonOrNull(input.taxIdentity ?? null),
+    }),
+  )
+  const units = memberOperationUnitRows(memberOperation)
+  if (units.length > 0) must(await db.from('member_operation_units').insert(units))
+  const services = memberOperationServiceRows(memberOperation)
+  if (services.length > 0) must(await db.from('member_operation_services').insert(services))
+  await patchUserOrg(input.userId, input.orgId, input.now)
 
   return memberOperationId
 }

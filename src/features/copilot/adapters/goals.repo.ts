@@ -1,9 +1,7 @@
-import { Goal, goalDocId, type GoalType } from '@/domain'
-import { rowToDoc, type GoalRow } from '@/shared/db/pg/effect/goal-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
-
-const decodeGoal = Schema.decodeUnknownSync(Goal)
+import { goalDocId, type Goal, type GoalType } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { goalFromRow } from '@/shared/db/mappers/goal'
+import { must } from '@/shared/db/query'
 
 export async function getGoalForPeriod(
   orgId: string,
@@ -11,15 +9,14 @@ export async function getGoalForPeriod(
   unitId: string,
   period: string,
 ): Promise<Goal | null> {
-  const id = goalDocId(type, unitId, period)
-  const rows = await readUnderRls<GoalRow>(
-    orgId,
-    (client) =>
-      client
-        .query<GoalRow>('SELECT * FROM goals WHERE org_id = $1 AND id = $2', [orgId, id])
-        .then((res) => res.rows),
-    unitId,
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('goals')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', goalDocId(type, unitId, period))
+      .maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeGoal(rowToDoc(row)) : null
+  return row ? goalFromRow(row) : null
 }
