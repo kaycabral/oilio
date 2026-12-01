@@ -21,7 +21,7 @@ major_version = 17
 enabled = false
 
 [db.migrations]
-enabled = false
+enabled = true
 
 [db.seed]
 enabled = false
