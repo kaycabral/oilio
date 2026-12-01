@@ -235,7 +235,7 @@ export function SubscriptionDetail({
   }
 
   return (
-    <div className="space-y-6">
+    <>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">{customer?.name ?? 'Cliente removido'}</h1>
@@ -333,7 +333,7 @@ export function SubscriptionDetail({
           />
         )}
       </section>
-    </div>
+    </>
   )
 }
 

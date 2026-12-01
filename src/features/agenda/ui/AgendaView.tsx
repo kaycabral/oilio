@@ -115,7 +115,7 @@ export function AgendaView({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <PageHeader
         title="Agenda"
         primaryAction={{
@@ -264,6 +264,6 @@ export function AgendaView({
           canRegisterCustomer={canManageCustomers}
         />
       ) : null}
-    </div>
+    </>
   )
 }

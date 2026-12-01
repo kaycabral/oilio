@@ -3,7 +3,6 @@
 import type { FixedCostCategory } from '@/domain'
 import { FIXED_COST_DEFAULT_CATEGORY, isFixedCostCategory } from '@/domain'
 import { createFixedCost } from '@/features/finance/adapters/fixed-costs.actions'
-import { useDialogFields } from '@/hooks/use-dialog-fields'
 import {
   CreateDialog,
   Input,
@@ -53,14 +52,12 @@ function FixedCostDialog({
 }) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const fields = useDialogFields()
   const nameId = useId()
   const amountId = useId()
   const categoryId = useId()
   const [category, setCategory] = useState<FixedCostCategory>(FIXED_COST_DEFAULT_CATEGORY)
 
-  function onSubmit() {
-    const formData = fields.readFormData()
+  function onSubmit(formData: FormData) {
     setError(null)
     startTransition(async () => {
       const res = await createFixedCost(formData)
@@ -80,16 +77,10 @@ function FixedCostDialog({
       title="Novo custo fixo"
       description="Aluguel, salários, luz… vale por mês."
       onSubmit={onSubmit}
-      canSubmit={fields.isValid}
       pending={pending}
       submitLabel="Adicionar custo fixo"
     >
-      <fieldset
-        ref={fields.ref}
-        onInput={fields.refresh}
-        onChange={fields.refresh}
-        className="contents"
-      >
+      <>
         <input type="hidden" name="unitId" value={unitId} />
         <input type="hidden" name="category" value={category} />
 
@@ -147,7 +138,7 @@ function FixedCostDialog({
         </div>
 
         {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      </fieldset>
+      </>
     </CreateDialog>
   )
 }

@@ -21,20 +21,18 @@ export default async function NewSubscriptionPage() {
   if (plans.length === 0) {
     return (
       <Main width="narrow">
-        <div className="space-y-4">
-          <Breadcrumbs
-            crumbs={[
-              { label: 'Assinaturas', href: '/subscriptions' },
-              { label: 'Nova', href: null },
-            ]}
-          />
-          <PageHeader title="Nova assinatura" />
-          <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
-            <p>Nenhum plano ativo cadastrado.</p>
-            <Button asChild variant="outline" className="mt-3">
-              <Link href="/plans/new">Cadastrar plano</Link>
-            </Button>
-          </div>
+        <Breadcrumbs
+          crumbs={[
+            { label: 'Assinaturas', href: '/subscriptions' },
+            { label: 'Nova', href: null },
+          ]}
+        />
+        <PageHeader title="Nova assinatura" />
+        <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
+          <p>Nenhum plano ativo cadastrado.</p>
+          <Button asChild variant="outline" className="mt-3">
+            <Link href="/plans/new">Cadastrar plano</Link>
+          </Button>
         </div>
       </Main>
     )
@@ -43,28 +41,6 @@ export default async function NewSubscriptionPage() {
   if (customers.length === 0) {
     return (
       <Main width="narrow">
-        <div className="space-y-4">
-          <Breadcrumbs
-            crumbs={[
-              { label: 'Assinaturas', href: '/subscriptions' },
-              { label: 'Nova', href: null },
-            ]}
-          />
-          <PageHeader title="Nova assinatura" />
-          <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
-            <p>Nenhum cliente cadastrado.</p>
-            <Button asChild variant="outline" className="mt-3">
-              <Link href="/customers">Convidar cliente</Link>
-            </Button>
-          </div>
-        </div>
-      </Main>
-    )
-  }
-
-  return (
-    <Main width="narrow">
-      <div className="space-y-4">
         <Breadcrumbs
           crumbs={[
             { label: 'Assinaturas', href: '/subscriptions' },
@@ -72,17 +48,35 @@ export default async function NewSubscriptionPage() {
           ]}
         />
         <PageHeader title="Nova assinatura" />
-        <ResetAfterSubmit>
-          <RoutedEditorSheet
-            title="Nova assinatura"
-            closeHref="/subscriptions"
-            formId="new-subscriptions-form"
-            submitLabel="Criar assinatura"
-          >
-            <SubscriptionForm customers={customers} plans={plans} formId="new-subscriptions-form" />
-          </RoutedEditorSheet>
-        </ResetAfterSubmit>
-      </div>
+        <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
+          <p>Nenhum cliente cadastrado.</p>
+          <Button asChild variant="outline" className="mt-3">
+            <Link href="/customers">Convidar cliente</Link>
+          </Button>
+        </div>
+      </Main>
+    )
+  }
+
+  return (
+    <Main width="narrow">
+      <Breadcrumbs
+        crumbs={[
+          { label: 'Assinaturas', href: '/subscriptions' },
+          { label: 'Nova', href: null },
+        ]}
+      />
+      <PageHeader title="Nova assinatura" />
+      <ResetAfterSubmit>
+        <RoutedEditorSheet
+          title="Nova assinatura"
+          closeHref="/subscriptions"
+          formId="new-subscriptions-form"
+          submitLabel="Criar assinatura"
+        >
+          <SubscriptionForm customers={customers} plans={plans} formId="new-subscriptions-form" />
+        </RoutedEditorSheet>
+      </ResetAfterSubmit>
     </Main>
   )
 }

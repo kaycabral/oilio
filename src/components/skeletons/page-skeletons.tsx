@@ -2,7 +2,7 @@ import { Card, CardContent, ListSkeleton, Main, PageHeaderSkeleton, Skeleton } f
 
 export function ToolbarSkeleton() {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Skeleton className="h-9 w-full max-w-xs rounded-md" />
       <Skeleton className="h-9 w-24 rounded-md" />
       <Skeleton className="h-9 w-24 rounded-md" />
@@ -25,11 +25,9 @@ export function MetricCardSkeleton() {
 export function ListPageSkeleton({ titleWidth }: { titleWidth?: string }) {
   return (
     <Main width="default" aria-busy="true">
-      <div className="space-y-4">
-        <PageHeaderSkeleton titleWidth={titleWidth} />
-        <ToolbarSkeleton />
-        <ListSkeleton />
-      </div>
+      <PageHeaderSkeleton titleWidth={titleWidth} />
+      <ToolbarSkeleton />
+      <ListSkeleton />
     </Main>
   )
 }

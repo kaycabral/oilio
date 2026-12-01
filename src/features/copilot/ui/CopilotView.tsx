@@ -32,13 +32,13 @@ export function CopilotView(props: CopilotPageProps) {
 
 function CopilotShell({ period, children }: { period: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <>
       <PageHeader
         title="Copiloto"
         description={`Sua meta de lucro de ${formatPeriodLabel(period)} e a distância até ela.`}
       />
       {children}
-    </div>
+    </>
   )
 }
 

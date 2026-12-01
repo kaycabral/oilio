@@ -1,10 +1,9 @@
 'use client'
 
-import { SheetDialogContent } from '@/components/sheet-dialog-content'
 import { isUnitPubliclyLive } from '@/domain'
 import { useOrg } from '@/shared/org/org-context'
 import { resolveBaseUrlClient } from '@/shared/site-url-client'
-import { Button, Dialog, DialogTrigger } from '@cbrl/design'
+import { Button, Dialog, DialogTrigger, SheetDialogContent } from '@cbrl/design'
 import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { ClientInviteForm } from './ClientInviteForm'

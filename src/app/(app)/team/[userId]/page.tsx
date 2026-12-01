@@ -44,83 +44,81 @@ export default async function MemberDetailPage({
 
   return (
     <Main width="narrow">
-      <div className="space-y-6">
-        <Breadcrumbs
-          crumbs={[
-            { label: 'Equipe', href: '/team' },
-            { label: displayName, href: null },
-          ]}
+      <Breadcrumbs
+        crumbs={[
+          { label: 'Equipe', href: '/team' },
+          { label: displayName, href: null },
+        ]}
+      />
+
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold">{displayName}</h1>
+        <dl className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          <div className="flex items-center gap-1" role="group" aria-label="Email">
+            <dt>Email:</dt>
+            <dd>{memberEmail || '—'}</dd>
+          </div>
+          <div className="flex items-center gap-1" role="group" aria-label="WhatsApp">
+            <dt>WhatsApp:</dt>
+            <dd>{memberWhatsapp ? formatBrazilPhone(memberWhatsapp) : '—'}</dd>
+          </div>
+        </dl>
+      </header>
+
+      {isReadOnly ? (
+        <section className="border-border flex flex-wrap gap-x-8 gap-y-2 rounded-md border p-4">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-muted-foreground text-xs">Papel</span>
+            <span className="text-sm" role="group" aria-label="Papel">
+              {roleLabel(member.role)}
+            </span>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-muted-foreground text-xs">Status</span>
+            <span className="text-sm" role="group" aria-label="Status">
+              {STATUS_LABELS[member.status]}
+            </span>
+          </div>
+        </section>
+      ) : null}
+
+      <RemountOnReturn>
+        {renderEditableSurface({
+          isReadOnly,
+          isMemberOperator,
+          memberOperationEdit,
+          targetUserId: member.userId,
+          currentRole: member.role,
+          statusLabel: STATUS_LABELS[member.status],
+        })}
+      </RemountOnReturn>
+
+      {isMemberOperator && memberOperationEdit && memberOperationUnits.length > 0 ? (
+        <BlocksSection
+          owner={{
+            scope: 'member_operator',
+            memberOperationId: memberOperationEdit.memberOperation.id,
+            units: memberOperationUnits,
+          }}
+          blocks={memberOperationBlocks}
+          orgTimezone={orgTimezone}
+          canManage={!isReadOnly}
+          title="Bloqueios do profissional"
+          description="Ausências recorrentes (folga) ou pontuais deste profissional. Bloqueiam só a coluna dele na agenda."
         />
+      ) : null}
 
-        <header className="space-y-1">
-          <h1 className="text-2xl font-semibold">{displayName}</h1>
-          <dl className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            <div className="flex items-center gap-1" role="group" aria-label="Email">
-              <dt>Email:</dt>
-              <dd>{memberEmail || '—'}</dd>
-            </div>
-            <div className="flex items-center gap-1" role="group" aria-label="WhatsApp">
-              <dt>WhatsApp:</dt>
-              <dd>{memberWhatsapp ? formatBrazilPhone(memberWhatsapp) : '—'}</dd>
-            </div>
-          </dl>
-        </header>
+      {canToggleStatus && (member.status === 'active' || member.status === 'suspended') ? (
+        <section className="border-border rounded-md border p-4">
+          <MemberStatusToggle targetUserId={member.userId} status={member.status} />
+        </section>
+      ) : null}
 
-        {isReadOnly ? (
-          <section className="border-border flex flex-wrap gap-x-8 gap-y-2 rounded-md border p-4">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-muted-foreground text-xs">Papel</span>
-              <span className="text-sm" role="group" aria-label="Papel">
-                {roleLabel(member.role)}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="text-muted-foreground text-xs">Status</span>
-              <span className="text-sm" role="group" aria-label="Status">
-                {STATUS_LABELS[member.status]}
-              </span>
-            </div>
-          </section>
-        ) : null}
-
-        <RemountOnReturn>
-          {renderEditableSurface({
-            isReadOnly,
-            isMemberOperator,
-            memberOperationEdit,
-            targetUserId: member.userId,
-            currentRole: member.role,
-            statusLabel: STATUS_LABELS[member.status],
-          })}
-        </RemountOnReturn>
-
-        {isMemberOperator && memberOperationEdit && memberOperationUnits.length > 0 ? (
-          <BlocksSection
-            owner={{
-              scope: 'member_operator',
-              memberOperationId: memberOperationEdit.memberOperation.id,
-              units: memberOperationUnits,
-            }}
-            blocks={memberOperationBlocks}
-            orgTimezone={orgTimezone}
-            canManage={!isReadOnly}
-            title="Bloqueios do profissional"
-            description="Ausências recorrentes (folga) ou pontuais deste profissional. Bloqueiam só a coluna dele na agenda."
-          />
-        ) : null}
-
-        {canToggleStatus && (member.status === 'active' || member.status === 'suspended') ? (
-          <section className="border-border rounded-md border p-4">
-            <MemberStatusToggle targetUserId={member.userId} status={member.status} />
-          </section>
-        ) : null}
-
-        {canRemove ? (
-          <section className="border-destructive/40 rounded-md border p-4">
-            <RemoveMemberButton targetUserId={member.userId} />
-          </section>
-        ) : null}
-      </div>
+      {canRemove ? (
+        <section className="border-destructive/40 rounded-md border p-4">
+          <RemoveMemberButton targetUserId={member.userId} />
+        </section>
+      ) : null}
     </Main>
   )
 }

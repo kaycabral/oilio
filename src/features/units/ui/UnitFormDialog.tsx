@@ -1,9 +1,8 @@
 'use client'
 
-import { SheetDialogContent } from '@/components/sheet-dialog-content'
 import { defaultFirstUnitHours } from '@/features/units/core/unit-defaults'
 import { DiscardConfirmDialog, UnitCreateWizard } from '@/features/units/ui/UnitCreateWizard'
-import { Button, Dialog, DialogTrigger } from '@cbrl/design'
+import { Button, Dialog, DialogTrigger, SheetDialogContent } from '@cbrl/design'
 import { useLayoutEffect, useState } from 'react'
 
 export function UnitFormDialog({
