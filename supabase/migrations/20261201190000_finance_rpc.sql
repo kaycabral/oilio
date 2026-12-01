@@ -25,6 +25,8 @@ REVOKE EXECUTE ON FUNCTION private.order_item_is_sale(jsonb) FROM PUBLIC;
 -- close_order: closes an open order and, in the same transaction, consumes
 -- the subscription balance, decrements product stock, accrues commissions,
 -- records the sale cash movement and completes the linked appointment.
+-- Commissions accrue only on plans with the `commissions` capability (pro,
+-- advanced), checked here: the caller's flag cannot enable them on free.
 -- Returns the number of commissions created.
 CREATE FUNCTION public.close_order(
   p_org_id text,
@@ -125,7 +127,9 @@ BEGIN
   ) d
   WHERE c.org_id = p_org_id AND c.id = d.ref_id AND c.kind = 'product';
 
-  IF p_accrue_commissions AND v_payment IS NOT NULL THEN
+  IF p_accrue_commissions AND v_payment IS NOT NULL
+     AND coalesce((SELECT b.tier FROM public.org_billing b WHERE b.org_id = p_org_id), 'free')
+         IN ('pro', 'advanced') THEN
     INSERT INTO public.commissions (
       org_id, id, order_id, order_item_id, attributed_user_id, attributed_member_name,
       item_kind, item_name, item_total_cents, commission_kind, commission_value,

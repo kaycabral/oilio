@@ -17,10 +17,8 @@ import { must } from '@/shared/db/query'
 
 import {
   attemptWrite,
-  deleteSubscriptionRow,
   getSubscriptionById,
-  insertCharge,
-  insertSubscription,
+  applySubscriptionTransition,
   updateSubscription,
 } from '@/features/subscriptions/adapters/subscription-store'
 import {
@@ -144,15 +142,15 @@ export async function createSubscription(formData: FormData): Promise<Subscripti
     updatedAt: now,
   }
 
-  const outcome = await attemptWrite(async () => {
-    await insertSubscription(subscription)
-    try {
-      await insertCharge(charge)
-    } catch (err) {
-      await deleteSubscriptionRow(orgId, subId)
-      throw err
-    }
-  })
+  const outcome = await attemptWrite(() =>
+    applySubscriptionTransition({
+      orgId,
+      subscriptionId: subId,
+      subscriptionPatch: null,
+      newSubscription: subscription,
+      newCharge: charge,
+    }),
+  )
   if (!outcome.ok) return { ok: false, error: outcome.error }
   revalidatePath('/subscriptions')
   return { ok: true, subscriptionId: subId }

@@ -20,6 +20,9 @@ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, pe
   ('org-a', 'org-a_owner-a', 'owner-a', 'owner', 'active', now(), '{}', now()),
   ('org-a', 'org-a_pro-a', 'pro-a', 'member_operator', 'active', now(), '{}', now());
 
+INSERT INTO public.org_billing (org_id, id, tier, status, created_at, updated_at) VALUES
+  ('org-a', 'org-a', 'pro', 'active', now(), now());
+
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, created_at, updated_at) VALUES
   ('org-a', 'unit-a', 'Centro', 'centro', 'America/Sao_Paulo', 'fixed', 'informal',
    '{"postalCode":"1","state":"SP","city":"SP","neighborhood":"C","street":"R"}', '{}', '{}', now(), now());

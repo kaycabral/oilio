@@ -10,12 +10,11 @@ import { redirect } from 'next/navigation'
 
 import { dispatchNotificationReactions } from '@/features/notifications/adapters/reactor-dispatch'
 import {
+  applySubscriptionTransition,
   attemptWrite,
   deleteSubscriptionRow,
   getChargeById,
   getSubscriptionById,
-  insertCharge,
-  updateCharge,
   updateSubscription,
 } from '@/features/subscriptions/adapters/subscription-store'
 import {
@@ -50,18 +49,25 @@ export async function markChargePaid(chargeId: string): Promise<ChargeMutationRe
   const actorId = r.ctx.session.uid
   const now = new Date().toISOString()
 
-  const outcome = await attemptWrite(async () => {
-    await updateCharge(orgId, chargeId, {
-      status: 'paid',
-      paid_at: now,
-      failed_at: null,
-      failure_reason: null,
-      attempts: charge.attempts + 1,
-      last_actor_uid: actorId,
-      updated_at: now,
-    })
-    await updateSubscription(orgId, charge.subscriptionId, settledPatch(sub.status, now))
-  })
+  const outcome = await attemptWrite(() =>
+    applySubscriptionTransition({
+      orgId,
+      subscriptionId: charge.subscriptionId,
+      subscriptionPatch: settledPatch(sub.status, now),
+      charge: {
+        id: chargeId,
+        patch: {
+          status: 'paid',
+          paid_at: now,
+          failed_at: null,
+          failure_reason: null,
+          attempts: charge.attempts + 1,
+          last_actor_uid: actorId,
+          updated_at: now,
+        },
+      },
+    }),
+  )
   if (!outcome.ok) return { ok: false, error: outcome.error }
   revalidatePath('/subscriptions')
   revalidatePath(`/subscriptions/${charge.subscriptionId}`)
@@ -101,17 +107,24 @@ export async function markChargeFailed(
     })
   }
 
-  const outcome = await attemptWrite(async () => {
-    await updateCharge(orgId, chargeId, {
-      status: nextCharge.status,
-      failed_at: now,
-      failure_reason: failureReason,
-      attempts: nextCharge.attempts,
-      last_actor_uid: actorId,
-      updated_at: now,
-    })
-    await updateSubscription(orgId, subscriptionId, chargeFailedPatch(subStatus, now))
-  })
+  const outcome = await attemptWrite(() =>
+    applySubscriptionTransition({
+      orgId,
+      subscriptionId,
+      subscriptionPatch: chargeFailedPatch(subStatus, now),
+      charge: {
+        id: chargeId,
+        patch: {
+          status: nextCharge.status,
+          failed_at: now,
+          failure_reason: failureReason,
+          attempts: nextCharge.attempts,
+          last_actor_uid: actorId,
+          updated_at: now,
+        },
+      },
+    }),
+  )
   if (!outcome.ok) return { ok: false, error: outcome.error }
   await dispatchFailureNotification()
   revalidatePath('/subscriptions')
@@ -173,10 +186,14 @@ export async function renewSubscription(subscriptionId: string): Promise<ChargeM
     })
   }
 
-  const outcome = await attemptWrite(async () => {
-    await insertCharge(charge)
-    await updateSubscription(orgId, subscriptionId, renewedPatch(nextPeriod, nextPeriod.endAt, now))
-  })
+  const outcome = await attemptWrite(() =>
+    applySubscriptionTransition({
+      orgId,
+      subscriptionId,
+      subscriptionPatch: renewedPatch(nextPeriod, nextPeriod.endAt, now),
+      newCharge: charge,
+    }),
+  )
   if (!outcome.ok) return { ok: false, error: outcome.error }
   await dispatchRenewalNotification()
   revalidatePath('/subscriptions')
