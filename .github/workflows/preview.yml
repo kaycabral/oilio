@@ -1,0 +1,35 @@
+# Vercel preview of a PR, on demand: only while the PR carries the `preview`
+# label (add it to deploy; every push after that redeploys; remove it to stop).
+# Vercel's Git integration is off (vercel.json), so nothing else deploys PRs;
+# the build runs here and only the prebuilt output is uploaded (toolkit
+# vercel-deploy.yml). Never Dependabot, never forks: neither gets the secret.
+name: Preview
+
+on:
+  pull_request:
+    types: [labeled, opened, reopened, synchronize]
+
+# A newer push supersedes the deploy in flight: one deployment per burst.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: Deploy
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    uses: kaycabral/toolkit/.github/workflows/vercel-deploy.yml@c905302b418b8f1bac084f49120324ee33429f5f # main
+    with:
+      environment: preview
+      project-id: ${{ vars.VERCEL_PROJECT_ID }}
+    # Required for the called job to read its environment's VERCEL_TOKEN.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
+    permissions:
+      contents: read
+      pull-requests: write
