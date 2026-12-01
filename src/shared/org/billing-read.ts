@@ -22,7 +22,16 @@ export function freeOrgBilling(orgId: string): StoredOrgBilling {
   }
 }
 
+export function isBillingEnabled(): boolean {
+  return process.env.BILLING_ENABLED !== 'false'
+}
+
+export function complimentaryOrgBilling(orgId: string): StoredOrgBilling {
+  return { ...freeOrgBilling(orgId), tier: 'advanced' }
+}
+
 export async function getOrgBilling(orgId: string): Promise<StoredOrgBilling> {
+  if (!isBillingEnabled()) return complimentaryOrgBilling(orgId)
   const db = await sessionDb()
   const row = must(await db.from('org_billing').select('*').eq('org_id', orgId).maybeSingle())
   return row ? orgBillingFromRow(row) : freeOrgBilling(orgId)

@@ -19,7 +19,10 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/shared/org/membership', () => ({ guardCapability: mocks.guardCapability }))
-vi.mock('@/shared/org/billing-read', () => ({ getOrgBilling: mocks.getOrgBilling }))
+vi.mock('@/shared/org/billing-read', () => ({
+  getOrgBilling: mocks.getOrgBilling,
+  isBillingEnabled: () => process.env.BILLING_ENABLED !== 'false',
+}))
 vi.mock('@/shared/org/unit-read', () => ({ listUnitsForOrg: mocks.listUnitsForOrg }))
 vi.mock('@/shared/billing/stripe-prices', () => ({ stripePriceId: mocks.stripePriceId }))
 vi.mock('@cbrl/env', () => ({ requireEnv: mocks.requireEnv }))
