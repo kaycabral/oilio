@@ -73,8 +73,8 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
     ).toBeVisible()
 
     await section.getByRole('button', { name: 'Novo bloqueio' }).click()
-    await section.locator('input[name="reason"]').fill(reason)
-    await section.getByRole('button', { name: 'Criar' }).click()
+    await authedPage.getByRole('dialog').locator('input[name="reason"]').fill(reason)
+    await authedPage.getByRole('dialog').getByRole('button', { name: 'Criar' }).click()
     await expect(section.getByText(reason, { exact: true })).toBeVisible({ timeout: 5000 })
 
     const agenda = new AgendaPage(authedPage)

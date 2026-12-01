@@ -1,17 +1,10 @@
 'use client'
 
+import { SheetDialogContent } from '@/components/sheet-dialog-content'
 import { isUnitPubliclyLive } from '@/domain'
 import { useOrg } from '@/shared/org/org-context'
 import { resolveBaseUrlClient } from '@/shared/site-url-client'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@cbrl/design'
+import { Button, Dialog, DialogTrigger } from '@cbrl/design'
 import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { ClientInviteForm } from './ClientInviteForm'
@@ -46,15 +39,14 @@ export function ClientInviteDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Convidar cliente</DialogTitle>
-          <DialogDescription>
-            {canInvite
-              ? `O convite é para a unidade ${activeUnit.name}. Informe o WhatsApp do cliente — ele faz o próprio cadastro pelo link, você não digita os dados dele.`
-              : 'Para convidar clientes, ative o agendamento público desta unidade.'}
-          </DialogDescription>
-        </DialogHeader>
+      <SheetDialogContent
+        title="Convidar cliente"
+        description={
+          canInvite
+            ? `O convite é para a unidade ${activeUnit.name}. Informe o WhatsApp do cliente — ele faz o próprio cadastro pelo link, você não digita os dados dele.`
+            : 'Para convidar clientes, ative o agendamento público desta unidade.'
+        }
+      >
         {canInvite ? (
           <ClientInviteForm
             unitSlug={activeUnit.slug}
@@ -70,7 +62,7 @@ export function ClientInviteDialog({
             seletor do topo.
           </p>
         )}
-      </DialogContent>
+      </SheetDialogContent>
     </Dialog>
   )
 }

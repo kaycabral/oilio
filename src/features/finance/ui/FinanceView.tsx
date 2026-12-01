@@ -8,32 +8,20 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
-  PageHeader,
   Typography,
 } from '@cbrl/design'
-import { FixedCostForm } from './FixedCostForm'
+import { FinanceHeader } from './FixedCostForm'
 import { FixedCostList } from './FixedCostList'
 
 export function FinanceView(props: FinancePageProps) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Financeiro" description="Custos fixos e ponto de equilíbrio da unidade." />
+      <FinanceHeader unitId={props.hasActiveUnit ? props.unitId : null} />
 
       {props.hasActiveUnit ? (
         <>
           <BreakEvenCard breakEven={props.breakEven} />
-          <div className="grid gap-6 md:grid-cols-2">
-            <FixedCostList fixedCosts={props.fixedCosts} />
-            <Card>
-              <CardHeader>
-                <CardTitle>Adicionar custo fixo</CardTitle>
-                <CardDescription>Aluguel, salários, luz… vale por mês.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <FixedCostForm unitId={props.unitId} />
-              </CardContent>
-            </Card>
-          </div>
+          <FixedCostList fixedCosts={props.fixedCosts} />
         </>
       ) : (
         <EmptyState

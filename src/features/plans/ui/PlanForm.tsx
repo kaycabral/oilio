@@ -2,9 +2,9 @@
 
 import {
   BILLING_CYCLES,
+  isCatalogService,
   type CatalogItem,
   type Category,
-  isCatalogService,
   type StoredUnit,
   type SubscriptionPlan,
 } from '@/domain'
@@ -29,6 +29,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  cn,
 } from '@cbrl/design'
 import { useId, useState, useTransition } from 'react'
 
@@ -37,11 +38,13 @@ export function PlanForm({
   units,
   catalogItems,
   categories,
+  formId,
 }: {
   plan?: SubscriptionPlan
   units: StoredUnit[]
   catalogItems: CatalogItem[]
   categories: Category[]
+  formId?: string
 }) {
   const uid = useId()
   const [pending, startTransition] = useTransition()
@@ -78,6 +81,7 @@ export function PlanForm({
 
   return (
     <form
+      id={formId}
       ref={formRef}
       action={onSubmit}
       onInput={refresh}
@@ -305,7 +309,7 @@ export function PlanForm({
       </div>
 
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      <div className="flex justify-end pt-2">
+      <div className={cn('flex justify-end pt-2', formId && 'max-md:hidden')}>
         <Button type="submit" disabled={pending || !isValid}>
           {(() => {
             if (pending) return 'Salvando…'

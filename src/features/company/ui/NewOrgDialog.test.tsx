@@ -30,10 +30,22 @@ function openDialog() {
   render(<OpenDialog />)
 }
 
+function fillForm() {
+  fireEvent.input(screen.getByLabelText('Nome do negócio'), {
+    target: { value: 'Barbearia Nova' },
+  })
+  const select = screen
+    .getAllByRole('combobox', { hidden: true })
+    .find((el) => el instanceof HTMLSelectElement)
+  if (select) fireEvent.change(select, { target: { value: 'barbershop' } })
+}
+
 function submitForm() {
+  fillForm()
   const submit = screen.getByRole('button', { name: /Criar negócio/i })
   const form = submit instanceof HTMLButtonElement ? submit.form : null
   expect(form).not.toBeNull()
+  expect(submit).toBeEnabled()
   fireEvent.submit(form ?? submit)
 }
 
