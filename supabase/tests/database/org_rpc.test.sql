@@ -1,7 +1,7 @@
 -- Org lifecycle functions (20261201190200_org_rpc.sql): onboarding, invite
 -- acceptance and customer registration, called through the Data API roles.
 BEGIN;
-SELECT plan(25);
+SELECT plan(29);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -112,6 +112,30 @@ SELECT results_eq($$ SELECT created FROM public.join_org_as_customer((SELECT org
   $$ VALUES (true) $$, 'a visitor joins as a customer');
 SELECT results_eq($$ SELECT created FROM public.join_org_as_customer((SELECT org FROM ids)) $$,
   $$ VALUES (false) $$, 'joining again is idempotent');
+
+-- customer self-cancel -----------------------------------------------------------------
+RESET ROLE;
+INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, created_at, updated_at)
+SELECT org, 'unit-1', 'Centro', 'centro', 'America/Sao_Paulo', 'fixed', 'informal',
+       '{"postalCode":"01000000","state":"SP","city":"SP","neighborhood":"Sé","street":"Rua A"}', '{}', '{}', now(), now()
+FROM ids;
+INSERT INTO public.subscriptions (org_id, id, unit_id, customer_id, customer_user_id, status, billing_cycle,
+  cancel_at_period_end, past_due_cycles, past_due_threshold, plan, current_period, created_at, updated_at)
+SELECT c.org_id, 'sub-1', 'unit-1', c.id, 'late', 'active', 'monthly', false, 0, 2, '{}', '{}', now(), now()
+FROM public.customers c WHERE c.user_id = 'late';
+
+SELECT pg_temp.as_user('pro');
+SET LOCAL ROLE authenticated;
+SELECT results_eq($$ SELECT public.cancel_own_subscription((SELECT org FROM ids), 'sub-1') $$,
+  $$ VALUES (false) $$, 'nobody cancels someone else''s subscription');
+SELECT pg_temp.as_user('late');
+SELECT results_eq($$ SELECT public.cancel_own_subscription((SELECT org FROM ids), 'sub-1') $$,
+  $$ VALUES (true) $$, 'a customer schedules the end of their own subscription');
+SELECT results_eq($$ SELECT public.cancel_own_subscription((SELECT org FROM ids), 'sub-1') $$,
+  $$ VALUES (false) $$, 'scheduling twice is refused');
+RESET ROLE;
+SELECT results_eq($$ SELECT cancel_at_period_end, cancellation_reason FROM public.subscriptions WHERE id = 'sub-1' $$,
+  $$ VALUES (true, 'self_cancel') $$, 'the subscription ends at the period end');
 
 SELECT * FROM finish();
 ROLLBACK;

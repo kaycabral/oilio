@@ -884,6 +884,9 @@ isOneToOne: false
               "outcome": string,"role": string
             }[]
                            },
+"cancel_own_subscription":
+{ Args: { "p_org_id": string,"p_subscription_id": string }; Returns: boolean
+                           },
 "create_org":
 { Args: { "p_name": string,"p_slug": string,"p_vertical": string }; Returns: string
                            },

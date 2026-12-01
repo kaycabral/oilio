@@ -224,6 +224,28 @@ BEGIN
 END
 $$;
 
+-- A customer schedules the end of their own subscription at the period end
+-- (subscriptions are otherwise written only with canManageSubscriptions).
+-- Returns false when it is not theirs, already ended or already scheduled.
+CREATE FUNCTION public.cancel_own_subscription(p_org_id text, p_subscription_id text)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  caller text := private.current_uid();
+BEGIN
+  IF caller IS NULL THEN
+    RAISE EXCEPTION 'not signed in' USING ERRCODE = '42501';
+  END IF;
+  UPDATE public.subscriptions s
+  SET cancel_at_period_end = true, cancellation_reason = 'self_cancel', updated_at = now()
+  WHERE s.org_id = p_org_id AND s.id = p_subscription_id AND s.customer_user_id = caller
+    AND s.status IN ('active', 'past_due') AND NOT s.cancel_at_period_end;
+  RETURN FOUND;
+END
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.cancel_own_subscription(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cancel_own_subscription(text, text) TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.create_org(text, text, text) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.invite_preview(text, text, text) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION public.accept_invite(text, text, text) FROM PUBLIC, anon;
