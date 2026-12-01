@@ -1,4 +1,4 @@
-import { Appointment, Order, Subscription } from '@/domain'
+import type { Appointment, Order, Subscription } from '@/domain'
 import type { DashboardFilters } from '@/features/dashboard/core/filters'
 import {
   type DashboardKpis,
@@ -6,46 +6,22 @@ import {
   subscriptionMrrCents,
   sumOrderTotals,
 } from '@/features/dashboard/core/kpis'
-import {
-  type AppointmentRow,
-  rowToDoc as apptRowToDoc,
-} from '@/shared/db/pg/effect/appointment-projector'
-import { type OrderRow, rowToDoc as orderRowToDoc } from '@/shared/db/pg/effect/order-projector'
-import {
-  type SubscriptionRow,
-  rowToDoc as subscriptionRowToDoc,
-} from '@/shared/db/pg/effect/subscription-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
+import { sessionDb } from '@/shared/db/client'
+import { appointmentFromRow } from '@/shared/db/mappers/appointment'
+import { orderFromRow } from '@/shared/db/mappers/order'
+import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
+import { must } from '@/shared/db/query'
 import 'server-only'
-
-const decodeOrder = Schema.decodeUnknownSync(Order)
-const decodeAppointment = Schema.decodeUnknownSync(Appointment)
-const decodeSubscription = Schema.decodeUnknownSync(Subscription)
 
 async function loadSubscriptionsByStatus(
   orgId: string,
   status: Subscription['status'],
   unitId: string | null,
 ): Promise<Subscription[]> {
-  const params: unknown[] = [orgId, status]
-  let unitClause = ''
-  if (unitId !== null) {
-    params.push(unitId)
-    unitClause = ` AND unit_id = $${params.length}`
-  }
-  const rows = await readUnderRls<SubscriptionRow>(
-    orgId,
-    (client) =>
-      client
-        .query<SubscriptionRow>(
-          `SELECT * FROM subscriptions WHERE org_id = $1 AND status = $2${unitClause}`,
-          params,
-        )
-        .then((res) => res.rows),
-    unitId ?? '',
-  )
-  return rows.map((r) => decodeSubscription(subscriptionRowToDoc(r)))
+  const db = await sessionDb()
+  let query = db.from('subscriptions').select('*').eq('org_id', orgId).eq('status', status)
+  if (unitId !== null) query = query.eq('unit_id', unitId)
+  return must(await query).map(subscriptionFromRow)
 }
 
 type QueryWindow = {
@@ -55,42 +31,28 @@ type QueryWindow = {
 }
 
 async function loadClosedOrdersInWindow(orgId: string, win: QueryWindow): Promise<Order[]> {
-  const unitClause = win.unitId === null ? 'unit_id IS NULL' : 'unit_id = $4'
-  const params: unknown[] = [orgId, win.fromUtc, win.toUtcExclusive]
-  if (win.unitId !== null) params.push(win.unitId)
-  const rows = await readUnderRls<OrderRow>(
-    orgId,
-    (client) =>
-      client
-        .query<OrderRow>(
-          `SELECT * FROM orders
-             WHERE org_id = $1 AND status = 'closed'
-               AND closed_at >= $2 AND closed_at < $3 AND ${unitClause}`,
-          params,
-        )
-        .then((res) => res.rows),
-    win.unitId ?? '',
-  )
-  return rows.map((r) => decodeOrder(orderRowToDoc(r)))
+  const db = await sessionDb()
+  let query = db
+    .from('orders')
+    .select('*')
+    .eq('org_id', orgId)
+    .eq('status', 'closed')
+    .gte('closed_at', win.fromUtc)
+    .lt('closed_at', win.toUtcExclusive)
+  if (win.unitId !== null) query = query.eq('unit_id', win.unitId)
+  return must(await query).map(orderFromRow)
 }
 
 async function loadAppointmentsInWindow(orgId: string, win: QueryWindow): Promise<Appointment[]> {
-  const unitClause = win.unitId === null ? 'unit_id IS NULL' : 'unit_id = $4'
-  const params: unknown[] = [orgId, win.fromUtc, win.toUtcExclusive]
-  if (win.unitId !== null) params.push(win.unitId)
-  const rows = await readUnderRls<AppointmentRow>(
-    orgId,
-    (client) =>
-      client
-        .query<AppointmentRow>(
-          `SELECT * FROM appointments
-             WHERE org_id = $1 AND start_at >= $2 AND start_at < $3 AND ${unitClause}`,
-          params,
-        )
-        .then((res) => res.rows),
-    win.unitId ?? '',
-  )
-  return rows.map((r) => decodeAppointment(apptRowToDoc(r)))
+  const db = await sessionDb()
+  let query = db
+    .from('appointments')
+    .select('*')
+    .eq('org_id', orgId)
+    .gte('start_at', win.fromUtc)
+    .lt('start_at', win.toUtcExclusive)
+  if (win.unitId !== null) query = query.eq('unit_id', win.unitId)
+  return must(await query).map(appointmentFromRow)
 }
 
 export async function loadDashboardKpis(

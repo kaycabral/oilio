@@ -882,6 +882,9 @@ isOneToOne: false
             "close_order":
 { Args: { "p_accrue_commissions": boolean,"p_member_names"?: Json,"p_order_id": string,"p_org_id": string,"p_payment_method"?: string,"p_subscription_id"?: string }; Returns: number
                            },
+"supersede_fixed_cost":
+{ Args: { "p_amount_cents": number,"p_effective_from": string,"p_fixed_cost_id": string,"p_next_id": string,"p_org_id": string }; Returns: undefined
+                           },
 "undo_close_order":
 { Args: { "p_order_id": string,"p_org_id": string }; Returns: undefined
                            }

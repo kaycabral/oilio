@@ -1,10 +1,11 @@
 'use server'
 
 import { GOAL_TARGET_MIN_CENTS, goalDocId, isValidGoalPeriod, type Goal } from '@/domain'
-import { GoalConfig } from '@/domain/aggregates'
 import { hasCapability } from '@/domain/billing/capabilities'
-import { aggregateRef } from '@/domain/effect'
-import { emitEvent } from '@/shared/effect-bridge'
+import { sessionDb } from '@/shared/db/client'
+import { goalToRow } from '@/shared/db/mappers/goal'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { getOrgTier } from '@/shared/org/billing-read'
 import { requireManagerCtx } from '@/shared/org/membership'
@@ -65,12 +66,9 @@ export async function defineGoal(formData: FormData): Promise<GoalMutationResult
     updatedAt: now,
   }
 
-  const created = await emitEvent(GoalConfig, aggregateRef(GoalConfig, orgId, id), {
-    _tag: 'goal.defined',
-    actorId: r.ctx.session.uid,
-    payload: { data: goal },
-  })
-  if (!created.ok) return created
+  const db = await sessionDb()
+  const { error } = await db.from('goals').insert(goalToRow(goal))
+  if (error) return { ok: false, error: messageForCategory(classifyError(error)) }
 
   revalidatePath('/copilot')
   return { ok: true }
@@ -85,12 +83,15 @@ export async function updateGoal(goalId: string, formData: FormData): Promise<Go
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
   const orgId = r.ctx.membership.orgId
-  const updated = await emitEvent(GoalConfig, aggregateRef(GoalConfig, orgId, goalId), {
-    _tag: 'goal.updated',
-    actorId: r.ctx.session.uid,
-    payload: { changes: { targetCents: parsed.targetCents } },
-  })
-  if (!updated.ok) return updated
+  const db = await sessionDb()
+  const { data, error } = await db
+    .from('goals')
+    .update({ target_cents: parsed.targetCents, updated_at: new Date().toISOString() })
+    .eq('org_id', orgId)
+    .eq('id', goalId)
+    .select('id')
+  if (error) return { ok: false, error: messageForCategory(classifyError(error)) }
+  if (data.length === 0) return { ok: false, error: 'Meta não encontrada' }
 
   revalidatePath('/copilot')
   return { ok: true }

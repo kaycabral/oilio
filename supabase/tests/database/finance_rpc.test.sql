@@ -1,6 +1,6 @@
 -- Order close / undo RPCs (20261201190000_finance_rpc.sql).
 BEGIN;
-SELECT plan(17);
+SELECT plan(20);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -92,6 +92,20 @@ SELECT results_eq($$ SELECT stock, (SELECT (current_period ->> 'consumed')::int 
   $$ VALUES (10::bigint, 1) $$, 'stock and subscription balance are restored');
 SELECT throws_ok($$ SELECT public.undo_close_order('org-a', 'ord-1') $$,
   'P0001', 'order_not_closed', 'an open order cannot be undone');
+RESET ROLE;
+
+INSERT INTO public.fixed_costs (org_id, id, unit_id, series_id, name, category, amount_cents, effective_from, created_at, updated_at) VALUES
+  ('org-a', 'fc-1', 'unit-a', 'fc-1', 'Aluguel', 'expense_admin', 100000, '2026-01-01', now(), now());
+
+SELECT pg_temp.as_user('owner-a');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT public.supersede_fixed_cost('org-a', 'fc-1', 'fc-2', 120000, '2026-06-01') $$,
+  'a fixed cost is superseded');
+SELECT results_eq($$ SELECT id, amount_cents, effective_to IS NULL FROM public.fixed_costs WHERE series_id = 'fc-1' ORDER BY effective_from $$,
+  $$ VALUES ('fc-1'::text, 100000::bigint, false), ('fc-2'::text, 120000::bigint, true) $$,
+  'the old period closes and the next opens in the same series');
+SELECT throws_ok($$ SELECT public.supersede_fixed_cost('org-a', 'fc-1', 'fc-3', 1, '2026-09-01') $$,
+  'P0001', 'fixed_cost_not_current', 'only the current period can be superseded');
 RESET ROLE;
 
 SELECT * FROM finish();

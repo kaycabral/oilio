@@ -1,31 +1,26 @@
-import { CashMovement, type CashMovementTotals, computeMovementTotals } from '@/domain'
+import { type CashMovement, type CashMovementTotals, computeMovementTotals } from '@/domain'
 import type { CashReportRange } from '@/features/cash/core/range'
-import {
-  type CashMovementRow,
-  rowToDoc as cashMovementRowToDoc,
-} from '@/shared/db/pg/effect/cash-movement-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { cashMovementFromRow } from '@/shared/db/mappers/cash-movement'
+import { must } from '@/shared/db/query'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
-import { Schema } from 'effect'
 import 'server-only'
-
-const decodeCashMovement = Schema.decodeUnknownSync(CashMovement)
 
 async function loadMovementsInWindow(
   orgId: string,
   range: CashReportRange,
 ): Promise<CashMovement[]> {
-  const rows = await readUnderRls<CashMovementRow>(orgId, (client) =>
-    client
-      .query<CashMovementRow>(
-        `SELECT * FROM cash_movements
-           WHERE org_id = $1 AND created_at >= $2 AND created_at <= $3
-           ORDER BY created_at ASC`,
-        [orgId, range.fromIso, range.toIso],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('cash_movements')
+      .select('*')
+      .eq('org_id', orgId)
+      .gte('created_at', range.fromIso)
+      .lte('created_at', range.toIso)
+      .order('created_at'),
   )
-  return rows.map((r) => decodeCashMovement(cashMovementRowToDoc(r)))
+  return rows.map(cashMovementFromRow)
 }
 
 export type SalesSectionData = {

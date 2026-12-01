@@ -1,7 +1,8 @@
-import { Order, type Customer } from '@/domain'
+import type { Customer, Order } from '@/domain'
 import { getSessionUser } from '@/shared/auth/session'
-import { rowToDoc as orderRowToDoc, type OrderRow } from '@/shared/db/pg/effect/order-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
+import { sessionDb } from '@/shared/db/client'
+import { orderFromRow } from '@/shared/db/mappers/order'
+import { must } from '@/shared/db/query'
 import { filterBySearch } from '@/shared/list/filter-by-search'
 import { resolveListSurfaceState } from '@/shared/list/list-page-state'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
@@ -9,11 +10,8 @@ import { listCustomersForOrg } from '@/shared/org/customer-read'
 import { getActiveOrgContext } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
 import { isSupabaseConfigured } from '@cbrl/supabase'
-import { Schema } from 'effect'
 import { redirect } from 'next/navigation'
 import 'server-only'
-
-const decodeOrder = Schema.decodeUnknownSync(Order)
 
 export type OrdersFilter = 'open' | 'closed' | 'all'
 
@@ -53,22 +51,11 @@ export async function loadOrdersPage(searchParams: {
   const vertical = org?.vertical ?? 'barbershop'
   const isAgendaVertical = vertical === 'barbershop'
 
-  const params: unknown[] = [orgId, activeUnitId]
-  let statusClause = ''
-  if (filter !== 'all') {
-    params.push(filter)
-    statusClause = ` AND status = $${params.length}`
-  }
-  const orderRows = await readUnderRls<OrderRow>(orgId, (client) =>
-    client
-      .query<OrderRow>(
-        `SELECT * FROM orders WHERE org_id = $1 AND unit_id = $2${statusClause}
-           ORDER BY created_at DESC LIMIT 100`,
-        params,
-      )
-      .then((res) => res.rows),
-  )
-  const statusSlice = orderRows.map((row) => decodeOrder(orderRowToDoc(row)))
+  const db = await sessionDb()
+  let query = db.from('orders').select('*').eq('org_id', orgId).eq('unit_id', activeUnitId)
+  if (filter !== 'all') query = query.eq('status', filter)
+  const orderRows = must(await query.order('created_at', { ascending: false }).limit(100))
+  const statusSlice = orderRows.map(orderFromRow)
 
   const allCustomers = await listCustomersForOrg(ctx.membership.orgId)
   const customers: Record<string, Customer> = Object.fromEntries(allCustomers.map((c) => [c.id, c]))
@@ -81,15 +68,8 @@ export async function loadOrdersPage(searchParams: {
   const visibleCount = orders.length
   let hasAnyData = visibleCount > 0
   if (!hasAnyData) {
-    const anyOrder = await readUnderRls<{ one: number }>(orgId, (client) =>
-      client
-        .query<{
-          one: number
-        }>('SELECT 1 AS one FROM orders WHERE org_id = $1 AND unit_id = $2 LIMIT 1', [
-          orgId,
-          activeUnitId,
-        ])
-        .then((res) => res.rows),
+    const anyOrder = must(
+      await db.from('orders').select('id').eq('org_id', orgId).eq('unit_id', activeUnitId).limit(1),
     )
     hasAnyData = anyOrder.length > 0
   }

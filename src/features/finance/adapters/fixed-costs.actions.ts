@@ -8,13 +8,6 @@ import {
   type FixedCost,
   type FixedCostOverride,
 } from '@/domain'
-import { FixedCostConfig, FixedCostOverrideConfig } from '@/domain/aggregates'
-import {
-  aggregateRef,
-  appendEventToTx,
-  type SagaStep,
-  type TransactionContext,
-} from '@/domain/effect'
 import { firstInstantOfMonthUtc, toOrgMonth } from '@/domain/utils/competence-month'
 import {
   getFixedCostById,
@@ -24,8 +17,12 @@ import {
   parseEffectiveFromMonth,
   parseFixedCostForm,
 } from '@/features/finance/core/fixed-cost-form'
+import { sessionDb } from '@/shared/db/client'
+import { fixedCostToRow } from '@/shared/db/mappers/fixed-cost'
+import { fixedCostOverrideToRow } from '@/shared/db/mappers/fixed-cost-override'
 import { newId } from '@/shared/db/new-id'
-import { commitSaga, emitEvent } from '@/shared/effect-bridge'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'
 import { getUnitTimezone } from '@/shared/org/unit-read'
@@ -35,6 +32,21 @@ import { revalidatePath } from 'next/cache'
 export type FixedCostMutationResult = { ok: true } | { ok: false; error: string }
 
 const UNIT_FIELD = 'unitId'
+
+const NOT_FOUND = 'Custo fixo não encontrado'
+
+function failure(error: { message: string }): FixedCostMutationResult {
+  if (error.message === 'fixed_cost_not_found') return { ok: false, error: NOT_FOUND }
+  if (error.message === 'fixed_cost_not_current') {
+    return { ok: false, error: 'Só a vigência corrente pode ser alterada' }
+  }
+  return { ok: false, error: messageForCategory(classifyError(error)) }
+}
+
+function done(): FixedCostMutationResult {
+  revalidatePath('/finance')
+  return { ok: true }
+}
 
 export async function createFixedCost(formData: FormData): Promise<FixedCostMutationResult> {
   const r = await requireManagerCtx()
@@ -63,15 +75,9 @@ export async function createFixedCost(formData: FormData): Promise<FixedCostMuta
     createdAt: now,
     updatedAt: now,
   }
-  const created = await emitEvent(
-    FixedCostConfig,
-    aggregateRef(FixedCostConfig, orgId, id),
-    { _tag: 'fixed_cost.created', actorId: r.ctx.session.uid, payload: { data: cost } },
-    { orgId, unitId },
-  )
-  if (!created.ok) return { ok: false, error: created.error }
-  revalidatePath('/finance')
-  return { ok: true }
+  const db = await sessionDb()
+  const { error } = await db.from('fixed_costs').insert(fixedCostToRow(cost))
+  return error ? failure(error) : done()
 }
 
 export async function updateFixedCostValue(
@@ -83,7 +89,7 @@ export async function updateFixedCostValue(
   const orgId = r.ctx.membership.orgId
 
   const current = await getFixedCostById(orgId, fixedCostId)
-  if (!current) return { ok: false, error: 'Custo fixo não encontrado' }
+  if (!current) return { ok: false, error: NOT_FOUND }
   if (current.effectiveTo !== null) {
     return { ok: false, error: 'Só a vigência corrente pode ser alterada' }
   }
@@ -99,43 +105,15 @@ export async function updateFixedCostValue(
     return { ok: false, error: 'A nova vigência deve começar depois da atual' }
   }
 
-  const now = new Date().toISOString()
-  const nextId = newId()
-  const next: FixedCost = {
-    ...current,
-    id: nextId,
-    amountCents: amountCents,
-    effectiveFrom: changeAt,
-    effectiveTo: null,
-    createdAt: now,
-    updatedAt: now,
-  }
-
-  const steps: SagaStep[] = [
-    (tx: TransactionContext) =>
-      appendEventToTx(
-        FixedCostConfig,
-        aggregateRef(FixedCostConfig, orgId, current.id),
-        {
-          _tag: 'fixed_cost.superseded',
-          actorId: r.ctx.session.uid,
-          payload: { effectiveTo: changeAt },
-        },
-        tx,
-      ),
-    (tx: TransactionContext) =>
-      appendEventToTx(
-        FixedCostConfig,
-        aggregateRef(FixedCostConfig, orgId, nextId),
-        { _tag: 'fixed_cost.created', actorId: r.ctx.session.uid, payload: { data: next } },
-        tx,
-      ),
-  ]
-
-  const res = await commitSaga(steps, { orgId, unitId: current.unitId })
-  if (!res.ok) return { ok: false, error: res.error }
-  revalidatePath('/finance')
-  return { ok: true }
+  const db = await sessionDb()
+  const { error } = await db.rpc('supersede_fixed_cost', {
+    p_org_id: orgId,
+    p_fixed_cost_id: current.id,
+    p_next_id: newId(),
+    p_amount_cents: amountCents,
+    p_effective_from: changeAt,
+  })
+  return error ? failure(error) : done()
 }
 
 export async function updateFixedCostMeta(
@@ -147,9 +125,9 @@ export async function updateFixedCostMeta(
   const orgId = r.ctx.membership.orgId
 
   const current = await getFixedCostById(orgId, fixedCostId)
-  if (!current) return { ok: false, error: 'Custo fixo não encontrado' }
+  if (!current) return { ok: false, error: NOT_FOUND }
 
-  const changes: Partial<FixedCost> = {}
+  const changes: { name?: string; category?: FixedCost['category'] } = {}
   const name = formString(formData, 'name').trim()
   if (name !== '') {
     if (name.length < FIXED_COST_NAME_MIN) return { ok: false, error: 'Nome é obrigatório' }
@@ -165,15 +143,13 @@ export async function updateFixedCostMeta(
   }
   if (Object.keys(changes).length === 0) return { ok: true }
 
-  const updated = await emitEvent(
-    FixedCostConfig,
-    aggregateRef(FixedCostConfig, orgId, fixedCostId),
-    { _tag: 'fixed_cost.updated', actorId: r.ctx.session.uid, payload: { changes } },
-    { orgId, unitId: current.unitId },
-  )
-  if (!updated.ok) return { ok: false, error: updated.error }
-  revalidatePath('/finance')
-  return { ok: true }
+  const db = await sessionDb()
+  const { error } = await db
+    .from('fixed_costs')
+    .update({ ...changes, updated_at: new Date().toISOString() })
+    .eq('org_id', orgId)
+    .eq('id', fixedCostId)
+  return error ? failure(error) : done()
 }
 
 export async function archiveFixedCost(
@@ -184,18 +160,16 @@ export async function archiveFixedCost(
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const current = await getFixedCostById(orgId, fixedCostId)
-  if (!current) return { ok: false, error: 'Custo fixo não encontrado' }
+  if (!current) return { ok: false, error: NOT_FOUND }
 
   const archivedAt = archived ? new Date().toISOString() : null
-  const res = await emitEvent(
-    FixedCostConfig,
-    aggregateRef(FixedCostConfig, orgId, fixedCostId),
-    { _tag: 'fixed_cost.archived', actorId: r.ctx.session.uid, payload: { archivedAt } },
-    { orgId, unitId: current.unitId },
-  )
-  if (!res.ok) return { ok: false, error: res.error }
-  revalidatePath('/finance')
-  return { ok: true }
+  const db = await sessionDb()
+  const { error } = await db
+    .from('fixed_costs')
+    .update({ archived_at: archivedAt, updated_at: new Date().toISOString() })
+    .eq('org_id', orgId)
+    .eq('id', fixedCostId)
+  return error ? failure(error) : done()
 }
 
 export async function setFixedCostOverride(
@@ -209,7 +183,7 @@ export async function setFixedCostOverride(
   if (!/^\d{4}-\d{2}$/.test(month)) return { ok: false, error: 'Mês inválido' }
 
   const current = await getFixedCostById(orgId, fixedCostId)
-  if (!current) return { ok: false, error: 'Custo fixo não encontrado' }
+  if (!current) return { ok: false, error: NOT_FOUND }
 
   const amountCents = parseSignedBRLInput(formString(formData, 'amount'))
   if (amountCents === null || amountCents < 1) return { ok: false, error: 'Valor inválido' }
@@ -217,19 +191,13 @@ export async function setFixedCostOverride(
   const existing = await getFixedCostOverride(orgId, current.seriesId, month)
   const now = new Date().toISOString()
   if (existing) {
-    const updated = await emitEvent(
-      FixedCostOverrideConfig,
-      aggregateRef(FixedCostOverrideConfig, orgId, existing.id),
-      {
-        _tag: 'fixed_cost_override.updated',
-        actorId: r.ctx.session.uid,
-        payload: { changes: { amountCents } },
-      },
-      { orgId, unitId: current.unitId },
-    )
-    if (!updated.ok) return { ok: false, error: updated.error }
-    revalidatePath('/finance')
-    return { ok: true }
+    const db = await sessionDb()
+    const { error } = await db
+      .from('fixed_cost_overrides')
+      .update({ amount_cents: amountCents, updated_at: now })
+      .eq('org_id', orgId)
+      .eq('id', existing.id)
+    return error ? failure(error) : done()
   }
 
   const id = newId()
@@ -243,13 +211,7 @@ export async function setFixedCostOverride(
     createdAt: now,
     updatedAt: now,
   }
-  const created = await emitEvent(
-    FixedCostOverrideConfig,
-    aggregateRef(FixedCostOverrideConfig, orgId, id),
-    { _tag: 'fixed_cost_override.set', actorId: r.ctx.session.uid, payload: { data: override } },
-    { orgId, unitId: current.unitId },
-  )
-  if (!created.ok) return { ok: false, error: created.error }
-  revalidatePath('/finance')
-  return { ok: true }
+  const db = await sessionDb()
+  const { error } = await db.from('fixed_cost_overrides').insert(fixedCostOverrideToRow(override))
+  return error ? failure(error) : done()
 }

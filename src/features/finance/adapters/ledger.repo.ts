@@ -1,17 +1,16 @@
 import 'server-only'
 
 import { classifyLedger, DEFAULT_UNIT_TIMEZONE, type LedgerEntry, type LedgerFact } from '@/domain'
-import { ChargeConfig } from '@/domain/aggregates/charge/config'
-import { CommissionConfig } from '@/domain/aggregates/commission/config'
-import { OrderConfig } from '@/domain/aggregates/order/config'
-import type { StoredDoc } from '@/domain/effect'
-import { decodeStreamEvent } from '@/domain/effect'
 import {
   readActiveFixedCosts,
   readFixedCostOverrides,
 } from '@/features/finance/adapters/fixed-costs.repo'
 import { expandFixedCosts } from '@/features/finance/core/expand-fixed-costs'
-import { readOrgEventStream, type OrgEventRow } from '@/shared/db/pg/org-event-stream'
+import { sessionDb } from '@/shared/db/client'
+import { chargeFromRow } from '@/shared/db/mappers/charge'
+import { commissionFromRow } from '@/shared/db/mappers/commission'
+import { orderFromRow } from '@/shared/db/mappers/order'
+import { must } from '@/shared/db/query'
 import { listUnitTimezones } from '@/shared/org/unit-read'
 
 export type LedgerWindow = {
@@ -20,114 +19,91 @@ export type LedgerWindow = {
   readonly toIso: string
 }
 
-function rowToFact(row: OrgEventRow): LedgerFact | null {
-  const tag = readTag(row.envelope)
-  switch (tag) {
-    case 'order.closed': {
-      const event = decodeStreamEvent(OrderConfig, row.envelope)
-      if (event._tag !== 'order.closed') return null
-      return {
-        kind: 'order_closed',
-        order: {
-          id: row.aggregateId,
-          orgId: row.orgId,
-          unitId: event.unitId,
-          closedAt: event.closedAt,
-          items: event.items,
-        },
-      }
-    }
-    case 'order.reopened': {
-      const event = decodeStreamEvent(OrderConfig, row.envelope)
-      if (event._tag !== 'order.reopened') return null
-      return {
-        kind: 'order_reopened',
-        reopen: {
-          orderId: row.aggregateId,
-          orgId: row.orgId,
-          unitId: event.unitId,
-          reopenedAt: event.reopenedAt,
-          reversedClosedAt: event.reversedClosedAt,
-          reversedRevenueCents: event.reversedRevenueCents,
-        },
-      }
-    }
-    case 'commission.created': {
-      const event = decodeStreamEvent(CommissionConfig, row.envelope)
-      if (event._tag !== 'commission.created') return null
-      return { kind: 'commission', commission: event.data }
-    }
-    case 'charge.succeeded': {
-      const event = decodeStreamEvent(ChargeConfig, row.envelope)
-      if (event._tag !== 'charge.succeeded') return null
-      return buildChargeFact('charge_succeeded', row, event.changes)
-    }
-    case 'charge.refunded': {
-      const event = decodeStreamEvent(ChargeConfig, row.envelope)
-      if (event._tag !== 'charge.refunded') return null
-      return buildChargeFact('charge_refunded', row, event.changes)
-    }
-    default:
-      return null
+async function readOrderFacts(window: LedgerWindow): Promise<LedgerFact[]> {
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('orders')
+      .select('*')
+      .eq('org_id', window.orgId)
+      .eq('status', 'closed')
+      .gte('closed_at', window.fromIso)
+      .lt('closed_at', window.toIso),
+  )
+  const facts: LedgerFact[] = []
+  for (const order of rows.map(orderFromRow)) {
+    if (order.status !== 'closed') continue
+    facts.push({
+      kind: 'order_closed',
+      order: {
+        id: order.id,
+        orgId: order.orgId,
+        unitId: order.unitId,
+        closedAt: order.closedAt,
+        items: order.items,
+      },
+    })
   }
+  return facts
 }
 
-function buildChargeFact(
-  kind: 'charge_succeeded' | 'charge_refunded',
-  row: OrgEventRow,
-  changes: Partial<{
-    amountCents: number
-    unitId: string
-    periodStartAt: string
-    refundedAt: string | null
-    status: string
-  }>,
-): LedgerFact | null {
-  const amountCents = changes.amountCents ?? 0
-  const periodStartAt = changes.periodStartAt ?? row.occurredAt
-  const refundedAt = changes.refundedAt ?? (kind === 'charge_refunded' ? row.occurredAt : null)
-  const charge = {
-    id: row.aggregateId,
-    orgId: row.orgId,
-    unitId: changes.unitId ?? '',
-    subscriptionId: '',
-    customerId: '',
-    amountCents,
-    periodStartAt,
-    periodEndAt: periodStartAt,
-    dueDate: periodStartAt,
-    status: kind === 'charge_refunded' ? ('refunded' as const) : ('paid' as const),
-    attempts: 0,
-    paidAt: kind === 'charge_succeeded' ? row.occurredAt : null,
-    failedAt: null,
-    failureReason: null,
-    refundedAt,
-    lastActorUid: null,
-    createdAt: row.occurredAt,
-    updatedAt: row.occurredAt,
-  }
-  return kind === 'charge_succeeded'
-    ? { kind: 'charge_succeeded', charge }
-    : { kind: 'charge_refunded', charge }
+async function readCommissionFacts(window: LedgerWindow): Promise<LedgerFact[]> {
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('commissions')
+      .select('*')
+      .eq('org_id', window.orgId)
+      .gte('created_at', window.fromIso)
+      .lt('created_at', window.toIso),
+  )
+  return rows.map((row) => ({ kind: 'commission', commission: commissionFromRow(row) }))
 }
 
-function readTag(envelope: StoredDoc): string {
-  const tag = envelope['_tag']
-  return typeof tag === 'string' ? tag : ''
+async function readChargeFacts(window: LedgerWindow): Promise<LedgerFact[]> {
+  const db = await sessionDb()
+  const [paid, refunded] = await Promise.all([
+    db
+      .from('charges')
+      .select('*')
+      .eq('org_id', window.orgId)
+      .in('status', ['paid', 'refunded'])
+      .gte('paid_at', window.fromIso)
+      .lt('paid_at', window.toIso),
+    db
+      .from('charges')
+      .select('*')
+      .eq('org_id', window.orgId)
+      .eq('status', 'refunded')
+      .gte('refunded_at', window.fromIso)
+      .lt('refunded_at', window.toIso),
+  ])
+  return [
+    ...must(paid).map((row): LedgerFact => ({
+      kind: 'charge_succeeded',
+      charge: chargeFromRow(row),
+    })),
+    ...must(refunded).map((row): LedgerFact => ({
+      kind: 'charge_refunded',
+      charge: chargeFromRow(row),
+    })),
+  ]
 }
 
+/** @remarks
+ * The org ledger of a window, derived from the state tables: closed orders
+ * (by `closed_at`), commissions (by `created_at`), charges paid or refunded in
+ * the window, and the fixed costs expanded over it. An undone close leaves no
+ * trace (the order is open again and its commissions are gone).
+ */
 export async function readOrgLedger(window: LedgerWindow): Promise<LedgerEntry[]> {
-  const [rows, fixedCostFacts] = await Promise.all([
-    readOrgEventStream(window),
+  const groups = await Promise.all([
+    readOrderFacts(window),
+    readCommissionFacts(window),
+    readChargeFacts(window),
     readFixedCostFacts(window),
   ])
-  const facts: LedgerFact[] = []
-  for (const row of rows) {
-    const fact = rowToFact(row)
-    if (fact) facts.push(fact)
-  }
-  facts.push(...fixedCostFacts)
-  return classifyLedger(facts)
+  return classifyLedger(groups.flat())
 }
 
 async function readFixedCostFacts(window: LedgerWindow): Promise<LedgerFact[]> {

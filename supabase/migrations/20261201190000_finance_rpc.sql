@@ -279,3 +279,41 @@ REVOKE EXECUTE ON FUNCTION public.close_order(text, text, boolean, jsonb, text, 
 REVOKE EXECUTE ON FUNCTION public.undo_close_order(text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.close_order(text, text, boolean, jsonb, text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.undo_close_order(text, text) TO authenticated;
+
+-- supersede_fixed_cost: closes the current period of a fixed cost at
+-- p_effective_from and opens the next one with the new amount, atomically.
+-- SECURITY INVOKER: the caller's RLS (canViewFinancials) applies.
+CREATE FUNCTION public.supersede_fixed_cost(
+  p_org_id text,
+  p_fixed_cost_id text,
+  p_next_id text,
+  p_amount_cents bigint,
+  p_effective_from timestamptz
+) RETURNS void
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
+DECLARE
+  v_current public.fixed_costs;
+  v_now timestamptz := now();
+BEGIN
+  SELECT * INTO v_current FROM public.fixed_costs
+  WHERE org_id = p_org_id AND id = p_fixed_cost_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'fixed_cost_not_found' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_current.effective_to IS NOT NULL THEN
+    RAISE EXCEPTION 'fixed_cost_not_current' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.fixed_costs SET effective_to = p_effective_from, updated_at = v_now
+  WHERE org_id = p_org_id AND id = p_fixed_cost_id;
+
+  INSERT INTO public.fixed_costs (
+    org_id, id, unit_id, series_id, name, category, amount_cents,
+    effective_from, effective_to, archived_at, created_at, updated_at)
+  VALUES (p_org_id, p_next_id, v_current.unit_id, v_current.series_id, v_current.name,
+    v_current.category, p_amount_cents, p_effective_from, NULL, NULL, v_now, v_now);
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.supersede_fixed_cost(text, text, text, bigint, timestamptz) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.supersede_fixed_cost(text, text, text, bigint, timestamptz) TO authenticated;
