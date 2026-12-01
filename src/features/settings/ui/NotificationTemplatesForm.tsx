@@ -74,7 +74,7 @@ function TemplateCard({
 }) {
   const [body, setBody] = useState(template.body)
   const [enabled, setEnabled] = useState(template.enabled)
-  const { formProps, error, pending, saveSoon } = useAutosaveForm(async (formData) => {
+  const { formProps, error, pending, saveSoon, saveAction } = useAutosaveForm(async (formData) => {
     const r = await updateMessageTemplate(formData)
     if (r.ok) onSaved?.()
     return r
@@ -82,6 +82,7 @@ function TemplateCard({
 
   return (
     <form {...formProps}>
+      {saveAction}
       <input type="hidden" name="type" value={template.type} />
       <SettingsGroup title={templateLabel(template.type)}>
         <SettingsItem htmlFor={`enabled-${template.type}`} label="Ativo">

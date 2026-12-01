@@ -3,6 +3,7 @@
 import { canManageOrg, operatesCrossUnit } from '@/domain'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
 import { settingsHash } from '@/features/settings/core/settings-sections'
+import { openSettings } from '@/features/settings/ui/open-settings'
 import { UnitFormDialog } from '@/features/units/ui/UnitFormDialog'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import {
@@ -38,7 +39,7 @@ export function OrgMenuProvider({ children }: { children: ReactNode }) {
         open={creatingOrg}
         onOpenChange={setCreatingOrg}
         onCreated={() => {
-          window.location.hash = settingsHash('organizations')
+          openSettings('organizations')
         }}
       />
       <UnitFormDialog open={creatingUnit} onOpenChange={setCreatingUnit} />

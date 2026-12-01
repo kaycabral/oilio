@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import { planAccountDeletion, SOLE_OWNER_ERROR } from './account-deletion-plan'
+
+type Role = 'owner' | 'manager' | 'member_operator' | 'receptionist'
+type Status = 'active' | 'invited' | 'suspended' | 'revoked'
+
+function m(orgId: string, userId: string, role: Role, status: Status = 'active') {
+  return { orgId, userId, role, status }
+}
+
+describe('planAccountDeletion', () => {
+  it('leaves every org where the user is not the owner', () => {
+    const plan = planAccountDeletion(
+      'u1',
+      [m('a', 'u1', 'manager'), m('b', 'u1', 'receptionist'), m('c', 'u1', 'manager', 'revoked')],
+      new Map(),
+    )
+    expect(plan).toEqual({ ok: true, leaveOrgIds: ['a', 'b'] })
+  })
+
+  it('allows deleting the sole member of an org', () => {
+    const plan = planAccountDeletion(
+      'u1',
+      [m('a', 'u1', 'owner')],
+      new Map([['a', [m('a', 'u1', 'owner'), m('a', 'u2', 'manager', 'revoked')]]]),
+    )
+    expect(plan).toEqual({ ok: true, leaveOrgIds: [] })
+  })
+
+  it('refuses when the user is the only owner of an org with other active members', () => {
+    const plan = planAccountDeletion(
+      'u1',
+      [m('a', 'u1', 'owner'), m('b', 'u1', 'manager')],
+      new Map([['a', [m('a', 'u1', 'owner'), m('a', 'u2', 'receptionist')]]]),
+    )
+    expect(plan).toEqual({ ok: false, error: SOLE_OWNER_ERROR, blockingOrgIds: ['a'] })
+  })
+
+  it('allows deleting when another owner remains', () => {
+    const plan = planAccountDeletion(
+      'u1',
+      [m('a', 'u1', 'owner')],
+      new Map([['a', [m('a', 'u1', 'owner'), m('a', 'u2', 'owner'), m('a', 'u3', 'manager')]]]),
+    )
+    expect(plan).toEqual({ ok: true, leaveOrgIds: [] })
+  })
+})
