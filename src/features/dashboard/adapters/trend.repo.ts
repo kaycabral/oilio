@@ -1,4 +1,4 @@
-import { Order } from '@/domain'
+import type { Order } from '@/domain'
 import type { DashboardFilters } from '@/features/dashboard/core/filters'
 import {
   type SubscriptionActivation,
@@ -6,69 +6,52 @@ import {
   bucketByLocalDay,
   listLocalDays,
 } from '@/features/dashboard/core/trend'
-import { type OrderRow, rowToDoc as orderRowToDoc } from '@/shared/db/pg/effect/order-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
+import { sessionDb } from '@/shared/db/client'
+import { orderFromRow } from '@/shared/db/mappers/order'
+import { must, uniqueIds } from '@/shared/db/query'
 import 'server-only'
 
-const decodeOrder = Schema.decodeUnknownSync(Order)
-
 async function loadClosedOrders(orgId: string, filters: DashboardFilters): Promise<Order[]> {
-  const unitClause = filters.unitId === null ? 'unit_id IS NULL' : 'unit_id = $4'
-  const params: unknown[] = [orgId, filters.fromUtc, filters.toUtcExclusive]
-  if (filters.unitId !== null) params.push(filters.unitId)
-  const rows = await readUnderRls<OrderRow>(
-    orgId,
-    (client) =>
-      client
-        .query<OrderRow>(
-          `SELECT * FROM orders
-             WHERE org_id = $1 AND status = 'closed'
-               AND closed_at >= $2 AND closed_at < $3 AND ${unitClause}`,
-          params,
-        )
-        .then((res) => res.rows),
-    filters.unitId ?? '',
-  )
-  return rows.map((r) => decodeOrder(orderRowToDoc(r)))
+  const db = await sessionDb()
+  let query = db
+    .from('orders')
+    .select('*')
+    .eq('org_id', orgId)
+    .eq('status', 'closed')
+    .gte('closed_at', filters.fromUtc)
+    .lt('closed_at', filters.toUtcExclusive)
+  if (filters.unitId !== null) query = query.eq('unit_id', filters.unitId)
+  return must(await query).map(orderFromRow)
 }
-
-type ActivatedAtRow = { activated_at: string }
 
 async function loadSubscriptionsActivatedInWindow(
   orgId: string,
   filters: DashboardFilters,
 ): Promise<SubscriptionActivation[]> {
-  const params: unknown[] = [orgId, filters.fromUtc, filters.toUtcExclusive]
-  let unitClause = ''
-  if (filters.unitId !== null) {
-    params.push(filters.unitId)
-    unitClause = ` AND s.unit_id = $${params.length}`
-  }
-  const rows = await readUnderRls<ActivatedAtRow>(
-    orgId,
-    (client) =>
-      client
-        .query<ActivatedAtRow>(
-          `SELECT act.activated_at
-             FROM subscriptions s
-             CROSS JOIN LATERAL (
-               SELECT COALESCE(
-                        (SELECT MIN(c.period_start_at)
-                           FROM charges c
-                          WHERE c.org_id = s.org_id AND c.subscription_id = s.id),
-                        s.created_at
-                      ) AS activated_at
-             ) act
-             WHERE s.org_id = $1
-               AND act.activated_at >= $2
-               AND act.activated_at < $3${unitClause}`,
-          params,
-        )
-        .then((res) => res.rows),
-    filters.unitId ?? '',
+  const db = await sessionDb()
+  let subsQuery = db.from('subscriptions').select('id, created_at').eq('org_id', orgId)
+  if (filters.unitId !== null) subsQuery = subsQuery.eq('unit_id', filters.unitId)
+  const subs = must(await subsQuery)
+  if (subs.length === 0) return []
+  const charges = must(
+    await db
+      .from('charges')
+      .select('subscription_id, period_start_at')
+      .eq('org_id', orgId)
+      .in('subscription_id', uniqueIds(subs.map((s) => s.id))),
   )
-  return rows.map((r) => ({ activatedAt: new Date(r.activated_at).toISOString() }))
+  const firstPeriodBySub = new Map<string, number>()
+  for (const charge of charges) {
+    const at = Date.parse(charge.period_start_at)
+    const prev = firstPeriodBySub.get(charge.subscription_id)
+    if (prev === undefined || at < prev) firstPeriodBySub.set(charge.subscription_id, at)
+  }
+  const from = Date.parse(filters.fromUtc)
+  const to = Date.parse(filters.toUtcExclusive)
+  return subs
+    .map((s) => firstPeriodBySub.get(s.id) ?? Date.parse(s.created_at))
+    .filter((at) => at >= from && at < to)
+    .map((at) => ({ activatedAt: new Date(at).toISOString() }))
 }
 
 export async function loadDashboardTrend(

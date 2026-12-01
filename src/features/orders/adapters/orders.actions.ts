@@ -1,15 +1,12 @@
 'use server'
 
 import {
-  CatalogItem,
   computeOrderTotals,
   coverageOf,
   type Order,
   type OrderCoverage,
   type OrderItem,
 } from '@/domain'
-import { CatalogItemConfig, OrderConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import { parseAssignCustomerForm } from '@/features/orders/core/assign-customer-form'
 import { coverageDenialMessage } from '@/features/orders/core/coverage-result'
 import {
@@ -21,11 +18,9 @@ import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
 import { formCents } from '@/shared/form-data'
 import { track } from '@/shared/lib/track'
-import { Effect } from 'effect'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-import { emitEvent, emitEventGuarded } from '@/shared/effect-bridge'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getAppointmentById } from '@/shared/org/appointment-read'
 import { getMemberOperationById } from '@/shared/org/member-operation-read'
@@ -36,10 +31,13 @@ import { findOpenOrderIdForAppointment } from './order-financial-read'
 import {
   assertMemberCanOperate,
   autoMarkCoverageDefault,
+  cancelOpenOrder,
   denyIfCannotAttributeTo,
   denyIfNotOwnOrder,
   genItemId,
+  insertOrder,
   loadOpenOrder,
+  patchOpenOrder,
   reevaluateCoverageForItems,
   resolveAssignedCustomerId,
   resolveItemCoverageSubscription,
@@ -126,12 +124,8 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
     createdAt: now,
     updatedAt: now,
   }
-  const created = await emitEvent(OrderConfig, aggregateRef(OrderConfig, orgId, orderId), {
-    _tag: 'order.created',
-    actorId: r.ctx.session.uid,
-    payload: { data: order },
-  })
-  if (!created.ok) return { ok: false, error: created.error }
+  const createError = await insertOrder(order)
+  if (createError) return { ok: false, error: createError }
 
   if (autosetSubscriptionId) {
     track('order_item_coverage_autoset', {
@@ -176,12 +170,8 @@ export async function createOrder(): Promise<OrderMutationResult> {
     createdAt: now,
     updatedAt: now,
   }
-  const created = await emitEvent(OrderConfig, aggregateRef(OrderConfig, orgId, orderId), {
-    _tag: 'order.created',
-    actorId: r.ctx.session.uid,
-    payload: { data: order },
-  })
-  if (!created.ok) return { ok: false, error: created.error }
+  const createError = await insertOrder(order)
+  if (createError) return { ok: false, error: createError }
 
   revalidatePath('/orders')
   return { ok: true, orderId }
@@ -240,30 +230,20 @@ export async function addItemToOrder(
       ? coverageDenialMessage(coverageResolved.reason)
       : undefined
 
-  const catalogRef = aggregateRef(CatalogItemConfig, orgId, parsed.refId)
-  const added = await emitEventGuarded({
-    config: OrderConfig,
-    ref: aggregateRef(OrderConfig, orgId, orderId),
-    actorId: r.ctx.session.uid,
-    tag: 'order.item_added',
-    guard: (reader) =>
-      Effect.gen(function* () {
-        const item = yield* reader.getDoc(catalogRef, CatalogItem)
-        const itemBase = snapshotCatalogItem(item, parsed, loaded.order.unitId)
-        if (typeof itemBase === 'string') {
-          return { _tag: 'reject' as const, message: itemBase }
-        }
-        const newItem: OrderItem = { id: newItemId, ...itemBase }
-        if (autosetSubscriptionId) {
-          newItem.coverage = 'subscription'
-          newItem.subscriptionId = autosetSubscriptionId
-        }
-        const items = [...loaded.order.items, newItem]
-        const patch = recalcAndPatch(items, loaded.order.discountCents)
-        return { _tag: 'ok' as const, payload: { changes: patch } }
-      }),
-  })
-  if (!added.ok) return { ok: false, error: added.error }
+  const catalogItem = await getCatalogItemById(orgId, parsed.refId)
+  const itemBase = snapshotCatalogItem(catalogItem, parsed, loaded.order.unitId)
+  if (typeof itemBase === 'string') return { ok: false, error: itemBase }
+  const newItem: OrderItem = { id: newItemId, ...itemBase }
+  if (autosetSubscriptionId) {
+    newItem.coverage = 'subscription'
+    newItem.subscriptionId = autosetSubscriptionId
+  }
+  const addError = await patchOpenOrder(
+    orgId,
+    orderId,
+    recalcAndPatch([...loaded.order.items, newItem], loaded.order.discountCents),
+  )
+  if (addError) return { ok: false, error: addError }
 
   if (autosetSubscriptionId) {
     track('order_item_coverage_autoset', {
@@ -306,12 +286,8 @@ export async function removeItemFromOrder(
   }
 
   const patch = recalcAndPatch(items, loaded.order.discountCents)
-  const removed = await emitEvent(OrderConfig, aggregateRef(OrderConfig, orgId, orderId), {
-    _tag: 'order.item_removed',
-    actorId: r.ctx.session.uid,
-    payload: { changes: patch },
-  })
-  if (!removed.ok) return { ok: false, error: removed.error }
+  const removedError = await patchOpenOrder(orgId, orderId, patch)
+  if (removedError) return { ok: false, error: removedError }
 
   revalidatePath(`/orders/${orderId}`)
   revalidatePath('/orders')
@@ -351,12 +327,8 @@ export async function updateItemAttribution(
 
   const items = loaded.order.items.map((it, i) => (i === idx ? { ...it, attributedUserId } : it))
   const patch = recalcAndPatch(items, loaded.order.discountCents)
-  const attributed = await emitEvent(OrderConfig, aggregateRef(OrderConfig, orgId, orderId), {
-    _tag: 'order.item_attribution_changed',
-    actorId: r.ctx.session.uid,
-    payload: { changes: patch },
-  })
-  if (!attributed.ok) return { ok: false, error: attributed.error }
+  const attributedError = await patchOpenOrder(orgId, orderId, patch)
+  if (attributedError) return { ok: false, error: attributedError }
 
   revalidatePath(`/orders/${orderId}`)
   return { ok: true, orderId }
@@ -400,12 +372,8 @@ export async function updateItemCoverage(
     i === idx ? { ...it, coverage, subscriptionId } : it,
   )
   const patch = recalcAndPatch(items, loaded.order.discountCents)
-  const changed = await emitEvent(OrderConfig, aggregateRef(OrderConfig, orgId, orderId), {
-    _tag: 'order.item_coverage_changed',
-    actorId: r.ctx.session.uid,
-    payload: { changes: patch },
-  })
-  if (!changed.ok) return { ok: false, error: changed.error }
+  const changedError = await patchOpenOrder(orgId, orderId, patch)
+  if (changedError) return { ok: false, error: changedError }
 
   if (from !== coverage) {
     track('order_item_coverage_overridden', {
@@ -443,21 +411,12 @@ export async function assignCustomerToOrder(
   if ('error' in resolvedId) return { ok: false, error: resolvedId.error }
   const customerId = resolvedId.customerId
 
-  const assigned = await emitEvent(OrderConfig, aggregateRef(OrderConfig, orgId, orderId), {
-    _tag: 'order.customer_assigned',
-    actorId: r.ctx.session.uid,
-    payload: { customerId },
-  })
-  if (!assigned.ok) return { ok: false, error: assigned.error }
-
   const reevaluated = await reevaluateCoverageForItems(orgId, { ...loaded.order, customerId })
-  const patch = recalcAndPatch(reevaluated, loaded.order.discountCents)
-  const changed = await emitEvent(OrderConfig, aggregateRef(OrderConfig, orgId, orderId), {
-    _tag: 'order.item_coverage_changed',
-    actorId: r.ctx.session.uid,
-    payload: { changes: patch },
+  const assignError = await patchOpenOrder(orgId, orderId, {
+    ...recalcAndPatch(reevaluated, loaded.order.discountCents),
+    customerId,
   })
-  if (!changed.ok) return { ok: false, error: changed.error }
+  if (assignError) return { ok: false, error: assignError }
 
   revalidatePath(`/orders/${orderId}`)
   return { ok: true, orderId }
@@ -487,12 +446,8 @@ export async function updateOrderMeta(
   }
 
   const patch = recalcAndPatch(loaded.order.items, discountCents)
-  const updated = await emitEvent(OrderConfig, aggregateRef(OrderConfig, orgId, orderId), {
-    _tag: 'order.meta_updated',
-    actorId: r.ctx.session.uid,
-    payload: { changes: patch },
-  })
-  if (!updated.ok) return { ok: false, error: updated.error }
+  const updatedError = await patchOpenOrder(orgId, orderId, patch)
+  if (updatedError) return { ok: false, error: updatedError }
 
   revalidatePath(`/orders/${orderId}`)
   return { ok: true, orderId }
@@ -506,12 +461,8 @@ export async function cancelOrder(orderId: string): Promise<OrderMutationResult>
   const loaded = await loadOpenOrder(orgId, orderId)
   if (typeof loaded === 'string') return { ok: false, error: loaded }
 
-  const cancelled = await emitEvent(OrderConfig, aggregateRef(OrderConfig, orgId, orderId), {
-    _tag: 'order.cancelled',
-    actorId: r.ctx.session.uid,
-    payload: {},
-  })
-  if (!cancelled.ok) return { ok: false, error: cancelled.error }
+  const cancelledError = await cancelOpenOrder(orgId, orderId)
+  if (cancelledError) return { ok: false, error: cancelledError }
 
   revalidatePath(`/orders/${orderId}`)
   revalidatePath('/orders')

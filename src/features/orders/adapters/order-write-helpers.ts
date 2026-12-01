@@ -1,11 +1,8 @@
 import {
-  accrueCommissionForItem,
-  type Commission,
   coverageOf,
   coveredItemQuantity,
   isItemCoveredBySubscription,
   isOperational,
-  type LiquidationStatus,
   type Membership,
   type Order,
   type OrderItem,
@@ -18,7 +15,11 @@ import { hasCapability } from '@/domain/billing/capabilities'
 import type { ParsedAssignCustomer } from '@/features/orders/core/assign-customer-form'
 import type { CoverageResult } from '@/features/orders/core/coverage-result'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
-import { newId } from '@/shared/db/new-id'
+import { sessionDb } from '@/shared/db/client'
+import { toJsonValue } from '@/shared/db/mappers/json'
+import { orderToRow } from '@/shared/db/mappers/order'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 
 import { getOrgTier } from '@/shared/org/billing-read'
 import { getCustomerById } from '@/shared/org/customer-read'
@@ -63,7 +64,7 @@ export async function loadOpenOrder(
 ): Promise<{ order: Order } | string> {
   const order = await loadOrderById(orgId, orderId)
   if (!order) return 'Venda não encontrada'
-  if (order.status !== 'open') return 'Venda já foi fechada ou cancelada'
+  if (order.status !== 'open') return ORDER_NOT_OPEN
   return { order }
 }
 
@@ -248,41 +249,73 @@ export async function resolveSubscriptionConsumption(
   }
 }
 
-export async function buildOrderCommissions(args: {
-  orgId: string
-  orderId: string
-  items: OrderItem[]
-  paymentMethod: PaymentMethod | null
-  closedAt: string
-}): Promise<Commission[]> {
-  if (!args.paymentMethod) return []
-  const tier = await getOrgTier(args.orgId)
-  if (!hasCapability(tier, 'commissions')) return []
-  const memberNameByUserId = new Map(
-    (await listOrgMembers(args.orgId)).map((m) => [m.userId, m.name]),
-  )
-  const resolveMemberName = (userId: string): string => memberNameByUserId.get(userId) ?? ''
+export type CommissionAccrual = { accrue: boolean; memberNames: Record<string, string> }
 
-  const commissions: Commission[] = []
-  for (const item of args.items) {
-    const accrual = accrueCommissionForItem(item, resolveMemberName)
-    if (!accrual) continue
-    commissions.push({
-      id: newId(),
-      orgId: args.orgId,
-      orderId: args.orderId,
-      orderItemId: accrual.orderItemId,
-      attributedUserId: accrual.attributedUserId,
-      attributedMemberName: accrual.attributedMemberName,
-      itemKind: accrual.itemKind,
-      itemName: accrual.itemName,
-      itemTotalCents: accrual.itemTotalCents,
-      commissionKind: accrual.commissionKind,
-      commissionValue: accrual.commissionValue,
-      amountCents: accrual.amountCents,
-      liquidationStatus: 'pendente' satisfies LiquidationStatus,
-      createdAt: args.closedAt,
+export async function resolveCommissionAccrual(args: {
+  orgId: string
+  paymentMethod: PaymentMethod | null
+}): Promise<CommissionAccrual> {
+  if (!args.paymentMethod) return { accrue: false, memberNames: {} }
+  const tier = await getOrgTier(args.orgId)
+  if (!hasCapability(tier, 'commissions')) return { accrue: false, memberNames: {} }
+  const members = await listOrgMembers(args.orgId)
+  return { accrue: true, memberNames: Object.fromEntries(members.map((m) => [m.userId, m.name])) }
+}
+
+const ORDER_NOT_OPEN = 'Venda já foi fechada ou cancelada'
+
+export type OrderPatch = {
+  items?: OrderItem[]
+  discountCents?: number
+  subtotalCents?: number
+  totalCents?: number
+  customerId?: string | null
+  updatedAt: string
+}
+
+function writeError(error: unknown): string {
+  return messageForCategory(classifyError(error))
+}
+
+export async function insertOrder(order: Order): Promise<string | null> {
+  const db = await sessionDb()
+  const { error } = await db.from('orders').insert(orderToRow(order))
+  return error ? writeError(error) : null
+}
+
+export async function patchOpenOrder(
+  orgId: string,
+  orderId: string,
+  patch: OrderPatch,
+): Promise<string | null> {
+  const db = await sessionDb()
+  const { data, error } = await db
+    .from('orders')
+    .update({
+      ...(patch.items === undefined ? {} : { items: toJsonValue(patch.items) }),
+      ...(patch.discountCents === undefined ? {} : { discount_cents: patch.discountCents }),
+      ...(patch.subtotalCents === undefined ? {} : { subtotal_cents: patch.subtotalCents }),
+      ...(patch.totalCents === undefined ? {} : { total_cents: patch.totalCents }),
+      ...(patch.customerId === undefined ? {} : { customer_id: patch.customerId }),
+      updated_at: patch.updatedAt,
     })
-  }
-  return commissions
+    .eq('org_id', orgId)
+    .eq('id', orderId)
+    .eq('status', 'open')
+    .select('id')
+  if (error) return writeError(error)
+  return data.length === 0 ? ORDER_NOT_OPEN : null
+}
+
+export async function cancelOpenOrder(orgId: string, orderId: string): Promise<string | null> {
+  const db = await sessionDb()
+  const { data, error } = await db
+    .from('orders')
+    .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+    .eq('org_id', orgId)
+    .eq('id', orderId)
+    .eq('status', 'open')
+    .select('id')
+  if (error) return writeError(error)
+  return data.length === 0 ? ORDER_NOT_OPEN : null
 }

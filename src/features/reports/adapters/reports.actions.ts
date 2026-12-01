@@ -1,21 +1,15 @@
 'use server'
 
-import { Commission, liquidationStatusOf } from '@/domain'
-import { CommissionConfig } from '@/domain/aggregates'
+import { type Commission, liquidationStatusOf } from '@/domain'
 import { hasCapability } from '@/domain/billing/capabilities'
-import { aggregateRef } from '@/domain/effect'
-import {
-  type CommissionRow,
-  rowToDoc as commissionRowToDoc,
-} from '@/shared/db/pg/effect/commission-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { emitEvent } from '@/shared/effect-bridge'
+import { sessionDb } from '@/shared/db/client'
+import { commissionFromRow } from '@/shared/db/mappers/commission'
+import { must } from '@/shared/db/query'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { getOrgTier } from '@/shared/org/billing-read'
 import { requireOwnerCtx } from '@/shared/org/membership'
-import { Schema } from 'effect'
 import { revalidatePath } from 'next/cache'
-
-const decodeCommission = Schema.decodeUnknownSync(Commission)
 
 export type MarkPaidResult = { ok: true; markedCount: number } | { ok: false; error: string }
 
@@ -36,30 +30,52 @@ async function loadMemberCommissionsInWindow(
   fromIso: string,
   toIso: string,
 ): Promise<Commission[]> {
-  const rows = await readUnderRls<CommissionRow>(orgId, (client) =>
-    client
-      .query<CommissionRow>(
-        `SELECT * FROM commissions
-           WHERE org_id = $1 AND attributed_user_id = $2
-             AND created_at >= $3 AND created_at <= $4`,
-        [orgId, attributedUserId, fromIso, toIso],
-      )
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('commissions')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('attributed_user_id', attributedUserId)
+      .gte('created_at', fromIso)
+      .lte('created_at', toIso),
   )
-  return rows.map((r) => decodeCommission(commissionRowToDoc(r)))
+  return rows.map(commissionFromRow)
 }
 
 async function getCommissionById(orgId: string, commissionId: string): Promise<Commission | null> {
-  const rows = await readUnderRls<CommissionRow>(orgId, (client) =>
-    client
-      .query<CommissionRow>('SELECT * FROM commissions WHERE org_id = $1 AND id = $2', [
-        orgId,
-        commissionId,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('commissions')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('id', commissionId)
+      .maybeSingle(),
   )
-  const row = rows[0]
-  return row ? decodeCommission(commissionRowToDoc(row)) : null
+  return row ? commissionFromRow(row) : null
+}
+
+async function markPaid(
+  orgId: string,
+  commissionIds: string[],
+  paymentProof: string | null,
+): Promise<MarkPaidResult> {
+  const db = await sessionDb()
+  const { data, error } = await db
+    .from('commissions')
+    .update({
+      liquidation_status: 'pago',
+      paid_at: new Date().toISOString(),
+      payment_proof: paymentProof,
+    })
+    .eq('org_id', orgId)
+    .eq('liquidation_status', 'pendente')
+    .in('id', commissionIds)
+    .select('id')
+  if (error) return { ok: false, error: messageForCategory(classifyError(error)) }
+  revalidatePath('/reports')
+  return { ok: true, markedCount: data.length }
 }
 
 export async function markCommissionsPaid(formData: FormData): Promise<MarkPaidResult> {
@@ -80,7 +96,6 @@ export async function markCommissionsPaid(formData: FormData): Promise<MarkPaidR
 
   const proofRaw = formData.get('paymentProof')
   const paymentProof = typeof proofRaw === 'string' && proofRaw.trim() ? proofRaw.trim() : null
-  const paidAt = new Date().toISOString()
 
   const commissions = await loadMemberCommissionsInWindow(
     r.ctx.membership.orgId,
@@ -94,23 +109,11 @@ export async function markCommissionsPaid(formData: FormData): Promise<MarkPaidR
     return { ok: false, error: 'Nenhuma comissão pendente no período para este membro' }
   }
 
-  let markedCount = 0
-  for (const commission of pending) {
-    const updated = await emitEvent(
-      CommissionConfig,
-      aggregateRef(CommissionConfig, r.ctx.membership.orgId, commission.id),
-      {
-        _tag: 'commission.updated',
-        actorId: r.ctx.session.uid,
-        payload: { changes: { liquidationStatus: 'pago', paidAt, paymentProof } },
-      },
-    )
-    if (!updated.ok) return { ok: false, error: updated.error }
-    markedCount += 1
-  }
-
-  revalidatePath('/reports')
-  return { ok: true, markedCount }
+  return markPaid(
+    r.ctx.membership.orgId,
+    pending.map((c) => c.id),
+    paymentProof,
+  )
 }
 
 export async function markCommissionPaid(formData: FormData): Promise<MarkPaidResult> {
@@ -134,21 +137,7 @@ export async function markCommissionPaid(formData: FormData): Promise<MarkPaidRe
     return { ok: false, error: 'Comissão já paga é imutável' }
   }
 
-  const updated = await emitEvent(
-    CommissionConfig,
-    aggregateRef(CommissionConfig, r.ctx.membership.orgId, commissionId),
-    {
-      _tag: 'commission.updated',
-      actorId: r.ctx.session.uid,
-      payload: {
-        changes: { liquidationStatus: 'pago', paidAt: new Date().toISOString(), paymentProof },
-      },
-    },
-  )
-  if (!updated.ok) return { ok: false, error: updated.error }
-
-  revalidatePath('/reports')
-  return { ok: true, markedCount: 1 }
+  return markPaid(r.ctx.membership.orgId, [commissionId], paymentProof)
 }
 
 export type MarkPaidFormState = { ok: boolean; error?: string; markedCount?: number }

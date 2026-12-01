@@ -3,40 +3,39 @@
 import { formString } from '@/shared/form-data'
 import { revalidatePath } from 'next/cache'
 
-import {
-  type CashMovement,
-  type PaymentMethod,
-  computeOrderTotals,
-  coveredItemQuantity,
-  hasSaleItem,
-  liquidationStatusOf,
-  recognizedSaleRevenueCents,
-  stockDecrementTargets,
-} from '@/domain'
-import { newId } from '@/shared/db/new-id'
+import { hasSaleItem, type PaymentMethod } from '@/domain'
+import { sessionDb } from '@/shared/db/client'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 
 import { parsePaymentMethod, validateClosableItems } from '@/features/orders/core/order-helpers'
 
-import { resolveWriteSecurity } from '@/shared/org/member-operation-read'
 import { requireManagerCtx, requireOrgCtx } from '@/shared/org/membership'
 
 import type { CloseOrderResult, OrderMutationResult } from '@/features/orders/core/order-results'
 import {
-  loadActiveSubscriptionId,
-  loadCommissionsForOrder,
-  loadOrderById,
-  loadSaleMovementForOrder,
-} from './order-financial-read'
-import { emitCloseOrderSaga } from './order-saga'
-import { emitUndoClose } from './order-undo-saga'
-import {
-  buildOrderCommissions,
   canOperateOpenOrder,
   loadOpenOrder,
+  resolveCommissionAccrual,
   resolveSubscriptionConsumption,
 } from './order-write-helpers'
 
-const UNDO_CLOSE_WINDOW_MS = 5 * 60 * 1000
+const RPC_ERRORS: Record<string, string> = {
+  order_not_found: 'Venda não encontrada',
+  order_not_open: 'Venda já foi fechada ou cancelada',
+  order_not_owned: 'Você só pode fechar comandas atribuídas a você',
+  order_without_items: 'Venda sem itens de venda nem consumo de assinatura',
+  payment_method_required: 'Forma de pagamento é obrigatória para itens de venda',
+  subscription_not_active: 'Cliente não possui assinatura ativa para o consumo marcado',
+  subscription_balance_insufficient: 'Saldo insuficiente da assinatura no ciclo',
+  order_not_closed: 'Só uma venda fechada pode ser desfeita',
+  undo_window_expired: 'A janela de 5 minutos para desfazer o fechamento expirou',
+  commission_already_paid: 'Não é possível reabrir: há comissão já paga vinculada a esta venda',
+}
+
+function rpcErrorMessage(error: { message: string }): string {
+  return RPC_ERRORS[error.message] ?? messageForCategory(classifyError(error))
+}
 
 export type CloseOrderFormState = { ok: boolean; error?: string }
 export type UndoCloseOrderFormState = { ok: boolean; error?: string }
@@ -67,117 +66,36 @@ export async function closeOrder(orderId: string, formData: FormData): Promise<C
   const consumption = await resolveSubscriptionConsumption(orgId, loaded.order, sale)
   if (typeof consumption === 'string') return { ok: false, error: consumption }
 
-  const closedAt = new Date().toISOString()
-  const totals = computeOrderTotals(loaded.order.items, loaded.order.discountCents)
+  const accrual = await resolveCommissionAccrual({ orgId, paymentMethod })
 
-  const commissions = await buildOrderCommissions({
-    orgId,
-    orderId,
-    items: loaded.order.items,
-    paymentMethod,
-    closedAt,
+  const db = await sessionDb()
+  const { data, error } = await db.rpc('close_order', {
+    p_org_id: orgId,
+    p_order_id: orderId,
+    p_accrue_commissions: accrual.accrue,
+    p_member_names: accrual.memberNames,
+    p_payment_method: paymentMethod ?? undefined,
+    p_subscription_id: consumption.subscriptionToConsume?.id,
   })
-
-  const sagaErr = await emitCloseOrderSaga({
-    orgId,
-    actorUid: r.ctx.session.uid,
-    orderId,
-    order: loaded.order,
-    paymentMethod,
-    totals,
-    closedAt,
-    consumption,
-    commissions,
-    security: await resolveWriteSecurity(r.ctx.membership, loaded.order.unitId),
-  })
-  if (sagaErr) return { ok: false, error: sagaErr }
+  if (error) return { ok: false, error: rpcErrorMessage(error) }
 
   revalidatePath(`/orders/${orderId}`)
   revalidatePath('/orders')
   revalidatePath('/agenda')
   revalidatePath('/reports')
-  return { ok: true, orderId, commissionsGenerated: commissions.length }
+  return { ok: true, orderId, commissionsGenerated: data }
 }
 
 export async function undoCloseOrder(orderId: string): Promise<OrderMutationResult> {
   const r = await requireManagerCtx()
   if (!r.ok) return { ok: false, error: r.error }
 
-  const order = await loadOrderById(r.ctx.membership.orgId, orderId)
-  if (!order) return { ok: false, error: 'Venda não encontrada' }
-  if (order.status !== 'closed') {
-    return { ok: false, error: 'Só uma venda fechada pode ser desfeita' }
-  }
-
-  const closedAtMs = order.closedAt ? Date.parse(order.closedAt) : Number.NaN
-  if (Number.isNaN(closedAtMs) || Date.now() - closedAtMs > UNDO_CLOSE_WINDOW_MS) {
-    return { ok: false, error: 'A janela de 5 minutos para desfazer o fechamento expirou' }
-  }
-
-  const now = new Date().toISOString()
-  const orgId = r.ctx.membership.orgId
-
-  const commissions = await loadCommissionsForOrder(orgId, orderId)
-
-  const paidCommission = commissions.find((c) => liquidationStatusOf(c) === 'pago')
-  if (paidCommission) {
-    return {
-      ok: false,
-      error: 'Não é possível reabrir: há comissão já paga vinculada a esta venda',
-    }
-  }
-
-  const sale = await loadSaleMovementForOrder(orgId, orderId)
-
-  let subscriptionRestore: { id: string; amount: number } | null = null
-  const coveredQty = coveredItemQuantity(order.items)
-  if (coveredQty > 0 && order.customerId) {
-    const subId = await loadActiveSubscriptionId(orgId, order.customerId)
-    if (subId) subscriptionRestore = { id: subId, amount: coveredQty }
-  }
-
-  const stockRestores = stockDecrementTargets(order.items)
-
-  let cashReversal: { movement: CashMovement } | null = null
-  if (sale) {
-    const reversalId = newId()
-    cashReversal = {
-      movement: {
-        id: reversalId,
-        orgId,
-        unitId: sale.unitId,
-        kind: 'sale_reversal',
-        direction: 'out',
-        amountCents: sale.amountCents,
-        paymentMethod: sale.paymentMethod,
-        description: 'Estorno — fechamento desfeito',
-        orderId,
-        expenseCategoryId: null,
-        recordedByUid: r.ctx.session.uid,
-        createdAt: now,
-      },
-    }
-  }
-
-  const undoErr = await emitUndoClose({
-    orgId,
-    actorUid: r.ctx.session.uid,
-    order,
-    subscriptionRestore,
-    stockRestores,
-    cashReversal,
-    commissionIds: commissions.map((c) => c.id),
-    reopen: {
-      reopenedAt: now,
-      reversedClosedAt: order.closedAt ?? now,
-      reversedRevenueCents: recognizedSaleRevenueCents(order.items),
-      unitId: order.unitId,
-      commissionsReversed: commissions.length,
-      cashReversalMovementId: cashReversal?.movement.id ?? null,
-      subscriptionRestored: subscriptionRestore !== null,
-    },
+  const db = await sessionDb()
+  const { error } = await db.rpc('undo_close_order', {
+    p_org_id: r.ctx.membership.orgId,
+    p_order_id: orderId,
   })
-  if (undoErr) return { ok: false, error: undoErr }
+  if (error) return { ok: false, error: rpcErrorMessage(error) }
 
   revalidatePath(`/orders/${orderId}`)
   revalidatePath('/orders')
