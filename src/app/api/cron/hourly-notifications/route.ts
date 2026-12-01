@@ -1,9 +1,8 @@
 import { generateHourlyNotifications } from '@/features/notifications/adapters/generate-hourly'
 import { flagNotFound } from '@/shared/api-flags'
 import { isAuthorizedCron } from '@/shared/cron-auth'
-import { PostgresLayerLive } from '@/shared/db/effect'
-import { withRequestContext } from '@cbrl/log'
-import { Effect } from 'effect'
+import { serviceDb } from '@/shared/db/service'
+import { logger, withRequestContext } from '@cbrl/log'
 import { NextResponse } from 'next/server'
 
 async function postHandler(request: Request) {
@@ -14,12 +13,13 @@ async function postHandler(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const created = await Effect.runPromise(
-    generateHourlyNotifications().pipe(
-      Effect.catch(() => Effect.succeed(0)),
-      Effect.provide(PostgresLayerLive),
-    ),
-  )
+  const created = await generateHourlyNotifications(serviceDb()).catch((error: unknown) => {
+    logger.error('notifications.cron_failed', {
+      cron: 'generateHourlyNotifications',
+      error: String(error),
+    })
+    return 0
+  })
 
   return NextResponse.json({ ok: true, created })
 }

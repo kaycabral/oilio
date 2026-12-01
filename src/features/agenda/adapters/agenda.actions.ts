@@ -6,8 +6,6 @@ import {
   type Appointment,
   type Membership,
 } from '@/domain'
-import { AppointmentConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
 import {
   decideSnapshotRefresh,
   validateEditableCustomer,
@@ -27,21 +25,39 @@ import { revalidatePath } from 'next/cache'
 
 import { resolveAppointmentUserIds } from '@/features/booking/adapters/appointment-user-ids'
 import { newId } from '@/shared/db/new-id'
-import { emitEvent } from '@/shared/effect-bridge'
 
 import { getAppointmentById } from '@/shared/org/appointment-read'
-import { resolveWriteSecurity } from '@/shared/org/member-operation-read'
 import { canActOnOwnedResource, requireOrgCtx } from '@/shared/org/membership'
 import { getUnitById } from '@/shared/org/unit-read'
 import {
+  DOUBLE_BOOK_MESSAGE,
   guardCustomerNotBlocked,
   loadActiveCatalogService,
   loadApprovedMemberOperation,
+  memberIdOf,
   persistAppointmentUpdate,
   resolveAppointmentCustomerId,
+  writeAppointment,
   type AppointmentMutationResult,
 } from './appointment-write-helpers'
 import { validateAppointmentWrite } from './validate-appointment-write'
+
+async function transition(
+  existing: Appointment,
+  changes: Partial<Appointment>,
+  actorUid: string,
+): Promise<AppointmentMutationResult> {
+  const memberId = await memberIdOf(existing.orgId, existing.memberOperationId)
+  if (!memberId) return { ok: false, error: 'Profissional não encontrado' }
+  const written = await writeAppointment(
+    { ...existing, ...changes, updatedAt: new Date().toISOString() },
+    memberId,
+    { actorUid, via: 'internal_panel' },
+  )
+  if (!written.ok) return written
+  revalidatePath('/agenda')
+  return { ok: true, appointmentId: existing.id }
+}
 
 function ensureCanActOnAppointment(
   membership: Membership,
@@ -76,25 +92,16 @@ export async function cancelAppointment(appointmentId: string): Promise<Appointm
   const decision = decideCancel(existing, 'staff', new Date().toISOString())
   if (!decision.ok) return { ok: false, error: decision.error }
 
-  const security = await resolveWriteSecurity(r.ctx.membership, existing.unitId)
-  const cancelled = await emitEvent(
-    AppointmentConfig,
-    aggregateRef(AppointmentConfig, r.ctx.membership.orgId, appointmentId),
+  return transition(
+    existing,
     {
-      _tag: 'appointment.cancelled',
-      actorId: r.ctx.session.uid,
-      payload: {
-        cancelledBy: decision.value.cancelledBy,
-        cancelledAt: decision.value.cancelledAt,
-        noticeMinutes: decision.value.noticeMinutes,
-      },
+      status: 'cancelled',
+      cancelledBy: decision.value.cancelledBy,
+      cancelledAt: decision.value.cancelledAt,
+      cancelledNoticeMinutes: decision.value.noticeMinutes,
     },
-    security,
+    r.ctx.session.uid,
   )
-  if (!cancelled.ok) return { ok: false, error: cancelled.error }
-
-  revalidatePath('/agenda')
-  return { ok: true, appointmentId }
 }
 
 export async function markAppointmentNoShow(
@@ -115,24 +122,11 @@ export async function markAppointmentNoShow(
   if (!decision.ok) return { ok: false, error: decision.error }
 
   const nowIso = now.toISOString()
-  const security = await resolveWriteSecurity(r.ctx.membership, existing.unitId)
-  const marked = await emitEvent(
-    AppointmentConfig,
-    aggregateRef(AppointmentConfig, r.ctx.membership.orgId, appointmentId),
-    {
-      _tag: 'appointment.no_show',
-      actorId: r.ctx.session.uid,
-      payload: {
-        markedAt: nowIso,
-        markedBy: r.ctx.session.uid,
-      },
-    },
-    security,
+  return transition(
+    existing,
+    { status: 'no_show', noShowMarkedAt: nowIso, noShowMarkedBy: r.ctx.session.uid },
+    r.ctx.session.uid,
   )
-  if (!marked.ok) return { ok: false, error: marked.error }
-
-  revalidatePath('/agenda')
-  return { ok: true, appointmentId }
 }
 
 export async function unmarkAppointmentNoShow(
@@ -151,17 +145,7 @@ export async function unmarkAppointmentNoShow(
   const decision = decideUnmarkNoShow(existing)
   if (!decision.ok) return { ok: false, error: decision.error }
 
-  const security = await resolveWriteSecurity(r.ctx.membership, existing.unitId)
-  const reverted = await emitEvent(
-    AppointmentConfig,
-    aggregateRef(AppointmentConfig, r.ctx.membership.orgId, appointmentId),
-    { _tag: 'appointment.no_show_reverted', actorId: r.ctx.session.uid, payload: {} },
-    security,
-  )
-  if (!reverted.ok) return { ok: false, error: reverted.error }
-
-  revalidatePath('/agenda')
-  return { ok: true, appointmentId }
+  return transition(existing, { status: 'scheduled' }, r.ctx.session.uid)
 }
 
 export async function updateAppointment(
@@ -224,8 +208,6 @@ export async function updateAppointment(
     return { ok: false, error: validation.error, conflicts: validation.conflicts }
   }
 
-  const security = await resolveWriteSecurity(r.ctx.membership, parsed.unitId)
-
   return persistAppointmentUpdate({
     orgId: r.ctx.membership.orgId,
     actorUid: r.ctx.session.uid,
@@ -236,7 +218,6 @@ export async function updateAppointment(
     endAt,
     resolved,
     serviceOrUnitChanged,
-    security,
   })
 }
 
@@ -315,20 +296,16 @@ export async function createAppointment(formData: FormData): Promise<Appointment
     updatedAt: now,
   }
 
-  const security = await resolveWriteSecurity(r.ctx.membership, parsed.unitId)
-
   const commit = await commitAppointmentBooking({
-    orgId: r.ctx.membership.orgId,
     appointment,
+    memberId: userIds.ids.memberId,
     actorUid: r.ctx.session.uid,
     via: 'internal_panel',
-    security,
   })
   if (!commit.ok) {
     return {
       ok: false,
-      error:
-        'O profissional já tem um atendimento nesse horário (pode ser em outra unidade). Recarregue a agenda e escolha outro.',
+      error: DOUBLE_BOOK_MESSAGE,
       conflicts: ['agendamento existente'],
     }
   }

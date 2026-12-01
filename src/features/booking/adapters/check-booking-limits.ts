@@ -1,30 +1,21 @@
-import { Appointment, type BookingLimits } from '@/domain'
+import type { Appointment, BookingLimits } from '@/domain'
 import {
   evaluateBookingLimits,
   type BookingLimitsCheck,
 } from '@/features/booking/core/booking-limits'
-import {
-  rowToDoc as apptRowToDoc,
-  type AppointmentRow,
-} from '@/shared/db/pg/effect/appointment-projector'
-import { readUnderRls } from '@/shared/db/pg/rls-read'
-import { Schema } from 'effect'
+import { sessionDb } from '@/shared/db/client'
+import { appointmentFromRow } from '@/shared/db/mappers/appointment'
+import { must } from '@/shared/db/query'
 import 'server-only'
 
 export type { BookingLimitsCheck }
 
-const decodeAppointment = Schema.decodeUnknownSync(Appointment)
-
 async function loadCustomerAppointments(orgId: string, customerId: string): Promise<Appointment[]> {
-  const rows = await readUnderRls<AppointmentRow>(orgId, (client) =>
-    client
-      .query<AppointmentRow>('SELECT * FROM appointments WHERE org_id = $1 AND customer_id = $2', [
-        orgId,
-        customerId,
-      ])
-      .then((res) => res.rows),
+  const db = await sessionDb()
+  const rows = must(
+    await db.from('appointments').select('*').eq('org_id', orgId).eq('customer_id', customerId),
   )
-  return rows.map((r) => decodeAppointment(apptRowToDoc(r)))
+  return rows.map(appointmentFromRow)
 }
 
 export async function checkBookingLimits(args: {

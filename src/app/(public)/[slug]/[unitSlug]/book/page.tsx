@@ -1,17 +1,10 @@
-import {
-  DEFAULT_CANCELLATION_POLICY,
-  appointmentAgenda,
-  isCatalogService,
-  isOperational,
-  toPublicCatalogItem,
-} from '@/domain'
+import { DEFAULT_CANCELLATION_POLICY, appointmentAgenda } from '@/domain'
 import { resolveScopeForSession } from '@/features/booking/adapters/subscription-scope.repo'
+import { listPublicUnitProfessionals } from '@/features/self-book/adapters/public-booking'
 import { getPublicUnitBundle } from '@/features/self-book/adapters/public-org'
 import { ConfirmBookingForm } from '@/features/self-book/ui/ConfirmBookingForm'
 import { PlanCoverageBanner } from '@/features/self-book/ui/PlanCoverageBanner'
 import { getSessionUser } from '@/shared/auth/session'
-import { getCatalogItemById } from '@/shared/db/catalog-item-read'
-import { getMemberOperationById } from '@/shared/org/member-operation-read'
 import { getUserDoc } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import type { Metadata } from 'next'
@@ -47,26 +40,13 @@ async function loadWizardPageEntities(
   const bundle = await getPublicUnitBundle(slug, unitSlug)
   if (!bundle) notFound()
 
-  const [rawService, memberOperation] = await Promise.all([
-    getCatalogItemById(bundle.org.id, serviceQ),
-    getMemberOperationById(bundle.org.id, memberOperationQ),
-  ])
-  if (!rawService || !memberOperation) notFound()
-  if (!isCatalogService(rawService)) notFound()
-  if (!rawService.active || !rawService.publicVisible) notFound()
-  if (!rawService.unitIds.includes(bundle.unit.id)) notFound()
-  const publicService = toPublicCatalogItem(rawService, bundle.unit.id)
+  const publicService = bundle.catalogServiceItems.find((s) => s.id === serviceQ)
+  if (!publicService) notFound()
+  const professionals = await listPublicUnitProfessionals(bundle.org.id, bundle.unit.id)
+  const memberOperation = professionals.find((p) => p.id === memberOperationQ)
+  if (!memberOperation || !memberOperation.serviceIds.includes(publicService.id)) notFound()
 
-  if (!memberOperation.unitIds.includes(bundle.unit.id)) notFound()
-  if (
-    !Array.isArray(memberOperation.catalogServiceIds) ||
-    !memberOperation.catalogServiceIds.includes(rawService.id)
-  ) {
-    notFound()
-  }
-  if (!isOperational(memberOperation.operationalStatus)) notFound()
-
-  return { bundle, publicService, memberOperation, rawService }
+  return { bundle, publicService, memberOperation, rawService: publicService }
 }
 
 export default function WizardBookPage(props: PageProps) {

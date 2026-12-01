@@ -9,11 +9,12 @@ import {
   fromOrgTime,
   validateHoursRange,
 } from '@/domain'
-import { AgendaBlockConfig } from '@/domain/aggregates'
-import { aggregateRef } from '@/domain/effect'
-import { deleteOrgProjectionDoc } from '@/shared/db/effect/delete-projection'
+import { sessionDb } from '@/shared/db/client'
+import { agendaBlockToRow } from '@/shared/db/mappers/agenda-block'
 import { newId } from '@/shared/db/new-id'
-import { emitEvent } from '@/shared/effect-bridge'
+import { must } from '@/shared/db/query'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { requireManagerCtx } from '@/shared/org/membership'
 import { getUnitById } from '@/shared/org/unit-read'
@@ -86,6 +87,27 @@ function parseBlockForm(formData: FormData, orgTimezone: string): ParsedBlock | 
   }
 }
 
+async function blockMemberId(
+  orgId: string,
+  memberOperationId: string | null,
+): Promise<string | null> {
+  if (memberOperationId === null) return null
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('member_operations')
+      .select('member_id')
+      .eq('org_id', orgId)
+      .eq('id', memberOperationId)
+      .maybeSingle(),
+  )
+  return row?.member_id ?? null
+}
+
+function failure(error: unknown): BlockMutationResult {
+  return { ok: false, error: messageForCategory(classifyError(error)) }
+}
+
 export async function createBlock(formData: FormData): Promise<BlockMutationResult> {
   const r = await requireManagerCtx()
   if (!r.ok) return r
@@ -104,12 +126,12 @@ export async function createBlock(formData: FormData): Promise<BlockMutationResu
     createdAt: now,
     updatedAt: now,
   }
-  const created = await emitEvent(
-    AgendaBlockConfig,
-    aggregateRef(AgendaBlockConfig, r.ctx.membership.orgId, blockId),
-    { _tag: 'agenda_block.created', actorId: r.ctx.session.uid, payload: { data: block } },
-  )
-  if (!created.ok) return { ok: false, error: created.error }
+  const db = await sessionDb()
+  const { error } = await db.from('agenda_blocks').insert({
+    ...agendaBlockToRow(block),
+    member_id: await blockMemberId(block.orgId, block.memberOperationId),
+  })
+  if (error) return failure(error)
   revalidatePath('/agenda')
   return { ok: true }
 }
@@ -126,12 +148,29 @@ export async function updateBlock(
   const parsed = parseBlockForm(formData, unit.timezone)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
-  const updated = await emitEvent(
-    AgendaBlockConfig,
-    aggregateRef(AgendaBlockConfig, r.ctx.membership.orgId, blockId),
-    { _tag: 'agenda_block.updated', actorId: r.ctx.session.uid, payload: { changes: parsed } },
-  )
-  if (!updated.ok) return { ok: false, error: updated.error }
+  const orgId = r.ctx.membership.orgId
+  const db = await sessionDb()
+  const { data, error } = await db
+    .from('agenda_blocks')
+    .update({
+      unit_id: parsed.unitId,
+      kind: parsed.kind,
+      member_operation_id: parsed.memberOperationId,
+      member_id: await blockMemberId(orgId, parsed.memberOperationId),
+      block: agendaBlockToRow({
+        ...parsed,
+        id: blockId,
+        orgId,
+        createdAt: '',
+        updatedAt: '',
+      }).block,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('org_id', orgId)
+    .eq('id', blockId)
+    .select('id')
+  if (error) return failure(error)
+  if (data.length === 0) return { ok: false, error: 'Bloqueio não encontrado' }
 
   revalidatePath('/agenda')
   return { ok: true }
@@ -140,13 +179,13 @@ export async function updateBlock(
 export async function deleteBlock(blockId: string): Promise<BlockMutationResult> {
   const r = await requireManagerCtx()
   if (!r.ok) return r
-  const deleted = await emitEvent(
-    AgendaBlockConfig,
-    aggregateRef(AgendaBlockConfig, r.ctx.membership.orgId, blockId),
-    { _tag: 'agenda_block.deleted', actorId: r.ctx.session.uid, payload: {} },
-  )
-  if (!deleted.ok) return { ok: false, error: deleted.error }
-  await deleteOrgProjectionDoc(aggregateRef(AgendaBlockConfig, r.ctx.membership.orgId, blockId))
+  const db = await sessionDb()
+  const { error } = await db
+    .from('agenda_blocks')
+    .delete()
+    .eq('org_id', r.ctx.membership.orgId)
+    .eq('id', blockId)
+  if (error) return failure(error)
   revalidatePath('/agenda')
   return { ok: true }
 }

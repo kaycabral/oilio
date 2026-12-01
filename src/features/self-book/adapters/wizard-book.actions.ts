@@ -4,37 +4,32 @@ import {
   attributionFromParams,
   getTodayInOrgTz,
   isBookingLimitsUnrestricted,
-  isCatalogService,
   isInstantWithinTimeScope,
-  isOperational,
   isReservedSlug,
   isReservedUnitSlug,
   isUnitPubliclyLive,
   isValidSlug,
   isValidUnitSlug,
-  resolveCatalogItemForUnit,
-  unitCancellationPolicySnapshot,
-  type Appointment,
   type BookingLimits,
-  type CatalogItem,
-  type MemberOperation,
-  type StoredUnit,
+  type PublicCatalogItem,
 } from '@/domain'
-import { resolveAppointmentUserIds } from '@/features/booking/adapters/appointment-user-ids'
 import { checkBookingLimits } from '@/features/booking/adapters/check-booking-limits'
-import { commitAppointmentBooking } from '@/features/booking/adapters/commit-appointment'
+import { isSlotTaken, logDoubleBookBlocked } from '@/features/booking/adapters/commit-appointment'
 import { enforceSlotGrid } from '@/features/booking/adapters/enforce-slot-grid'
 import { resolveCustomerSubscriptionScope } from '@/features/booking/adapters/subscription-scope.repo'
+import {
+  listPublicUnitProfessionals,
+  listPublicUnitServices,
+  type PublicUnit,
+} from '@/features/self-book/adapters/public-booking'
+import { getPublicOrgSummary } from '@/features/self-book/adapters/public-org'
 import { parseWizardFields, type WizardFields } from '@/features/self-book/core/wizard-fields'
 import { getSessionUser } from '@/shared/auth/session'
-import { getCatalogItemById } from '@/shared/db/catalog-item-read'
+import { sessionDb } from '@/shared/db/client'
 import { newId } from '@/shared/db/new-id'
+import { must } from '@/shared/db/query'
 import { formString } from '@/shared/form-data'
-import { ensureSelfSignupCustomer } from '@/shared/org/customer-upsert'
-import { getMemberOperationById } from '@/shared/org/member-operation-read'
 import { getUserDoc } from '@/shared/org/membership'
-import { getOrgBySlug } from '@/shared/org/org'
-import { listStoredUnitsForOrg } from '@/shared/org/unit-read'
 import { channelOf, emitClientFunnelEvent } from '@/shared/product'
 
 export type WizardBookingResult =
@@ -53,42 +48,47 @@ export type WizardBookingResult =
 
 async function resolveWizardEntities(
   orgId: string,
+  units: readonly PublicUnit[],
   fields: Pick<WizardFields, 'serviceId' | 'memberOperationId'>,
   unitSlug: string,
-): Promise<{ unit: StoredUnit; service: CatalogItem; memberOperation: MemberOperation } | string> {
-  const [units, service, memberOperation] = await Promise.all([
-    listStoredUnitsForOrg(orgId),
-    getCatalogItemById(orgId, fields.serviceId),
-    getMemberOperationById(orgId, fields.memberOperationId),
-  ])
-
+): Promise<{ unit: PublicUnit; service: PublicCatalogItem } | string> {
   const unit = units.find((u) => u.slug === unitSlug)
   if (!unit) return 'Unidade não encontrada.'
 
-  if (!service) return 'Serviço não encontrado.'
-  if (!isCatalogService(service)) return 'Item não é um serviço.'
-  if (!service.active || !service.publicVisible) return 'Serviço indisponível.'
-  if (!Array.isArray(service.unitIds) || !service.unitIds.includes(unit.id)) {
-    return 'Serviço não oferecido nesta unidade.'
-  }
+  const [services, professionals] = await Promise.all([
+    listPublicUnitServices(orgId, unit.id),
+    listPublicUnitProfessionals(orgId, unit.id),
+  ])
+  const service = services.find((s) => s.id === fields.serviceId)
+  if (!service) return 'Serviço indisponível.'
 
-  if (!memberOperation) return 'Profissional não encontrado.'
-  if (!memberOperation.unitIds.includes(unit.id)) return 'Profissional não atende nesta unidade.'
-  if (
-    !Array.isArray(memberOperation.catalogServiceIds) ||
-    !memberOperation.catalogServiceIds.includes(service.id)
-  ) {
+  const memberOperation = professionals.find((p) => p.id === fields.memberOperationId)
+  if (!memberOperation) return 'Profissional indisponível.'
+  if (!memberOperation.serviceIds.includes(service.id)) {
     return 'Profissional não executa este serviço.'
   }
-  if (!isOperational(memberOperation.operationalStatus)) return 'Profissional indisponível.'
 
-  return { unit, service, memberOperation }
+  return { unit, service }
+}
+
+async function findOwnCustomerId(orgId: string, userId: string): Promise<string | null> {
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('customers')
+      .select('id')
+      .eq('org_id', orgId)
+      .eq('user_id', userId)
+      .limit(1)
+      .maybeSingle(),
+  )
+  return row?.id ?? null
 }
 
 async function checkWizardSubscriptionScope(args: {
   org: { id: string; timezone: string }
   session: Awaited<ReturnType<typeof getSessionUser>>
-  service: CatalogItem
+  service: PublicCatalogItem
   startAtDate: Date
 }): Promise<{ bookingLimits: BookingLimits | null } | { error: WizardBookingResult }> {
   const { org, session, service, startAtDate } = args
@@ -132,13 +132,14 @@ async function checkWizardSubscriptionScope(args: {
 
 async function enforceWizardBookingLimits(args: {
   org: { id: string; timezone: string }
-  customerId: string
+  customerId: string | null
   startAtDate: Date
   session: Awaited<ReturnType<typeof getSessionUser>>
   bookingLimits: BookingLimits | null
 }): Promise<WizardBookingResult | null> {
   const { session, bookingLimits } = args
   if (!session || !bookingLimits || isBookingLimitsUnrestricted(bookingLimits)) return null
+  if (args.customerId === null) return null
   const limitCheck = await checkBookingLimits({
     orgId: args.org.id,
     orgTimezone: args.org.timezone,
@@ -159,6 +160,8 @@ async function enforceWizardBookingLimits(args: {
   return null
 }
 
+const SLOT_GONE = 'Esse horário não está mais disponível. Volte e escolha outro.'
+
 export async function createWizardBooking(formData: FormData): Promise<WizardBookingResult> {
   const slug = formString(formData, 'slug').trim()
   const unitSlug = formString(formData, 'unitSlug').trim()
@@ -169,8 +172,9 @@ export async function createWizardBooking(formData: FormData): Promise<WizardBoo
     return { ok: false, error: 'Unidade inválida.' }
   }
 
-  const org = await getOrgBySlug(slug)
-  if (!org) return { ok: false, error: 'Estabelecimento indisponível.' }
+  const summary = await getPublicOrgSummary(slug)
+  if (!summary) return { ok: false, error: 'Estabelecimento indisponível.' }
+  const { org } = summary
 
   const fields = parseWizardFields(formData)
   if (typeof fields === 'string') return { ok: false, error: fields }
@@ -183,7 +187,7 @@ export async function createWizardBooking(formData: FormData): Promise<WizardBoo
     return { ok: false, kind: 'needs-completion' }
   }
 
-  const entities = await resolveWizardEntities(org.id, fields, unitSlug)
+  const entities = await resolveWizardEntities(org.id, summary.units, fields, unitSlug)
   if (typeof entities === 'string') return { ok: false, error: entities }
   const { unit, service } = entities
 
@@ -192,13 +196,10 @@ export async function createWizardBooking(formData: FormData): Promise<WizardBoo
   }
   const unitScope = { id: org.id, timezone: unit.timezone }
 
-  const resolved = resolveCatalogItemForUnit(service, unit.id)
-  const endAt = new Date(startAtDate.getTime() + resolved.durationMinutes * 60_000)
-
   const gridCheck = enforceSlotGrid({
     unit,
     startAt: startAtDate.toISOString(),
-    durationMinutes: resolved.durationMinutes,
+    durationMinutes: service.durationMinutes ?? 0,
     surface: 'self_book',
     orgId: org.id,
     userId: session.uid,
@@ -212,65 +213,50 @@ export async function createWizardBooking(formData: FormData): Promise<WizardBoo
     startAtDate,
   })
   if ('error' in scopeResult) return scopeResult.error
-  const bookingLimitsForCustomer = scopeResult.bookingLimits
-
-  const attribution = attributionFromParams((k) => formString(formData, k) || null)
-
-  const customer = await ensureSelfSignupCustomer(org.id, session.uid, attribution)
-  const customerId = customer.customerId
 
   const limitsErr = await enforceWizardBookingLimits({
     org: unitScope,
-    customerId,
+    customerId: await findOwnCustomerId(org.id, session.uid),
     startAtDate,
     session,
-    bookingLimits: bookingLimitsForCustomer,
+    bookingLimits: scopeResult.bookingLimits,
   })
   if (limitsErr) return limitsErr
 
-  const now = new Date().toISOString()
-  const userIds = await resolveAppointmentUserIds(org.id, customerId, memberOperationId)
-  if (!userIds.ok) return userIds
-
+  const attribution = attributionFromParams((k) => formString(formData, k) || null)
   const bookingId = newId()
-  const appointment: Appointment = {
-    id: bookingId,
-    orgId: org.id,
-    unitId: unit.id,
-    memberOperationId,
-    customerId,
-    serviceId,
-    startAt: startAtDate.toISOString(),
-    endAt: endAt.toISOString(),
-    status: 'scheduled',
-    servicePriceCentsSnapshot: resolved.priceCents,
-    serviceDurationMinutesSnapshot: resolved.durationMinutes,
-    commissionSnapshot: resolved.commission,
-    cancellationPolicySnapshot: unitCancellationPolicySnapshot(unit.agenda),
-    customerUserId: userIds.ids.customerUserId,
-    memberOperatorUserId: userIds.ids.memberOperatorUserId,
-    attribution,
-    createdAt: now,
-    updatedAt: now,
-  }
-
-  const commit = await commitAppointmentBooking({
-    orgId: org.id,
-    appointment,
-    actorUid: `public:${customerId}`,
-    via: 'self_book_wizard',
+  const db = await sessionDb()
+  const { data, error } = await db.rpc('self_book_appointment', {
+    p_org_id: org.id,
+    p_unit_id: unit.id,
+    p_service_id: serviceId,
+    p_member_operation_id: memberOperationId,
+    p_appointment_id: bookingId,
+    p_start_at: startAtDate.toISOString(),
+    p_attribution: attribution,
   })
-  if (!commit.ok) {
-    return {
-      ok: false,
-      error: 'Esse horário não está mais disponível. Volte e escolha outro.',
-    }
+  if (error) {
+    if (!isSlotTaken(error)) throw error
+    logDoubleBookBlocked(
+      {
+        orgId: org.id,
+        id: bookingId,
+        memberOperationId,
+        unitId: unit.id,
+        startAt: startAtDate.toISOString(),
+      },
+      `public:${session.uid}`,
+      'self_book_wizard',
+    )
+    return { ok: false, error: SLOT_GONE }
   }
+  const booked = data[0]
+  if (!booked) return { ok: false, error: SLOT_GONE }
 
   await emitClientFunnelEvent({
     event: 'appointment_created',
     orgId: org.id,
-    customerId,
+    customerId: booked.customer_id,
     ...channelOf(attribution),
   })
 

@@ -1,108 +1,79 @@
-import { AppointmentConfig, OrderConfig, UnitConfig, createNotification } from '@/domain/aggregates'
-import {
-  PersistencePort,
-  aggregateRef,
-  collectionRef,
-  type EventValidationError,
-} from '@/domain/effect'
-import { decodeAs } from '@/shared/db/converter'
-import { listAllOrgIds } from '@/shared/db/public-org'
-import { Effect, Schema } from 'effect'
+import { createNotification } from '@/features/notifications/adapters/create-notification'
+import type { OilioClient } from '@/shared/db/client'
+import { must, uniqueIds } from '@/shared/db/query'
 
 const DEFAULT_ORDER_STALE_THRESHOLD_MS = 2 * 60 * 60 * 1000
 
-const UnitDoc = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-})
-type UnitDoc = typeof UnitDoc.Type
+async function generateOrderStaleNotifications(
+  db: OilioClient,
+  orgId: string,
+  unitIds: ReadonlySet<string>,
+  now: Date,
+): Promise<number> {
+  const orders = must(
+    await db
+      .from('orders')
+      .select('id, appointment_id')
+      .eq('org_id', orgId)
+      .eq('status', 'open')
+      .not('appointment_id', 'is', null),
+  )
+  const appointmentIds = uniqueIds(orders.map((o) => o.appointment_id))
+  if (appointmentIds.length === 0) return 0
+  const appointments = must(
+    await db
+      .from('appointments')
+      .select('id, unit_id, start_at, service_duration_minutes_snapshot')
+      .eq('org_id', orgId)
+      .in('id', appointmentIds),
+  )
+  const byId = new Map(appointments.map((a) => [a.id, a] as const))
 
-const OrderDoc = Schema.Struct({
-  id: Schema.String,
-  orgId: Schema.String,
-  status: Schema.String,
-  appointmentId: Schema.NullOr(Schema.String),
-})
+  let created = 0
+  for (const order of orders) {
+    const appointment = order.appointment_id ? byId.get(order.appointment_id) : undefined
+    if (!appointment || !order.appointment_id) continue
 
-const AppointmentDoc = Schema.Struct({
-  id: Schema.String,
-  unitId: Schema.String,
-  startAt: Schema.String,
-  serviceDurationMinutesSnapshot: Schema.Number,
-})
+    const serviceEndMs =
+      new Date(appointment.start_at).getTime() +
+      appointment.service_duration_minutes_snapshot * 60 * 1000
+    if (now.getTime() < serviceEndMs + DEFAULT_ORDER_STALE_THRESHOLD_MS) continue
 
-export function generateHourlyNotifications(
-  now: Date = new Date(),
-): Effect.Effect<number, EventValidationError, PersistencePort> {
-  return Effect.gen(function* () {
-    const persistence = yield* PersistencePort
-    const orgIds = yield* Effect.promise(() => listAllOrgIds())
-    let created = 0
+    const unitId = appointment.unit_id
+    if (!unitIds.has(unitId)) continue
 
-    for (const orgId of orgIds) {
-      if (!orgId) continue
-
-      const unitDocs = yield* persistence.getDocs(collectionRef(UnitConfig, orgId))
-      const units = unitDocs.map((r) => decodeAs(UnitDoc, r))
-      const unitMap = new Map(units.map((u) => [u.id, u]))
-
-      const orderCount = yield* generateOrderStaleNotifications(orgId, unitMap, now)
-      created += orderCount
-    }
-
-    return created
-  })
+    const made = await createNotification(db, {
+      orgId,
+      unitId,
+      type: 'order_stale',
+      source: 'cron',
+      customerId: null,
+      appointmentId: order.appointment_id,
+      subscriptionId: null,
+      payload: { orderId: order.id, serviceEndedAt: new Date(serviceEndMs).toISOString() },
+      eventKey: `order_stale-order-${order.id}-unit-${unitId}`,
+      validUntil: null,
+    })
+    if (made) created++
+  }
+  return created
 }
 
-function generateOrderStaleNotifications(
-  orgId: string,
-  unitMap: Map<string, UnitDoc>,
-  now: Date,
-): Effect.Effect<number, EventValidationError, PersistencePort> {
-  return Effect.gen(function* () {
-    const persistence = yield* PersistencePort
-    const orderDocs = yield* persistence.getDocs(collectionRef(OrderConfig, orgId), [
-      { kind: 'where', field: 'status', op: '==', value: 'open' },
-    ])
-    let created = 0
-
-    for (const raw of orderDocs) {
-      const order = decodeAs(OrderDoc, raw)
-      if (!order.appointmentId) continue
-
-      const apptDoc = yield* persistence.getDoc(
-        aggregateRef(AppointmentConfig, orgId, order.appointmentId),
-      )
-      if (!apptDoc) continue
-
-      const appointment = decodeAs(AppointmentDoc, apptDoc)
-      const serviceEndMs =
-        new Date(appointment.startAt).getTime() +
-        appointment.serviceDurationMinutesSnapshot * 60 * 1000
-      const staleAfterMs = serviceEndMs + DEFAULT_ORDER_STALE_THRESHOLD_MS
-
-      if (now.getTime() < staleAfterMs) continue
-
-      const unitId = appointment.unitId
-      if (!unitId || !unitMap.has(unitId)) continue
-
-      const eventKey = `order_stale-order-${order.id}-unit-${unitId}`
-      const result = yield* createNotification({
-        orgId,
-        unitId,
-        type: 'order_stale',
-        source: 'cron',
-        customerId: null,
-        appointmentId: order.appointmentId,
-        subscriptionId: null,
-        payload: { orderId: order.id, serviceEndedAt: new Date(serviceEndMs).toISOString() },
-        eventKey,
-        validUntil: null,
-        actorId: 'system:cron-hourly',
-      })
-      if (result) created++
-    }
-
-    return created
-  })
+/** @remarks Hourly cron: open orders whose appointment ended more than two hours ago. `db` is the cron route's service client. */
+export async function generateHourlyNotifications(
+  db: OilioClient,
+  now: Date = new Date(),
+): Promise<number> {
+  const orgs = must(await db.from('orgs').select('org_id'))
+  let created = 0
+  for (const { org_id: orgId } of orgs) {
+    const units = must(await db.from('units').select('id').eq('org_id', orgId))
+    created += await generateOrderStaleNotifications(
+      db,
+      orgId,
+      new Set(units.map((u) => u.id)),
+      now,
+    )
+  }
+  return created
 }
