@@ -104,6 +104,9 @@ jobs:
   smoke:
     name: Smoke (production)
     needs: upload-app
+    # `always()`: `checks` is skipped when a PR already proved the commit, and a
+    # skipped ancestor would otherwise skip the smoke (and so the promote).
+    if: always() && needs.upload-app.result == 'success'
     uses: ./.github/workflows/smoke.yml
     with:
       url: ${{ needs.upload-app.outputs.url }}
@@ -116,6 +119,7 @@ jobs:
   promote:
     name: Promote
     needs: [upload-app, smoke]
+    if: always() && needs.upload-app.result == 'success' && needs.smoke.result == 'success'
     uses: kaycabral/toolkit/.github/workflows/vercel-promote.yml@c905302b418b8f1bac084f49120324ee33429f5f # main
     with:
       url: ${{ needs.upload-app.outputs.url }}
