@@ -30,7 +30,10 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
       await expect(authedPage.getByText('Expira 08/2030')).toBeVisible()
       await expect(authedPage.getByText('Nenhum cartão salvo.')).toHaveCount(0)
 
-      const invoice = authedPage.getByRole('row').filter({ hasText: 'Rascunho' })
+      const invoice = authedPage
+        .getByRole('list', { name: 'Faturas' })
+        .getByRole('listitem')
+        .filter({ hasText: 'Rascunho' })
       await expect(invoice).toHaveCount(1)
       await expect(invoice).toContainText(/US\$\s10,00/)
       await expect(authedPage.getByText('Nenhuma fatura ainda.')).toHaveCount(0)

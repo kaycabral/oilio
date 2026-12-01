@@ -139,7 +139,7 @@ describe('BillingPanel — payment method', () => {
 describe('BillingPanel — invoices', () => {
   it('renders the invoice rows with amount, status and a link', () => {
     render(<BillingPanel {...props()} />)
-    expect(screen.getByText('Paga')).toBeInTheDocument()
+    expect(screen.getByText(/· Paga$/)).toBeInTheDocument()
     expect(screen.getByText(/247,50/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver' })).toHaveAttribute(
       'href',

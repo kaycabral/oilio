@@ -40,7 +40,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
       const ts = Date.now().toString()
       const name = `Wizard Agendamento ${ts}`
 
-      await authedPage.goto('/organizations')
+      await authedPage.goto('/orders#settings/units')
       await authedPage.getByRole('button', { name: '+ Nova unidade' }).click()
       const dialog = authedPage.getByRole('dialog')
       await expect(dialog.getByText('Passo 1 de 4')).toBeVisible()
@@ -70,7 +70,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
       await dialog.getByRole('button', { name: 'Criar unidade', exact: true }).click()
 
       await enterUnitsAfterCreate(authedPage)
-      await expect(authedPage).toHaveURL(/#settings\/organizations$/)
+      await expect(authedPage).toHaveURL(/#settings\/units$/)
       await expect(listItem(authedPage, new RegExp(ts))).toBeVisible({ timeout: 5000 })
       await authedPage.keyboard.press('Escape')
       await expect(authedPage.getByRole('dialog')).toHaveCount(0)
@@ -85,7 +85,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
       await mockCep(authedPage)
       const ts = Date.now().toString()
 
-      await authedPage.goto('/organizations')
+      await authedPage.goto('/orders#settings/units')
       await authedPage.getByRole('button', { name: '+ Nova unidade' }).click()
       const dialog = authedPage.getByRole('dialog')
       await fillUnitWizardUntilReview(dialog, {
@@ -119,7 +119,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
       const ts = Date.now().toString()
       const name = `Wizard Editar ${ts}`
 
-      await authedPage.goto('/organizations')
+      await authedPage.goto('/orders#settings/units')
       await authedPage.getByRole('button', { name: '+ Nova unidade' }).click()
       const dialog = authedPage.getByRole('dialog')
       await fillUnitWizardUntilReview(dialog, {
@@ -151,7 +151,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
       await mockCep(authedPage)
       const ts = Date.now().toString()
 
-      await authedPage.goto('/organizations')
+      await authedPage.goto('/orders#settings/units')
       await authedPage.getByRole('button', { name: '+ Nova unidade' }).click()
       const dialog = authedPage.getByRole('dialog')
       await fillUnitWizardUntilReview(dialog, {
@@ -170,7 +170,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
 
     test('hint de indisponível + Continuar travado até um @ livre', async ({ authedPage }) => {
       const ts = Date.now().toString()
-      await authedPage.goto('/organizations')
+      await authedPage.goto('/orders#settings/units')
       await authedPage.getByRole('button', { name: '+ Nova unidade' }).click()
       const dialog = authedPage.getByRole('dialog')
       await dialog.getByRole('textbox', { name: /^Nome\*?$/ }).fill('Colisao')
@@ -196,7 +196,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
     }) => {
       await mockCep(authedPage)
       const ts = Date.now().toString()
-      await authedPage.goto('/organizations')
+      await authedPage.goto('/orders#settings/units')
       await authedPage.getByRole('button', { name: '+ Nova unidade' }).click()
       const dialog = authedPage.getByRole('dialog')
 

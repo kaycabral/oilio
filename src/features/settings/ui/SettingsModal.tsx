@@ -31,32 +31,26 @@ import {
   TeamPanel,
 } from '@/features/settings/ui/section-panels'
 import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-context'
+import { UnitsSettings } from '@/features/units/ui/UnitsSettings'
 import { signOutClient } from '@/shared/auth/sign-out'
 import { isFeatureEnabled } from '@/shared/flags'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
-  AppBarActions,
-  AppBarButton,
-  Button,
   SettingsDialog,
-  SettingsEmpty,
   SettingsGroup,
   SettingsItem,
   Skeleton,
   ThemeSetting,
   useHashSection,
-  useIsMobile,
   type SettingsDialogSection,
 } from '@cbrl/design'
 import {
   Bell,
   Building2,
-  Check,
   CircleUser,
   CreditCard,
   Palette,
-  Plus,
   ShieldCheck,
   Store,
   Users,
@@ -161,26 +155,23 @@ export function SettingsModal() {
   const { membership, user } = orgContext
   const orgActions = useOrgMenuActions()
   const units = useUnits()
-  const isMobile = useIsMobile()
-  const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(
-    () =>
-      [
-        ACCOUNT_SECTION,
-        APPEARANCE_SECTION,
-        ...visibleSettingsSections(membership, {
-          notifications: isFeatureEnabled('notifications'),
-        }).map((s) => ({
-          key: s.key,
-          label: s.label,
-          icon: SECTION_ICONS[s.key],
-          group: 'oilio',
-          keywords: s.keywords,
-        })),
-      ].flatMap((s) =>
-        s.key === 'organizations' && isMobile && units.visible ? [s, UNITS_SECTION] : [s],
-      ),
-    [membership, isMobile, units.visible],
-  )
+  const switchUnit = units.switchTo
+  const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(() => {
+    const app: SettingsDialogSection<SettingsModalKey>[] = visibleSettingsSections(membership, {
+      notifications: isFeatureEnabled('notifications'),
+    }).map((s) => ({
+      key: s.key,
+      label: s.label,
+      icon: SECTION_ICONS[s.key],
+      group: 'oilio',
+      keywords: s.keywords,
+    }))
+    if (units.visible) {
+      const at = app.findIndex((s) => s.key === 'organizations') + 1
+      app.splice(at, 0, UNITS_SECTION)
+    }
+    return [ACCOUNT_SECTION, APPEARANCE_SECTION, ...app]
+  }, [membership, units.visible])
   const visibleKeys = useMemo(() => sections.map((s) => s.key), [sections])
   const { section, open, close } = useHashSection<SettingsModalKey>(
     HASH_SECTION_PREFIX,
@@ -245,7 +236,7 @@ export function SettingsModal() {
       sections={sections}
       value={section}
       onValueChange={open}
-      groupLabels={{ account: 'Conta', oilio: 'Oilio' }}
+      groupLabels={{ account: 'Conta', oilio: 'App' }}
       appearance="appearance"
       workspaces={{
         items: orgContext.orgs.map((o) => ({
@@ -255,7 +246,7 @@ export function SettingsModal() {
         })),
         current: orgContext.org.id,
         onSelect: (id) => {
-          if (id !== orgContext.org.id) void orgContext.setActiveOrg(id)
+          if (id !== orgContext.org.id) void orgContext.setActiveOrg(id).then(close)
         },
         onAdd:
           orgActions !== null && canManageOrg(membership.role)
@@ -283,7 +274,15 @@ export function SettingsModal() {
         />
       ) : null}
       {section === 'appearance' ? <AppearanceSettings /> : null}
-      {section === 'units' ? <UnitsSettings units={units} /> : null}
+      {section === 'units' ? (
+        <UnitsSettings
+          units={units.list}
+          activeUnitId={units.activeUnitId}
+          manage={units.manage}
+          onCreate={units.create}
+          onSelect={switchUnit ? (id) => void switchUnit(id).then(close) : null}
+        />
+      ) : null}
       {isLoadedSection(section) ? (
         <AppSection section={section} loaded={loaded} reload={reload} />
       ) : null}
@@ -309,8 +308,9 @@ function useUnits() {
   return {
     list: units,
     activeUnitId,
-    visible: units.length > 0 || canCreate,
-    switchTo: canSwitch ? (id: string) => void setActiveUnit(id) : null,
+    visible: canSwitch || canCreate || operatesCrossUnit(membership),
+    manage: operatesCrossUnit(membership),
+    switchTo: canSwitch ? (id: string) => setActiveUnit(id) : null,
     create: canCreate
       ? () => {
           if (needsUpgrade) openSettings('billing')
@@ -318,38 +318,6 @@ function useUnits() {
         }
       : null,
   }
-}
-
-function UnitsSettings({ units }: { units: ReturnType<typeof useUnits> }) {
-  const { create, switchTo } = units
-  return (
-    <SettingsGroup listLabel="Unidades">
-      {create ? (
-        <AppBarActions>
-          <AppBarButton aria-label="Nova unidade" onClick={create}>
-            <Plus aria-hidden />
-          </AppBarButton>
-        </AppBarActions>
-      ) : null}
-      {units.list.length === 0 ? <SettingsEmpty>Nenhuma unidade ainda.</SettingsEmpty> : null}
-      {units.list.map((unit) => {
-        const current = unit.id === units.activeUnitId
-        let control: React.ReactNode = null
-        if (current) control = <Check aria-label="Unidade atual" className="text-primary size-5" />
-        else if (switchTo)
-          control = (
-            <Button variant="outline" size="sm" onClick={() => switchTo(unit.id)}>
-              Usar
-            </Button>
-          )
-        return (
-          <SettingsItem key={unit.id} as="li" label={unit.name}>
-            {control}
-          </SettingsItem>
-        )
-      })}
-    </SettingsGroup>
-  )
 }
 
 function AppearanceSettings() {

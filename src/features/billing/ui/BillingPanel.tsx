@@ -19,12 +19,6 @@ import {
   SettingsEmpty,
   SettingsGroup,
   SettingsItem,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@cbrl/design'
 
 import { useState, useTransition } from 'react'
@@ -236,48 +230,24 @@ function PaymentGroup({
 
 function InvoicesGroup({ invoices }: { invoices: InvoiceSummary[] }) {
   return (
-    <SettingsGroup title="Faturas">
-      {invoices.length > 0 ? (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Data</TableHead>
-              <TableHead>Total</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Fatura</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {invoices.map((inv) => (
-              <TableRow key={inv.id}>
-                <TableCell>{formatDate(inv.date)}</TableCell>
-                <TableCell className="tabular-nums">
-                  {formatAmount(inv.amount, inv.currency)}
-                </TableCell>
-                <TableCell className={inv.status === 'paid' ? 'text-success' : ''}>
-                  {INVOICE_STATUS_LABEL[inv.status] ?? inv.status}
-                </TableCell>
-                <TableCell className="text-right">
-                  {inv.hostedUrl ? (
-                    <a
-                      href={inv.hostedUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      Ver
-                    </a>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      ) : (
-        <SettingsEmpty>Nenhuma fatura ainda.</SettingsEmpty>
-      )}
+    <SettingsGroup title="Faturas" listLabel={invoices.length > 0 ? 'Faturas' : undefined}>
+      {invoices.length === 0 ? <SettingsEmpty>Nenhuma fatura ainda.</SettingsEmpty> : null}
+      {invoices.map((inv) => (
+        <SettingsItem
+          key={inv.id}
+          as="li"
+          label={<span className="tabular-nums">{formatAmount(inv.amount, inv.currency)}</span>}
+          description={`${formatDate(inv.date)} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`}
+        >
+          {inv.hostedUrl ? (
+            <Button asChild variant="secondary" size="sm">
+              <a href={inv.hostedUrl} target="_blank" rel="noopener noreferrer">
+                Ver
+              </a>
+            </Button>
+          ) : null}
+        </SettingsItem>
+      ))}
     </SettingsGroup>
   )
 }

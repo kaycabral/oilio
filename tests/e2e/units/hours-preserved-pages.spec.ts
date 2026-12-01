@@ -12,13 +12,13 @@ test.describe('Unidade — horários com páginas mantidas (#85)', () => {
     await expect(authedPage).toHaveURL(/\/select-unit$/)
     await authedPage.getByRole('button', { name: 'Unidade 1' }).click()
     await expect(authedPage).toHaveURL(/\/agenda$/)
-    await authedPage.goto('/organizations')
+    await authedPage.goto('/orders#settings/units')
     await rowAction(authedPage, 'Unidade 1', 'Editar')
     await expect(authedPage).toHaveURL(new RegExp(`/units/${org.unitIds[0]}`))
     await expect(authedPage.getByRole('switch', { name: 'Segunda', exact: true })).toBeChecked()
 
     await authedPage.goBack()
-    await expect(authedPage).toHaveURL(/#settings\/organizations$/)
+    await expect(authedPage).toHaveURL(/#settings\/units$/)
     await rowAction(authedPage, 'Unidade 2', 'Editar')
     await expect(authedPage).toHaveURL(new RegExp(`/units/${org.unitIds[1]}`))
 

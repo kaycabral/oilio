@@ -133,7 +133,7 @@ export async function createUnit(formData: FormData): Promise<UnitMutationResult
   if (!created.ok) return { ok: false, error: created.error }
   await syncStripeSubscriptionQuantity(orgId)
   revalidatePath('/', 'layout')
-  redirect(toRoute(settingsUrl('organizations')))
+  redirect(toRoute(settingsUrl('units')))
 }
 
 export async function updateUnit(unitId: string, formData: FormData): Promise<UnitMutationResult> {
@@ -188,7 +188,7 @@ export async function updateUnit(unitId: string, formData: FormData): Promise<Un
   )
   if (!updated.ok) return { ok: false, error: updated.error }
   revalidatePath('/', 'layout')
-  redirect(toRoute(settingsUrl('organizations')))
+  redirect(toRoute(settingsUrl('units')))
 }
 
 export type SlugCheck =

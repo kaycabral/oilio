@@ -4,11 +4,11 @@ export class UnitsPage {
   constructor(private readonly page: Page) {}
 
   async gotoList(): Promise<void> {
-    await this.page.goto('/organizations')
+    await this.page.goto('/orders#settings/units')
   }
 
   async gotoNew(): Promise<void> {
-    await this.page.goto('/organizations')
+    await this.page.goto('/orders#settings/units')
     await this.page.getByRole('button', { name: '+ Nova unidade' }).click()
     await this.page.getByRole('dialog').waitFor()
   }
