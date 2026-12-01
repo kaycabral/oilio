@@ -106,11 +106,12 @@ describe('SupabaseProductSource', () => {
     expect(requests[0]?.prefer).toContain('resolution=merge-duplicates')
   })
 
-  it('searches by name with LIKE metacharacters escaped', async () => {
+  it('searches by name through the trigram search function', async () => {
     const { repo, requests } = source({ data: [ROW], error: null })
     expect(await repo.searchByName('50%_off', 5)).toHaveLength(1)
-    expect(requests[0]?.url.searchParams.get('name')).toBe('ilike.%50\\%\\_off%')
-    expect(requests[0]?.url.searchParams.get('limit')).toBe('5')
+    expect(requests[0]?.method).toBe('POST')
+    expect(requests[0]?.url.pathname).toBe('/rest/v1/rpc/search_products')
+    expect(requests[0]?.body).toBe(JSON.stringify({ p_query: '50%_off', p_limit: 5 }))
   })
 
   it('throws the Data API error on every operation', async () => {

@@ -934,6 +934,28 @@ isOneToOne: false
               "customer_id": string,"user_id": string
             }[]
                            },
+"search_products":
+{ Args: { "p_limit": number,"p_query": string }; Returns: {
+              "brand": string | null,
+"category": string | null,
+"cest": string | null,
+"created_at": string,
+"description": string | null,
+"gtin14": string,
+"measures": Json | null,
+"name": string,
+"ncm": string | null,
+"photo_url": string | null,
+"source": Database["public"]['Enums']["product_source"],
+"updated_at": string,
+"utrib": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "product"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "self_book_appointment":
 { Args: { "p_appointment_id": string,"p_attribution"?: Json,"p_member_operation_id": string,"p_org_id": string,"p_service_id": string,"p_start_at": string,"p_unit_id": string }; Returns: {
               "customer_created": boolean,"customer_id": string

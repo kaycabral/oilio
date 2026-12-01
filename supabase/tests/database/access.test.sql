@@ -1,7 +1,7 @@
 -- Access model (20261201180100_access.sql): who reads and writes what,
 -- through the Data API roles, with the identity from the JWT.
 BEGIN;
-SELECT plan(22);
+SELECT plan(26);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -38,6 +38,20 @@ INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at)
 
 INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES
   ('org-a', 'cust-c', 'client-c', now(), now());
+
+INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'unit-a', 'Unit A', 'unit-a', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now()),
+  ('org-a', 'unit-a2', 'Unit A2', 'unit-a2', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now());
+
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_ids, public_visible, duration_minutes, required_resources, created_at, updated_at) VALUES
+  ('org-a', 'svc-a', 'service', 'Corte', 5000, 'visible', true, '["unit-a"]', false, 30, '[]', now(), now()),
+  ('org-a', 'svc-a2', 'service', 'Barba', 3000, 'visible', true, '["unit-a"]', false, 30, '[]', now(), now());
+
+INSERT INTO public.member_operations (org_id, id, user_id, member_id, unit_ids, catalog_service_ids, created_at, updated_at) VALUES
+  ('org-a', 'mo-a', 'owner-a', 'org-a_owner-a', '[]', '[]', now(), now());
+
+INSERT INTO public.appointments (org_id, id, unit_id, member_id, member_operation_id, customer_id, service_id, customer_user_id, start_at, end_at, status, service_price_cents_snapshot, service_duration_minutes_snapshot, created_at, updated_at) VALUES
+  ('org-a', 'appt-c', 'unit-a', 'org-a_owner-a', 'mo-a', 'cust-c', 'svc-a', 'client-c', now() + interval '1 day', now() + interval '1 day 30 minutes', 'scheduled', 5000, 30, now(), now());
 
 INSERT INTO public.goals (org_id, id, unit_id, period, type, target_cents, created_at, updated_at)
 SELECT 'org-a', 'goal-a', 'unit-a', '2026-12', 'profit', 100, now(), now()
@@ -95,6 +109,14 @@ SET LOCAL ROLE authenticated;
 SELECT is_empty($$ SELECT id FROM public.categories $$, 'a customer does not read org internals');
 SELECT results_eq($$ SELECT id FROM public.customers $$, $$ VALUES ('cust-c') $$,
   'a customer reads their own customer record');
+SELECT results_eq($$ SELECT id FROM public.orgs $$, $$ VALUES ('org-a') $$,
+  'a customer reads the org they are a customer of');
+SELECT results_eq($$ SELECT id FROM public.units $$, $$ VALUES ('unit-a') $$,
+  'a customer reads only the unit they booked');
+SELECT results_eq($$ SELECT id FROM public.catalog_items $$, $$ VALUES ('svc-a') $$,
+  'a customer reads only the service they booked');
+SELECT is_empty($$ SELECT id FROM public.member_operations $$,
+  'a customer does not read member operations');
 SELECT results_eq($$ SELECT uid FROM public.users $$, $$ VALUES ('client-c') $$,
   'a customer sees only their own user row');
 SELECT is_empty($$ UPDATE public.users SET display_name = 'x' WHERE uid = 'owner-a' RETURNING uid $$,

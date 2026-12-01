@@ -64,10 +64,6 @@ export function productToRow(input: NewProduct, now: Date): TablesInsert<'produc
   }
 }
 
-function likePattern(query: string): string {
-  return `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-}
-
 /** @remarks {@link ProductSource} over the Supabase Data API (`product` table). */
 export class SupabaseProductSource implements ProductSource {
   constructor(private readonly db: ProductDbClient) {}
@@ -93,12 +89,10 @@ export class SupabaseProductSource implements ProductSource {
   }
 
   async searchByName(query: string, limit: number): Promise<StoredProduct[]> {
-    const { data, error } = await this.db
-      .from('product')
-      .select('*')
-      .ilike('name', likePattern(query))
-      .order('name')
-      .limit(limit)
+    const { data, error } = await this.db.rpc('search_products', {
+      p_query: query,
+      p_limit: limit,
+    })
     if (error) throw error
     return data.map(productFromRow)
   }
