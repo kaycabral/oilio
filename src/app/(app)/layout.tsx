@@ -2,7 +2,7 @@ import { AppShell } from '@/components/app-shell'
 import { GateRedirect } from '@/components/gate-redirect'
 import { getSessionUser } from '@/shared/auth/session'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
-import { needsUnitSelection, resolveActiveUnit } from '@/shared/org/active-unit'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getOrgTier } from '@/shared/org/billing-read'
 import { getActiveOrgContext, listAccessibleOrgs } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
@@ -36,8 +36,6 @@ async function SignedInApp({ children }: { children: React.ReactNode }) {
 
   const org = await getOrg(ctx.membership.orgId)
   if (!org) return <GateRedirect to="/onboarding" />
-
-  if (await needsUnitSelection(ctx.membership)) return <GateRedirect to="/select-unit" />
 
   const { units, activeUnitId } = await resolveActiveUnit(ctx.membership)
 

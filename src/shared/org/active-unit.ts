@@ -33,13 +33,6 @@ export type ActiveUnitContext = {
   activeUnitId: string | null
 }
 
-export async function needsUnitSelection(membership: Membership): Promise<boolean> {
-  if (membership.rlsUnitScope) return false
-  const units = await listAccessibleUnits(membership)
-  if (units.length < 2) return false
-  return (await preferredUnitId(membership, units)) === null
-}
-
 async function preferredUnitId(
   membership: Membership,
   units: readonly Unit[],

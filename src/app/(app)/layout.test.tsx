@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
   getActiveOrgContext: vi.fn(),
   listAccessibleOrgs: vi.fn(() => Promise.resolve([])),
   getOrg: vi.fn(),
-  needsUnitSelection: vi.fn((): Promise<boolean> => Promise.resolve(false)),
   resolveActiveUnit: vi.fn((): Promise<ActiveUnitContext> =>
     Promise.resolve({ units: [], activeUnitId: null }),
   ),
@@ -40,7 +39,6 @@ vi.mock('@/shared/org/billing-read', () => ({
 }))
 
 vi.mock('@/shared/org/active-unit', () => ({
-  needsUnitSelection: mocks.needsUnitSelection,
   resolveActiveUnit: mocks.resolveActiveUnit,
 }))
 
@@ -93,7 +91,6 @@ beforeEach(() => {
   mocks.getSessionUser.mockReset()
   mocks.getActiveOrgContext.mockReset()
   mocks.getOrg.mockReset()
-  mocks.needsUnitSelection.mockReset().mockResolvedValue(false)
   mocks.resolveActiveUnit.mockReset().mockResolvedValue({ units: [], activeUnitId: null })
   mocks.listLinkedOrgIds.mockReset().mockResolvedValue([])
 })
@@ -264,30 +261,5 @@ describe('AppLayout — auth and org gating', () => {
     })
     await expect(captureRedirect()).resolves.toBe('/onboarding/profile')
     expect(mocks.getOrg).not.toHaveBeenCalled()
-  })
-
-  it('sends an owner with several units and no valid choice to /select-unit', async () => {
-    mocks.getSessionUser.mockResolvedValue({
-      uid: 'u1',
-      authUserId: 'u1',
-      email: 'a@b.com',
-      displayName: null,
-      picture: null,
-      emailVerified: true,
-    })
-    mocks.getActiveOrgContext.mockResolvedValue({
-      user: {
-        uid: 'u1',
-        displayName: 'A',
-        email: 'a@b.com',
-        avatarUrl: null,
-        completionCompleted: true,
-      },
-      membership: { orgId: 't1', userId: 'u1', role: 'owner' },
-    })
-    mocks.getOrg.mockResolvedValue({ id: 't1', name: 'Test' })
-    mocks.needsUnitSelection.mockResolvedValue(true)
-    await expect(captureRedirect()).resolves.toBe('/select-unit')
-    expect(mocks.resolveActiveUnit).not.toHaveBeenCalled()
   })
 })
