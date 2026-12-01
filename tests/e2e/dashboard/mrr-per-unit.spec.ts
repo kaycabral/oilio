@@ -17,7 +17,7 @@ async function seedActiveSubscription(
 }
 
 function mrrValue(page: Page) {
-  return page.getByText('MRR', { exact: true }).locator('xpath=following-sibling::*[1]')
+  return page.getByText('MRR', { exact: true }).locator('xpath=../following-sibling::*[1]')
 }
 
 test.describe('Dashboard — MRR por unidade (#1118)', () => {

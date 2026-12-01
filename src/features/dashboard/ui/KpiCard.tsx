@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardTitle, cn } from '@cbrl/design'
+import { StatCard, type StatTrend } from '@cbrl/design'
 
 export type KpiCardProps = {
   label: string
@@ -8,11 +8,17 @@ export type KpiCardProps = {
   goodIfUp?: boolean
 }
 
-function deltaTone(pct: number | null | undefined, goodIfUp: boolean): string {
-  if (pct === null || pct === undefined || pct === 0) return 'text-muted-foreground'
-  const positive = pct > 0
-  const good = positive === goodIfUp
-  return good ? 'text-positive' : 'text-negative'
+function deltaTrend(
+  pct: number | null | undefined,
+  goodIfUp: boolean,
+  previousFormatted: string,
+): StatTrend {
+  const label = `${formatDelta(pct)} vs ${previousFormatted}`
+  if (pct === null || pct === undefined || pct === 0) {
+    return { direction: 'flat', label, tone: 'neutral' }
+  }
+  const up = pct > 0
+  return { direction: up ? 'up' : 'down', label, tone: up === goodIfUp ? 'positive' : 'negative' }
 }
 
 function formatDelta(pct: number | null | undefined): string {
@@ -29,24 +35,15 @@ export function KpiCard({
   deltaPct,
   goodIfUp = true,
 }: KpiCardProps) {
-  const showComparison = previousFormatted !== null && previousFormatted !== undefined
+  if (previousFormatted === null || previousFormatted === undefined) {
+    return <StatCard label={label} value={formattedValue} hint="Snapshot atual" />
+  }
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="mt-2 text-3xl">{formattedValue}</CardTitle>
-        {showComparison ? (
-          <div className="mt-2 flex items-baseline gap-2 text-xs">
-            <span className={cn('font-medium', deltaTone(deltaPct, goodIfUp))}>
-              {formatDelta(deltaPct)}
-            </span>
-            <span className="text-muted-foreground">vs {previousFormatted}</span>
-          </div>
-        ) : (
-          <div className="text-muted-foreground mt-2 text-xs">Snapshot atual</div>
-        )}
-      </CardContent>
-    </Card>
+    <StatCard
+      label={label}
+      value={formattedValue}
+      trend={deltaTrend(deltaPct, goodIfUp, previousFormatted)}
+    />
   )
 }
 

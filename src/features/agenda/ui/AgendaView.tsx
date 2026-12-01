@@ -118,22 +118,15 @@ export function AgendaView({
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Agenda"
-        primaryAction={
-          canCreate
-            ? { label: 'Novo agendamento', icon: Plus, onSelect: openCreateDialog }
-            : undefined
-        }
+        primaryAction={{
+          label: 'Novo agendamento',
+          icon: Plus,
+          onSelect: openCreateDialog,
+          disabled: !canCreate,
+          disabledReason: 'Cadastre uma unidade com profissional e serviço primeiro.',
+        }}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {canCreate ? null : (
-              <Button
-                size="lg"
-                disabled
-                title="Cadastre uma unidade com profissional e serviço primeiro."
-              >
-                <Plus aria-hidden /> Novo agendamento
-              </Button>
-            )}
             <Button
               variant={showCancelled ? 'secondary' : 'outline'}
               size="sm"

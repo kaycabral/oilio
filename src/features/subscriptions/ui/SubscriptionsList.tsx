@@ -1,6 +1,5 @@
 'use client'
 
-import { FiltersMenu } from '@/components/filters-menu'
 import { RowActions } from '@/components/RowActions'
 import type { BillingCycle, Customer, Subscription, SubscriptionStatus } from '@/domain'
 import { SUBSCRIPTION_STATUS_LABEL } from '@/domain'
@@ -11,7 +10,7 @@ import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, List, PageHeader } from '@cbrl/design'
+import { Badge, FilterMenu, List, PageHeader } from '@cbrl/design'
 import { CreditCard, Plus, RotateCw } from 'lucide-react'
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
@@ -99,16 +98,17 @@ export function SubscriptionsList({
         placeholder: 'Buscar por cliente…',
       }}
       toolbarExtra={
-        <FiltersMenu
+        <FilterMenu
+          activeCount={filter === 'all' ? 0 : 1}
           onClear={() => setParams({ status: null })}
-          choices={[
+          filters={[
             {
               key: 'status',
               label: 'Status',
-              allLabel: 'Todas',
-              value: filter,
-              onChange: (value) => setParams({ status: value === 'all' ? null : value }),
+              value: filter === 'all' ? '' : filter,
+              onChange: (value: string) => setParams({ status: value || null }),
               options: [
+                { value: '', label: 'Todas' },
                 { value: 'open', label: 'Em aberto' },
                 { value: 'cancelled', label: 'Encerradas' },
               ],

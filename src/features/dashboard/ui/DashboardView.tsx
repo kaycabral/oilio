@@ -34,6 +34,7 @@ export function DashboardView({
             selectedPeriod={filters.period}
             fromDate={filters.fromDate}
             toDate={filters.toDate}
+            todayDate={filters.todayDate}
           />
         }
       />

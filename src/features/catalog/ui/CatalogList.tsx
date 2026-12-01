@@ -1,7 +1,6 @@
 'use client'
 
 import { RowActions, type RowAction } from '@/components/RowActions'
-import { FiltersMenu } from '@/components/filters-menu'
 import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
 import { isCatalogService } from '@/domain'
 import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
@@ -11,11 +10,9 @@ import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, List, PageHeader } from '@cbrl/design'
+import { Badge, FilterMenu, List, PageHeader } from '@cbrl/design'
 import { Handshake, Package, PackageOpen, Plus } from 'lucide-react'
 import Link from 'next/link'
-
-const ALL_CATEGORIES = 'all'
 
 export function CatalogList({
   items,
@@ -72,16 +69,17 @@ export function CatalogList({
         placeholder: 'Buscar por nome…',
       }}
       toolbarExtra={
-        <FiltersMenu
+        <FilterMenu
+          activeCount={(kindFilter === 'all' ? 0 : 1) + (categoryFilter === '' ? 0 : 1)}
           onClear={() => setParams({ kind: null, categoryId: null })}
-          choices={[
+          filters={[
             {
               key: 'kind',
               label: 'Tipo',
-              allLabel: 'Todos',
-              value: kindFilter,
-              onChange: (value) => setParams({ kind: value === 'all' ? null : value }),
+              value: kindFilter === 'all' ? '' : kindFilter,
+              onChange: (value: string) => setParams({ kind: value || null }),
               options: [
+                { value: '', label: 'Todos' },
                 { value: 'service', label: 'Serviços' },
                 { value: 'product', label: 'Produtos' },
               ],
@@ -89,11 +87,10 @@ export function CatalogList({
             {
               key: 'category',
               label: 'Categoria',
-              allLabel: 'Todas',
-              value: categoryFilter === '' ? ALL_CATEGORIES : categoryFilter,
-              onChange: (value) =>
-                setParams({ categoryId: value === ALL_CATEGORIES ? null : value }),
+              value: categoryFilter,
+              onChange: (value: string) => setParams({ categoryId: value || null }),
               options: [
+                { value: '', label: 'Todas' },
                 ...categories.map((c) => ({ value: c.id, label: c.name })),
                 { value: '__none', label: 'Sem categoria' },
               ],
