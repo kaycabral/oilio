@@ -24,7 +24,7 @@ jobs:
       (github.event.action != 'labeled' || github.event.label.name == 'preview') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'
-    uses: kaycabral/toolkit/.github/workflows/vercel-deploy.yml@d05c1aaf14bc9251c484191e73d07c89923c51e0 # ci/vercel-prebuilt-deploys
+    uses: kaycabral/toolkit/.github/workflows/vercel-deploy.yml@1fdc9c76774f0bac22d61046225a48191ae13198 # ci/vercel-prebuilt-deploys
     with:
       environment: preview
       project-id: ${{ vars.VERCEL_PROJECT_ID }}
