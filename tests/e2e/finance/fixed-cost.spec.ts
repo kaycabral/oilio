@@ -24,7 +24,7 @@ test.describe('Financeiro — captura de custo fixo (brief 0092)', () => {
       await expect(authedPage.getByRole('heading', { name: 'Financeiro' })).toBeVisible()
       await expect(authedPage.getByText('Custos fixos', { exact: true })).toBeVisible()
       await expect(authedPage.getByText('Nenhum custo fixo')).toBeVisible()
-      await expect(authedPage.getByRole('button', { name: 'Adicionar custo fixo' })).toBeVisible()
+      await expect(authedPage.getByRole('button', { name: 'Novo custo fixo' })).toBeVisible()
     })
 
     test('Cenário 1: cadastra custo fixo e vê o ponto de equilíbrio', async ({
@@ -40,6 +40,7 @@ test.describe('Financeiro — captura de custo fixo (brief 0092)', () => {
       })
 
       await authedPage.goto('/finance')
+      await authedPage.getByRole('button', { name: 'Novo custo fixo' }).click()
       await authedPage.getByLabel('Nome').fill('Aluguel')
       await authedPage.getByLabel('Valor mensal (R$)').fill('2000')
       await authedPage.getByRole('button', { name: 'Adicionar custo fixo' }).click()
@@ -54,6 +55,7 @@ test.describe('Financeiro — captura de custo fixo (brief 0092)', () => {
 
     test('degenerado: sem vendas, equilíbrio mostra rótulo honesto', async ({ authedPage }) => {
       await authedPage.goto('/finance')
+      await authedPage.getByRole('button', { name: 'Novo custo fixo' }).click()
       await authedPage.getByLabel('Nome').fill('Aluguel')
       await authedPage.getByLabel('Valor mensal (R$)').fill('2000')
       await authedPage.getByRole('button', { name: 'Adicionar custo fixo' }).click()
@@ -65,6 +67,7 @@ test.describe('Financeiro — captura de custo fixo (brief 0092)', () => {
 
     test('degenerado: valor zero é rejeitado no boundary', async ({ authedPage }) => {
       await authedPage.goto('/finance')
+      await authedPage.getByRole('button', { name: 'Novo custo fixo' }).click()
       await authedPage.getByLabel('Nome').fill('Aluguel')
       await authedPage.getByLabel('Valor mensal (R$)').fill('0')
       const submit = authedPage.getByRole('button', { name: 'Adicionar custo fixo' })
@@ -84,6 +87,7 @@ test.describe('Financeiro — captura de custo fixo (brief 0092)', () => {
       })
 
       await authedPage.goto('/finance')
+      await authedPage.getByRole('button', { name: 'Novo custo fixo' }).click()
       await authedPage.getByLabel('Nome').fill('Aluguel')
       await authedPage.getByLabel('Valor mensal (R$)').fill('2000')
       await authedPage.getByRole('button', { name: 'Adicionar custo fixo' }).click()
@@ -106,6 +110,7 @@ test.describe('Financeiro — captura de custo fixo (brief 0092)', () => {
 
     test('Cenário 4: arquivar um custo fixo remove da lista de ativos', async ({ authedPage }) => {
       await authedPage.goto('/finance')
+      await authedPage.getByRole('button', { name: 'Novo custo fixo' }).click()
       await authedPage.getByLabel('Nome').fill('Aluguel Loja')
       await authedPage.getByLabel('Valor mensal (R$)').fill('2000')
       await authedPage.getByRole('button', { name: 'Adicionar custo fixo' }).click()
@@ -146,6 +151,7 @@ test.describe('Financeiro — captura de custo fixo (brief 0092)', () => {
 
       await setActiveUnitCookie(authedPage.context(), unitA)
       await authedPage.goto('/finance')
+      await authedPage.getByRole('button', { name: 'Novo custo fixo' }).click()
       await authedPage.getByLabel('Nome').fill('Aluguel Centro')
       await authedPage.getByLabel('Valor mensal (R$)').fill('2000')
       await authedPage.getByRole('button', { name: 'Adicionar custo fixo' }).click()
@@ -159,6 +165,8 @@ test.describe('Financeiro — captura de custo fixo (brief 0092)', () => {
         authedPage.getByRole('listitem').filter({ hasText: 'Aluguel Centro' }),
       ).toHaveCount(0)
       await expect(authedPage.getByText('Nenhum custo fixo')).toBeVisible()
+
+      await authedPage.getByRole('button', { name: 'Novo custo fixo' }).click()
 
       await authedPage.getByLabel('Nome').fill('Aluguel Bairro')
       await authedPage.getByLabel('Valor mensal (R$)').fill('1000')

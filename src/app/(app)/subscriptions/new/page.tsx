@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { ResetAfterSubmit } from '@/components/reset-after-submit'
+import { RoutedEditorSheet } from '@/components/routed-editor-sheet'
 import { isCapabilityLocked } from '@/features/billing/adapters/capability-lock'
 import { loadCustomersAndPlans } from '@/features/subscriptions/adapters/load-subscription-form'
 import { SubscriptionForm } from '@/features/subscriptions/ui/SubscriptionForm'
@@ -72,7 +73,14 @@ export default async function NewSubscriptionPage() {
         />
         <PageHeader title="Nova assinatura" />
         <ResetAfterSubmit>
-          <SubscriptionForm customers={customers} plans={plans} />
+          <RoutedEditorSheet
+            title="Nova assinatura"
+            closeHref="/subscriptions"
+            formId="new-subscriptions-form"
+            submitLabel="Criar assinatura"
+          >
+            <SubscriptionForm customers={customers} plans={plans} formId="new-subscriptions-form" />
+          </RoutedEditorSheet>
         </ResetAfterSubmit>
       </div>
     </Main>

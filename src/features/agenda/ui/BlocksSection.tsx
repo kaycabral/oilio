@@ -78,9 +78,12 @@ export function BlocksSection({
       </header>
 
       {editing === 'new' ? (
-        <div className="border-border rounded-md border border-dashed p-3">
-          <BlockForm owner={owner} orgTimezone={orgTimezone} onDone={done} />
-        </div>
+        <BlockForm
+          owner={owner}
+          orgTimezone={orgTimezone}
+          onDone={done}
+          onCancel={() => setEditing(null)}
+        />
       ) : null}
 
       {blocks.length === 0 && editing !== 'new' ? (
@@ -88,18 +91,17 @@ export function BlocksSection({
       ) : (
         <>
           {editingBlock ? (
-            <div className="border-border rounded-md border border-dashed p-3">
-              <BlockForm
-                owner={owner}
-                block={editingBlock}
-                orgTimezone={orgTimezone}
-                onDone={done}
-              />
-            </div>
+            <BlockForm
+              owner={owner}
+              block={editingBlock}
+              orgTimezone={orgTimezone}
+              onDone={done}
+              onCancel={() => setEditing(null)}
+            />
           ) : null}
           <List
             bordered={false}
-            items={blocks.filter((b) => b.id !== editing)}
+            items={blocks}
             getKey={(b) => b.id}
             renderItem={(b) => ({
               icon: <CalendarOff />,

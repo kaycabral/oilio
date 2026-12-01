@@ -19,7 +19,7 @@ import { useCatalogUnitScope } from '@/features/catalog/ui/use-catalog-unit-scop
 import { useProductCodeAutofill } from '@/features/catalog/ui/use-product-code-autofill'
 import { useFormValidity } from '@/hooks/use-form-validity'
 import { useOrg } from '@/shared/org/org-context'
-import { Button } from '@cbrl/design'
+import { Button, cn } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
@@ -28,11 +28,13 @@ export function CatalogItemForm({
   item,
   units,
   categories,
+  formId,
 }: {
   kind: CatalogItemKind
   item?: CatalogItem
   units: StoredUnit[]
   categories: Category[]
+  formId?: string
 }) {
   const router = useRouter()
   const { activeUnitId } = useOrg()
@@ -82,6 +84,7 @@ export function CatalogItemForm({
 
   return (
     <form
+      id={formId}
       ref={formRef}
       action={onSubmit}
       onInput={refresh}
@@ -144,7 +147,7 @@ export function CatalogItemForm({
       />
 
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      <div className="flex justify-end pt-2">
+      <div className={cn('flex justify-end pt-2', formId && 'max-md:hidden')}>
         <Button type="submit" disabled={pending || !isValid || submitBlocked}>
           {submitLabel}
         </Button>
