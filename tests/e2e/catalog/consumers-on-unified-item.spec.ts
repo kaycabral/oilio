@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures'
+import { nextWeekday } from '../helpers/date'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { chooseOption, chooseOptionByIndex, choosePaymentMethod } from '../helpers/select'
 import {
@@ -42,15 +43,16 @@ test.describe('Consumidores no item unificado (#1004)', () => {
     const customerName = `Cliente Unificado ${Date.now()}`
     await seedCustomer(org.orgId, { name: customerName, mobile: uniqueWhatsapp() })
 
+    const day = nextWeekday('Wed')
     const agenda = new AgendaPage(authedPage)
-    await agenda.goto('2026-08-12')
+    await agenda.goto(day)
     const dialog = await agenda.openNewAppointmentDialog()
     await expect(dialog).toBeVisible()
 
     await chooseOption(dialog, 'Serviço', 'Corte Unificado')
     await chooseOptionByIndex(dialog, 'Profissional', 0)
     await chooseOption(dialog, 'Cliente', customerName)
-    await dialog.locator('input[name="date"]').fill('2026-08-12')
+    await dialog.locator('input[name="date"]').fill(day)
     await chooseOption(dialog, 'Início', '10:00')
     await dialog.getByRole('button', { name: /^Agendar$/ }).click()
 
@@ -70,11 +72,12 @@ test.describe('Consumidores no item unificado (#1004)', () => {
     authedPage,
   }) => {
     const coveredCat = await seedCategory(org.orgId, { name: 'Cabelo' })
+    const uncoveredCat = await seedCategory(org.orgId, { name: 'Estética' })
     await seedService(org.orgId, {
       name: 'Estetica Fora',
       durationMinutes: 30,
       priceCents: 5000,
-      category: 'cat-estetica-uncovered',
+      category: uncoveredCat,
       unitIds: org.unitIds,
     })
 
@@ -85,14 +88,15 @@ test.describe('Consumidores no item unificado (#1004)', () => {
     })
     await seedSubscription(org.orgId, customerId, { includedCategoryIds: [coveredCat] })
 
+    const day = nextWeekday('Thu')
     const agenda = new AgendaPage(authedPage)
-    await agenda.goto('2026-08-13')
+    await agenda.goto(day)
     const dialog = await agenda.openNewAppointmentDialog()
 
     await chooseOption(dialog, 'Serviço', 'Estetica Fora')
     await chooseOptionByIndex(dialog, 'Profissional', 0)
     await chooseOption(dialog, 'Cliente', customerName)
-    await dialog.locator('input[name="date"]').fill('2026-08-13')
+    await dialog.locator('input[name="date"]').fill(day)
     await chooseOption(dialog, 'Início', '10:00')
     await dialog.getByRole('button', { name: /^Agendar$/ }).click()
 
