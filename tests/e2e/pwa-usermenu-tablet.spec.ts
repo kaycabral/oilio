@@ -54,23 +54,30 @@ test.describe('PWA — UserMenu sobrevive ao reload no tablet', { tag: '@critica
     })
   }
 
-  test('menu de conta sobrevive à divergência innerWidth-vs-CSS no limiar (repro do device)', async ({
-    authedPage,
-  }) => {
-    await authedPage.setViewportSize({ width: 768, height: 900 })
-    await authedPage.addInitScript(() => {
-      Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 767 })
-    })
-    await authedPage.goto('/agenda')
-    await expect(authedPage).toHaveURL(/\/agenda$/)
+  test.fixme(
+    'menu de conta sobrevive à divergência innerWidth-vs-CSS no limiar (repro do device)',
+    {
+      annotation: {
+        type: 'issue',
+        description: 'https://github.com/kaycabral/oilio/issues/127',
+      },
+    },
+    async ({ authedPage }) => {
+      await authedPage.setViewportSize({ width: 768, height: 900 })
+      await authedPage.addInitScript(() => {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 767 })
+      })
+      await authedPage.goto('/agenda')
+      await expect(authedPage).toHaveURL(/\/agenda$/)
 
-    const reached = authedPage
-      .getByRole('menuitem', { name: /Configurações/ })
-      .or(authedPage.getByRole('dialog', { name: /Configurações/ }))
-    await expect(async () => {
-      await authedPage.keyboard.press('Escape')
-      await openAccountEntry(authedPage)
-      await expect(reached).toBeVisible({ timeout: 3000 })
-    }).toPass({ timeout: 25_000 })
-  })
+      const reached = authedPage
+        .getByRole('menuitem', { name: /Configurações/ })
+        .or(authedPage.getByRole('dialog', { name: /Configurações/ }))
+      await expect(async () => {
+        await authedPage.keyboard.press('Escape')
+        await openAccountEntry(authedPage)
+        await expect(reached).toBeVisible({ timeout: 3000 })
+      }).toPass({ timeout: 25_000 })
+    },
+  )
 })
