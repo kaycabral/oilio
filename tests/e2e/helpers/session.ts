@@ -1938,11 +1938,11 @@ export async function enterUnitsAfterCreate(page: Page): Promise<void> {
   await page.waitForURL(/\/(organizations|units|select-unit|agenda|dashboard)(#.*)?$/, {
     timeout: 10000,
   })
-  await page.goto('/organizations')
+  await page.goto('/orders#settings/units')
   await expect(
     page
       .getByRole('dialog')
-      .getByRole('region', { name: 'Negócio' })
+      .getByRole('region', { name: 'Unidades' })
       .or(page.getByText('Escolha a unidade')),
   ).toBeVisible()
   if (/\/select-unit$/.test(new URL(page.url()).pathname)) {
@@ -1951,10 +1951,10 @@ export async function enterUnitsAfterCreate(page: Page): Promise<void> {
       .first()
       .getAttribute('value')
     if (unitId) await setActiveUnitCookie(page.context(), unitId, page.url())
-    await page.goto('/organizations')
+    await page.goto('/orders#settings/units')
   }
-  await expect(page).toHaveURL(/#settings\/organizations$/)
-  await expect(page.getByRole('dialog').getByRole('region', { name: 'Negócio' })).toBeVisible()
+  await expect(page).toHaveURL(/#settings\/units$/)
+  await expect(page.getByRole('dialog').getByRole('region', { name: 'Unidades' })).toBeVisible()
 }
 
 export async function seedProductBase(opts: {

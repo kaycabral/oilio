@@ -1,7 +1,7 @@
 'use client'
 
 import { BillingPanel } from '@/features/billing/ui/BillingPanel'
-import { OrganizationsManager } from '@/features/company/ui/OrganizationsManager'
+import { CompanyForm } from '@/features/company/ui/CompanyForm'
 import type {
   BillingSectionData,
   NotificationsSectionData,
@@ -13,7 +13,7 @@ import { DeleteMyDataForm } from '@/features/settings/ui/DeleteMyDataForm'
 import { EstablishmentErasureList } from '@/features/settings/ui/EstablishmentErasureList'
 import { NotificationTemplatesForm } from '@/features/settings/ui/NotificationTemplatesForm'
 import { InviteDialog } from '@/features/team/ui/InviteDialog'
-import { TeamTable } from '@/features/team/ui/TeamTable'
+import { TeamMembers } from '@/features/team/ui/TeamMembers'
 import { SettingsGroup } from '@cbrl/design'
 
 export function PrivacyPanel({ data }: { data: PrivacySectionData }) {
@@ -29,30 +29,19 @@ export function PrivacyPanel({ data }: { data: PrivacySectionData }) {
 }
 
 export function OrganizationsPanel({ data }: { data: OrganizationsSectionData }) {
-  return (
-    <OrganizationsManager
-      org={data.org}
-      units={data.units}
-      canManage={data.canManage}
-      canDelete={data.canDelete}
-    />
-  )
+  return <CompanyForm org={data.org} canManage={data.canManage} />
 }
 
 export function TeamPanel({ data }: { data: TeamSectionData }) {
   return (
-    <SettingsGroup
-      title="Membros"
+    <TeamMembers
       action={<InviteDialog orgId={data.orgId} baseUrl={data.baseUrl} />}
-    >
-      <TeamTable
-        entries={data.entries}
-        currentUserId={data.currentUserId}
-        displayNameByUserId={data.displayNameByUserId}
-        birthDateByUserId={data.birthDateByUserId}
-        operationalByUserId={data.operationalByUserId}
-      />
-    </SettingsGroup>
+      entries={data.entries}
+      currentUserId={data.currentUserId}
+      displayNameByUserId={data.displayNameByUserId}
+      birthDateByUserId={data.birthDateByUserId}
+      operationalByUserId={data.operationalByUserId}
+    />
   )
 }
 
