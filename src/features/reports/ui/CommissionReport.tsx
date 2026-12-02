@@ -198,7 +198,9 @@ export function CommissionReport({
 
       {byMember.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-ui font-medium">Por membro</h2>
+          <Typography variant="section" as="h2">
+            Por membro
+          </Typography>
           <Table>
             <TableHeader>
               <TableRow>
@@ -231,7 +233,9 @@ export function CommissionReport({
       ) : null}
 
       <section className="space-y-2">
-        <h2 className="text-ui font-medium">Atendimentos cobertos por assinatura</h2>
+        <Typography variant="section" as="h2">
+          Atendimentos cobertos por assinatura
+        </Typography>
         <p className="text-muted-foreground text-xs">
           Serviços executados com cobertura de assinatura no período. Não geram comissão — base para
           o rateio do fundo da assinatura.
@@ -270,7 +274,9 @@ export function CommissionReport({
           <input type="hidden" name="fromIso" value={fromIso} />
           <input type="hidden" name="toIso" value={toIso} />
           <div className="space-y-1">
-            <h2 className="text-ui font-medium">Marcar comissões pendentes como pagas</h2>
+            <Typography variant="section" as="h2">
+              Marcar comissões pendentes como pagas
+            </Typography>
             <p className="text-muted-foreground text-xs">
               {pendingCount} comissão(ões) pendente(s) de{' '}
               {memberNameByUserId[memberFilter ?? ''] ?? 'este membro'} no período serão marcadas

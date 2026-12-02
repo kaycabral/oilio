@@ -4,7 +4,7 @@ import type { AgendaBlock, StoredUnit } from '@/domain'
 import { deleteBlock } from '@/features/agenda/adapters/blocks.actions'
 import { oneOffToLocal } from '@/features/agenda/core/block-time'
 import { type BlockOwner, BlockForm } from '@/features/agenda/ui/BlockForm'
-import { Button, List } from '@cbrl/design'
+import { Button, List, Typography } from '@cbrl/design'
 import { CalendarOff } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
@@ -65,9 +65,9 @@ export function BlocksSection({
     <section className="border-border space-y-3 rounded-md border p-4" aria-labelledby={titleId}>
       <header className="flex items-center justify-between gap-2">
         <div>
-          <h2 id={titleId} className="text-ui font-medium">
+          <Typography variant="section" as="h2" id={titleId}>
             {title}
-          </h2>
+          </Typography>
           <p className="text-muted-foreground text-xs">{description}</p>
         </div>
         {canManage && editing !== 'new' ? (
