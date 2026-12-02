@@ -4,7 +4,6 @@ import { RowActions } from '@/components/RowActions'
 import type { Customer, Order, OrderStatus } from '@/domain'
 import { createOrderFormAction } from '@/features/orders/adapters/orders.actions'
 import { NewSaleButton, NewSaleSubmit } from '@/features/orders/ui/NewSaleButton'
-import { FilteredEmpty } from '@/shared/list/FilteredEmpty'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
@@ -110,10 +109,6 @@ export function OrdersList({
       }
     />
   )
-
-  if (pageItems.length === 0 && isFiltered) {
-    return <FilteredEmpty header={header} title="Nenhuma venda para o filtro atual." />
-  }
 
   return (
     <List
