@@ -117,7 +117,13 @@ export function CatalogList({
             }
           : {}),
       }}
-      filteredEmpty={{ title: 'Nenhum item para o filtro selecionado.' }}
+      filteredEmpty={{
+        title: 'Nenhum item corresponde a esses filtros.',
+        action: {
+          label: 'Limpar filtros',
+          onClick: () => setParams({ q: null, kind: null, categoryId: null }),
+        },
+      }}
       renderItem={(it) => {
         const isService = isCatalogService(it)
         const categoryLabel = it.categoryId

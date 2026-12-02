@@ -38,6 +38,7 @@ export function NotificationsList({ notifications, activeType }: Props) {
         <FilterMenu
           activeCount={activeType === '' ? 0 : 1}
           onClear={() => setParams({ type: null })}
+          layout="flat"
           filters={[
             {
               key: 'type',
@@ -52,8 +53,15 @@ export function NotificationsList({ notifications, activeType }: Props) {
           ]}
         />
       }
-      empty={{ icon: <Bell />, title: 'Nenhuma notificação encontrada' }}
-      filteredEmpty={{ title: 'Nenhuma notificação encontrada' }}
+      empty={{
+        icon: <Bell />,
+        title: 'Nenhuma notificação por aqui',
+        description: 'Avisos de agendamentos, clientes e pagamentos aparecem nesta lista.',
+      }}
+      filteredEmpty={{
+        title: 'Nenhuma notificação corresponde a esses filtros.',
+        action: { label: 'Limpar filtros', onClick: () => setParams({ type: null }) },
+      }}
       renderItem={(n) => {
         const config = TYPE_CONFIG[n.type] ?? { icon: Bell, label: n.type }
         const Icon = config.icon

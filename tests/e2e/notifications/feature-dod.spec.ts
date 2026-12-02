@@ -118,6 +118,8 @@ test.describe.serial('Brief 0018 — Definition of Done (Feature-level)', () => 
 
     await chooseFilter(authedPage, 'Tipo', 'Follow-up')
     await authedPage.waitForURL(/type=subscription_overdue_followup/)
-    await expect(authedPage.getByText('Nenhuma notificação encontrada')).toBeVisible()
+    await expect(
+      authedPage.getByText('Nenhuma notificação corresponde a esses filtros.'),
+    ).toBeVisible()
   })
 })
