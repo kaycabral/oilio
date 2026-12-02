@@ -57,7 +57,7 @@ export function OrderClosePanel({
   }, [state.ok, onDone])
 
   return (
-    <Banner tone="neutral" className="p-4">
+    <Banner tone="neutral" role="group" aria-label="Fechar comanda" className="p-4">
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         {sale ? (
           <div className="flex flex-col gap-1">

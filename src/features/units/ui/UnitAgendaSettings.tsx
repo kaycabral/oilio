@@ -1,5 +1,5 @@
 import { appointmentAgenda, type Unit } from '@/domain'
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@cbrl/design'
+import { Badge, Card, CardContent, CardHeader, CardTitle, Typography } from '@cbrl/design'
 
 export function UnitAgendaSettings({ unit }: { unit: Unit }) {
   const appointment = appointmentAgenda(unit.agenda)
@@ -15,7 +15,7 @@ export function UnitAgendaSettings({ unit }: { unit: Unit }) {
       </CardHeader>
       <CardContent className="space-y-6">
         <section className="space-y-2">
-          <h3 className="text-ui font-medium">Política de cancelamento</h3>
+          <Typography variant="section">Política de cancelamento</Typography>
           {cancellationPolicy.enabled ? (
             <p className="text-muted-foreground text-ui">
               Cancelamento pelo cliente permitido com antecedência mínima de{' '}
@@ -27,7 +27,7 @@ export function UnitAgendaSettings({ unit }: { unit: Unit }) {
         </section>
 
         <section className="space-y-2">
-          <h3 className="text-ui font-medium">Mensagens automáticas</h3>
+          <Typography variant="section">Mensagens automáticas</Typography>
           <dl className="text-ui grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr]">
             <dt className="text-muted-foreground">Confirmação</dt>
             <dd className="whitespace-pre-wrap">{confirmationTemplates.confirmation || '—'}</dd>
