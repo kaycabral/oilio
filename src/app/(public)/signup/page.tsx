@@ -69,18 +69,22 @@ async function PublicSignupPageContent({ searchParams }: PageProps) {
           </p>
         )}
       </header>
-      <OAuthSignInButtons next={next} />
-      <p className="text-muted-foreground text-center text-xs">
-        Ao continuar, você concorda com nossos{' '}
-        <a href={TERMS_PATH} className="hover:text-foreground underline underline-offset-2">
-          Termos
-        </a>{' '}
-        e a{' '}
-        <a href={PRIVACY_PATH} className="hover:text-foreground underline underline-offset-2">
-          Política de Privacidade
-        </a>
-        .
-      </p>
+      <OAuthSignInButtons
+        next={next}
+        legalNotice={
+          <p className="text-muted-foreground text-caption text-center">
+            Ao continuar, você concorda com nossos{' '}
+            <a href={TERMS_PATH} className="hover:text-foreground underline underline-offset-2">
+              Termos
+            </a>{' '}
+            e a{' '}
+            <a href={PRIVACY_PATH} className="hover:text-foreground underline underline-offset-2">
+              Política de Privacidade
+            </a>
+            .
+          </p>
+        }
+      />
     </main>
   )
 }

@@ -12,6 +12,7 @@ export type OAuthSignInButtonsProps = {
   next: string
   googleLabel?: string
   pendingLabel?: string
+  legalNotice?: React.ReactNode
 }
 
 function notifyFailure(): void {
@@ -33,6 +34,7 @@ export function OAuthSignInButtons({
   next,
   googleLabel = 'Continuar com Google',
   pendingLabel = 'Conectando…',
+  legalNotice,
 }: OAuthSignInButtonsProps) {
   const target = safeNext(next, '/dashboard')
   const { signIn, pending } = useGoogleSignIn({ next: target, onError: notifyFailure })
@@ -60,13 +62,15 @@ export function OAuthSignInButtons({
     <Card className="rounded-3xl">
       <CardContent className="flex flex-col gap-4">
         <EmailOtpSignIn next={target} leading={providers} />
-        <p className="text-muted-foreground text-caption text-center">
-          Ao continuar, você declara estar ciente da{' '}
-          <Link href="/privacy" className="text-foreground underline underline-offset-4">
-            Política de Privacidade
-          </Link>{' '}
-          do Oilio.
-        </p>
+        {legalNotice ?? (
+          <p className="text-muted-foreground text-caption text-center">
+            Ao continuar, você declara estar ciente da{' '}
+            <Link href="/privacy" className="text-foreground underline underline-offset-4">
+              Política de Privacidade
+            </Link>{' '}
+            do Oilio.
+          </p>
+        )}
       </CardContent>
     </Card>
   )
