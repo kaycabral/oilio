@@ -39,6 +39,8 @@
   "packageManager": "pnpm@10.33.4+sha512.1c67b3b359b2d408119ba1ed289f34b8fc3c6873412bec6fd264fbdc82489e510fcbecb9ce9d22dae7f3b76269d8441046014bdca53b9979cd7a561ad631b800",
   "pnpm": {
     "overrides": {
+      "cross-spawn@<7.1.0": "^7.1.0",
+      "terser@<5.51.3": "^5.51.3",
       "postcss-selector-parser@<6.1.5": "^6.1.6",
       "minimatch@>=7.0.0 <11.0.1": "^11.0.9",
       "@esbuild-kit/core-utils>esbuild": "^0.25.0",
