@@ -95,7 +95,7 @@ export function OrderCustomerSelector({
           <button
             type="button"
             onClick={() => setMode(mode === 'existing' ? 'new' : 'existing')}
-            className="text-primary text-xs hover:underline"
+            className="text-interactive text-xs hover:underline"
           >
             {mode === 'existing' ? '+ Cadastrar novo' : '← Usar existente'}
           </button>

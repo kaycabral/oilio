@@ -19,7 +19,7 @@ import {
 import { buildCatalogOptions, statusLine } from '@/features/orders/core/order-detail-format'
 import type { OrgMember } from '@/shared/org/membership'
 import { formatAmountFromCents, formatBRLFromCents } from '@cbrl/br/money'
-import { Button, Input } from '@cbrl/design'
+import { Button, Input, Typography } from '@cbrl/design'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition } from 'react'
@@ -113,9 +113,9 @@ export function OrderDetail({
           <Link href={'/orders'} className="text-muted-foreground text-xs hover:underline">
             ← Vendas
           </Link>
-          <h1 className="mt-1 text-2xl font-semibold">
+          <Typography variant="pageTitle" className="mt-1">
             {order.customerId ? (customer?.name ?? 'Cliente removido') : 'Venda avulsa'}
-          </h1>
+          </Typography>
           {editable ? (
             <div className="mt-2">
               <OrderCustomerSelector

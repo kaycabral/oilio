@@ -100,7 +100,7 @@ export function NotificationBell() {
         <div className="border-t px-4 py-2">
           <Link
             href="/notifications"
-            className="text-primary text-xs font-medium hover:underline"
+            className="text-interactive text-xs font-medium hover:underline"
             onClick={() => setOpen(false)}
           >
             Ver todas

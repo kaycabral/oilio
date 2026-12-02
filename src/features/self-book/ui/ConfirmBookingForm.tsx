@@ -131,7 +131,7 @@ export function ConfirmBookingForm({
 
       <Link
         href={toRoute(changeSlotHref)}
-        className="text-primary -mt-2 self-start text-xs underline-offset-2 hover:underline"
+        className="text-interactive -mt-2 self-start text-xs underline-offset-2 hover:underline"
       >
         ← Trocar horário
       </Link>
@@ -145,7 +145,7 @@ export function ConfirmBookingForm({
             type="button"
             onClick={onSwitchAccount}
             disabled={pending}
-            className="text-primary self-start underline-offset-2 hover:underline disabled:opacity-60"
+            className="text-interactive self-start underline-offset-2 hover:underline disabled:opacity-60"
           >
             {switching ? 'Saindo…' : 'Não é você? Trocar de conta'}
           </button>

@@ -10,7 +10,7 @@ import { MemberDetailForm } from '@/features/team/ui/MemberDetailForm'
 import { MemberStatusToggle } from '@/features/team/ui/MemberStatusToggle'
 import { RemoveMemberButton } from '@/features/team/ui/RemoveMemberButton'
 import { formatBrazilPhone } from '@cbrl/br/phone'
-import { Main } from '@cbrl/design'
+import { Main, Typography } from '@cbrl/design'
 import { connection } from 'next/server'
 
 const STATUS_LABELS: Record<Membership['status'], string> = {
@@ -52,7 +52,7 @@ export default async function MemberDetailPage({
       />
 
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">{displayName}</h1>
+        <Typography variant="pageTitle">{displayName}</Typography>
         <dl className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <div className="flex items-center gap-1" role="group" aria-label="Email">
             <dt>Email:</dt>

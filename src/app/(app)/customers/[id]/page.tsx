@@ -1,7 +1,7 @@
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { loadCustomerForView } from '@/features/customers/adapters/load-customers'
 import { CustomerDetail } from '@/features/customers/ui/CustomerDetail'
-import { Main } from '@cbrl/design'
+import { Main, Typography } from '@cbrl/design'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 
@@ -19,7 +19,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
           { label: customer.name, href: null },
         ]}
       />
-      <h1 className="text-2xl font-semibold">{customer.name}</h1>
+      <Typography variant="pageTitle">{customer.name}</Typography>
       <CustomerDetail customer={customer} />
     </Main>
   )

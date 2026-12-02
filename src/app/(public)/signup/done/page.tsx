@@ -2,7 +2,7 @@ import { getPublicOrgBundle } from '@/features/self-book/adapters/public-org'
 import { getSessionUser } from '@/shared/auth/session'
 import { ensureSelfSignupCustomer } from '@/shared/org/customer-upsert'
 import { getUserDoc } from '@/shared/org/membership'
-import { Button } from '@cbrl/design'
+import { Button, Typography } from '@cbrl/design'
 import { Check } from 'lucide-react'
 import type { Metadata, Route } from 'next'
 import Link from 'next/link'
@@ -54,7 +54,7 @@ async function SignupDonePageContent({ searchParams }: PageProps) {
         <div className="bg-primary/10 text-primary mx-auto flex h-14 w-14 items-center justify-center rounded-full">
           <Check className="h-7 w-7" aria-hidden="true" />
         </div>
-        <h1 className="text-2xl font-semibold">Pronto, {user.displayName ?? 'você'}!</h1>
+        <Typography variant="pageTitle">Pronto, {user.displayName ?? 'você'}!</Typography>
         {bundle ? (
           <p className="text-muted-foreground text-sm">
             Você está cadastrado em <strong className="text-foreground">{bundle.org.name}</strong>.

@@ -10,6 +10,7 @@ import { getPublicAvailability } from '@/features/self-book/adapters/availabilit
 import { getPublicOrgSummary } from '@/features/self-book/adapters/public-org'
 import { AvailabilityWizard } from '@/features/self-book/ui/AvailabilityWizard'
 import { PlanCoverageBanner } from '@/features/self-book/ui/PlanCoverageBanner'
+import { Typography } from '@cbrl/design'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -66,7 +67,7 @@ async function PublicAvailabilityPageContent({ params, searchParams }: PageProps
         <p className="text-muted-foreground text-sm">
           Selecione um serviço no catálogo para ver os horários disponíveis.
         </p>
-        <Link className="text-primary text-sm underline" href={`/${slug}/${unitSlug}`}>
+        <Link className="text-interactive text-sm underline" href={`/${slug}/${unitSlug}`}>
           Voltar para o catálogo
         </Link>
       </main>
@@ -103,12 +104,12 @@ async function PublicAvailabilityPageContent({ params, searchParams }: PageProps
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Escolha data e horário</h1>
+        <Typography variant="pageTitle">Escolha data e horário</Typography>
         <p className="text-muted-foreground text-sm">
           {probe.service.name} — {probe.unit.name}
         </p>
         <Link
-          className="text-primary text-sm underline-offset-2 hover:underline"
+          className="text-interactive text-sm underline-offset-2 hover:underline"
           href={`/${slug}/${unitSlug}`}
         >
           ← Catálogo

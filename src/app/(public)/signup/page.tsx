@@ -8,6 +8,7 @@ import {
 } from '@/domain'
 import { buildSignupNext } from '@/features/onboarding/core/signup-context'
 import { getPublicOrgBundle } from '@/features/self-book/adapters/public-org'
+import { Typography } from '@cbrl/design'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { connection } from 'next/server'
@@ -55,7 +56,7 @@ async function PublicSignupPageContent({ searchParams }: PageProps) {
             />
           </div>
         ) : null}
-        <h1 className="text-2xl font-semibold">Cadastrar-se no Oilio</h1>
+        <Typography variant="pageTitle">Cadastrar-se no Oilio</Typography>
         {bundle ? (
           <p className="text-muted-foreground text-sm">
             Você está sendo encaminhado por{' '}

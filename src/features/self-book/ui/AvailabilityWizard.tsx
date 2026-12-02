@@ -174,6 +174,6 @@ export function AvailabilityWizard({
 
 function chipClass(active: boolean): string {
   return active
-    ? 'bg-primary text-primary-foreground rounded-full px-3 py-1 text-xs'
+    ? 'bg-interactive text-interactive-foreground rounded-full px-3 py-1 text-xs'
     : 'border-border hover:bg-muted/40 rounded-full border px-3 py-1 text-xs'
 }
