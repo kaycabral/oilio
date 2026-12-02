@@ -2,15 +2,14 @@
 
 import { RowActions } from '@/components/RowActions'
 import type { Customer, Order, OrderStatus } from '@/domain'
-import { createOrderFormAction } from '@/features/orders/adapters/orders.actions'
-import { NewSaleButton, NewSaleSubmit } from '@/features/orders/ui/NewSaleButton'
+import { NewSaleSubmit } from '@/features/orders/ui/NewSaleButton'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
 import { toRoute } from '@/shared/routes'
-import { Badge, EmptyState, FilterMenu, List, PageHeader } from '@cbrl/design'
+import { Badge, FilterMenu, List, PageHeader } from '@cbrl/design'
 import { Clock, Plus, Receipt } from 'lucide-react'
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
@@ -91,6 +90,7 @@ export function OrdersList({
           <FilterMenu
             activeCount={filter === 'all' ? 0 : 1}
             onClear={() => setParams({ status: null })}
+            layout="flat"
             filters={[
               {
                 key: 'status',
@@ -117,19 +117,16 @@ export function OrdersList({
       isFiltered={isFiltered}
       header={header}
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
-      empty={
-        <div className="flex flex-col items-center gap-4">
-          <EmptyState
-            icon={<Receipt />}
-            title="Nenhuma venda registrada"
-            description="Registre a primeira venda desta unidade."
-          />
-          <form action={createOrderFormAction}>
-            <NewSaleButton />
-          </form>
-        </div>
-      }
-      filteredEmpty={{ title: 'Nenhuma venda para o filtro atual.' }}
+      empty={{
+        icon: <Receipt />,
+        title: 'Nenhuma venda registrada',
+        description: 'Registre a primeira venda desta unidade.',
+        actionSlot: <NewSaleSubmit>Nova venda</NewSaleSubmit>,
+      }}
+      filteredEmpty={{
+        title: 'Nenhuma venda corresponde a esses filtros.',
+        action: { label: 'Limpar filtros', onClick: () => setParams({ q: null, status: null }) },
+      }}
       renderItem={(o) => {
         const customer = o.customerId ? customers[o.customerId] : null
         const customerLabel = o.customerId ? (customer?.name ?? 'Cliente removido') : 'Venda avulsa'

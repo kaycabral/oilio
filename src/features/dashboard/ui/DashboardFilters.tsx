@@ -47,6 +47,7 @@ export function DashboardFilters({
     <FilterMenu
       activeCount={selectedPeriod === DEFAULT_PERIOD ? 0 : 1}
       onClear={() => router.push(toRoute(dashboardHref(DEFAULT_PERIOD)))}
+      layout="flat"
       filters={[
         {
           key: 'period',

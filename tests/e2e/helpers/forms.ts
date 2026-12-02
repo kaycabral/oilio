@@ -45,6 +45,22 @@ const WIZARD_MODE_LABEL = {
   always_open: /Sempre aberto/,
 } as const
 
+async function stubPaulistaPostalCode(page: Page): Promise<void> {
+  await page.route('**/api/postal-code/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        postalCode: '01310100',
+        state: 'SP',
+        city: 'São Paulo',
+        neighborhood: 'Bela Vista',
+        street: 'Avenida Paulista',
+      }),
+    }),
+  )
+}
+
 export async function fillUnitWizardUntilReview(
   scope: Page | Locator,
   input: UnitWizardInput,
@@ -61,6 +77,7 @@ export async function fillUnitWizardUntilReview(
   }
   await scope.getByRole('button', { name: 'Continuar' }).click()
 
+  if (input.cep === undefined) await stubPaulistaPostalCode('page' in scope ? scope.page() : scope)
   await scope.getByRole('textbox', { name: 'CEP' }).fill(input.cep ?? '01310-100')
   await expect(scope.getByText(/São Paulo\/SP/)).toBeVisible()
   await scope.getByRole('textbox', { name: 'Número' }).fill(input.number ?? '200')

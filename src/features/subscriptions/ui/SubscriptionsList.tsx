@@ -101,6 +101,7 @@ export function SubscriptionsList({
         <FilterMenu
           activeCount={filter === 'all' ? 0 : 1}
           onClear={() => setParams({ status: null })}
+          layout="flat"
           filters={[
             {
               key: 'status',
@@ -125,7 +126,10 @@ export function SubscriptionsList({
           ? { actionSlot: <Link href={toRoute('/subscriptions/new')}>Nova assinatura</Link> }
           : {}),
       }}
-      filteredEmpty={{ title: 'Nenhuma assinatura para o filtro atual.' }}
+      filteredEmpty={{
+        title: 'Nenhuma assinatura corresponde a esses filtros.',
+        action: { label: 'Limpar filtros', onClick: () => setParams({ q: null, status: null }) },
+      }}
       renderItem={(s) => {
         const customer = customers[s.customerId]
         const customerLabel = customer?.name ?? 'Cliente removido'

@@ -12,6 +12,7 @@ import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents, formatSignedBRLFromCents } from '@cbrl/br/money'
 import {
   Button,
+  EmptyState,
   Input,
   Label,
   List,
@@ -211,7 +212,7 @@ export function SalesReport({
       <section className="space-y-2">
         <h3 className="text-body font-semibold">Movimentos ({movements.length})</h3>
         {movements.length === 0 ? (
-          <p className="text-muted-foreground text-ui">Nenhuma venda no período.</p>
+          <EmptyState title="Nenhuma venda no período." />
         ) : (
           <Table>
             <TableHeader>

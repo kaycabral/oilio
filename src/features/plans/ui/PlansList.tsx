@@ -117,7 +117,13 @@ export function PlansList({
           ? { actionSlot: <Link href={toRoute('/plans/new')}>Cadastrar plano</Link> }
           : {}),
       }}
-      filteredEmpty={{ title: 'Nenhum plano para este filtro.' }}
+      filteredEmpty={{
+        title: 'Nenhum plano corresponde a esses filtros.',
+        action: {
+          label: 'Limpar filtros',
+          onClick: () => setParams({ q: null, cycle: null, status: null }),
+        },
+      }}
       renderItem={(p) => {
         const actions: RowAction[] = []
         if (canManage)

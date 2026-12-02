@@ -5,7 +5,7 @@ import { isCapabilityLocked } from '@/features/billing/adapters/capability-lock'
 import { loadCustomersAndPlans } from '@/features/subscriptions/adapters/load-subscription-form'
 import { SubscriptionForm } from '@/features/subscriptions/ui/SubscriptionForm'
 import { requireCapabilityPage } from '@/shared/org/membership'
-import { Button, Main, PageHeader } from '@cbrl/design'
+import { EmptyState, Main, PageHeader } from '@cbrl/design'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
@@ -28,12 +28,11 @@ export default async function NewSubscriptionPage() {
           ]}
         />
         <PageHeader title="Nova assinatura" />
-        <div className="border-border bg-muted/20 text-ui rounded-md border p-6">
-          <p>Nenhum plano ativo cadastrado.</p>
-          <Button asChild variant="outline" className="mt-3">
-            <Link href="/plans/new">Cadastrar plano</Link>
-          </Button>
-        </div>
+        <EmptyState
+          title="Cadastre um plano antes de criar assinaturas"
+          description="Nenhum plano ativo cadastrado."
+          actionSlot={<Link href="/plans/new">Cadastrar plano</Link>}
+        />
       </Main>
     )
   }
@@ -48,12 +47,11 @@ export default async function NewSubscriptionPage() {
           ]}
         />
         <PageHeader title="Nova assinatura" />
-        <div className="border-border bg-muted/20 text-ui rounded-md border p-6">
-          <p>Nenhum cliente cadastrado.</p>
-          <Button asChild variant="outline" className="mt-3">
-            <Link href="/customers">Convidar cliente</Link>
-          </Button>
-        </div>
+        <EmptyState
+          title="Convide um cliente antes de criar assinaturas"
+          description="Nenhum cliente cadastrado."
+          actionSlot={<Link href="/customers">Convidar cliente</Link>}
+        />
       </Main>
     )
   }

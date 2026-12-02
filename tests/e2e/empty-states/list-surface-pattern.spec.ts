@@ -40,7 +40,9 @@ test.describe('List-surface pattern — three states (#1072)', () => {
     await authedPage.goto('/subscriptions?status=cancelled')
     await expect(authedPage.getByRole('heading', { name: 'Assinaturas' })).toBeVisible()
     await expectFilterValue(authedPage, 'Status', 'Encerradas')
-    await expect(authedPage.getByText(/nenhuma assinatura para/i)).toBeVisible()
+    await expect(
+      authedPage.getByText(/nenhuma assinatura corresponde a esses filtros/i),
+    ).toBeVisible()
     await expect(authedPage.getByText('Nenhuma assinatura cadastrada')).toBeHidden()
   })
 })

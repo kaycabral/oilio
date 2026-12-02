@@ -28,14 +28,22 @@ function filterRow(page: Page, filterLabel: string): Locator {
   return page.getByRole('menuitem', { name: new RegExp(`^${escapeRegExp(filterLabel)}`) })
 }
 
+async function openFilter(page: Page, filterLabel: string): Promise<'submenu' | 'flat'> {
+  await filtersButton(page).click()
+  await page.getByRole('menu').first().waitFor()
+  if ((await filterRow(page, filterLabel).count()) === 0) return 'flat'
+  await filterRow(page, filterLabel).click()
+  return 'submenu'
+}
+
 export async function chooseFilter(
   page: Page,
   filterLabel: string,
   optionName: string | RegExp,
 ): Promise<void> {
-  await filtersButton(page).click()
-  await filterRow(page, filterLabel).click()
+  const layout = await openFilter(page, filterLabel)
   await page.getByRole('menuitemradio', { name: optionName, exact: true }).click()
+  if (layout === 'flat') await page.keyboard.press('Escape')
 }
 
 export async function expectFilterValue(
@@ -44,13 +52,20 @@ export async function expectFilterValue(
   value: string,
 ): Promise<void> {
   await filtersButton(page).click()
-  await expect(filterRow(page, filterLabel)).toContainText(value)
+  await page.getByRole('menu').first().waitFor()
+  if ((await filterRow(page, filterLabel).count()) > 0) {
+    await expect(filterRow(page, filterLabel)).toContainText(value)
+  } else {
+    await expect(page.getByRole('menuitemradio', { name: value, exact: true })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+  }
   await page.keyboard.press('Escape')
 }
 
 export async function filterOptions(page: Page, filterLabel: string): Promise<Locator> {
-  await filtersButton(page).click()
-  await filterRow(page, filterLabel).click()
+  await openFilter(page, filterLabel)
   return page.getByRole('menuitemradio')
 }
 

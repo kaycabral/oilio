@@ -109,7 +109,10 @@ export function CustomersList({
           'Convide seu primeiro cliente: você informa o WhatsApp e ele faz o próprio cadastro pelo link.',
         actionSlot: <ClientInviteDialog />,
       }}
-      filteredEmpty={{ title: 'Nenhum cliente para esta busca.' }}
+      filteredEmpty={{
+        title: 'Nenhum cliente corresponde a essa busca.',
+        action: { label: 'Limpar busca', onClick: () => setParams({ q: null }) },
+      }}
       renderItem={(c) => {
         const actions: RowAction[] = [
           { kind: 'link', label: 'Ver', href: toRoute(`/customers/${c.id}`) },

@@ -18,6 +18,7 @@ import { formatBRLFromCents } from '@cbrl/br/money'
 import {
   Badge,
   Button,
+  EmptyState,
   FilterMenu,
   Input,
   Label,
@@ -51,6 +52,16 @@ const STATUS_TONE: Record<LiquidationStatus, 'warning' | 'success'> = {
 const STATUS_ORDER: LiquidationStatus[] = ['pendente', 'pago']
 
 const ALL = 'all'
+
+function CommissionsEmpty({ isFiltered, onClear }: { isFiltered: boolean; onClear: () => void }) {
+  if (!isFiltered) return <EmptyState title="Nenhuma comissão no período." />
+  return (
+    <EmptyState
+      title="Nenhuma comissão corresponde a esses filtros."
+      action={{ label: 'Limpar filtros', onClick: onClear }}
+    />
+  )
+}
 
 export function CommissionReport({
   commissions,
@@ -312,7 +323,10 @@ export function CommissionReport({
 
       <section>
         {commissions.length === 0 ? (
-          <p className="text-muted-foreground text-ui">Nenhuma comissão no período.</p>
+          <CommissionsEmpty
+            isFiltered={Boolean(memberFilter || statusFilter)}
+            onClear={() => pushParams({ member: '', status: '' })}
+          />
         ) : (
           <List
             items={commissions}

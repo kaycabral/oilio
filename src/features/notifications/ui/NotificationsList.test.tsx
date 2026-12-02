@@ -50,7 +50,7 @@ describe('NotificationsList', () => {
 
   it('shows the empty state when there is nothing to show', () => {
     render(<NotificationsList activeType="" notifications={[]} />)
-    expect(screen.getByText('Nenhuma notificação encontrada')).toBeInTheDocument()
+    expect(screen.getByText('Nenhuma notificação por aqui')).toBeInTheDocument()
   })
 
   it('filters by type through the URL', async () => {
@@ -58,7 +58,6 @@ describe('NotificationsList', () => {
     render(<NotificationsList activeType="" notifications={[notification({})]} />)
 
     await user.click(screen.getByRole('button', { name: 'Filtros' }))
-    await user.click(screen.getByRole('menuitem', { name: /Tipo/ }))
     await user.click(screen.getByRole('menuitemradio', { name: 'Vencida' }))
     expect(replace).toHaveBeenCalledWith('/notifications?type=subscription_expired')
   })
