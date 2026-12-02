@@ -98,8 +98,8 @@ test.describe('Profissional — escopo dos próprios dados (brief 0075)', () => 
     await expect(nav.getByRole('link', { name: 'Agenda' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Conta' })).toBeVisible()
 
-    await expect(nav.getByText('Cadastros', { exact: true })).toHaveCount(0)
-    await expect(nav.getByText('Administração', { exact: true })).toHaveCount(0)
+    await expect(nav.getByRole('group', { name: 'Cadastros', exact: true })).toHaveCount(0)
+    await expect(nav.getByRole('group', { name: 'Administração', exact: true })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Clientes' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Catálogo' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Planos' })).toHaveCount(0)
@@ -184,7 +184,7 @@ test.describe('Profissional — escopo dos próprios dados (brief 0075)', () => 
 
     const nav = sidebar(page)
     await expect(nav.getByRole('link', { name: 'Clientes' })).toBeVisible()
-    await expect(nav.getByText('Administração', { exact: true })).toHaveCount(0)
+    await expect(nav.getByRole('group', { name: 'Administração', exact: true })).toHaveCount(0)
   })
 
   test('agenda sem perfil operacional mostra empty-state explícito (não grid mudo)', async ({
