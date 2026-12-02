@@ -13,7 +13,7 @@ test.describe('Customers — baseline (#17)', () => {
   test('render + empty state', async ({ authedPage }) => {
     await authedPage.goto('/customers')
     await expect(authedPage.getByText('Nenhum cliente cadastrado')).toBeVisible()
-    await expect(authedPage.getByRole('button', { name: 'Convidar cliente' })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Novo cliente' })).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Clientes' })).toBeHidden()
   })
 
@@ -21,9 +21,9 @@ test.describe('Customers — baseline (#17)', () => {
     authedPage,
   }) => {
     await authedPage.goto('/customers')
-    await authedPage.getByRole('button', { name: 'Convidar cliente' }).click()
+    await authedPage.getByRole('button', { name: 'Novo cliente' }).click()
     const dialog = authedPage.getByRole('dialog')
-    await expect(dialog.getByRole('heading', { name: 'Convidar cliente' })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Novo cliente' })).toBeVisible()
     await dialog.locator('input[name="whatsapp"]').fill(`119${Date.now().toString().slice(-8)}`)
     await expect(dialog.getByRole('textbox', { name: 'Link do convite' })).toHaveValue(/\/signup\?/)
     await expect(dialog.getByRole('button', { name: /abrir no whatsapp/i })).toBeVisible()

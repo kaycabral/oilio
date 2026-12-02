@@ -5,6 +5,7 @@ import { type BillingCycle, type SubscriptionPlan } from '@/domain'
 import type { PlanStatusFilter } from '@/features/plans/adapters/load-plans'
 import { deletePlan } from '@/features/plans/adapters/plans.actions'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
+import { ToolbarSearch } from '@cbrl/design'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
@@ -68,43 +69,45 @@ export function PlansList({
                 }
               : undefined
           }
-        />
-      }
-      search={{
-        value: searchQuery,
-        onSearch: (value) => setParams({ q: value || null }),
-        placeholder: 'Buscar por nome…',
-      }}
-      toolbarExtra={
-        <FilterMenu
-          activeCount={(cycleFilter === 'all' ? 0 : 1) + (statusFilter === 'all' ? 0 : 1)}
-          onClear={() => setParams({ cycle: null, status: null })}
-          filters={[
-            {
-              key: 'cycle',
-              label: 'Ciclo',
-              value: cycleFilter === 'all' ? '' : cycleFilter,
-              onChange: (value: string) => setParams({ cycle: value || null }),
-              options: [
-                { value: '', label: 'Todos' },
-                { value: 'monthly', label: CYCLE_LABELS.monthly },
-                { value: 'quarterly', label: CYCLE_LABELS.quarterly },
-                { value: 'semiannual', label: CYCLE_LABELS.semiannual },
-                { value: 'annual', label: CYCLE_LABELS.annual },
-              ],
-            },
-            {
-              key: 'status',
-              label: 'Status',
-              value: statusFilter === 'all' ? '' : statusFilter,
-              onChange: (value: string) => setParams({ status: value || null }),
-              options: [
-                { value: '', label: 'Todos' },
-                { value: 'active', label: 'Ativos' },
-                { value: 'inactive', label: 'Inativos' },
-              ],
-            },
-          ]}
+          toolbar={
+            <>
+              <ToolbarSearch
+                value={searchQuery}
+                onSearch={(value) => setParams({ q: value || null })}
+                placeholder="Buscar por nome…"
+              />
+              <FilterMenu
+                activeCount={(cycleFilter === 'all' ? 0 : 1) + (statusFilter === 'all' ? 0 : 1)}
+                onClear={() => setParams({ cycle: null, status: null })}
+                filters={[
+                  {
+                    key: 'cycle',
+                    label: 'Ciclo',
+                    value: cycleFilter === 'all' ? '' : cycleFilter,
+                    onChange: (value: string) => setParams({ cycle: value || null }),
+                    options: [
+                      { value: '', label: 'Todos' },
+                      { value: 'monthly', label: CYCLE_LABELS.monthly },
+                      { value: 'quarterly', label: CYCLE_LABELS.quarterly },
+                      { value: 'semiannual', label: CYCLE_LABELS.semiannual },
+                      { value: 'annual', label: CYCLE_LABELS.annual },
+                    ],
+                  },
+                  {
+                    key: 'status',
+                    label: 'Status',
+                    value: statusFilter === 'all' ? '' : statusFilter,
+                    onChange: (value: string) => setParams({ status: value || null }),
+                    options: [
+                      { value: '', label: 'Todos' },
+                      { value: 'active', label: 'Ativos' },
+                      { value: 'inactive', label: 'Inativos' },
+                    ],
+                  },
+                ]}
+              />
+            </>
+          }
         />
       }
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}

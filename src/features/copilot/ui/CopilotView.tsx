@@ -1,6 +1,5 @@
 import type { Goal } from '@/domain'
 import type { CopilotPageProps } from '@/features/copilot/adapters/load-copilot'
-import { formatPeriodLabel } from '@/features/copilot/core/period'
 import type { GoalTracking } from '@/features/copilot/core/tracking'
 import { PageHeader } from '@cbrl/design'
 import { GoalForm } from './GoalForm'
@@ -9,7 +8,7 @@ import { GoalTrackingPanel } from './GoalTrackingPanel'
 export function CopilotView(props: CopilotPageProps) {
   if (!props.hasActiveUnit) {
     return (
-      <CopilotShell period={props.period}>
+      <CopilotShell>
         <p className="text-muted-foreground text-ui">
           Selecione uma unidade no topo para definir a meta.
         </p>
@@ -18,7 +17,7 @@ export function CopilotView(props: CopilotPageProps) {
   }
 
   return (
-    <CopilotShell period={props.period}>
+    <CopilotShell>
       <SingleUnitBody
         unitId={props.unitId}
         period={props.period}
@@ -30,13 +29,10 @@ export function CopilotView(props: CopilotPageProps) {
   )
 }
 
-function CopilotShell({ period, children }: { period: string; children: React.ReactNode }) {
+function CopilotShell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <PageHeader
-        title="Copiloto"
-        description={`Sua meta de lucro de ${formatPeriodLabel(period)} e a distância até ela.`}
-      />
+      <PageHeader title="Copiloto" />
       {children}
     </>
   )

@@ -30,12 +30,12 @@ test.describe('Feature 0008 — Definition of Done (onboarding just-in-time)', (
     }) => {
       await authedPage.goto('/customers')
       await expect(authedPage.getByText(/nenhum cliente/i)).toBeVisible()
-      const cta = authedPage.getByRole('button', { name: 'Convidar cliente' })
+      const cta = authedPage.getByRole('button', { name: 'Novo cliente' })
       await expect(cta).toBeVisible()
 
       await cta.click()
       const dialog = authedPage.getByRole('dialog')
-      await expect(dialog.getByRole('heading', { name: 'Convidar cliente' })).toBeVisible()
+      await expect(dialog.getByRole('heading', { name: 'Novo cliente' })).toBeVisible()
 
       await fillStable(
         dialog.locator('input[name="whatsapp"]'),

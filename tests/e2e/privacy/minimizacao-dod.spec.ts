@@ -15,7 +15,7 @@ test.describe('Minimização de texto livre — DoD 0040 (#1108)', { tag: '@crit
 
   test('cenário 1: convite de cliente sem campo de notas nem tags', async ({ authedPage }) => {
     await authedPage.goto('/customers')
-    await authedPage.getByRole('button', { name: 'Convidar cliente' }).click()
+    await authedPage.getByRole('button', { name: 'Novo cliente' }).click()
     const dialog = authedPage.getByRole('dialog')
     await expect(dialog.locator('input[name="whatsapp"]')).toBeVisible()
     await expect(dialog.locator('[name="tags"]')).toHaveCount(0)

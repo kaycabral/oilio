@@ -12,10 +12,7 @@ export default async function MyAppointmentsPage() {
 
   return (
     <Main width="narrow">
-      <PageHeader
-        title="Meus agendamentos"
-        description="Próximos e histórico em todos os estabelecimentos onde você agendou."
-      />
+      <PageHeader title="Meus agendamentos" />
       <MyAppointmentsList
         label="Próximos agendamentos"
         heading="Próximos"

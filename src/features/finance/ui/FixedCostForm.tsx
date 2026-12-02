@@ -24,16 +24,14 @@ export const FIXED_COST_CATEGORY_LABELS: Record<FixedCostCategory, string> = {
 }
 
 const TITLE = 'Financeiro'
-const DESCRIPTION = 'Custos fixos e ponto de equilíbrio da unidade.'
 
 export function FinanceHeader({ unitId }: { unitId: string | null }) {
   const [open, setOpen] = useState(false)
-  if (!unitId) return <PageHeader title={TITLE} description={DESCRIPTION} />
+  if (!unitId) return <PageHeader title={TITLE} />
   return (
     <>
       <PageHeader
         title={TITLE}
-        description={DESCRIPTION}
         primaryAction={{ label: 'Novo custo fixo', icon: Plus, onSelect: () => setOpen(true) }}
       />
       <FixedCostDialog unitId={unitId} open={open} onOpenChange={setOpen} />

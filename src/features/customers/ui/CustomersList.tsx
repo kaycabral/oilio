@@ -10,7 +10,7 @@ import {
   getCustomerDeletionImpactAction,
 } from '@/features/customers/adapters/customers.actions'
 import { isBirthdayToday } from '@/shared/birthday'
-import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
+import { ToolbarSearch } from '@cbrl/design'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
@@ -79,7 +79,7 @@ export function CustomersList({
       <PageHeader
         title="Clientes"
         primaryAction={{
-          label: 'Convidar cliente',
+          label: 'Novo cliente',
           icon: UserPlus,
           onSelect: () => setInviteOpen(true),
         }}

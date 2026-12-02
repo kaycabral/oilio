@@ -4,14 +4,13 @@ import { RowActions } from '@/components/RowActions'
 import type { Customer, Order, OrderStatus } from '@/domain'
 import { NewSaleSubmit } from '@/features/orders/ui/NewSaleButton'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
-import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
+import { ToolbarSearch } from '@cbrl/design'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
 import { toRoute } from '@/shared/routes'
 import { Badge, FilterMenu, List, PageHeader } from '@cbrl/design'
 import { Clock, Plus, Receipt } from 'lucide-react'
-import Link from 'next/link'
 import type { ComponentProps } from 'react'
 
 import type { OrdersFilter } from '@/features/orders/adapters/load-orders'
@@ -46,14 +45,12 @@ export function OrdersList({
   customers,
   filter,
   searchQuery,
-  isAgendaVertical,
   isFiltered,
 }: {
   orders: Order[]
   customers: Record<string, Customer>
   filter: OrdersFilter
   searchQuery: string
-  isAgendaVertical: boolean
   isFiltered: boolean
 }) {
   const { setParams } = useListUrlControls()
@@ -64,17 +61,6 @@ export function OrdersList({
   const header = (
     <PageHeader
       title="Vendas"
-      description={
-        isAgendaVertical ? (
-          <>
-            Ou inicie um atendimento na{' '}
-            <Link href={toRoute('/agenda')} className="underline underline-offset-2">
-              Agenda
-            </Link>
-            .
-          </>
-        ) : undefined
-      }
       primaryAction={{
         label: 'Nova venda',
         icon: Plus,

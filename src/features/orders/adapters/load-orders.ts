@@ -8,7 +8,6 @@ import { resolveListSurfaceState } from '@/shared/list/list-page-state'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listCustomersForOrg } from '@/shared/org/customer-read'
 import { getActiveOrgContext } from '@/shared/org/membership'
-import { getOrg } from '@/shared/org/org'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import 'server-only'
@@ -22,7 +21,6 @@ export type OrdersPageData =
       filter: OrdersFilter
       filterLabel: string
       searchQuery: string
-      isAgendaVertical: boolean
       state: ReturnType<typeof resolveListSurfaceState>
       orders: Order[]
       customers: Record<string, Customer>
@@ -47,9 +45,6 @@ export async function loadOrdersPage(searchParams: {
   if (!activeUnitId) return { kind: 'no-unit' }
 
   const orgId = ctx.membership.orgId
-  const org = await getOrg(orgId)
-  const vertical = org?.vertical ?? 'barbershop'
-  const isAgendaVertical = vertical === 'barbershop'
 
   const db = await sessionDb()
   let query = db.from('orders').select('*').eq('org_id', orgId).eq('unit_id', activeUnitId)
@@ -81,7 +76,6 @@ export async function loadOrdersPage(searchParams: {
     filter,
     filterLabel,
     searchQuery,
-    isAgendaVertical,
     state,
     orders,
     customers,

@@ -6,10 +6,7 @@ import { SalesReport } from './SalesReport'
 export function ReportsView({ range, sales, commissions, canMarkPaid }: ReportsPageProps) {
   return (
     <>
-      <PageHeader
-        title="Relatórios"
-        description="Desempenho do negócio: vendas por período e comissões por membro."
-      />
+      <PageHeader title="Relatórios" />
 
       {sales ? (
         <SalesReport

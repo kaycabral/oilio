@@ -45,9 +45,9 @@ test.describe('brief 0077 — Feature-level DoD', { tag: '@critical' }, () => {
 
   test('Cenário 2 — recepção convida sem digitar PII do cliente', async ({ authedPage }) => {
     await authedPage.goto('/customers')
-    await authedPage.getByRole('button', { name: 'Convidar cliente' }).click()
+    await authedPage.getByRole('button', { name: 'Novo cliente' }).click()
     const dialog = authedPage.getByRole('dialog')
-    await expect(dialog.getByRole('heading', { name: 'Convidar cliente' })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Novo cliente' })).toBeVisible()
     await expect(dialog.locator('input[name="name"]')).toHaveCount(0)
     await expect(dialog.locator('input[name="email"]')).toHaveCount(0)
     await expect(dialog.locator('input[name="birthDate"]')).toHaveCount(0)
