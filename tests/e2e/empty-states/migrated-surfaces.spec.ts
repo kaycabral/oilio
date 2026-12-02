@@ -9,7 +9,7 @@ test.describe('Migrated surfaces — filtered-empty keeps the filters (#1073)', 
     await authedPage.goto('/catalog?kind=product')
 
     await expect(authedPage.getByRole('heading', { name: 'Catálogo' })).toBeVisible()
-    await expect(authedPage.getByText(/nenhum item para o filtro/i)).toBeVisible()
+    await expect(authedPage.getByText(/nenhum item corresponde a esses filtros/i)).toBeVisible()
     await expect(authedPage.getByText(/nenhum item no catálogo/i)).toBeHidden()
   })
 
@@ -21,7 +21,7 @@ test.describe('Migrated surfaces — filtered-empty keeps the filters (#1073)', 
     await authedPage.goto('/orders?status=closed')
     await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()
     await expectFilterValue(authedPage, 'Status', 'Fechadas')
-    await expect(authedPage.getByText(/nenhuma venda para o filtro/i)).toBeVisible()
+    await expect(authedPage.getByText(/nenhuma venda corresponde a esses filtros/i)).toBeVisible()
     await expect(authedPage.getByText('Nenhuma venda registrada')).toBeHidden()
   })
 })
