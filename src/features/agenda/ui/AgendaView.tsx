@@ -140,7 +140,6 @@ export function AgendaView({
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant={showCancelled ? 'secondary' : 'outline'}
-              size="sm"
               aria-pressed={showCancelled}
               onClick={() => navigate({ showCancelled: !showCancelled })}
               title="Exibir também os agendamentos cancelados na grade"
@@ -149,14 +148,12 @@ export function AgendaView({
             </Button>
             <Button
               variant="outline"
-              size="sm"
               onClick={() => navigate({ date: shiftDateInOrgTz(date, -1, timezone) })}
             >
               ←
             </Button>
             <Button
               variant="ghost"
-              size="sm"
               onClick={() => navigate({ date: today })}
               disabled={date === today}
             >
@@ -164,7 +161,6 @@ export function AgendaView({
             </Button>
             <Button
               variant="outline"
-              size="sm"
               onClick={() => navigate({ date: shiftDateInOrgTz(date, 1, timezone) })}
             >
               →

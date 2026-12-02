@@ -48,9 +48,9 @@ export default async function NewSubscriptionPage() {
         />
         <PageHeader title="Nova assinatura" />
         <EmptyState
-          title="Convide um cliente antes de criar assinaturas"
+          title="Cadastre um cliente antes de criar assinaturas"
           description="Nenhum cliente cadastrado."
-          actionSlot={<Link href="/customers">Convidar cliente</Link>}
+          actionSlot={<Link href="/customers">Novo cliente</Link>}
         />
       </Main>
     )

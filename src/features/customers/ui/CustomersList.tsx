@@ -10,13 +10,12 @@ import {
   getCustomerDeletionImpactAction,
 } from '@/features/customers/adapters/customers.actions'
 import { isBirthdayToday } from '@/shared/birthday'
-import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { toRoute } from '@/shared/routes'
 import { formatBrazilPhone } from '@cbrl/br/phone'
-import { Avatar, AvatarFallback, AvatarImage, List, PageHeader } from '@cbrl/design'
+import { Avatar, AvatarFallback, AvatarImage, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { ClientInviteDialog } from './ClientInviteDialog'
@@ -79,7 +78,7 @@ export function CustomersList({
       <PageHeader
         title="Clientes"
         primaryAction={{
-          label: 'Convidar cliente',
+          label: 'Novo cliente',
           icon: UserPlus,
           onSelect: () => setInviteOpen(true),
         }}

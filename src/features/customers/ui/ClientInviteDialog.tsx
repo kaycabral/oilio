@@ -33,17 +33,17 @@ export function ClientInviteDialog({
           {trigger ?? (
             <Button>
               <UserPlus className="h-4 w-4" />
-              Convidar cliente
+              Novo cliente
             </Button>
           )}
         </DialogTrigger>
       )}
       <SheetDialogContent
-        title="Convidar cliente"
+        title="Novo cliente"
         description={
           canInvite
             ? `O convite é para a unidade ${activeUnit.name}. Informe o WhatsApp do cliente — ele faz o próprio cadastro pelo link, você não digita os dados dele.`
-            : 'Para convidar clientes, ative o agendamento público desta unidade.'
+            : 'Para cadastrar clientes, ative o agendamento público desta unidade.'
         }
       >
         {canInvite ? (
@@ -57,7 +57,7 @@ export function ClientInviteDialog({
         ) : (
           <p className="text-muted-foreground text-ui rounded-md border border-dashed p-4">
             A unidade {activeUnit?.name ?? 'ativa'} ainda não está com agendamento público ativo.
-            Publique o agendamento dela pra poder convidar clientes — ou troque de unidade no
+            Publique o agendamento dela pra poder cadastrar clientes — ou troque de unidade no
             seletor do topo.
           </p>
         )}

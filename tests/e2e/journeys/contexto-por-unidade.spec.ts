@@ -139,14 +139,14 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
       const nav = sidebar(authedPage)
-      await expect(nav.getByText('Operação', { exact: true })).toBeVisible()
-      await expect(nav.getByText('Cadastros', { exact: true })).toBeVisible()
+      await expect(nav.getByRole('group', { name: 'Operação', exact: true })).toBeVisible()
+      await expect(nav.getByRole('group', { name: 'Cadastros', exact: true })).toBeVisible()
       await expect(nav.getByRole('link', { name: 'Agenda' })).toBeVisible()
       await expect(nav.getByRole('link', { name: 'Vendas' })).toBeVisible()
       await expect(nav.getByRole('link', { name: 'Clientes' })).toBeVisible()
       await expect(nav.getByRole('link', { name: 'Catálogo' })).toHaveCount(0)
 
-      await expect(nav.getByText('Administração', { exact: true })).toHaveCount(0)
+      await expect(nav.getByRole('group', { name: 'Administração', exact: true })).toHaveCount(0)
       await expect(nav.getByRole('link', { name: 'Negócios & Unidades' })).toHaveCount(0)
       await expect(nav.getByRole('link', { name: 'Unidades', exact: true })).toHaveCount(0)
       await expect(nav.getByRole('link', { name: 'Equipe' })).toHaveCount(0)

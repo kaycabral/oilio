@@ -27,7 +27,7 @@ export default async function OrdersPage({
     )
   }
 
-  const { filter, searchQuery, isAgendaVertical, state, orders, customers } = data
+  const { filter, searchQuery, state, orders, customers } = data
 
   return (
     <Main width="default">
@@ -36,7 +36,6 @@ export default async function OrdersPage({
         customers={customers}
         filter={filter}
         searchQuery={searchQuery}
-        isAgendaVertical={isAgendaVertical}
         isFiltered={state === 'filtered-empty'}
       />
     </Main>

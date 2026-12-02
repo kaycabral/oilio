@@ -12,9 +12,9 @@ test.describe('Navegação filtrada por papel (AC-08)', () => {
     await expect(authedPage).toHaveURL(/\/agenda$/)
 
     const nav = sidebar(authedPage)
-    await expect(nav.getByText('Operação', { exact: true })).toBeVisible()
-    await expect(nav.getByText('Cadastros', { exact: true })).toBeVisible()
-    await expect(nav.getByText('Administração', { exact: true })).toHaveCount(0)
+    await expect(nav.getByRole('group', { name: 'Operação', exact: true })).toBeVisible()
+    await expect(nav.getByRole('group', { name: 'Cadastros', exact: true })).toBeVisible()
+    await expect(nav.getByRole('group', { name: 'Administração', exact: true })).toHaveCount(0)
 
     await expect(nav.getByRole('link', { name: 'Relatórios' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Painel' })).toBeVisible()
@@ -26,7 +26,7 @@ test.describe('Navegação filtrada por papel (AC-08)', () => {
     await expect(nav.getByRole('link', { name: 'Perfil' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Privacidade' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Plano e cobrança' })).toHaveCount(0)
-    await expect(nav.getByText('Conta', { exact: true })).toHaveCount(0)
+    await expect(nav.getByRole('group', { name: 'Conta', exact: true })).toHaveCount(0)
   })
 
   test('UserMenu no rodapé abre Configurações (brief 0090, AC-02/03)', async ({ authedPage }) => {
@@ -51,15 +51,15 @@ test.describe('Navegação filtrada por papel (AC-08)', () => {
     await expect(authedPage).toHaveURL(/\/agenda$/)
 
     const nav = sidebar(authedPage)
-    await expect(nav.getByText('Operação', { exact: true })).toBeVisible()
-    await expect(nav.getByText('Cadastros', { exact: true })).toBeVisible()
+    await expect(nav.getByRole('group', { name: 'Operação', exact: true })).toBeVisible()
+    await expect(nav.getByRole('group', { name: 'Cadastros', exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Agenda' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Vendas' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Clientes' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Catálogo' })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Planos' })).toHaveCount(0)
 
-    await expect(nav.getByText('Administração', { exact: true })).toHaveCount(0)
+    await expect(nav.getByRole('group', { name: 'Administração', exact: true })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Negócios', exact: true })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Unidades', exact: true })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'Equipe' })).toHaveCount(0)
