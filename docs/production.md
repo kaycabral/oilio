@@ -9,7 +9,7 @@ Runbook do ambiente de produção do oilio: o que roda onde, como mudança chega
 | App (Next.js)          | Vercel, projeto `oilio`, Root Directory = raiz, domínio `www.oilio.com.br`  |
 | Funções (SSR, actions) | Vercel `gru1` (São Paulo), fixado em `vercel.json`                          |
 | Postgres + Auth        | Supabase, projeto `oilio` (`sa-east-1`, São Paulo)                          |
-| Login                  | Só Google (provider Google do Supabase Auth)                                |
+| Login                  | Google + código por e-mail (OTP de 6 dígitos do Supabase Auth)              |
 | Pagamentos             | Stripe Billing (assinatura lojista → oilio), webhook `/api/webhooks/stripe` |
 | Crons                  | Vercel Cron (`vercel.json`), `Authorization: Bearer $CRON_SECRET`           |
 | Migrations             | GitHub Actions, job `deploy` do `main.yml`                                  |
@@ -76,7 +76,7 @@ A **Data API precisa estar ligada** no projeto (Settings → API, schema `public
 - Auth:
   - Site URL: `https://www.oilio.com.br`.
   - Redirect URLs: `https://www.oilio.com.br/**`, `https://oilio.com.br/**` e o padrão dos previews da Vercel (`https://oilio-*-cbrl-dev.vercel.app/**`).
-  - Providers: Google ligado; Email (senha/magic link) desligado; sign-up anônimo desligado.
+  - Providers: Google ligado; Email ligado só para código (OTP 6 dígitos, expira em 600 s; templates _Magic Link_ e _Confirm signup_ = `supabase/templates/email-otp.html`, sem link); senha não é usada; sign-up anônimo desligado.
   - Google Cloud (OAuth client _Web_ de produção): origin `https://www.oilio.com.br`; redirect URI `https://<ref>.supabase.co/auth/v1/callback`.
 
 ### GitHub

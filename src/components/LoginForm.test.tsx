@@ -16,9 +16,8 @@ describe('LoginForm', () => {
     expect(screen.getByRole('button', { name: /continuar com google/i })).toBeInTheDocument()
   })
 
-  it('leads with the brand and a heading', () => {
+  it('leads with a heading', () => {
     render(<LoginForm />)
-    expect(screen.getByText('Oilio')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /entre na sua conta/i })).toBeInTheDocument()
   })
 

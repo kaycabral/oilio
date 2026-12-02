@@ -1,0 +1,17 @@
+import { PricingFaq } from '@/components/pricing/PricingFaq'
+import { PricingTiers } from '@/components/pricing/PricingTiers'
+import { Typography } from '@cbrl/design'
+
+export function AuthPlansSection() {
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-6 pt-16 pb-24 md:px-10">
+      <section className="flex flex-col items-center gap-8">
+        <Typography as="h2" variant="h2" className="text-center">
+          Conferir planos
+        </Typography>
+        <PricingTiers />
+      </section>
+      <PricingFaq />
+    </div>
+  )
+}

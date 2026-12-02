@@ -42,8 +42,8 @@ export default function PrivacyPage() {
       <h2>2. Dados que tratamos</h2>
       <ul>
         <li>
-          <strong>Conta</strong>: nome, e-mail e foto vindos do login com Google; celular (WhatsApp)
-          e data de nascimento informados por você.
+          <strong>Conta</strong>: e-mail usado para entrar e, no login com Google, nome e foto;
+          celular (WhatsApp) e data de nascimento informados por você.
         </li>
         <li>
           <strong>Uso do serviço</strong>: agendamentos, atendimentos, comandas, assinaturas,

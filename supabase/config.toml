@@ -2,8 +2,8 @@
 # Ports sit on 553xx so the stack runs side by side with other local stacks.
 # Production is configured in the Supabase dashboard (docs/production.md); this
 # file mirrors it where it matters: Data API on (ADR 0022), no Storage, no Realtime, and
-# Google as the only sign-in provider for real users. Email/password exists only
-# here, so E2E can sign seeded users in.
+# Google and e-mail code (OTP) as sign-in for real users. Email/password exists
+# only here, so E2E can sign seeded users in.
 project_id = "oilio"
 
 [api]
@@ -60,6 +60,18 @@ minimum_password_length = 8
 enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
+# Sign-in by 6-digit code (signInWithOtp + verifyOtp); templates show the code only.
+otp_length = 6
+otp_expiry = 600
+max_frequency = "60s"
+
+[auth.email.template.magic_link]
+subject = "Seu código de acesso ao Oilio"
+content_path = "./supabase/templates/email-otp.html"
+
+[auth.email.template.confirmation]
+subject = "Seu código de acesso ao Oilio"
+content_path = "./supabase/templates/email-otp.html"
 
 [auth.external.google]
 enabled = false

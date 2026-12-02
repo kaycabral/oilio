@@ -64,7 +64,9 @@ async function PublicSignupPageContent({ searchParams }: PageProps) {
             conta funciona em qualquer estabelecimento da plataforma.
           </p>
         ) : (
-          <p className="text-muted-foreground text-ui">Use sua conta Google.</p>
+          <p className="text-muted-foreground text-ui">
+            Use sua conta Google ou receba um código por e-mail.
+          </p>
         )}
       </header>
       <OAuthSignInButtons next={next} />
