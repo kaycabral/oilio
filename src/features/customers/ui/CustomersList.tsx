@@ -10,6 +10,8 @@ import {
   getCustomerDeletionImpactAction,
 } from '@/features/customers/adapters/customers.actions'
 import { isBirthdayToday } from '@/shared/birthday'
+import { FilteredEmpty } from '@/shared/list/FilteredEmpty'
+import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
@@ -73,29 +75,37 @@ export function CustomersList({
   })
   const [inviteOpen, setInviteOpen] = useState(false)
 
+  const header = (
+    <>
+      <PageHeader
+        title="Clientes"
+        primaryAction={{
+          label: 'Convidar cliente',
+          icon: UserPlus,
+          onSelect: () => setInviteOpen(true),
+        }}
+        toolbar={
+          <ToolbarSearch
+            value={searchQuery}
+            onSearch={(value) => setParams({ q: value || null })}
+            placeholder="Buscar por nome…"
+          />
+        }
+      />
+      <ClientInviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+    </>
+  )
+
+  if (pageItems.length === 0 && isFiltered) {
+    return <FilteredEmpty header={header} title="Nenhum cliente para esta busca." />
+  }
+
   return (
     <List
       items={pageItems}
       getKey={(c) => c.id}
       isFiltered={isFiltered}
-      header={
-        <>
-          <PageHeader
-            title="Clientes"
-            primaryAction={{
-              label: 'Convidar cliente',
-              icon: UserPlus,
-              onSelect: () => setInviteOpen(true),
-            }}
-          />
-          <ClientInviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
-        </>
-      }
-      search={{
-        value: searchQuery,
-        onSearch: (value) => setParams({ q: value || null }),
-        placeholder: 'Buscar por nome…',
-      }}
+      header={header}
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
       empty={{
         icon: <Users />,

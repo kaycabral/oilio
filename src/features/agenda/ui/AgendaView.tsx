@@ -12,13 +12,24 @@ import {
   getTodayInOrgTz,
   shiftDateInOrgTz,
 } from '@/domain'
-import { Button, EmptyState, Input, PageHeader } from '@cbrl/design'
+import { Button, DatePickerButton, EmptyState, PageHeader } from '@cbrl/design'
 import { CalendarDays, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { AgendaGrid } from './AgendaGrid'
 import { AppointmentDialog } from './AppointmentDialog'
+
+function isoToLocalDate(iso: string): Date {
+  const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+function localDateToIso(day: Date): string {
+  const mm = String(day.getMonth() + 1).padStart(2, '0')
+  const dd = String(day.getDate()).padStart(2, '0')
+  return `${day.getFullYear()}-${mm}-${dd}`
+}
 
 function formatDateLabel(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`)
@@ -158,11 +169,11 @@ export function AgendaView({
             >
               →
             </Button>
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => navigate({ date: e.target.value })}
-              className="h-9 w-auto"
+            <DatePickerButton
+              value={isoToLocalDate(date)}
+              onValueChange={(day) => navigate({ date: localDateToIso(day) })}
+              label="Ir para data"
+              today={() => isoToLocalDate(today)}
             />
           </div>
         }

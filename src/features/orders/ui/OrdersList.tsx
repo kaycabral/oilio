@@ -4,7 +4,9 @@ import { RowActions } from '@/components/RowActions'
 import type { Customer, Order, OrderStatus } from '@/domain'
 import { createOrderFormAction } from '@/features/orders/adapters/orders.actions'
 import { NewSaleButton, NewSaleSubmit } from '@/features/orders/ui/NewSaleButton'
+import { FilteredEmpty } from '@/shared/list/FilteredEmpty'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
+import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
@@ -61,56 +63,64 @@ export function OrdersList({
     resetKey: `${filter}|${searchQuery}`,
   })
 
+  const header = (
+    <PageHeader
+      title="Vendas"
+      description={
+        isAgendaVertical ? (
+          <>
+            Ou inicie um atendimento na{' '}
+            <Link href={toRoute('/agenda')} className="underline underline-offset-2">
+              Agenda
+            </Link>
+            .
+          </>
+        ) : undefined
+      }
+      primaryAction={{
+        label: 'Nova venda',
+        icon: Plus,
+        render: (children) => <NewSaleSubmit>{children}</NewSaleSubmit>,
+      }}
+      toolbar={
+        <>
+          <ToolbarSearch
+            value={searchQuery}
+            onSearch={(value) => setParams({ q: value || null })}
+            placeholder="Buscar por cliente…"
+          />
+          <FilterMenu
+            activeCount={filter === 'all' ? 0 : 1}
+            onClear={() => setParams({ status: null })}
+            filters={[
+              {
+                key: 'status',
+                label: 'Status',
+                value: filter === 'all' ? '' : filter,
+                onChange: (value: string) => setParams({ status: value || null }),
+                options: [
+                  { value: '', label: 'Todas' },
+                  { value: 'open', label: 'Abertas' },
+                  { value: 'closed', label: 'Fechadas' },
+                ],
+              },
+            ]}
+          />
+        </>
+      }
+    />
+  )
+
+  if (pageItems.length === 0 && isFiltered) {
+    return <FilteredEmpty header={header} title="Nenhuma venda para o filtro atual." />
+  }
+
   return (
     <List
       items={pageItems}
       getKey={(o) => o.id}
       isFiltered={isFiltered}
-      header={
-        <PageHeader
-          title="Vendas"
-          description={
-            isAgendaVertical ? (
-              <>
-                Ou inicie um atendimento na{' '}
-                <Link href={toRoute('/agenda')} className="underline underline-offset-2">
-                  Agenda
-                </Link>
-                .
-              </>
-            ) : undefined
-          }
-          primaryAction={{
-            label: 'Nova venda',
-            icon: Plus,
-            render: (children) => <NewSaleSubmit>{children}</NewSaleSubmit>,
-          }}
-        />
-      }
-      search={{
-        value: searchQuery,
-        onSearch: (value) => setParams({ q: value || null }),
-        placeholder: 'Buscar por cliente…',
-      }}
-      toolbarExtra={
-        <FilterMenu
-          activeCount={filter === 'all' ? 0 : 1}
-          onClear={() => setParams({ status: null })}
-          filters={[
-            {
-              key: 'status',
-              label: 'Status',
-              value: filter === 'all' ? '' : filter,
-              onChange: (value: string) => setParams({ status: value || null }),
-              options: [
-                { value: '', label: 'Todas' },
-                { value: 'open', label: 'Abertas' },
-                { value: 'closed', label: 'Fechadas' },
-              ],
-            },
-          ]}
-        />
-      }
+      header={header}
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
       empty={
         <div className="flex flex-col items-center gap-4">

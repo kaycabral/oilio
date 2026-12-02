@@ -55,6 +55,7 @@ export default defineConfig({
                   'lucide-react',
                   'react',
                   'react-dom',
+                  'react/jsx-runtime',
                   '@testing-library/react',
                   '@testing-library/user-event',
                 ],

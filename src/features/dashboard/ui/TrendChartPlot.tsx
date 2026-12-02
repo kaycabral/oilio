@@ -127,14 +127,14 @@ export default function TrendChartPlot({ points }: TrendChartPlotProps) {
           d={revenuePath}
           fill="none"
           stroke="currentColor"
-          className="text-chart-1"
+          className="text-data-1"
           strokeWidth={2}
         />
         <path
           d={subsPath}
           fill="none"
           stroke="currentColor"
-          className="text-chart-2"
+          className="text-data-2"
           strokeWidth={2}
         />
 
@@ -162,8 +162,8 @@ export default function TrendChartPlot({ points }: TrendChartPlotProps) {
               strokeOpacity={0.3}
               strokeDasharray="3 3"
             />
-            <circle cx={xs[hoverIdx]} cy={revenueYs[hoverIdx]} r={4} className="fill-chart-1" />
-            <circle cx={xs[hoverIdx]} cy={subsYs[hoverIdx]} r={4} className="fill-chart-2" />
+            <circle cx={xs[hoverIdx]} cy={revenueYs[hoverIdx]} r={4} className="fill-data-1" />
+            <circle cx={xs[hoverIdx]} cy={subsYs[hoverIdx]} r={4} className="fill-data-2" />
           </>
         ) : null}
       </svg>
@@ -233,11 +233,11 @@ function TrendTooltip({ point, xRatio }: { point: TrendPoint; xRatio: number }) 
     >
       <div className="text-muted-foreground mb-1">{formatFullDate(point.date)}</div>
       <div className="flex items-center gap-2">
-        <span className="bg-chart-1 block h-2 w-2 rounded-full" />
+        <span className="bg-data-1 block h-2 w-2 rounded-full" />
         <span>Faturamento: {formatBRLFromCents(point.revenueCents)}</span>
       </div>
       <div className="mt-1 flex items-center gap-2">
-        <span className="bg-chart-2 block h-2 w-2 rounded-full" />
+        <span className="bg-data-2 block h-2 w-2 rounded-full" />
         <span>Novos assinantes: {formatCount(point.newSubs)}</span>
       </div>
     </div>

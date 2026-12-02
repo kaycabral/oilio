@@ -1,7 +1,7 @@
 'use client'
 
 import { DEV_USER } from '@/shared/auth/dev-user'
-import { Button, GoogleIcon } from '@cbrl/design'
+import { GoogleIcon, SocialButton } from '@cbrl/design'
 import { safeNext } from '@cbrl/next'
 import { useGoogleSignIn } from '@cbrl/supabase/react'
 import { toast } from 'sonner'
@@ -42,16 +42,14 @@ export function OAuthSignInButtons({
 
   return (
     <div className="flex flex-col gap-3">
-      <Button
+      <SocialButton
         type="button"
-        variant="outline"
-        className="h-11"
+        icon={<GoogleIcon />}
         onClick={() => void onClick()}
         disabled={pending}
       >
-        <GoogleIcon />
         {pending ? pendingLabel : googleLabel}
-      </Button>
+      </SocialButton>
     </div>
   )
 }
