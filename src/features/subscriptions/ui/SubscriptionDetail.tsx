@@ -33,6 +33,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Typography,
 } from '@cbrl/design'
 import { Receipt } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -238,7 +239,7 @@ export function SubscriptionDetail({
     <>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{customer?.name ?? 'Cliente removido'}</h1>
+          <Typography variant="pageTitle">{customer?.name ?? 'Cliente removido'}</Typography>
           <div role="group" aria-label="Plano atual" className="text-muted-foreground mt-1 text-sm">
             {subscription.plan.name} · {CYCLE_LABEL[subscription.plan.billingCycle]} ·{' '}
             {formatBRLFromCents(subscription.plan.priceCents)}

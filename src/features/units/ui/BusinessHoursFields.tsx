@@ -203,7 +203,7 @@ export function BusinessHoursFields({
           <FieldLabel
             key={m.value}
             htmlFor={`${idPrefix}-hoursMode-${m.value}`}
-            className="hover:bg-accent/50 has-data-checked:border-primary has-data-checked:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal"
+            className="hover:bg-accent/50 has-data-checked:border-interactive has-data-checked:bg-interactive/5 flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal"
           >
             <RadioGroupItem
               id={`${idPrefix}-hoursMode-${m.value}`}

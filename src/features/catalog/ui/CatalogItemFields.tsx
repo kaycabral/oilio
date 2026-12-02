@@ -11,10 +11,11 @@ import {
 import { ProductCodeField } from '@/features/catalog/ui/ProductCodeField'
 import type { ProductCodeAutofill } from '@/features/catalog/ui/use-product-code-autofill'
 import {
-  Button,
   Checkbox,
   Input,
   Label,
+  SegmentedControl,
+  SegmentedControlItem,
   Select,
   SelectContent,
   SelectItem,
@@ -78,28 +79,20 @@ export function KindToggleFieldset({
   return (
     <fieldset className="border-border rounded-md border p-3">
       <legend className="px-1 text-sm font-medium">Tipo do item</legend>
-      <div
-        className="flex gap-1 pt-1"
+      <SegmentedControl
+        className="mt-1"
         role="radiogroup"
         aria-label="Tipo do item"
-        onChange={refresh}
+        value={selectedKind}
+        onValueChange={(v) => {
+          if (v !== 'service' && v !== 'product') return
+          setSelectedKind(v)
+          refresh()
+        }}
       >
-        {(['service', 'product'] as const).map((k) => (
-          <Button
-            key={k}
-            type="button"
-            role="radio"
-            aria-checked={selectedKind === k}
-            variant={selectedKind === k ? 'default' : 'outline'}
-            onClick={() => {
-              setSelectedKind(k)
-              refresh()
-            }}
-          >
-            {k === 'service' ? 'Serviço' : 'Produto'}
-          </Button>
-        ))}
-      </div>
+        <SegmentedControlItem value="service">Serviço</SegmentedControlItem>
+        <SegmentedControlItem value="product">Produto</SegmentedControlItem>
+      </SegmentedControl>
       <p className="text-muted-foreground pt-2 text-xs">
         {isService
           ? 'Serviço: tem duração e recursos. Agendável na agenda.'

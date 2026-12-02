@@ -117,7 +117,7 @@ async function WizardSuccessPageContent({ params, searchParams }: PageProps) {
       </dl>
 
       <div>
-        <Link href={`/${slug}/${unitSlug}`} className="text-primary text-sm underline">
+        <Link href={`/${slug}/${unitSlug}`} className="text-interactive text-sm underline">
           Voltar ao catálogo
         </Link>
       </div>

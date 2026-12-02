@@ -300,7 +300,7 @@ export function AppointmentDialog({
               <button
                 type="button"
                 onClick={() => setCustomerMode(customerMode === 'existing' ? 'new' : 'existing')}
-                className="text-primary text-xs hover:underline"
+                className="text-interactive text-xs hover:underline"
               >
                 {customerMode === 'existing' ? '+ Cadastrar novo' : '← Usar existente'}
               </button>

@@ -7,6 +7,7 @@ import { PlanCoverageBanner } from '@/features/self-book/ui/PlanCoverageBanner'
 import { getSessionUser } from '@/shared/auth/session'
 import { getUserDoc } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
+import { Typography } from '@cbrl/design'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
@@ -124,7 +125,7 @@ async function WizardBookPageContent({ params, searchParams }: PageProps) {
   return (
     <main className="mx-auto max-w-md space-y-6 px-4 py-8">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Confirmar agendamento</h1>
+        <Typography variant="pageTitle">Confirmar agendamento</Typography>
         <p className="text-muted-foreground text-sm">
           {bundle.unit.name} — {bundle.org.name}
         </p>

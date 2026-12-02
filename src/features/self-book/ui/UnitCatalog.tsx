@@ -1,6 +1,6 @@
 import type { Org, PublicCatalogItem, Unit } from '@/domain'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Button } from '@cbrl/design'
+import { Button, Typography } from '@cbrl/design'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -71,7 +71,7 @@ export function UnitCatalog({
             </div>
           ) : null}
           <div className="flex-1 space-y-1 pt-2">
-            <h1 className="text-2xl font-semibold">{org.name}</h1>
+            <Typography variant="pageTitle">{org.name}</Typography>
             {branding.description ? (
               <p className="text-muted-foreground text-sm">{branding.description}</p>
             ) : null}
