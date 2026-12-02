@@ -97,7 +97,7 @@ async function AcceptInvitePageContent({
           Convite para {orgName}
         </Typography>
         <p className="text-muted-foreground text-ui mb-4">
-          Entre com sua conta Google para aceitar o convite.
+          Entre com sua conta Google ou Microsoft para aceitar o convite.
         </p>
         <a className="text-ui underline" href={`/login?next=${next}`}>
           Ir para login

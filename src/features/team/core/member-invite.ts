@@ -6,7 +6,7 @@ export type MemberInviteWhatsappResult =
 export function buildMemberInviteMessage(orgName: string, inviteLink: string): string {
   return (
     `Olá! Você foi convidado para a equipe da ${orgName} no oilio. ` +
-    `Pra aceitar, entre com sua conta Google por aqui: ${inviteLink}`
+    `Pra aceitar, entre com sua conta Google ou Microsoft por aqui: ${inviteLink}`
   )
 }
 

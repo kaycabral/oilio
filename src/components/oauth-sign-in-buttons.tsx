@@ -1,14 +1,15 @@
 'use client'
 
 import { DEV_USER } from '@/shared/auth/dev-user'
-import { GoogleIcon, SocialButton } from '@cbrl/design'
+import { GoogleIcon, MicrosoftIcon, SocialButton } from '@cbrl/design'
 import { safeNext } from '@cbrl/next'
-import { useGoogleSignIn } from '@cbrl/supabase/react'
+import { useGoogleSignIn, useMicrosoftSignIn } from '@cbrl/supabase/react'
 import { toast } from 'sonner'
 
 export type OAuthSignInButtonsProps = {
   next: string
   googleLabel?: string
+  microsoftLabel?: string
   pendingLabel?: string
 }
 
@@ -30,12 +31,15 @@ async function devSignIn(next: string): Promise<boolean> {
 export function OAuthSignInButtons({
   next,
   googleLabel = 'Continuar com Google',
+  microsoftLabel = 'Continuar com Microsoft',
   pendingLabel = 'Conectando…',
 }: OAuthSignInButtonsProps) {
   const target = safeNext(next, '/dashboard')
-  const { signIn, pending } = useGoogleSignIn({ next: target, onError: notifyFailure })
+  const google = useGoogleSignIn({ next: target, onError: notifyFailure })
+  const microsoft = useMicrosoftSignIn({ next: target, onError: notifyFailure })
+  const pending = google.pending || microsoft.pending
 
-  async function onClick(): Promise<void> {
+  async function start(signIn: () => Promise<void>): Promise<void> {
     if (process.env.NODE_ENV === 'development' && (await devSignIn(target))) return
     await signIn()
   }
@@ -45,10 +49,18 @@ export function OAuthSignInButtons({
       <SocialButton
         type="button"
         icon={<GoogleIcon />}
-        onClick={() => void onClick()}
+        onClick={() => void start(google.signIn)}
         disabled={pending}
       >
-        {pending ? pendingLabel : googleLabel}
+        {google.pending ? pendingLabel : googleLabel}
+      </SocialButton>
+      <SocialButton
+        type="button"
+        icon={<MicrosoftIcon />}
+        onClick={() => void start(microsoft.signIn)}
+        disabled={pending}
+      >
+        {microsoft.pending ? pendingLabel : microsoftLabel}
       </SocialButton>
     </div>
   )

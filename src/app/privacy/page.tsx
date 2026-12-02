@@ -42,8 +42,8 @@ export default function PrivacyPage() {
       <h2>2. Dados que tratamos</h2>
       <ul>
         <li>
-          <strong>Conta</strong>: nome, e-mail e foto vindos do login com Google; celular (WhatsApp)
-          e data de nascimento informados por você.
+          <strong>Conta</strong>: nome, e-mail e foto vindos do login com Google ou Microsoft;
+          celular (WhatsApp) e data de nascimento informados por você.
         </li>
         <li>
           <strong>Uso do serviço</strong>: agendamentos, atendimentos, comandas, assinaturas,
@@ -93,7 +93,7 @@ export default function PrivacyPage() {
           <strong>Operadores que nos prestam serviço</strong>, sob contrato e só para as finalidades
           acima: Vercel (hospedagem e medição de audiência sem identificação pessoal), Supabase
           (banco de dados e autenticação), Stripe (pagamentos) e Sentry (monitoramento de erros).
-          Também usamos o login do Google, quando você escolhe entrar com ele.
+          Também usamos o login do Google e da Microsoft, quando você escolhe entrar com um deles.
         </li>
         <li>
           <strong>Autoridades</strong>, quando houver obrigação legal ou ordem judicial.

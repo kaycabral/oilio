@@ -5,11 +5,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OAuthSignInButtons } from './oauth-sign-in-buttons'
 
 const startSignIn = vi.fn<() => Promise<void>>()
+const startMicrosoft = vi.fn<() => Promise<void>>()
 const hookNext = vi.fn<(next: string) => void>()
 vi.mock('@cbrl/supabase/react', () => ({
   useGoogleSignIn: (options: { next: string }) => {
     hookNext(options.next)
     return { signIn: startSignIn, pending: false }
+  },
+  useMicrosoftSignIn: (options: { next: string }) => {
+    hookNext(options.next)
+    return { signIn: startMicrosoft, pending: false }
   },
 }))
 
@@ -36,6 +41,16 @@ describe('OAuthSignInButtons', () => {
     await waitFor(() => expect(startSignIn).toHaveBeenCalledOnce())
     expect(fetchMock).not.toHaveBeenCalled()
     expect(hookNext).toHaveBeenCalledWith('/agenda')
+  })
+
+  it('starts the Microsoft redirect outside development', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+    render(<OAuthSignInButtons next="/agenda" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar com Microsoft' }))
+
+    await waitFor(() => expect(startMicrosoft).toHaveBeenCalledOnce())
+    expect(startSignIn).not.toHaveBeenCalled()
   })
 
   describe('in development', () => {

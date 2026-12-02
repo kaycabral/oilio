@@ -7,7 +7,7 @@ import { Suspense } from 'react'
 export const metadata: Metadata = {
   title: 'Criar negócio — Oilio',
   description:
-    'Crie seu negócio no Oilio: agenda, assinaturas e caixa num lugar só. Comece grátis com sua conta Google.',
+    'Crie seu negócio no Oilio: agenda, assinaturas e caixa num lugar só. Comece grátis com sua conta Google ou Microsoft.',
 }
 
 export default function SignupBusinessPage() {
