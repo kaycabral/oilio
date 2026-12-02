@@ -4,7 +4,6 @@ import { RowActions, type RowAction } from '@/components/RowActions'
 import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
 import { isCatalogService } from '@/domain'
 import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
-import { FilteredEmpty } from '@/shared/list/FilteredEmpty'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
@@ -97,10 +96,6 @@ export function CatalogList({
       }
     />
   )
-
-  if (pageItems.length === 0 && isFiltered) {
-    return <FilteredEmpty header={header} title="Nenhum item para o filtro selecionado." />
-  }
 
   return (
     <List

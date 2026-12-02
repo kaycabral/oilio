@@ -10,7 +10,6 @@ import {
   getCustomerDeletionImpactAction,
 } from '@/features/customers/adapters/customers.actions'
 import { isBirthdayToday } from '@/shared/birthday'
-import { FilteredEmpty } from '@/shared/list/FilteredEmpty'
 import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
@@ -95,10 +94,6 @@ export function CustomersList({
       <ClientInviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
     </>
   )
-
-  if (pageItems.length === 0 && isFiltered) {
-    return <FilteredEmpty header={header} title="Nenhum cliente para esta busca." />
-  }
 
   return (
     <List
