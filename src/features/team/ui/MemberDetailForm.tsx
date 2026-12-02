@@ -139,7 +139,7 @@ export function MemberDetailForm({
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="text-muted-foreground text-xs">Status</span>
-          <span className="flex h-9 items-center text-sm" role="group" aria-label="Status">
+          <span className="text-ui flex h-9 items-center" role="group" aria-label="Status">
             {statusLabel}
           </span>
         </div>
@@ -169,8 +169,8 @@ export function MemberDetailForm({
         </>
       ) : null}
 
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      {saved && !error ? <p className="text-success text-sm">Alterações salvas.</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
+      {saved && !error ? <p className="text-success text-ui">Alterações salvas.</p> : null}
 
       <div className="flex justify-end pt-2">
         <Button

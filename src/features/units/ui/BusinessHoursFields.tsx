@@ -211,7 +211,7 @@ export function BusinessHoursFields({
               className="mt-0.5"
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-sm font-medium">{m.label}</span>
+              <span className="text-ui font-medium">{m.label}</span>
               <span className="text-muted-foreground text-xs">{m.consequence}</span>
             </span>
           </FieldLabel>

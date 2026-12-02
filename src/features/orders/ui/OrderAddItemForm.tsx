@@ -178,7 +178,7 @@ export function OrderAddItemForm({
       <Button type="submit" disabled={pending}>
         Adicionar item
       </Button>
-      {error ? <p className="text-destructive col-span-full text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui col-span-full">{error}</p> : null}
     </form>
   )
 }

@@ -52,7 +52,7 @@ export function UnitPicker({
           <div className="flex-1 space-y-1 pt-2">
             <Typography variant="pageTitle">{org.name}</Typography>
             {branding.description ? (
-              <p className="text-muted-foreground text-sm">{branding.description}</p>
+              <p className="text-muted-foreground text-ui">{branding.description}</p>
             ) : null}
           </div>
         </header>
@@ -61,7 +61,7 @@ export function UnitPicker({
       {coverageBanner ? <div className="px-4 pt-4">{coverageBanner}</div> : null}
 
       <section className="space-y-3 px-4 pt-8">
-        <h2 className="text-lg font-semibold">Escolha uma unidade</h2>
+        <Typography variant="title">Escolha uma unidade</Typography>
         <PublicUnitList
           rows={units.map((u) => ({
             id: u.id,

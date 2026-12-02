@@ -244,7 +244,7 @@ export function AppointmentActions({ data }: { data: AppointmentRowData }) {
               }}
             />
             {error ? (
-              <p role="alert" className="text-destructive text-sm">
+              <p role="alert" className="text-destructive text-ui">
                 {error}
               </p>
             ) : null}

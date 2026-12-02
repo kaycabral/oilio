@@ -94,11 +94,11 @@ export function ConfirmDeleteDialog({
         </AlertDialogHeader>
 
         {loadingImpact ? (
-          <p className="text-muted-foreground text-sm">Verificando vínculos…</p>
+          <p className="text-muted-foreground text-ui">Verificando vínculos…</p>
         ) : null}
 
         {impact && impact.lines.length > 0 ? (
-          <div className="text-sm">
+          <div className="text-ui">
             <p className="mb-1 font-medium">Isto vai:</p>
             <ul className="text-muted-foreground list-disc space-y-1 pl-5">
               {impact.lines.map((line, i) => (
@@ -108,10 +108,10 @@ export function ConfirmDeleteDialog({
           </div>
         ) : null}
 
-        {blockedReason ? <p className="text-destructive text-sm">{blockedReason}</p> : null}
+        {blockedReason ? <p className="text-destructive text-ui">{blockedReason}</p> : null}
 
         {confirmText && !blockedReason ? (
-          <label className="block text-sm" htmlFor={confirmInputId}>
+          <label className="text-ui block" htmlFor={confirmInputId}>
             <span className="text-muted-foreground">
               Digite <strong className="text-foreground">{confirmText}</strong> para confirmar
             </span>
@@ -127,7 +127,7 @@ export function ConfirmDeleteDialog({
           </label>
         ) : null}
 
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
+        {error ? <p className="text-destructive text-ui">{error}</p> : null}
 
         <AlertDialogFooter>
           <Button
@@ -180,7 +180,7 @@ export function DeleteAction({
           {triggerLabel}
         </Button>
         {disabledReason ? (
-          <span className="text-muted-foreground mt-1 max-w-[16rem] text-right text-xs">
+          <span className="text-muted-foreground mt-1 max-w-64 text-right text-xs">
             {disabledReason}
           </span>
         ) : null}

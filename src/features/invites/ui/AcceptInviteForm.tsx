@@ -32,7 +32,7 @@ export function AcceptInviteForm({
       <Button type="submit" disabled={pending}>
         {pending ? 'Aceitando…' : 'Aceitar convite'}
       </Button>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
     </form>
   )
 }

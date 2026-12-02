@@ -19,7 +19,7 @@ export async function UnitPublishCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Agendamento público desta unidade</CardTitle>
+        <CardTitle className="text-body">Agendamento público desta unidade</CardTitle>
         <CardDescription>
           {readiness.ready
             ? 'No ar — clientes já podem agendar nesta unidade. Some sozinha do público se faltar algum requisito.'
@@ -27,7 +27,7 @@ export async function UnitPublishCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="space-y-1.5 text-sm" data-slot="unit-agenda-readiness">
+        <ul className="text-ui space-y-1.5" data-slot="unit-agenda-readiness">
           {Object.values(UNIT_REQUIREMENTS).map((req) => {
             const ok = !readiness.missing.includes(req)
             return (

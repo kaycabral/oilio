@@ -5,6 +5,7 @@ import { AcceptInviteForm } from '@/features/invites/ui/AcceptInviteForm'
 import { getSessionUser } from '@/shared/auth/session'
 import { getUserDoc } from '@/shared/org/membership'
 import { emitMemberFunnelEvent } from '@/shared/product/member-funnel-events'
+import { Typography } from '@cbrl/design'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
@@ -37,8 +38,10 @@ async function AcceptInvitePageContent({
   if (!token) {
     return (
       <CenteredScreen>
-        <h1 className="mb-2 text-xl font-semibold">Link inválido</h1>
-        <p className="text-muted-foreground text-sm">O link de convite está incompleto.</p>
+        <Typography variant="title" as="h1" className="mb-2">
+          Link inválido
+        </Typography>
+        <p className="text-muted-foreground text-ui">O link de convite está incompleto.</p>
       </CenteredScreen>
     )
   }
@@ -47,28 +50,36 @@ async function AcceptInvitePageContent({
   if (invite.status === 'not_found') {
     return (
       <CenteredScreen>
-        <h1 className="mb-2 text-xl font-semibold">Convite não encontrado</h1>
+        <Typography variant="title" as="h1" className="mb-2">
+          Convite não encontrado
+        </Typography>
       </CenteredScreen>
     )
   }
   if (invite.status === 'invalid_token') {
     return (
       <CenteredScreen>
-        <h1 className="mb-2 text-xl font-semibold">Token inválido</h1>
+        <Typography variant="title" as="h1" className="mb-2">
+          Token inválido
+        </Typography>
       </CenteredScreen>
     )
   }
   if (invite.status === 'used') {
     return (
       <CenteredScreen>
-        <h1 className="mb-2 text-xl font-semibold">Convite já utilizado</h1>
+        <Typography variant="title" as="h1" className="mb-2">
+          Convite já utilizado
+        </Typography>
       </CenteredScreen>
     )
   }
   if (invite.status === 'expired') {
     return (
       <CenteredScreen>
-        <h1 className="mb-2 text-xl font-semibold">Convite expirado</h1>
+        <Typography variant="title" as="h1" className="mb-2">
+          Convite expirado
+        </Typography>
       </CenteredScreen>
     )
   }
@@ -82,11 +93,13 @@ async function AcceptInvitePageContent({
     const next = encodeURIComponent(`/invites/${orgId}/${inviteId}?token=${token}`)
     return (
       <CenteredScreen>
-        <h1 className="mb-2 text-xl font-semibold">Convite para {orgName}</h1>
-        <p className="text-muted-foreground mb-4 text-sm">
+        <Typography variant="title" as="h1" className="mb-2">
+          Convite para {orgName}
+        </Typography>
+        <p className="text-muted-foreground text-ui mb-4">
           Entre com sua conta Google para aceitar o convite.
         </p>
-        <a className="text-sm underline" href={`/login?next=${next}`}>
+        <a className="text-ui underline" href={`/login?next=${next}`}>
           Ir para login
         </a>
       </CenteredScreen>
@@ -101,8 +114,10 @@ async function AcceptInvitePageContent({
 
   return (
     <CenteredScreen>
-      <h1 className="mb-2 text-xl font-semibold">Convite para {orgName}</h1>
-      <p className="text-muted-foreground mb-4 text-sm">
+      <Typography variant="title" as="h1" className="mb-2">
+        Convite para {orgName}
+      </Typography>
+      <p className="text-muted-foreground text-ui mb-4">
         Papel proposto: <strong>{roleLabel(invite.role)}</strong>
       </p>
       <AcceptInviteForm orgId={orgId} inviteId={inviteId} token={token} />

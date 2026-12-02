@@ -36,7 +36,7 @@ export function ProductCodeField({
 
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-code`} className="text-sm font-medium">
+      <Label htmlFor={`${uid}-catalog-code`} className="text-ui font-medium">
         Código do produto
       </Label>
       <Input

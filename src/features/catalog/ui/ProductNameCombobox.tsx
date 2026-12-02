@@ -131,7 +131,7 @@ export function ProductNameCombobox({
               id={`catalog-name-option-${i}`}
               role="option"
               aria-selected={i === activeIndex}
-              className={`flex cursor-pointer flex-col rounded-sm px-2 py-1.5 text-sm ${
+              className={`text-ui flex cursor-pointer flex-col rounded-sm px-2 py-1.5 ${
                 i === activeIndex ? 'bg-accent text-accent-foreground' : ''
               }`}
               onMouseDown={(e) => {

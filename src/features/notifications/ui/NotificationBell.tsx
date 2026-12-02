@@ -68,7 +68,7 @@ export function NotificationBell() {
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
-              className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px]"
+              className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1"
             >
               {unreadCount > 99 ? '99+' : unreadCount}
             </Badge>
@@ -78,11 +78,11 @@ export function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent className="w-96 p-0">
         <div className="border-b px-4 py-3">
-          <h4 className="text-sm font-semibold">Notificações</h4>
+          <h4 className="text-ui font-semibold">Notificações</h4>
         </div>
         <div className="max-h-80 overflow-y-auto">
           {notifications.length === 0 ? (
-            <div className="text-muted-foreground px-4 py-8 text-center text-sm">
+            <div className="text-muted-foreground text-ui px-4 py-8 text-center">
               Nenhuma notificação pendente
             </div>
           ) : (

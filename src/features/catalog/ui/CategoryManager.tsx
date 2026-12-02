@@ -7,7 +7,7 @@ import {
   deleteCategory,
   getCategoryDeletionImpactAction,
 } from '@/features/categories/adapters/categories.actions'
-import { Button, Input, Label, List } from '@cbrl/design'
+import { Button, Input, Label, List, Typography } from '@cbrl/design'
 import { Tag } from 'lucide-react'
 import { useState, useTransition } from 'react'
 
@@ -45,15 +45,15 @@ export function CategoryManager({
   return (
     <section className="border-border space-y-3 rounded-md border p-4">
       <header>
-        <h2 className="text-lg font-semibold">Categorias</h2>
-        <p className="text-muted-foreground text-sm">
+        <Typography variant="title">Categorias</Typography>
+        <p className="text-muted-foreground text-ui">
           Organize serviços e produtos. As categorias alimentam o filtro acima e o seletor de
           categoria do item.
         </p>
       </header>
 
       {categories.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Nenhuma categoria cadastrada ainda.</p>
+        <p className="text-muted-foreground text-ui">Nenhuma categoria cadastrada ainda.</p>
       ) : (
         <List
           bordered={false}
@@ -95,7 +95,7 @@ export function CategoryManager({
         </form>
       ) : null}
 
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
     </section>
   )
 }

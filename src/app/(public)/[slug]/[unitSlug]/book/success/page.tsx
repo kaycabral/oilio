@@ -8,6 +8,7 @@ import { sessionDb } from '@/shared/db/client'
 import { appointmentFromRow } from '@/shared/db/mappers/appointment'
 import { must } from '@/shared/db/query'
 import { formatBRLFromCents } from '@cbrl/br/money'
+import { Banner, BannerDescription, BannerTitle, Typography } from '@cbrl/design'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -77,17 +78,18 @@ async function WizardSuccessPageContent({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto max-w-md space-y-5 px-4 py-10">
-      <div className="border-success/40 bg-success-muted space-y-2 rounded-md border p-4">
-        <h1 className="text-base font-semibold">Agendamento confirmado!</h1>
-        <p className="text-muted-foreground text-sm">
+      <Typography variant="pageTitle">Agendamento confirmado</Typography>
+      <Banner tone="success">
+        <BannerTitle>Sua reserva foi enviada</BannerTitle>
+        <BannerDescription>
           O estabelecimento receberá sua reserva. Você pode fechar esta página.
-        </p>
-        <p className="text-muted-foreground text-xs">
+        </BannerDescription>
+        <BannerDescription className="text-xs">
           Código: <code>{apptId.slice(0, 8)}</code>
-        </p>
-      </div>
+        </BannerDescription>
+      </Banner>
 
-      <dl className="grid grid-cols-[max-content,1fr] gap-x-4 gap-y-1 text-sm">
+      <dl className="text-ui grid grid-cols-[max-content,1fr] gap-x-4 gap-y-1">
         <dt className="text-muted-foreground">Serviço</dt>
         <dd>
           {service?.name ?? 'Serviço'} · {appointment.serviceDurationMinutesSnapshot} min ·{' '}
@@ -117,7 +119,7 @@ async function WizardSuccessPageContent({ params, searchParams }: PageProps) {
       </dl>
 
       <div>
-        <Link href={`/${slug}/${unitSlug}`} className="text-interactive text-sm underline">
+        <Link href={`/${slug}/${unitSlug}`} className="text-interactive text-ui underline">
           Voltar ao catálogo
         </Link>
       </div>

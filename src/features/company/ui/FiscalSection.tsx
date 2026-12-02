@@ -36,11 +36,11 @@ export function FiscalSection({
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-        <CardTitle className="text-base">Identidade fiscal</CardTitle>
+        <CardTitle className="text-body">Identidade fiscal</CardTitle>
         <Badge>Unidade formalizada</Badge>
       </CardHeader>
       <CardContent>
-        <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-[10rem_1fr]">
+        <dl className="text-ui grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">CNPJ</dt>
           <dd>{formatCnpj(fiscal.taxId)}</dd>
           <dt className="text-muted-foreground">Razão social</dt>

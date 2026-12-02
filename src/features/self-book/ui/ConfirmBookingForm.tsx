@@ -120,7 +120,7 @@ export function ConfirmBookingForm({
 
   return (
     <form action={onSubmit} className="flex flex-col gap-4">
-      <dl className="bg-muted/30 grid grid-cols-[max-content,1fr] gap-x-4 gap-y-1 rounded-md p-3 text-sm">
+      <dl className="bg-muted/30 text-ui grid grid-cols-[max-content,1fr] gap-x-4 gap-y-1 rounded-md p-3">
         <dt className="text-muted-foreground">Serviço</dt>
         <dd>{serviceLabel}</dd>
         <dt className="text-muted-foreground">Profissional</dt>
@@ -157,7 +157,7 @@ export function ConfirmBookingForm({
       )}
 
       {outOfScope ? (
-        <div className="border-border bg-muted/40 flex flex-col gap-2 rounded-md border p-3 text-sm">
+        <div className="border-border bg-muted/40 text-ui flex flex-col gap-2 rounded-md border p-3">
           <p className="text-foreground/90">{outOfScope}</p>
           {whatsappHref ? (
             <Button asChild variant="outline" size="sm" className="self-start">
@@ -170,7 +170,7 @@ export function ConfirmBookingForm({
       ) : null}
 
       {error ? (
-        <p className="text-destructive border-destructive/40 bg-destructive/10 rounded-md border p-2 text-sm">
+        <p className="text-destructive border-destructive/40 bg-destructive/10 text-ui rounded-md border p-2">
           {error}
         </p>
       ) : null}
@@ -201,7 +201,7 @@ export function ConfirmBookingForm({
             </DialogDescription>
           </DialogHeader>
           {rescheduleSignal ? (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-ui">
               Horário atual:{' '}
               <strong>{formatLocalDateTime(rescheduleSignal.existingStartAt)}</strong>
             </p>

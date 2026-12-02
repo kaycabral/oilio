@@ -73,7 +73,7 @@ export function UnitCatalog({
           <div className="flex-1 space-y-1 pt-2">
             <Typography variant="pageTitle">{org.name}</Typography>
             {branding.description ? (
-              <p className="text-muted-foreground text-sm">{branding.description}</p>
+              <p className="text-muted-foreground text-ui">{branding.description}</p>
             ) : null}
           </div>
         </header>
@@ -82,7 +82,7 @@ export function UnitCatalog({
       {showUnitHeader ? (
         <section className="flex items-baseline justify-between gap-3 px-4 pt-6">
           <div>
-            <h2 className="text-base font-semibold">{unit.name}</h2>
+            <h2 className="text-body font-semibold">{unit.name}</h2>
             {unit.address ? (
               <p className="text-muted-foreground text-xs">
                 {[unit.address.street, unit.address.neighborhood, unit.address.city]
@@ -101,7 +101,7 @@ export function UnitCatalog({
 
       <section className="space-y-4 px-4 pt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-lg font-semibold">Serviços</h2>
+          <Typography variant="title">Serviços</Typography>
           {isLoggedIn ? null : (
             <div className="flex items-center gap-2">
               <Button asChild variant="outline">
@@ -132,7 +132,7 @@ export function UnitCatalog({
         ) : null}
 
         {catalogServiceItems.length === 0 ? (
-          <p className="text-muted-foreground rounded-md border border-dashed p-6 text-center text-sm">
+          <p className="text-muted-foreground text-ui rounded-md border border-dashed p-6 text-center">
             {memberOperation
               ? `${memberOperation.name} ainda não executa nenhum serviço público nesta unidade.`
               : 'Nenhum serviço público publicado ainda.'}

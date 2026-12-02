@@ -103,7 +103,7 @@ export function BlockForm({
             <input type="hidden" name="memberOperationId" value={owner.memberOperationId} />
             {owner.units.length > 1 ? (
               <div className="flex flex-col gap-1">
-                <Label htmlFor={`${uid}-block-unit`} className="text-sm font-medium">
+                <Label htmlFor={`${uid}-block-unit`} className="text-ui font-medium">
                   Unidade
                 </Label>
                 <Select
@@ -134,7 +134,7 @@ export function BlockForm({
         )}
 
         <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-block-kind`} className="text-sm font-medium">
+          <Label htmlFor={`${uid}-block-kind`} className="text-ui font-medium">
             Tipo
           </Label>
           <Select
@@ -156,7 +156,7 @@ export function BlockForm({
         </div>
 
         <div className="flex flex-col gap-1">
-          <Label htmlFor={reasonId} className="text-sm font-medium">
+          <Label htmlFor={reasonId} className="text-ui font-medium">
             Motivo
           </Label>
           <Input
@@ -173,7 +173,7 @@ export function BlockForm({
         {kind === 'recurring' ? (
           <div className="grid grid-cols-3 gap-3">
             <div className="flex flex-col gap-1">
-              <Label htmlFor={`${uid}-block-weekday`} className="text-sm font-medium">
+              <Label htmlFor={`${uid}-block-weekday`} className="text-ui font-medium">
                 Dia da semana
               </Label>
               <Select
@@ -194,7 +194,7 @@ export function BlockForm({
               </Select>
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor={openId} className="text-sm font-medium">
+              <Label htmlFor={openId} className="text-ui font-medium">
                 Início
               </Label>
               <Input
@@ -207,7 +207,7 @@ export function BlockForm({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor={closeId} className="text-sm font-medium">
+              <Label htmlFor={closeId} className="text-ui font-medium">
                 Fim
               </Label>
               <Input
@@ -223,7 +223,7 @@ export function BlockForm({
         ) : (
           <div className="grid grid-cols-3 gap-3">
             <div className="flex flex-col gap-1">
-              <Label htmlFor={dateId} className="text-sm font-medium">
+              <Label htmlFor={dateId} className="text-ui font-medium">
                 Data
               </Label>
               <Input
@@ -235,7 +235,7 @@ export function BlockForm({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor={startId} className="text-sm font-medium">
+              <Label htmlFor={startId} className="text-ui font-medium">
                 Início
               </Label>
               <Input
@@ -248,7 +248,7 @@ export function BlockForm({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor={endId} className="text-sm font-medium">
+              <Label htmlFor={endId} className="text-ui font-medium">
                 Fim
               </Label>
               <Input
@@ -263,7 +263,7 @@ export function BlockForm({
           </div>
         )}
 
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
+        {error ? <p className="text-destructive text-ui">{error}</p> : null}
       </>
     </CreateDialog>
   )

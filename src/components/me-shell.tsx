@@ -49,7 +49,7 @@ export function MeShell({ user, children }: { user: MeSettingsUser; children: Re
                 <AvatarFallback>{initials(user.name, user.email)}</AvatarFallback>
               </Avatar>
               <div className="flex min-w-0 flex-1 flex-col text-left">
-                <span className="truncate text-sm font-medium">{user.name ?? user.email}</span>
+                <span className="text-ui truncate font-medium">{user.name ?? user.email}</span>
                 <span className="text-muted-foreground truncate text-xs">{user.email}</span>
               </div>
               <ChevronsUpDown aria-hidden="true" className="text-muted-foreground ml-auto" />

@@ -101,7 +101,7 @@ function computeSlotLanes(
 }
 
 const STATUS_STYLES: Record<Appointment['status'], string> = {
-  scheduled: 'bg-primary/15 border-primary/40 border-l-4 border-l-primary text-foreground',
+  scheduled: 'bg-info-muted border-info/40 border-l-4 border-l-info text-info-muted-foreground',
   completed:
     'bg-success-muted border-success/40 border-l-4 border-l-success text-success-muted-foreground',
   cancelled: 'bg-muted border-muted-foreground/30 text-muted-foreground line-through opacity-60',
@@ -167,7 +167,7 @@ export function AgendaGrid({
         {memberOperations.map((p) => (
           <div
             key={p.id}
-            className="border-border bg-muted/30 flex items-center justify-between gap-2 truncate border-r border-b px-3 py-2 text-sm font-medium last:border-r-0"
+            className="border-border bg-muted/30 text-ui flex items-center justify-between gap-2 truncate border-r border-b px-3 py-2 font-medium last:border-r-0"
             title={p.name}
           >
             <span className="truncate">{p.name}</span>
@@ -311,7 +311,7 @@ function MemberOperationColumn({
       {visibleBlocks.map((b) => (
         <div
           key={`block-${b.blockId}`}
-          className="bg-muted-foreground/15 border-muted-foreground/30 text-muted-foreground absolute right-0 left-0 overflow-hidden border-y px-2 text-[10px] font-medium tracking-wide uppercase"
+          className="bg-muted-foreground/15 border-muted-foreground/30 text-muted-foreground absolute right-0 left-0 overflow-hidden border-y px-2 text-xs font-medium tracking-wide uppercase"
           style={{
             top: b.top,
             height: b.height,

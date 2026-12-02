@@ -3,7 +3,15 @@
 import type { UnitHoursMode } from '@/domain'
 import type { UnitAdditionCost } from '@/shared/billing/unit-cost-preview'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Button, Checkbox, FieldDescription, FieldLabel, Separator } from '@cbrl/design'
+import {
+  Banner,
+  BannerTitle,
+  Button,
+  Checkbox,
+  FieldDescription,
+  FieldLabel,
+  Separator,
+} from '@cbrl/design'
 import { AlertTriangle } from 'lucide-react'
 
 export type ReviewSummary = {
@@ -87,7 +95,7 @@ function ReviewSection({
   return (
     <div className="flex items-start justify-between gap-3 py-2.5">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <p className="text-sm font-medium">{title}</p>
+        <p className="text-ui font-medium">{title}</p>
         {lines
           .filter((l) => l.length > 0)
           .map((line) => (
@@ -170,44 +178,48 @@ function CostBlock({
   onAcceptedChange: (accepted: boolean) => void
 }) {
   return (
-    <div className="border-primary/30 bg-primary/5 flex flex-col gap-3 rounded-lg border p-3">
-      <p className="text-sm font-medium">Custo adicional desta unidade</p>
-      {preview ? (
-        <dl className="flex flex-col gap-1 text-xs">
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">Cobrado hoje (proporcional)</dt>
-            <dd className="font-medium">{formatBRLFromCents(preview.prorationCents)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">A partir do próximo ciclo</dt>
-            <dd className="font-medium">
-              + {formatBRLFromCents(preview.newMonthlyDeltaCents)}/mês
-            </dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">Nova mensalidade total</dt>
-            <dd className="font-medium">{formatBRLFromCents(preview.newTotalMonthlyCents)}/mês</dd>
-          </div>
-        </dl>
-      ) : (
-        <p className="text-muted-foreground flex items-start gap-2 text-xs">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          Esta unidade adiciona custo à sua assinatura; o valor exato aparecerá na fatura.
-        </p>
-      )}
-      <FieldLabel className="flex cursor-pointer items-start gap-2 font-normal">
-        <Checkbox
-          checked={accepted}
-          onCheckedChange={(v) => onAcceptedChange(v === true)}
-          className="mt-0.5"
-        />
-        <span className="text-xs">Entendi e concordo com a cobrança adicional</span>
-      </FieldLabel>
-      {!accepted ? (
-        <FieldDescription className="text-xs">
-          Marque o aceite pra confirmar a criação.
-        </FieldDescription>
-      ) : null}
-    </div>
+    <Banner tone="info">
+      <div className="flex flex-col gap-3">
+        <BannerTitle>Custo adicional desta unidade</BannerTitle>
+        {preview ? (
+          <dl className="flex flex-col gap-1 text-xs">
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Cobrado hoje (proporcional)</dt>
+              <dd className="font-medium">{formatBRLFromCents(preview.prorationCents)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">A partir do próximo ciclo</dt>
+              <dd className="font-medium">
+                + {formatBRLFromCents(preview.newMonthlyDeltaCents)}/mês
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Nova mensalidade total</dt>
+              <dd className="font-medium">
+                {formatBRLFromCents(preview.newTotalMonthlyCents)}/mês
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="text-muted-foreground flex items-start gap-2 text-xs">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            Esta unidade adiciona custo à sua assinatura; o valor exato aparecerá na fatura.
+          </p>
+        )}
+        <FieldLabel className="flex cursor-pointer items-start gap-2 font-normal">
+          <Checkbox
+            checked={accepted}
+            onCheckedChange={(v) => onAcceptedChange(v === true)}
+            className="mt-0.5"
+          />
+          <span className="text-xs">Entendi e concordo com a cobrança adicional</span>
+        </FieldLabel>
+        {!accepted ? (
+          <FieldDescription className="text-xs">
+            Marque o aceite pra confirmar a criação.
+          </FieldDescription>
+        ) : null}
+      </div>
+    </Banner>
   )
 }

@@ -43,7 +43,7 @@ export async function UnitBookingQr({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">QR pra agendamento</CardTitle>
+        <CardTitle className="text-body">QR pra agendamento</CardTitle>
         <CardDescription>
           {booking
             ? 'Serviço, profissional e horário já vêm escolhidos: quem escaneia faz login e confirma. O cadastro acontece automaticamente.'
@@ -57,7 +57,7 @@ export async function UnitBookingQr({
           aria-label={`QR code para ${url}`}
         />
         <div className="space-y-0.5 text-center">
-          <p className="text-sm font-medium">{unitName}</p>
+          <p className="text-ui font-medium">{unitName}</p>
           <p className="text-muted-foreground font-mono text-xs">/{unitSlug}</p>
         </div>
         <code className="bg-muted text-muted-foreground w-full max-w-xs truncate rounded-md px-3 py-1.5 text-center font-mono text-xs">

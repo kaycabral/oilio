@@ -50,7 +50,7 @@ export function CompleteProfileForm({
         ) : (
           <>
             <input type="hidden" name="name" value={prefill.name} />
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-ui">
               Você é <strong className="text-foreground">{prefill.name}</strong>.
             </p>
           </>
@@ -74,7 +74,7 @@ export function CompleteProfileForm({
             captionLayout="dropdown"
           />
         </Field>
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
+        {error ? <p className="text-destructive text-ui">{error}</p> : null}
         <Button type="submit" disabled={pending || !isValid}>
           {pending ? 'Salvando…' : 'Continuar'}
         </Button>

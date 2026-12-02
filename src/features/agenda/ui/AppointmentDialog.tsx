@@ -244,7 +244,7 @@ export function AppointmentDialog({
           <input type="hidden" name="customerMode" value={customerMode} />
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="appointment-service" className="text-sm font-medium">
+            <Label htmlFor="appointment-service" className="text-ui font-medium">
               Serviço
             </Label>
             <Select
@@ -267,7 +267,7 @@ export function AppointmentDialog({
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="appointment-memberOperation" className="text-sm font-medium">
+            <Label htmlFor="appointment-memberOperation" className="text-ui font-medium">
               Profissional
             </Label>
             <Select
@@ -293,7 +293,7 @@ export function AppointmentDialog({
           </div>
 
           <div className="flex items-center justify-between">
-            <Label htmlFor="appointment-customer" className="text-sm font-medium">
+            <Label htmlFor="appointment-customer" className="text-ui font-medium">
               Cliente
             </Label>
             {!editMode && canRegisterCustomer ? (
@@ -329,7 +329,7 @@ export function AppointmentDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="appointment-date" className="text-sm font-medium">
+              <Label htmlFor="appointment-date" className="text-ui font-medium">
                 Data
               </Label>
               <Input
@@ -342,7 +342,7 @@ export function AppointmentDialog({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor="appointment-startTime" className="text-sm font-medium">
+              <Label htmlFor="appointment-startTime" className="text-ui font-medium">
                 Início
               </Label>
               {appointmentGrid ? (
@@ -376,7 +376,7 @@ export function AppointmentDialog({
             </div>
           </div>
 
-          {error ? <p className="text-destructive text-sm">{error}</p> : null}
+          {error ? <p className="text-destructive text-ui">{error}</p> : null}
         </form>
 
         {editMode ? (

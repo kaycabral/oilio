@@ -38,8 +38,8 @@ export function RemoveMemberButton({ targetUserId }: { targetUserId: string }) {
         Remover do time encerra o acesso do membro em definitivo (desligamento). Os registros,
         vendas e comissões dele permanecem identificáveis no histórico (retenção legal).
       </p>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      {warning ? <p className="text-warning-muted-foreground text-sm">{warning}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
+      {warning ? <p className="text-warning-muted-foreground text-ui">{warning}</p> : null}
       <div>
         <Button type="submit" variant="destructive" disabled={pending}>
           {pending ? 'Removendo…' : 'Remover do time'}

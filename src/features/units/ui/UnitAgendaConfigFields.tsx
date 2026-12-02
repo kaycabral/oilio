@@ -96,7 +96,7 @@ export function UnitAgendaConfigFields({
       ) : null}
 
       <FieldSet className="gap-3">
-        <FieldLegend className="text-sm">Mensagens automáticas</FieldLegend>
+        <FieldLegend className="text-ui">Mensagens automáticas</FieldLegend>
         <Field>
           <FieldLabel htmlFor={`${uid}-templateConfirmation`}>Confirmação</FieldLabel>
           <Textarea

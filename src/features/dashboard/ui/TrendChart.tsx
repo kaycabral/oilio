@@ -9,7 +9,7 @@ export type TrendChartProps = {
 }
 
 const TrendChartPlot = dynamic(() => import('./TrendChartPlot'), {
-  loading: () => <Skeleton className="h-[240px] w-full" />,
+  loading: () => <Skeleton className="h-60 w-full" />,
 })
 
 export function TrendChart({ points }: TrendChartProps) {
@@ -22,19 +22,19 @@ export function TrendChart({ points }: TrendChartProps) {
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <CardDescription>Tendência diária</CardDescription>
-            <CardTitle className="mt-1 text-lg">Faturamento × novos assinantes</CardTitle>
+            <CardTitle className="text-title mt-1">Faturamento × novos assinantes</CardTitle>
           </div>
           <div className="flex gap-4 text-xs">
             <Legend
-              swatch="bg-emerald-500"
+              swatch="bg-chart-1"
               label={`Faturamento (${formatBRLFromCents(totalRevenue)})`}
             />
-            <Legend swatch="bg-sky-500" label={`Novos assinantes (${formatCount(totalSubs)})`} />
+            <Legend swatch="bg-chart-2" label={`Novos assinantes (${formatCount(totalSubs)})`} />
           </div>
         </div>
 
         {points.length === 0 ? (
-          <div className="text-muted-foreground py-12 text-center text-sm">
+          <div className="text-muted-foreground text-ui py-12 text-center">
             Sem dados no período.
           </div>
         ) : (

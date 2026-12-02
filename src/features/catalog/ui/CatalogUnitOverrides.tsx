@@ -33,7 +33,7 @@ function UnitOverrideRow({
   const oKind = overrideCommissionKindFor(o)
   return (
     <div className="border-border rounded-md border p-2">
-      <p className="text-sm font-medium">{unit.name}</p>
+      <p className="text-ui font-medium">{unit.name}</p>
       <div className="grid grid-cols-2 gap-2 pt-2">
         <div className="flex flex-col gap-1">
           <Label htmlFor={`override-priceCents-${unit.id}`} className="text-xs">
@@ -140,10 +140,10 @@ export function UnitOverridesFieldset({
 }) {
   return (
     <fieldset className="border-border rounded-md border p-3">
-      <legend className="px-1 text-sm font-medium">
+      <legend className="text-ui px-1 font-medium">
         <button
           type="button"
-          className="text-sm underline-offset-2 hover:underline"
+          className="text-ui underline-offset-2 hover:underline"
           onClick={() => setOverridesOpen((v) => !v)}
         >
           Exceções por unidade {overridesOpen ? '▾' : '▸'}

@@ -104,7 +104,7 @@ export function NotificationItem({
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{config.label}</p>
+        <p className="text-ui font-medium">{config.label}</p>
         <p className="text-muted-foreground truncate text-xs">
           {notification.createdAt ? formatRelativeTime(notification.createdAt) : ''}
         </p>

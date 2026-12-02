@@ -30,10 +30,10 @@ export function MemberOperationIdentityFields({
   return (
     <>
       <fieldset className="border-border rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Identidade fiscal</legend>
+        <legend className="text-ui px-1 font-medium">Identidade fiscal</legend>
         <div className="flex gap-3 py-2">
           {(['none', 'individual', 'company'] as const).map((k) => (
-            <label key={k} className="flex items-center gap-2 text-sm">
+            <label key={k} className="text-ui flex items-center gap-2">
               <input
                 type="radio"
                 name="taxKind"
@@ -48,7 +48,7 @@ export function MemberOperationIdentityFields({
         {taxKind !== 'none' ? (
           <div className="flex flex-col gap-3 pt-2">
             <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium">
+              <span className="text-ui font-medium">
                 {taxKind === 'individual' ? 'CPF' : 'CNPJ'}
               </span>
               <Input
@@ -60,7 +60,7 @@ export function MemberOperationIdentityFields({
             </label>
             {taxKind === 'company' ? (
               <div className="flex flex-col gap-1">
-                <Label htmlFor={legalNameId} className="text-sm font-medium">
+                <Label htmlFor={legalNameId} className="text-ui font-medium">
                   Razão social
                 </Label>
                 <Input
@@ -80,8 +80,8 @@ export function MemberOperationIdentityFields({
       </fieldset>
 
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Status operacional</span>
-        <span className="text-sm" role="group" aria-label="Status operacional">
+        <span className="text-ui font-medium">Status operacional</span>
+        <span className="text-ui" role="group" aria-label="Status operacional">
           {OPERATIONAL_LABELS[memberOperation.operationalStatus]}
         </span>
         <span className="text-muted-foreground text-xs">
@@ -91,10 +91,10 @@ export function MemberOperationIdentityFields({
       </div>
 
       <fieldset className="border-border rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Comissão padrão</legend>
+        <legend className="text-ui px-1 font-medium">Comissão padrão</legend>
         <div className="flex gap-3 py-2">
           {(['none', 'percentage', 'fixed'] as const).map((k) => (
-            <label key={k} className="flex items-center gap-2 text-sm">
+            <label key={k} className="text-ui flex items-center gap-2">
               <input
                 type="radio"
                 name="commissionKind"
@@ -108,7 +108,7 @@ export function MemberOperationIdentityFields({
         </div>
         {commissionKind !== 'none' ? (
           <label className="flex flex-col gap-1 pt-1">
-            <span className="text-sm font-medium">
+            <span className="text-ui font-medium">
               {commissionKind === 'percentage' ? 'Percentual (%)' : 'Valor (R$)'}
             </span>
             <Input
@@ -149,13 +149,13 @@ export function MemberOperationScopeFields({
   return (
     <>
       <fieldset className="border-border rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Unidades</legend>
+        <legend className="text-ui px-1 font-medium">Unidades</legend>
         {units.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Cadastre unidades primeiro.</p>
+          <p className="text-muted-foreground text-ui">Cadastre unidades primeiro.</p>
         ) : (
           <div className="flex flex-col gap-1 pt-1">
             {units.map((u) => (
-              <label key={u.id} className="flex items-center gap-2 text-sm">
+              <label key={u.id} className="text-ui flex items-center gap-2">
                 <Checkbox
                   name="unitIds"
                   value={u.id}
@@ -173,7 +173,7 @@ export function MemberOperationScopeFields({
       </fieldset>
 
       <fieldset className="border-border rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Serviços que executa</legend>
+        <legend className="text-ui px-1 font-medium">Serviços que executa</legend>
         <ServicesPicker
           services={services}
           selectedUnitCount={selectedUnitIds.size}
@@ -204,14 +204,14 @@ function ServicesPicker({
 }) {
   if (services.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-ui">
         Cadastre serviços em <strong>Serviços</strong> antes — sem serviços não há o que linkar.
       </p>
     )
   }
   if (selectedUnitCount === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-ui">
         Selecione ao menos uma unidade acima — só aparecem aqui os serviços oferecidos nas unidades
         escolhidas.
       </p>
@@ -219,7 +219,7 @@ function ServicesPicker({
   }
   if (eligibleServices.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-ui">
         Nenhum serviço oferecido nas unidades selecionadas. Habilite o serviço em
         <strong> Serviços → escolha a unidade</strong>.
       </p>
@@ -228,7 +228,7 @@ function ServicesPicker({
   return (
     <div className="flex flex-col gap-1 pt-1">
       {eligibleServices.map((s) => (
-        <label key={s.id} className="flex items-center gap-2 text-sm">
+        <label key={s.id} className="text-ui flex items-center gap-2">
           <Checkbox
             checked={selectedServiceIds.has(s.id)}
             onCheckedChange={(checked) => toggleService(s.id, checked === true)}

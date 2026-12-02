@@ -61,7 +61,7 @@ export function NewOrgDialog({
     >
       <>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="new-org-name" className="text-sm font-medium">
+          <Label htmlFor="new-org-name" className="text-ui font-medium">
             Nome do negócio
           </Label>
           <Input
@@ -73,7 +73,7 @@ export function NewOrgDialog({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="new-org-vertical" className="text-sm font-medium">
+          <Label htmlFor="new-org-vertical" className="text-ui font-medium">
             Segmento
           </Label>
           <Select name="vertical" required>
@@ -89,7 +89,7 @@ export function NewOrgDialog({
             </SelectContent>
           </Select>
         </div>
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
+        {error ? <p className="text-destructive text-ui">{error}</p> : null}
       </>
     </CreateDialog>
   )

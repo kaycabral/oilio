@@ -54,7 +54,7 @@ export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string 
     <div className="flex flex-col gap-4">
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col gap-1">
-          <Label htmlFor="invite-mobile" className="text-sm font-medium">
+          <Label htmlFor="invite-mobile" className="text-ui font-medium">
             WhatsApp do convidado
           </Label>
           <PhoneInput
@@ -68,7 +68,7 @@ export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string 
           />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="invite-role" className="text-sm font-medium">
+          <Label htmlFor="invite-role" className="text-ui font-medium">
             Papel
           </Label>
           <Select
@@ -97,11 +97,11 @@ export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string 
       </div>
 
       {role ? (
-        <p className="text-muted-foreground text-sm" role="note" aria-label="Permissões do papel">
+        <p className="text-muted-foreground text-ui" role="note" aria-label="Permissões do papel">
           <span className="font-medium">{roleLabel(role)}:</span> {roleDescription(role)}
         </p>
       ) : (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-ui">
           Escolha o papel para ver o que o convidado poderá fazer.
         </p>
       )}
@@ -115,7 +115,7 @@ export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string 
         generateLabel="Gerar e abrir no WhatsApp"
       />
 
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
     </div>
   )
 }

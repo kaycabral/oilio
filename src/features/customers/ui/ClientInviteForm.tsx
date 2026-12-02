@@ -72,7 +72,7 @@ export function ClientInviteForm({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <Label htmlFor="invite-whatsapp" className="text-sm font-medium">
+        <Label htmlFor="invite-whatsapp" className="text-ui font-medium">
           WhatsApp do cliente
         </Label>
         <PhoneInput id="invite-whatsapp" name="whatsapp" onValueChange={setRawPhone} />
