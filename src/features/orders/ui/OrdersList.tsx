@@ -5,6 +5,7 @@ import type { Customer, Order, OrderStatus } from '@/domain'
 import { createOrderFormAction } from '@/features/orders/adapters/orders.actions'
 import { NewSaleButton, NewSaleSubmit } from '@/features/orders/ui/NewSaleButton'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
+import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
@@ -85,30 +86,32 @@ export function OrdersList({
             icon: Plus,
             render: (children) => <NewSaleSubmit>{children}</NewSaleSubmit>,
           }}
-        />
-      }
-      search={{
-        value: searchQuery,
-        onSearch: (value) => setParams({ q: value || null }),
-        placeholder: 'Buscar por cliente…',
-      }}
-      toolbarExtra={
-        <FilterMenu
-          activeCount={filter === 'all' ? 0 : 1}
-          onClear={() => setParams({ status: null })}
-          filters={[
-            {
-              key: 'status',
-              label: 'Status',
-              value: filter === 'all' ? '' : filter,
-              onChange: (value: string) => setParams({ status: value || null }),
-              options: [
-                { value: '', label: 'Todas' },
-                { value: 'open', label: 'Abertas' },
-                { value: 'closed', label: 'Fechadas' },
-              ],
-            },
-          ]}
+          toolbar={
+            <>
+              <ToolbarSearch
+                value={searchQuery}
+                onSearch={(value) => setParams({ q: value || null })}
+                placeholder="Buscar por cliente…"
+              />
+              <FilterMenu
+                activeCount={filter === 'all' ? 0 : 1}
+                onClear={() => setParams({ status: null })}
+                filters={[
+                  {
+                    key: 'status',
+                    label: 'Status',
+                    value: filter === 'all' ? '' : filter,
+                    onChange: (value: string) => setParams({ status: value || null }),
+                    options: [
+                      { value: '', label: 'Todas' },
+                      { value: 'open', label: 'Abertas' },
+                      { value: 'closed', label: 'Fechadas' },
+                    ],
+                  },
+                ]}
+              />
+            </>
+          }
         />
       }
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}

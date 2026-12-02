@@ -26,10 +26,10 @@ export function TrendChart({ points }: TrendChartProps) {
           </div>
           <div className="flex gap-4 text-xs">
             <Legend
-              swatch="bg-chart-1"
+              swatch="bg-data-1"
               label={`Faturamento (${formatBRLFromCents(totalRevenue)})`}
             />
-            <Legend swatch="bg-chart-2" label={`Novos assinantes (${formatCount(totalSubs)})`} />
+            <Legend swatch="bg-data-2" label={`Novos assinantes (${formatCount(totalSubs)})`} />
           </div>
         </div>
 

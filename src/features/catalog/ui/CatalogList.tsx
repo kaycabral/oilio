@@ -5,6 +5,7 @@ import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
 import { isCatalogService } from '@/domain'
 import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
+import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
@@ -61,41 +62,43 @@ export function CatalogList({
                 }
               : undefined
           }
-        />
-      }
-      search={{
-        value: searchQuery,
-        onSearch: (value) => setParams({ q: value || null }),
-        placeholder: 'Buscar por nome…',
-      }}
-      toolbarExtra={
-        <FilterMenu
-          activeCount={(kindFilter === 'all' ? 0 : 1) + (categoryFilter === '' ? 0 : 1)}
-          onClear={() => setParams({ kind: null, categoryId: null })}
-          filters={[
-            {
-              key: 'kind',
-              label: 'Tipo',
-              value: kindFilter === 'all' ? '' : kindFilter,
-              onChange: (value: string) => setParams({ kind: value || null }),
-              options: [
-                { value: '', label: 'Todos' },
-                { value: 'service', label: 'Serviços' },
-                { value: 'product', label: 'Produtos' },
-              ],
-            },
-            {
-              key: 'category',
-              label: 'Categoria',
-              value: categoryFilter,
-              onChange: (value: string) => setParams({ categoryId: value || null }),
-              options: [
-                { value: '', label: 'Todas' },
-                ...categories.map((c) => ({ value: c.id, label: c.name })),
-                { value: '__none', label: 'Sem categoria' },
-              ],
-            },
-          ]}
+          toolbar={
+            <>
+              <ToolbarSearch
+                value={searchQuery}
+                onSearch={(value) => setParams({ q: value || null })}
+                placeholder="Buscar por nome…"
+              />
+              <FilterMenu
+                activeCount={(kindFilter === 'all' ? 0 : 1) + (categoryFilter === '' ? 0 : 1)}
+                onClear={() => setParams({ kind: null, categoryId: null })}
+                filters={[
+                  {
+                    key: 'kind',
+                    label: 'Tipo',
+                    value: kindFilter === 'all' ? '' : kindFilter,
+                    onChange: (value: string) => setParams({ kind: value || null }),
+                    options: [
+                      { value: '', label: 'Todos' },
+                      { value: 'service', label: 'Serviços' },
+                      { value: 'product', label: 'Produtos' },
+                    ],
+                  },
+                  {
+                    key: 'category',
+                    label: 'Categoria',
+                    value: categoryFilter,
+                    onChange: (value: string) => setParams({ categoryId: value || null }),
+                    options: [
+                      { value: '', label: 'Todas' },
+                      ...categories.map((c) => ({ value: c.id, label: c.name })),
+                      { value: '__none', label: 'Sem categoria' },
+                    ],
+                  },
+                ]}
+              />
+            </>
+          }
         />
       }
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}

@@ -1,15 +1,19 @@
 'use client'
 
 import {
+  ActionSheet,
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  useIsMobile,
+  type ActionSheetAction,
 } from '@cbrl/design'
 import { MoreHorizontal } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 
 import { ConfirmDeleteDialog, type ConfirmDeleteProps } from './destructive/DeleteAction'
@@ -33,9 +37,33 @@ export type RowAction =
 
 export function RowActions({ actions, label = 'Ações' }: { actions: RowAction[]; label?: string }) {
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const isMobile = useIsMobile()
   const del = actions.find((a): a is Extract<RowAction, { kind: 'delete' }> => a.kind === 'delete')
 
   if (actions.length === 0) return null
+
+  const confirm = del ? (
+    <ConfirmDeleteDialog
+      open={deleteOpen}
+      onOpenChange={setDeleteOpen}
+      action={del.action}
+      title={del.title}
+      description={del.description}
+      confirmLabel={del.confirmLabel}
+      confirmText={del.confirmText}
+      loadImpact={del.loadImpact}
+      onDeleted={del.onDeleted}
+    />
+  ) : null
+
+  if (isMobile) {
+    return (
+      <>
+        <RowActionsSheet actions={actions} label={label} onDelete={() => setDeleteOpen(true)} />
+        {confirm}
+      </>
+    )
+  }
 
   return (
     <>
@@ -87,19 +115,55 @@ export function RowActions({ actions, label = 'Ações' }: { actions: RowAction[
           })}
         </DropdownMenuContent>
       </DropdownMenu>
-      {del ? (
-        <ConfirmDeleteDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          action={del.action}
-          title={del.title}
-          description={del.description}
-          confirmLabel={del.confirmLabel}
-          confirmText={del.confirmText}
-          loadImpact={del.loadImpact}
-          onDeleted={del.onDeleted}
-        />
-      ) : null}
+      {confirm}
+    </>
+  )
+}
+
+function RowActionsSheet({
+  actions,
+  label,
+  onDelete,
+}: {
+  actions: RowAction[]
+  label: string
+  onDelete: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const router = useRouter()
+  const sheetActions: ActionSheetAction[] = actions.map((a) => {
+    if (a.kind === 'link') {
+      return { label: a.label, icon: a.icon, onSelect: () => router.push(a.href) }
+    }
+    if (a.kind === 'button') {
+      return { label: a.label, icon: a.icon, destructive: a.destructive, onSelect: a.onClick }
+    }
+    return {
+      label: a.label ?? 'Excluir',
+      icon: a.icon,
+      destructive: true,
+      disabled: a.disabled,
+      onSelect: onDelete,
+    }
+  })
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={label}
+        onClick={() => setOpen(true)}
+      >
+        <MoreHorizontal />
+      </Button>
+      <ActionSheet
+        open={open}
+        onOpenChange={setOpen}
+        title={label}
+        actions={sheetActions}
+        cancelLabel="Cancelar"
+      />
     </>
   )
 }

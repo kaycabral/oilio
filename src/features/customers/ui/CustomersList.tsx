@@ -10,6 +10,7 @@ import {
   getCustomerDeletionImpactAction,
 } from '@/features/customers/adapters/customers.actions'
 import { isBirthdayToday } from '@/shared/birthday'
+import { ToolbarSearch } from '@/shared/list/ToolbarSearch'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
@@ -87,15 +88,17 @@ export function CustomersList({
               icon: UserPlus,
               onSelect: () => setInviteOpen(true),
             }}
+            toolbar={
+              <ToolbarSearch
+                value={searchQuery}
+                onSearch={(value) => setParams({ q: value || null })}
+                placeholder="Buscar por nome…"
+              />
+            }
           />
           <ClientInviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
         </>
       }
-      search={{
-        value: searchQuery,
-        onSearch: (value) => setParams({ q: value || null }),
-        placeholder: 'Buscar por nome…',
-      }}
       pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
       empty={{
         icon: <Users />,
