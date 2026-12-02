@@ -59,7 +59,7 @@ export function SelectUnitForm({
             )}
           </Button>
         ))}
-        {error && <p className="text-destructive text-sm">{error}</p>}
+        {error && <p className="text-destructive text-ui">{error}</p>}
       </CardContent>
     </Card>
   )

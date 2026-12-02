@@ -58,13 +58,13 @@ async function PublicSignupPageContent({ searchParams }: PageProps) {
         ) : null}
         <Typography variant="pageTitle">Cadastrar-se no Oilio</Typography>
         {bundle ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-ui">
             Você está sendo encaminhado por{' '}
             <strong className="text-foreground">{bundle.org.name}</strong> pra agendar com eles. Sua
             conta funciona em qualquer estabelecimento da plataforma.
           </p>
         ) : (
-          <p className="text-muted-foreground text-sm">Use sua conta Google.</p>
+          <p className="text-muted-foreground text-ui">Use sua conta Google.</p>
         )}
       </header>
       <OAuthSignInButtons next={next} />

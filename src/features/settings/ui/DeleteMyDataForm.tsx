@@ -68,7 +68,7 @@ export function DeleteMyDataForm() {
           {pending ? 'Anonimizando…' : 'Excluir meus dados'}
         </Button>
       </SettingsItem>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
     </form>
   )
 }

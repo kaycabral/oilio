@@ -116,13 +116,13 @@ function EraseInEstablishment({ establishment }: { establishment: LinkedEstablis
         </DialogHeader>
 
         {warning?.hasActiveSubscription ? (
-          <p className="text-destructive text-sm font-medium">
+          <p className="text-destructive text-ui font-medium">
             Você tem uma assinatura ativa neste estabelecimento. Ao confirmar, ela será cancelada
             imediatamente.
           </p>
         ) : null}
 
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
+        {error ? <p className="text-destructive text-ui">{error}</p> : null}
 
         <DialogFooter>
           <Button

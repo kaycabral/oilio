@@ -65,7 +65,7 @@ export function BlocksSection({
     <section className="border-border space-y-3 rounded-md border p-4" aria-labelledby={titleId}>
       <header className="flex items-center justify-between gap-2">
         <div>
-          <h2 id={titleId} className="text-sm font-medium">
+          <h2 id={titleId} className="text-ui font-medium">
             {title}
           </h2>
           <p className="text-muted-foreground text-xs">{description}</p>
@@ -87,7 +87,7 @@ export function BlocksSection({
       ) : null}
 
       {blocks.length === 0 && editing !== 'new' ? (
-        <p className="text-muted-foreground text-sm">Nenhum bloqueio cadastrado.</p>
+        <p className="text-muted-foreground text-ui">Nenhum bloqueio cadastrado.</p>
       ) : (
         <>
           {editingBlock ? (

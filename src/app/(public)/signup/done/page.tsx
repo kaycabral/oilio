@@ -51,17 +51,17 @@ async function SignupDonePageContent({ searchParams }: PageProps) {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-12">
       <header className="space-y-2 text-center">
-        <div className="bg-primary/10 text-primary mx-auto flex h-14 w-14 items-center justify-center rounded-full">
-          <Check className="h-7 w-7" aria-hidden="true" />
+        <div className="bg-muted text-foreground mx-auto flex size-14 items-center justify-center rounded-full">
+          <Check className="size-7" aria-hidden="true" />
         </div>
         <Typography variant="pageTitle">Pronto, {user.displayName ?? 'você'}!</Typography>
         {bundle ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-ui">
             Você está cadastrado em <strong className="text-foreground">{bundle.org.name}</strong>.
             A recepção entrará em contato pelo WhatsApp pra confirmar seu horário.
           </p>
         ) : (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-ui">
             Sua conta no Oilio foi criada. Você pode agendar em qualquer estabelecimento disponível
             na plataforma.
           </p>

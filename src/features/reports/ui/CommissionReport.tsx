@@ -28,6 +28,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Typography,
 } from '@cbrl/design'
 import { HandCoins } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -116,14 +117,14 @@ export function CommissionReport({
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h2 className="text-lg font-semibold">Relatório de comissões</h2>
-        <p className="text-muted-foreground text-sm">
+        <Typography variant="title">Relatório de comissões</Typography>
+        <p className="text-muted-foreground text-ui">
           Comissões do período, por membro e status de liquidação.
         </p>
       </header>
 
       <form action={applyFilters} className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1 text-sm">
+        <div className="text-ui flex flex-col gap-1">
           <Label htmlFor={fromId}>De</Label>
           <Input
             id={fromId}
@@ -134,7 +135,7 @@ export function CommissionReport({
             className="w-40"
           />
         </div>
-        <div className="flex flex-col gap-1 text-sm">
+        <div className="text-ui flex flex-col gap-1">
           <Label htmlFor={toId}>Até</Label>
           <Input
             id={toId}
@@ -197,7 +198,7 @@ export function CommissionReport({
 
       {byMember.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-sm font-medium">Por membro</h2>
+          <h2 className="text-ui font-medium">Por membro</h2>
           <Table>
             <TableHeader>
               <TableRow>
@@ -230,13 +231,13 @@ export function CommissionReport({
       ) : null}
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">Atendimentos cobertos por assinatura</h2>
+        <h2 className="text-ui font-medium">Atendimentos cobertos por assinatura</h2>
         <p className="text-muted-foreground text-xs">
           Serviços executados com cobertura de assinatura no período. Não geram comissão — base para
           o rateio do fundo da assinatura.
         </p>
         {coveredByMember.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Nenhum atendimento coberto no período.</p>
+          <p className="text-muted-foreground text-ui">Nenhum atendimento coberto no período.</p>
         ) : (
           <Table>
             <TableHeader>
@@ -269,14 +270,14 @@ export function CommissionReport({
           <input type="hidden" name="fromIso" value={fromIso} />
           <input type="hidden" name="toIso" value={toIso} />
           <div className="space-y-1">
-            <h2 className="text-sm font-medium">Marcar comissões pendentes como pagas</h2>
+            <h2 className="text-ui font-medium">Marcar comissões pendentes como pagas</h2>
             <p className="text-muted-foreground text-xs">
               {pendingCount} comissão(ões) pendente(s) de{' '}
               {memberNameByUserId[memberFilter ?? ''] ?? 'este membro'} no período serão marcadas
               como pagas com a data de hoje.
             </p>
           </div>
-          <div className="flex flex-col gap-1 text-sm">
+          <div className="text-ui flex flex-col gap-1">
             <Label htmlFor={paymentProofId}>Comprovante (opcional)</Label>
             <Input
               id={paymentProofId}
@@ -291,12 +292,12 @@ export function CommissionReport({
             {marking ? 'Marcando…' : 'Marcar pago'}
           </Button>
           {markState.ok && markState.markedCount ? (
-            <p className="text-success text-sm" role="status">
+            <p className="text-success text-ui" role="status">
               {markState.markedCount} comissão(ões) marcada(s) como paga(s).
             </p>
           ) : null}
           {markState.error ? (
-            <p className="text-destructive text-sm" role="alert">
+            <p className="text-destructive text-ui" role="alert">
               {markState.error}
             </p>
           ) : null}
@@ -305,7 +306,7 @@ export function CommissionReport({
 
       <section>
         {commissions.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Nenhuma comissão no período.</p>
+          <p className="text-muted-foreground text-ui">Nenhuma comissão no período.</p>
         ) : (
           <List
             items={commissions}

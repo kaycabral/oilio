@@ -50,7 +50,7 @@ export function OrderCustomerSelector({
     <div className="space-y-2">
       {customer ? (
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium">{customer.name}</span>
+          <span className="text-ui font-medium">{customer.name}</span>
           <form action={onSubmit}>
             <input type="hidden" name="customerMode" value="none" />
             <button

@@ -9,6 +9,7 @@ import { PAYMENT_LABEL } from '@/features/orders/core/order-detail-format'
 import type { OrgMember } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
+  Banner,
   Button,
   Dialog,
   DialogContent,
@@ -56,103 +57,105 @@ export function OrderClosePanel({
   }, [state.ok, onDone])
 
   return (
-    <div className="border-primary/30 bg-primary/5 grid gap-3 rounded-md border p-4 sm:grid-cols-[1fr_auto]">
-      {sale ? (
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="payment-method" className="text-sm font-medium">
-            Forma de pagamento
-          </Label>
-          <Select
-            value={paymentMethod}
-            onValueChange={(value) => {
-              const method = PAYMENT_METHODS.find((m) => m === value)
-              if (method) setPaymentMethod(method)
-            }}
-          >
-            <SelectTrigger id="payment-method">
-              <SelectValue placeholder="Selecione…" />
-            </SelectTrigger>
-            <SelectContent>
-              {PAYMENT_METHODS.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {PAYMENT_LABEL[m]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      ) : (
-        <p className="text-muted-foreground self-end text-sm">
-          Venda 100% coberta pelo plano — fecha sem forma de pagamento.
-        </p>
-      )}
-      <Button
-        type="button"
-        className="self-end"
-        disabled={disabled || (sale && !paymentMethod)}
-        onClick={() => setOpen(true)}
-      >
-        Fechar venda
-      </Button>
-
-      <Dialog open={open} onOpenChange={(o) => !pending && setOpen(o)}>
-        <DialogContent className="col-span-full">
-          <DialogHeader>
-            <DialogTitle>Confirmar fechamento</DialogTitle>
-            <DialogDescription>
-              {sale
-                ? 'Revise antes de fechar — gera comissões e registro de venda no caixa.'
-                : 'Revise antes de fechar — consumo do plano, sem cobrança nem comissão.'}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="max-h-60 overflow-auto">
-            <List
-              items={order.items}
-              getKey={(item) => item.id}
-              renderItem={(item) => ({
-                title: item.name,
-                description: memberByUserId[item.attributedUserId]?.name ?? '—',
-                trailing: `${item.quantity} × ${formatBRLFromCents(item.unitPriceCents)}`,
-              })}
-            />
-          </div>
-
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Forma de pagamento</span>
-            <span className="font-medium">{paymentSummary}</span>
-          </div>
-          <div className="flex justify-between text-base font-semibold">
-            <span>Total</span>
-            <span className="tabular-nums">{formatBRLFromCents(order.totalCents)}</span>
-          </div>
-
-          {state.error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {state.error}
-            </p>
-          ) : null}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setOpen(false)}
-              disabled={pending}
+    <Banner tone="neutral" className="p-4">
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        {sale ? (
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="payment-method" className="text-ui font-medium">
+              Forma de pagamento
+            </Label>
+            <Select
+              value={paymentMethod}
+              onValueChange={(value) => {
+                const method = PAYMENT_METHODS.find((m) => m === value)
+                if (method) setPaymentMethod(method)
+              }}
             >
-              Cancelar
-            </Button>
-            <form action={formAction}>
-              <input type="hidden" name="orderId" value={order.id} />
-              <input type="hidden" name="paymentMethod" value={paymentMethod} />
-              <Button type="submit" disabled={pending}>
-                {pending ? 'Fechando…' : 'Confirmar fechamento'}
+              <SelectTrigger id="payment-method">
+                <SelectValue placeholder="Selecione…" />
+              </SelectTrigger>
+              <SelectContent>
+                {PAYMENT_METHODS.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {PAYMENT_LABEL[m]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : (
+          <p className="text-muted-foreground text-ui self-end">
+            Venda 100% coberta pelo plano — fecha sem forma de pagamento.
+          </p>
+        )}
+        <Button
+          type="button"
+          className="self-end"
+          disabled={disabled || (sale && !paymentMethod)}
+          onClick={() => setOpen(true)}
+        >
+          Fechar venda
+        </Button>
+
+        <Dialog open={open} onOpenChange={(o) => !pending && setOpen(o)}>
+          <DialogContent className="col-span-full">
+            <DialogHeader>
+              <DialogTitle>Confirmar fechamento</DialogTitle>
+              <DialogDescription>
+                {sale
+                  ? 'Revise antes de fechar — gera comissões e registro de venda no caixa.'
+                  : 'Revise antes de fechar — consumo do plano, sem cobrança nem comissão.'}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="max-h-60 overflow-auto">
+              <List
+                items={order.items}
+                getKey={(item) => item.id}
+                renderItem={(item) => ({
+                  title: item.name,
+                  description: memberByUserId[item.attributedUserId]?.name ?? '—',
+                  trailing: `${item.quantity} × ${formatBRLFromCents(item.unitPriceCents)}`,
+                })}
+              />
+            </div>
+
+            <div className="text-ui flex justify-between">
+              <span className="text-muted-foreground">Forma de pagamento</span>
+              <span className="font-medium">{paymentSummary}</span>
+            </div>
+            <div className="text-body flex justify-between font-semibold">
+              <span>Total</span>
+              <span className="tabular-nums">{formatBRLFromCents(order.totalCents)}</span>
+            </div>
+
+            {state.error ? (
+              <p className="text-destructive text-ui" role="alert">
+                {state.error}
+              </p>
+            ) : null}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+                disabled={pending}
+              >
+                Cancelar
               </Button>
-            </form>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+              <form action={formAction}>
+                <input type="hidden" name="orderId" value={order.id} />
+                <input type="hidden" name="paymentMethod" value={paymentMethod} />
+                <Button type="submit" disabled={pending}>
+                  {pending ? 'Fechando…' : 'Confirmar fechamento'}
+                </Button>
+              </form>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </Banner>
   )
 }
 

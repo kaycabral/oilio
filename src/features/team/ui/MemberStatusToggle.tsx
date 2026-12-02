@@ -42,7 +42,7 @@ export function MemberStatusToggle({
           ? 'Membro desativado — não opera até ser reativado (sem acesso efetivo).'
           : 'Desativar suspende o acesso do membro (férias/saída). Reativar devolve o acesso.'}
       </p>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
       <div>
         <Button type="submit" variant={isSuspended ? 'default' : 'destructive'} disabled={pending}>
           {(() => {

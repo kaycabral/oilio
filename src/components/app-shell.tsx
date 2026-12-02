@@ -99,7 +99,7 @@ function SidebarUserMenu({
         <SidebarMenuButton size="lg" aria-label="Conta">
           <OrgAvatar orgId={orgId} name={orgName} />
           <div className="flex min-w-0 flex-1 flex-col text-left">
-            <span className="truncate text-sm font-medium">{orgName}</span>
+            <span className="text-ui truncate font-medium">{orgName}</span>
             <span className="text-muted-foreground truncate text-xs">{unitLabel}</span>
           </div>
           <ChevronsUpDown aria-hidden="true" className="text-muted-foreground ml-auto" />

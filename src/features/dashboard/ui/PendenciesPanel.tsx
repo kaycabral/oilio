@@ -34,7 +34,7 @@ export function PendenciesPanel({ pendencies, unitsById, customersById }: Penden
       <CardContent className="space-y-4 pt-6">
         <div>
           <CardDescription>Pendências</CardDescription>
-          <CardTitle className="mt-1 text-lg">
+          <CardTitle className="text-title mt-1">
             {totalCount === 0
               ? 'Nada pendente'
               : plural(totalCount, 'item para olhar', 'itens para olhar')}
@@ -42,7 +42,7 @@ export function PendenciesPanel({ pendencies, unitsById, customersById }: Penden
         </div>
 
         {totalCount === 0 ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-ui">
             Vendas em dia. Sem clientes inativos no momento.
           </p>
         ) : (

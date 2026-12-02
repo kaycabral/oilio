@@ -39,7 +39,7 @@ export function GoalForm({ unitId, period, goal }: GoalFormProps) {
       <input type="hidden" name="period" value={period} />
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor={targetId} className="text-sm font-medium">
+        <Label htmlFor={targetId} className="text-ui font-medium">
           Meta de lucro do mês (R$)
         </Label>
         <Input
@@ -52,7 +52,7 @@ export function GoalForm({ unitId, period, goal }: GoalFormProps) {
         />
       </div>
 
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
       <div className="flex justify-end pt-2">
         <Button type="submit" disabled={pending || !isValid}>
           {(() => {

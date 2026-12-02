@@ -92,7 +92,7 @@ export function AvailabilityWizard({
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="booking-date" className="text-sm font-medium">
+          <Label htmlFor="booking-date" className="text-ui font-medium">
             Data
           </Label>
           <Input
@@ -107,7 +107,7 @@ export function AvailabilityWizard({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label className="text-sm font-medium">Profissional</Label>
+          <Label className="text-ui font-medium">Profissional</Label>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -134,14 +134,14 @@ export function AvailabilityWizard({
 
       <div aria-busy={pending} className={pending ? 'opacity-60' : undefined}>
         {rows.length === 0 ? (
-          <p className="text-muted-foreground rounded-md border border-dashed p-6 text-center text-sm">
+          <p className="text-muted-foreground text-ui rounded-md border border-dashed p-6 text-center">
             Sem horários disponíveis nesta data. Escolha outro dia.
           </p>
         ) : (
           <ul className="border-border divide-border divide-y rounded-md border">
             {rows.map((r) => (
               <li key={r.localHHmm} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="text-sm font-medium tabular-nums">{r.localHHmm}</div>
+                <div className="text-ui font-medium tabular-nums">{r.localHHmm}</div>
                 <ul className="flex flex-wrap items-center justify-end gap-2">
                   {r.slots.map((s) => {
                     const proName = memberNameById.get(s.memberOperationId) ?? 'Profissional'

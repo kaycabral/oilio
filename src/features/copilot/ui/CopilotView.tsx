@@ -10,7 +10,7 @@ export function CopilotView(props: CopilotPageProps) {
   if (!props.hasActiveUnit) {
     return (
       <CopilotShell period={props.period}>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-ui">
           Selecione uma unidade no topo para definir a meta.
         </p>
       </CopilotShell>
@@ -60,7 +60,7 @@ function SingleUnitBody({
       <section className="border-border space-y-4 rounded-md border p-4">
         <GoalTrackingPanel tracking={tracking} mrrCents={mrrCents} />
         <div className="border-t pt-4">
-          <p className="mb-2 text-sm font-medium">Editar meta</p>
+          <p className="text-ui mb-2 font-medium">Editar meta</p>
           <GoalForm unitId={unitId} period={period} goal={goal} />
         </div>
       </section>
@@ -71,7 +71,7 @@ function SingleUnitBody({
     <section className="border-border space-y-3 rounded-md border border-dashed p-6">
       <div className="space-y-1">
         <h2 className="font-medium">Defina sua meta de lucro</h2>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-ui">
           Diga quanto de lucro você quer fechar neste mês. O Copiloto acompanha o realizado, o ritmo
           necessário e a projeção de fechamento.
         </p>

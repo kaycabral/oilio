@@ -126,7 +126,7 @@ async function WizardBookPageContent({ params, searchParams }: PageProps) {
     <main className="mx-auto max-w-md space-y-6 px-4 py-8">
       <header className="space-y-1">
         <Typography variant="pageTitle">Confirmar agendamento</Typography>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-ui">
           {bundle.unit.name} — {bundle.org.name}
         </p>
         <ol className="text-muted-foreground flex items-center gap-2 pt-1 text-xs">

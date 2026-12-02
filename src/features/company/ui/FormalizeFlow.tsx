@@ -139,14 +139,14 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Confira os dados da Receita</CardTitle>
+          <CardTitle className="text-body">Confira os dados da Receita</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-ui">
             Confirme que estes são os dados da sua empresa antes de formalizar. A formalização é um
             upgrade — nada do que você já cadastrou é perdido.
           </p>
-          <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-[10rem_1fr]">
+          <dl className="text-ui grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr]">
             <dt className="text-muted-foreground">CNPJ</dt>
             <dd>{formatCnpj(profile.taxId)}</dd>
             <dt className="text-muted-foreground">Razão social</dt>
@@ -168,7 +168,7 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
             <dd>{profile.registrationStatus}</dd>
           </dl>
 
-          {error ? <p className="text-destructive text-sm">{error}</p> : null}
+          {error ? <p className="text-destructive text-ui">{error}</p> : null}
 
           <form action={onConfirm} className="flex justify-end gap-2">
             <input type="hidden" name="unitId" value={unitId} />
@@ -199,15 +199,15 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Formalizar unidade</CardTitle>
+        <CardTitle className="text-body">Formalizar unidade</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-ui">
           Tem CNPJ? Informe-o para anexar a identidade fiscal a esta unidade. Buscamos os dados na
           Receita e você confirma antes de formalizar.
         </p>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="formalize-cnpj" className="text-sm font-medium">
+          <Label htmlFor="formalize-cnpj" className="text-ui font-medium">
             CNPJ
           </Label>
           <Input
@@ -219,7 +219,7 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
             onChange={(e) => setCnpj(maskCnpj(e.target.value))}
           />
         </div>
-        {error ? <p className="text-destructive text-sm">{error}</p> : null}
+        {error ? <p className="text-destructive text-ui">{error}</p> : null}
         <div className="flex justify-end">
           <Button
             type="button"

@@ -27,12 +27,12 @@ export function PlanTimeScopeFieldset({
   const uid = useId()
   return (
     <fieldset className="border-border rounded-md border p-3">
-      <legend className="px-1 text-sm font-medium">Horários do plano</legend>
+      <legend className="text-ui px-1 font-medium">Horários do plano</legend>
       <p className="text-muted-foreground pb-2 text-xs">
         Restrinja quando assinantes podem agendar. Sem restrição = mesma janela do estabelecimento.
       </p>
 
-      <div className="flex items-center gap-2 py-2 text-sm">
+      <div className="text-ui flex items-center gap-2 py-2">
         <Checkbox
           id={`${uid}-plan-restrictDaysOfWeek`}
           name="restrictDaysOfWeek"
@@ -46,7 +46,7 @@ export function PlanTimeScopeFieldset({
       {restrictDays ? (
         <div className="flex flex-wrap gap-3 pt-1 pb-2">
           {WEEKDAYS.map((day, idx) => (
-            <label key={day} className="flex items-center gap-2 text-sm">
+            <label key={day} className="text-ui flex items-center gap-2">
               <Checkbox
                 name="daysOfWeek"
                 value={String(idx)}
@@ -58,7 +58,7 @@ export function PlanTimeScopeFieldset({
         </div>
       ) : null}
 
-      <div className="flex items-center gap-2 py-2 text-sm">
+      <div className="text-ui flex items-center gap-2 py-2">
         <Checkbox
           id={`${uid}-plan-restrictHourRange`}
           name="restrictHourRange"
@@ -98,7 +98,7 @@ export function PlanTimeScopeFieldset({
         </div>
       ) : null}
 
-      <div className="flex items-center gap-2 py-2 text-sm">
+      <div className="text-ui flex items-center gap-2 py-2">
         <Checkbox
           id={`${uid}-plan-restrictAdvance`}
           name="restrictAdvance"
@@ -144,12 +144,12 @@ export function PlanBookingLimitsFieldset({
   const uid = useId()
   return (
     <fieldset className="border-border rounded-md border p-3">
-      <legend className="px-1 text-sm font-medium">Limites de agendamento</legend>
+      <legend className="text-ui px-1 font-medium">Limites de agendamento</legend>
       <p className="text-muted-foreground pb-2 text-xs">
         Controle quantos agendamentos o assinante pode manter. Sem restrição = sem limite.
       </p>
 
-      <div className="flex items-center gap-2 py-2 text-sm">
+      <div className="text-ui flex items-center gap-2 py-2">
         <Checkbox
           id={`${uid}-plan-restrictBookingLimits`}
           name="restrictBookingLimits"
@@ -198,7 +198,7 @@ export function PlanBookingLimitsFieldset({
               placeholder="Vazio = ilimitado"
             />
           </div>
-          <div className="flex items-center gap-2 text-sm">
+          <div className="text-ui flex items-center gap-2">
             <Checkbox
               id={`${uid}-plan-requireCompleteBeforeNext`}
               name="requireCompleteBeforeNext"

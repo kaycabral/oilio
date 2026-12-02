@@ -115,7 +115,7 @@ function SubscriptionActions({
 }) {
   return (
     <section className="border-border space-y-3 rounded-md border p-4">
-      <h2 className="text-sm font-semibold">Ações</h2>
+      <h2 className="text-ui font-semibold">Ações</h2>
       {subscription.status !== 'cancelled' ? (
         <>
           <div className="flex flex-wrap gap-2">
@@ -160,7 +160,7 @@ function SubscriptionActions({
           ) : null}
 
           <div className="border-border space-y-2 rounded-md border border-dashed p-3">
-            <span className="text-sm font-medium">Trocar plano</span>
+            <span className="text-ui font-medium">Trocar plano</span>
             <p className="text-muted-foreground text-xs">
               Move o assinante para outro plano a partir de agora. O novo plano é congelado na
               assinatura; a renovação herda o novo plano.
@@ -196,9 +196,9 @@ function SubscriptionActions({
           </div>
         </>
       ) : (
-        <p className="text-muted-foreground text-sm">Assinatura encerrada.</p>
+        <p className="text-muted-foreground text-ui">Assinatura encerrada.</p>
       )}
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
     </section>
   )
 }
@@ -240,7 +240,7 @@ export function SubscriptionDetail({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Typography variant="pageTitle">{customer?.name ?? 'Cliente removido'}</Typography>
-          <div role="group" aria-label="Plano atual" className="text-muted-foreground mt-1 text-sm">
+          <div role="group" aria-label="Plano atual" className="text-muted-foreground text-ui mt-1">
             {subscription.plan.name} · {CYCLE_LABEL[subscription.plan.billingCycle]} ·{' '}
             {formatBRLFromCents(subscription.plan.priceCents)}
           </div>
@@ -291,9 +291,9 @@ export function SubscriptionDetail({
       ) : null}
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold">Cobranças</h2>
+        <h2 className="text-ui font-semibold">Cobranças</h2>
         {charges.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Nenhuma cobrança ainda.</p>
+          <p className="text-muted-foreground text-ui">Nenhuma cobrança ainda.</p>
         ) : (
           <List
             items={charges}
@@ -342,7 +342,7 @@ function SummaryCard({ label, children }: { label: string; children: React.React
   return (
     <div className="border-border rounded-md border p-3">
       <div className="text-muted-foreground text-xs">{label}</div>
-      <div className="mt-1 text-sm">{children}</div>
+      <div className="text-ui mt-1">{children}</div>
     </div>
   )
 }

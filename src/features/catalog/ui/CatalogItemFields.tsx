@@ -39,7 +39,7 @@ export function CategoryPicker({
   const [value, setValue] = useState<string>(initialCategoryId ?? NO_CATEGORY)
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-category`} className="text-sm font-medium">
+      <Label htmlFor={`${uid}-catalog-category`} className="text-ui font-medium">
         Categoria
       </Label>
       <input type="hidden" name="categoryId" value={value === NO_CATEGORY ? '' : value} />
@@ -78,7 +78,7 @@ export function KindToggleFieldset({
 }) {
   return (
     <fieldset className="border-border rounded-md border p-3">
-      <legend className="px-1 text-sm font-medium">Tipo do item</legend>
+      <legend className="text-ui px-1 font-medium">Tipo do item</legend>
       <SegmentedControl
         className="mt-1"
         role="radiogroup"
@@ -116,17 +116,17 @@ export function VisibilityFieldset({
   const uid = useId()
   return (
     <>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="text-ui flex items-center gap-2">
         <Checkbox name="active" defaultChecked={activeDefault} />
         {activeLabel}
       </label>
 
-      <label className="flex items-center gap-2 text-sm">
+      <label className="text-ui flex items-center gap-2">
         <Checkbox name="publicVisible" defaultChecked={publicVisibleDefault} />
         Exibir no catálogo público (landing /{`{slug}`})
       </label>
 
-      <div className="flex items-center gap-2 text-sm">
+      <div className="text-ui flex items-center gap-2">
         <Checkbox
           id={`${uid}-catalog-priceVisibility`}
           name="priceVisibility"
@@ -148,10 +148,10 @@ export function CommissionFieldset({ commission }: { commission: CommissionRule 
   )
   return (
     <fieldset className="border-border rounded-md border p-3">
-      <legend className="px-1 text-sm font-medium">Comissão (padrão)</legend>
+      <legend className="text-ui px-1 font-medium">Comissão (padrão)</legend>
       <div className="flex gap-3 py-2">
         {(['none', 'percentage', 'fixed'] as const).map((k) => (
-          <label key={k} className="flex items-center gap-2 text-sm">
+          <label key={k} className="text-ui flex items-center gap-2">
             <input
               type="radio"
               name="commissionKind"
@@ -165,7 +165,7 @@ export function CommissionFieldset({ commission }: { commission: CommissionRule 
       </div>
       {commissionKind !== 'none' ? (
         <div className="flex flex-col gap-1 pt-1">
-          <Label htmlFor={`${uid}-catalog-commissionValue`} className="text-sm font-medium">
+          <Label htmlFor={`${uid}-catalog-commissionValue`} className="text-ui font-medium">
             {commissionKind === 'percentage' ? 'Percentual (%)' : 'Valor (R$)'}
           </Label>
           <Input
@@ -210,7 +210,7 @@ export function CatalogNameField({
   const useCombobox = search != null && !readOnly
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-name`} className="text-sm font-medium">
+      <Label htmlFor={`${uid}-catalog-name`} className="text-ui font-medium">
         Nome
       </Label>
       {useCombobox ? (
@@ -317,7 +317,7 @@ export function PriceAndKindFields({
   const uid = useId()
   const priceLabel = (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-priceCents`} className="text-sm font-medium">
+      <Label htmlFor={`${uid}-catalog-priceCents`} className="text-ui font-medium">
         Preço (R$)
       </Label>
       <Input
@@ -335,7 +335,7 @@ export function PriceAndKindFields({
     return (
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-catalog-durationMinutes`} className="text-sm font-medium">
+          <Label htmlFor={`${uid}-catalog-durationMinutes`} className="text-ui font-medium">
             Duração (min)
           </Label>
           <Input
@@ -356,7 +356,7 @@ export function PriceAndKindFields({
     <div className="grid grid-cols-2 gap-3">
       {priceLabel}
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-catalog-stock`} className="text-sm font-medium">
+        <Label htmlFor={`${uid}-catalog-stock`} className="text-ui font-medium">
           Estoque atual
         </Label>
         <Input
@@ -385,7 +385,7 @@ export function ResourcesOrSkuField({
   if (isService) {
     return (
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-catalog-requiredResources`} className="text-sm font-medium">
+        <Label htmlFor={`${uid}-catalog-requiredResources`} className="text-ui font-medium">
           Recursos necessários
         </Label>
         <Input
@@ -399,7 +399,7 @@ export function ResourcesOrSkuField({
   }
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-sku`} className="text-sm font-medium">
+      <Label htmlFor={`${uid}-catalog-sku`} className="text-ui font-medium">
         SKU
       </Label>
       <Input
@@ -423,15 +423,15 @@ export function UnitScopeFieldset({
 }) {
   return (
     <fieldset className="border-border rounded-md border p-3">
-      <legend className="px-1 text-sm font-medium">Onde é oferecido</legend>
+      <legend className="text-ui px-1 font-medium">Onde é oferecido</legend>
       {units.length === 0 ? (
-        <p className="text-destructive text-sm">
+        <p className="text-destructive text-ui">
           Cadastre ao menos uma unidade em <strong>Unidades</strong> antes de criar itens.
         </p>
       ) : (
         <div className="flex flex-col gap-2 py-1">
           {units.map((u) => (
-            <label key={u.id} className="flex items-center gap-2 text-sm">
+            <label key={u.id} className="text-ui flex items-center gap-2">
               <Checkbox
                 name="unitIds"
                 value={u.id}

@@ -65,7 +65,7 @@ async function CompleteProfilePageContent({ searchParams }: { searchParams: Sear
       <Typography variant="pageTitle" className="mb-2">
         Vamos completar seu cadastro
       </Typography>
-      <p className="text-muted-foreground mb-6 text-sm">{intro}</p>
+      <p className="text-muted-foreground text-ui mb-6">{intro}</p>
       <CompleteProfileForm
         prefill={prefill}
         next={safeNext(next, '/dashboard')}

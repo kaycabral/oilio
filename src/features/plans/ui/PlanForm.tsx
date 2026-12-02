@@ -96,7 +96,7 @@ export function PlanForm({
       ) : null}
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-plan-name`} className="text-sm font-medium">
+        <Label htmlFor={`${uid}-plan-name`} className="text-ui font-medium">
           Nome do plano
         </Label>
         <Input
@@ -109,7 +109,7 @@ export function PlanForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-plan-description`} className="text-sm font-medium">
+        <Label htmlFor={`${uid}-plan-description`} className="text-ui font-medium">
           Descrição
         </Label>
         <Input
@@ -122,7 +122,7 @@ export function PlanForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-plan-priceCents`} className="text-sm font-medium">
+          <Label htmlFor={`${uid}-plan-priceCents`} className="text-ui font-medium">
             Preço (R$)
           </Label>
           <Input
@@ -136,7 +136,7 @@ export function PlanForm({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-plan-billing-cycle`} className="text-sm font-medium">
+          <Label htmlFor={`${uid}-plan-billing-cycle`} className="text-ui font-medium">
             Ciclo
           </Label>
           <Select name="billingCycle" defaultValue={plan?.billingCycle ?? 'monthly'} required>
@@ -155,19 +155,19 @@ export function PlanForm({
       </div>
 
       <fieldset className="border-border rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Itens inclusos</legend>
+        <legend className="text-ui px-1 font-medium">Itens inclusos</legend>
         <p className="text-muted-foreground pb-2 text-xs">
           Selecione os itens (serviço ou produto) cobertos pelo plano. O pacote é exatamente esse
           conjunto de itens granulares.
         </p>
         {catalogItems.length === 0 ? (
-          <p className="text-muted-foreground pt-1 text-sm">
+          <p className="text-muted-foreground text-ui pt-1">
             Nenhum item no catálogo — cadastre serviços ou produtos antes de definir a cobertura.
           </p>
         ) : (
           <div className="flex flex-col gap-2 pt-1">
             {catalogItems.map((item) => (
-              <label key={item.id} className="flex items-center gap-2 text-sm">
+              <label key={item.id} className="text-ui flex items-center gap-2">
                 <Checkbox
                   name="includedItemIds"
                   value={item.id}
@@ -184,16 +184,16 @@ export function PlanForm({
       </fieldset>
 
       <fieldset className="border-border rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Categorias inclusas (conveniência)</legend>
+        <legend className="text-ui px-1 font-medium">Categorias inclusas (conveniência)</legend>
         <p className="text-muted-foreground pb-2 text-xs">
           Atalho opcional: cobre todos os itens da categoria. Não substitui a lista de itens acima.
         </p>
         {categories.length === 0 ? (
-          <p className="text-muted-foreground pt-1 text-sm">Nenhuma categoria cadastrada.</p>
+          <p className="text-muted-foreground text-ui pt-1">Nenhuma categoria cadastrada.</p>
         ) : (
           <div className="flex flex-col gap-2 pt-1">
             {categories.map((category) => (
-              <label key={category.id} className="flex items-center gap-2 text-sm">
+              <label key={category.id} className="text-ui flex items-center gap-2">
                 <Checkbox
                   name="includedCategoryIds"
                   value={category.id}
@@ -207,10 +207,10 @@ export function PlanForm({
       </fieldset>
 
       <fieldset className="border-border rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Limite de uso por ciclo</legend>
+        <legend className="text-ui px-1 font-medium">Limite de uso por ciclo</legend>
         <div className="flex gap-3 py-2">
           {(['count', 'unlimited'] as const).map((k) => (
-            <label key={k} className="flex items-center gap-2 text-sm">
+            <label key={k} className="text-ui flex items-center gap-2">
               <input
                 type="radio"
                 name="limitKind"
@@ -224,7 +224,7 @@ export function PlanForm({
         </div>
         {limitKind === 'count' ? (
           <div className="flex flex-col gap-1 pt-1">
-            <Label htmlFor={`${uid}-plan-limitQuantity`} className="text-sm font-medium">
+            <Label htmlFor={`${uid}-plan-limitQuantity`} className="text-ui font-medium">
               Quantidade por ciclo
             </Label>
             <Input
@@ -240,8 +240,8 @@ export function PlanForm({
       </fieldset>
 
       <fieldset className="border-border rounded-md border p-3">
-        <legend className="px-1 text-sm font-medium">Unidades cobertas</legend>
-        <div className="flex items-center gap-2 py-2 text-sm">
+        <legend className="text-ui px-1 font-medium">Unidades cobertas</legend>
+        <div className="text-ui flex items-center gap-2 py-2">
           <Checkbox
             id={`${uid}-plan-restrictUnits`}
             name="restrictUnits"
@@ -262,7 +262,7 @@ export function PlanForm({
           }
           if (units.length === 0) {
             return (
-              <p className="text-muted-foreground pt-1 text-sm">
+              <p className="text-muted-foreground text-ui pt-1">
                 Nenhuma unidade cadastrada — cadastre antes de restringir o plano.
               </p>
             )
@@ -270,7 +270,7 @@ export function PlanForm({
           return (
             <div className="flex flex-col gap-2 pt-1">
               {units.map((u) => (
-                <label key={u.id} className="flex items-center gap-2 text-sm">
+                <label key={u.id} className="text-ui flex items-center gap-2">
                   <Checkbox
                     name="unitAllowlist"
                     value={u.id}
@@ -301,14 +301,14 @@ export function PlanForm({
         initialLimits={initialLimits}
       />
 
-      <div className="flex items-center gap-2 text-sm">
+      <div className="text-ui flex items-center gap-2">
         <Checkbox id={`${uid}-plan-active`} name="active" defaultChecked={plan?.active ?? true} />
         <Label htmlFor={`${uid}-plan-active`} className="font-normal">
           Ativo (disponível para assinatura)
         </Label>
       </div>
 
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
       <div className={cn('flex justify-end pt-2', formId && 'max-md:hidden')}>
         <Button type="submit" disabled={pending || !isValid}>
           {(() => {

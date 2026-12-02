@@ -126,7 +126,7 @@ export function OrderDetail({
               />
             </div>
           ) : null}
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground text-ui mt-1">
             {statusLine(order)}
             {order.appointmentId ? (
               <>
@@ -161,7 +161,7 @@ export function OrderDetail({
       </header>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold">Itens</h2>
+        <h2 className="text-ui mb-2 font-semibold">Itens</h2>
         <ul className="divide-border border-border divide-y rounded-md border">
           {order.items.map((item) => (
             <OrderItemRow
@@ -254,7 +254,7 @@ function MetaForm({
   return (
     <form action={onSubmit} className="grid gap-3 sm:grid-cols-[200px_auto]">
       <label htmlFor="order-discount" className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Desconto (R$)</span>
+        <span className="text-ui font-medium">Desconto (R$)</span>
         <Input
           id="order-discount"
           name="discount"
@@ -266,7 +266,7 @@ function MetaForm({
       <Button type="submit" variant="outline" className="self-end" disabled={pending}>
         Salvar
       </Button>
-      {error ? <p className="text-destructive col-span-full text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui col-span-full">{error}</p> : null}
     </form>
   )
 }
@@ -274,7 +274,7 @@ function MetaForm({
 function ReadonlyMeta({ order }: { order: Order }) {
   if (order.discountCents === 0) return null
   return (
-    <div className="border-border bg-muted/10 grid gap-2 rounded-md border p-4 text-sm">
+    <div className="border-border bg-muted/10 text-ui grid gap-2 rounded-md border p-4">
       {order.discountCents > 0 ? (
         <div>
           <span className="text-muted-foreground">Desconto aplicado: </span>
@@ -289,7 +289,7 @@ function ReadonlyMeta({ order }: { order: Order }) {
 
 function TotalsCard({ order }: { order: Order }) {
   return (
-    <div className="border-border grid gap-1 rounded-md border p-4 text-sm">
+    <div className="border-border text-ui grid gap-1 rounded-md border p-4">
       <div className="flex justify-between">
         <span className="text-muted-foreground">Subtotal</span>
         <span className="tabular-nums">{formatBRLFromCents(order.subtotalCents)}</span>
@@ -302,7 +302,7 @@ function TotalsCard({ order }: { order: Order }) {
           </span>
         </div>
       ) : null}
-      <div className="border-border mt-1 flex justify-between border-t pt-2 text-base font-semibold">
+      <div className="border-border text-body mt-1 flex justify-between border-t pt-2 font-semibold">
         <span>Total</span>
         <span className="tabular-nums">{formatBRLFromCents(order.totalCents)}</span>
       </div>

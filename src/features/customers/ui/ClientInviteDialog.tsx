@@ -55,7 +55,7 @@ export function ClientInviteDialog({
             actorId={user.uid}
           />
         ) : (
-          <p className="text-muted-foreground rounded-md border border-dashed p-4 text-sm">
+          <p className="text-muted-foreground text-ui rounded-md border border-dashed p-4">
             A unidade {activeUnit?.name ?? 'ativa'} ainda não está com agendamento público ativo.
             Publique o agendamento dela pra poder convidar clientes — ou troque de unidade no
             seletor do topo.

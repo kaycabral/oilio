@@ -95,7 +95,7 @@ function EditValueDialog({
           className="flex flex-col gap-3"
         >
           <div className="flex flex-col gap-1">
-            <Label htmlFor={amountId} className="text-sm font-medium">
+            <Label htmlFor={amountId} className="text-ui font-medium">
               Novo valor mensal (R$)
             </Label>
             <Input
@@ -110,12 +110,12 @@ function EditValueDialog({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor={effectiveFromId} className="text-sm font-medium">
+            <Label htmlFor={effectiveFromId} className="text-ui font-medium">
               A partir do mês
             </Label>
             <Input id={effectiveFromId} name="effectiveFrom" type="month" required />
           </div>
-          {error ? <p className="text-destructive text-sm">{error}</p> : null}
+          {error ? <p className="text-destructive text-ui">{error}</p> : null}
           <DialogFooter>
             <Button type="submit" disabled={pending || !isValid}>
               {pending ? 'Salvando…' : 'Salvar novo valor'}

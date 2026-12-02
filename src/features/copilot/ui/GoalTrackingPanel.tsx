@@ -22,12 +22,12 @@ export function GoalTrackingPanel({
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div role="group" aria-label={TARGET_LABEL}>
-          <p className="text-muted-foreground text-sm">{TARGET_LABEL}</p>
+          <p className="text-muted-foreground text-ui">{TARGET_LABEL}</p>
           <p className="text-2xl font-semibold">{formatBRLFromCents(tracking.targetCents)}</p>
         </div>
         <div className="space-y-1">
           <div role="group" aria-label={REALIZED_LABEL}>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-ui">
               {REALIZED_LABEL} ({formatPct(tracking.pacePct)})
             </p>
             <p className="text-2xl font-semibold">{formatBRLFromCents(tracking.realizedCents)}</p>
@@ -41,14 +41,14 @@ export function GoalTrackingPanel({
       </div>
 
       <div className="border-t pt-3" role="group" aria-label={PROJECTION_LABEL}>
-        <p className="text-muted-foreground text-sm">{PROJECTION_LABEL}</p>
+        <p className="text-muted-foreground text-ui">{PROJECTION_LABEL}</p>
         {tracking.projectionCents === null ? (
-          <p className="text-lg font-medium">n/d — sem vendas ainda</p>
+          <p className="text-title font-medium">n/d — sem vendas ainda</p>
         ) : (
-          <p className="text-lg font-medium">
+          <p className="text-title font-medium">
             {formatBRLFromCents(tracking.projectionCents)}
             {tracking.projectionPct !== null ? (
-              <span className="text-muted-foreground text-sm">
+              <span className="text-muted-foreground text-ui">
                 {' '}
                 ({formatPct(tracking.projectionPct)} da meta)
               </span>
@@ -59,10 +59,10 @@ export function GoalTrackingPanel({
 
       {mrrCents > 0 ? (
         <div className="border-t pt-3" role="group" aria-label={MRR_LABEL}>
-          <p className="text-muted-foreground text-sm">{MRR_LABEL}</p>
-          <p className="text-lg font-medium">
+          <p className="text-muted-foreground text-ui">{MRR_LABEL}</p>
+          <p className="text-title font-medium">
             {formatBRLFromCents(mrrCents)}
-            <span className="text-muted-foreground text-sm"> /mês recorrente</span>
+            <span className="text-muted-foreground text-ui"> /mês recorrente</span>
           </p>
         </div>
       ) : null}

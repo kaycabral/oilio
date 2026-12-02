@@ -10,25 +10,25 @@ export function UnitAgendaSettings({ unit }: { unit: Unit }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-        <CardTitle className="text-base">Agenda · políticas e mensagens</CardTitle>
+        <CardTitle className="text-body">Agenda · políticas e mensagens</CardTitle>
         <Badge variant="secondary">Por agendamento</Badge>
       </CardHeader>
       <CardContent className="space-y-6">
         <section className="space-y-2">
-          <h3 className="text-sm font-medium">Política de cancelamento</h3>
+          <h3 className="text-ui font-medium">Política de cancelamento</h3>
           {cancellationPolicy.enabled ? (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-ui">
               Cancelamento pelo cliente permitido com antecedência mínima de{' '}
               {cancellationPolicy.minNoticeMinutes} minutos.
             </p>
           ) : (
-            <p className="text-muted-foreground text-sm">Cancelamento pelo cliente desativado.</p>
+            <p className="text-muted-foreground text-ui">Cancelamento pelo cliente desativado.</p>
           )}
         </section>
 
         <section className="space-y-2">
-          <h3 className="text-sm font-medium">Mensagens automáticas</h3>
-          <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-[10rem_1fr]">
+          <h3 className="text-ui font-medium">Mensagens automáticas</h3>
+          <dl className="text-ui grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr]">
             <dt className="text-muted-foreground">Confirmação</dt>
             <dd className="whitespace-pre-wrap">{confirmationTemplates.confirmation || '—'}</dd>
             <dt className="text-muted-foreground">Lembrete</dt>

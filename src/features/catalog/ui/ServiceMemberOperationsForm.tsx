@@ -46,14 +46,14 @@ export function ServiceMemberOperationsForm({
 
   if (memberOperations.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-ui">
         Cadastre profissionais primeiro em <strong>Profissionais</strong>.
       </p>
     )
   }
   if (eligible.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-ui">
         Nenhum profissional atende nas unidades onde este serviço é oferecido. Ajuste em{' '}
         <strong>Profissionais</strong> ou nas unidades acima.
       </p>
@@ -64,7 +64,7 @@ export function ServiceMemberOperationsForm({
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1">
         {eligible.map((p) => (
-          <label key={p.id} className="flex items-center gap-2 text-sm">
+          <label key={p.id} className="text-ui flex items-center gap-2">
             <Checkbox
               checked={selected.has(p.id)}
               onCheckedChange={(checked) => toggle(p.id, checked === true)}
@@ -73,7 +73,7 @@ export function ServiceMemberOperationsForm({
           </label>
         ))}
       </div>
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
       {savedAt ? <p className="text-muted-foreground text-xs">Salvo às {savedAt}.</p> : null}
       <div className="flex justify-end pt-1">
         <Button type="button" size="sm" onClick={onSave} disabled={pending}>

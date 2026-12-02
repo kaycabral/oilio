@@ -81,7 +81,7 @@ export function SubscriptionForm({
       className="flex flex-col gap-3"
     >
       <div className="flex flex-col gap-1">
-        <Label htmlFor="subscription-customer" className="text-sm font-medium">
+        <Label htmlFor="subscription-customer" className="text-ui font-medium">
           Cliente
         </Label>
         <Select name="customerId" required>
@@ -99,7 +99,7 @@ export function SubscriptionForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor="subscription-plan" className="text-sm font-medium">
+        <Label htmlFor="subscription-plan" className="text-ui font-medium">
           Plano
         </Label>
         <Select
@@ -128,7 +128,7 @@ export function SubscriptionForm({
       <input type="hidden" name="displayedPriceCents" value={selectedPlan?.priceCents ?? ''} />
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor="subscription-billing-cycle" className="text-sm font-medium">
+        <Label htmlFor="subscription-billing-cycle" className="text-ui font-medium">
           Ciclo de cobrança
         </Label>
         <Select
@@ -156,7 +156,7 @@ export function SubscriptionForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor="subscription-startAt" className="text-sm font-medium">
+        <Label htmlFor="subscription-startAt" className="text-ui font-medium">
           Início da vigência
         </Label>
         <Input
@@ -168,7 +168,7 @@ export function SubscriptionForm({
         />
       </div>
 
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
 
       <div className={cn('flex justify-end gap-2 pt-2', formId && 'max-md:hidden')}>
         <Button type="submit" disabled={pending || !isValid}>

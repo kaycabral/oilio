@@ -28,7 +28,7 @@ export default async function NewSubscriptionPage() {
           ]}
         />
         <PageHeader title="Nova assinatura" />
-        <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
+        <div className="border-border bg-muted/20 text-ui rounded-md border p-6">
           <p>Nenhum plano ativo cadastrado.</p>
           <Button asChild variant="outline" className="mt-3">
             <Link href="/plans/new">Cadastrar plano</Link>
@@ -48,7 +48,7 @@ export default async function NewSubscriptionPage() {
           ]}
         />
         <PageHeader title="Nova assinatura" />
-        <div className="border-border bg-muted/20 rounded-md border p-6 text-sm">
+        <div className="border-border bg-muted/20 text-ui rounded-md border p-6">
           <p>Nenhum cliente cadastrado.</p>
           <Button asChild variant="outline" className="mt-3">
             <Link href="/customers">Convidar cliente</Link>

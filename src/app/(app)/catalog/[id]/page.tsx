@@ -3,7 +3,7 @@ import { isCatalogService } from '@/domain'
 import { loadEditCatalogItemPage } from '@/features/catalog/adapters/load-catalog'
 import { CatalogItemForm } from '@/features/catalog/ui/CatalogItemForm'
 import { ServiceMemberOperationsForm } from '@/features/catalog/ui/ServiceMemberOperationsForm'
-import { Main, PageHeader } from '@cbrl/design'
+import { Main, PageHeader, Typography } from '@cbrl/design'
 import { connection } from 'next/server'
 
 export default async function EditCatalogItemPage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,8 +30,8 @@ export default async function EditCatalogItemPage({ params }: { params: Promise<
 
       {isCatalogService(item) ? (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Profissionais que executam</h2>
-          <p className="text-muted-foreground text-sm">
+          <Typography variant="title">Profissionais que executam</Typography>
+          <p className="text-muted-foreground text-ui">
             Quem aparece no calendário público pra este serviço — mesmo dado também editável em{' '}
             <strong>Profissionais</strong>.
           </p>

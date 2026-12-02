@@ -89,7 +89,7 @@ function NoShowMarkForm({
       <Button type="submit" variant="outline" disabled={pending} className="w-full">
         Marcar não compareceu
       </Button>
-      {state.error ? <p className="text-destructive text-sm">{state.error}</p> : null}
+      {state.error ? <p className="text-destructive text-ui">{state.error}</p> : null}
     </form>
   )
 }
@@ -114,7 +114,7 @@ function NoShowUnmarkForm({
       <Button type="submit" variant="outline" disabled={pending} className="w-full">
         Desmarcar não compareceu
       </Button>
-      {state.error ? <p className="text-destructive text-sm">{state.error}</p> : null}
+      {state.error ? <p className="text-destructive text-ui">{state.error}</p> : null}
     </form>
   )
 }

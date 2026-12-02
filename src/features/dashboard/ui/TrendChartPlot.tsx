@@ -95,7 +95,7 @@ export default function TrendChartPlot({ points }: TrendChartPlotProps) {
       <svg
         ref={svgRef}
         viewBox={`0 0 ${VB_WIDTH} ${VB_HEIGHT}`}
-        className="h-[240px] w-full touch-none"
+        className="h-60 w-full touch-none"
         role="img"
         aria-label="Gráfico de tendência diária"
         onPointerMove={handleMove}
@@ -127,14 +127,14 @@ export default function TrendChartPlot({ points }: TrendChartPlotProps) {
           d={revenuePath}
           fill="none"
           stroke="currentColor"
-          className="text-emerald-500"
+          className="text-chart-1"
           strokeWidth={2}
         />
         <path
           d={subsPath}
           fill="none"
           stroke="currentColor"
-          className="text-sky-500"
+          className="text-chart-2"
           strokeWidth={2}
         />
 
@@ -144,7 +144,7 @@ export default function TrendChartPlot({ points }: TrendChartPlotProps) {
             x={xs[i]}
             y={VB_HEIGHT - PADDING_BOTTOM + 18}
             textAnchor="middle"
-            className="fill-muted-foreground text-[10px]"
+            className="fill-muted-foreground text-xs"
           >
             {formatShortDate(points[i]!.date)}
           </text>
@@ -162,8 +162,8 @@ export default function TrendChartPlot({ points }: TrendChartPlotProps) {
               strokeOpacity={0.3}
               strokeDasharray="3 3"
             />
-            <circle cx={xs[hoverIdx]} cy={revenueYs[hoverIdx]} r={4} className="fill-emerald-500" />
-            <circle cx={xs[hoverIdx]} cy={subsYs[hoverIdx]} r={4} className="fill-sky-500" />
+            <circle cx={xs[hoverIdx]} cy={revenueYs[hoverIdx]} r={4} className="fill-chart-1" />
+            <circle cx={xs[hoverIdx]} cy={subsYs[hoverIdx]} r={4} className="fill-chart-2" />
           </>
         ) : null}
       </svg>
@@ -213,7 +213,7 @@ function AxisLabels({
             x={side === 'left' ? PADDING_LEFT - 6 : VB_WIDTH - PADDING_RIGHT + 6}
             y={y + 3}
             textAnchor={side === 'left' ? 'end' : 'start'}
-            className="fill-muted-foreground text-[10px]"
+            className="fill-muted-foreground text-xs"
           >
             {formatter(value)}
           </text>
@@ -233,11 +233,11 @@ function TrendTooltip({ point, xRatio }: { point: TrendPoint; xRatio: number }) 
     >
       <div className="text-muted-foreground mb-1">{formatFullDate(point.date)}</div>
       <div className="flex items-center gap-2">
-        <span className="block h-2 w-2 rounded-full bg-emerald-500" />
+        <span className="bg-chart-1 block h-2 w-2 rounded-full" />
         <span>Faturamento: {formatBRLFromCents(point.revenueCents)}</span>
       </div>
       <div className="mt-1 flex items-center gap-2">
-        <span className="block h-2 w-2 rounded-full bg-sky-500" />
+        <span className="bg-chart-2 block h-2 w-2 rounded-full" />
         <span>Novos assinantes: {formatCount(point.newSubs)}</span>
       </div>
     </div>

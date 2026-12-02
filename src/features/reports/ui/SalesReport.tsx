@@ -21,6 +21,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Typography,
 } from '@cbrl/design'
 import { Wallet } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -123,8 +124,8 @@ export function SalesReport({
   return (
     <div className="space-y-4">
       <header className="space-y-1">
-        <h2 className="text-lg font-semibold">Vendas</h2>
-        <p className="text-muted-foreground text-sm">
+        <Typography variant="title">Vendas</Typography>
+        <p className="text-muted-foreground text-ui">
           Vendas no período, no fuso da unidade. Exporte como CSV para conferência.
         </p>
       </header>
@@ -155,7 +156,7 @@ export function SalesReport({
         className="border-border grid gap-3 rounded-md border p-4 sm:grid-cols-3"
       >
         <div className="flex flex-col gap-1">
-          <Label htmlFor={fromId} className="text-sm font-medium">
+          <Label htmlFor={fromId} className="text-ui font-medium">
             De
           </Label>
           <Input
@@ -168,7 +169,7 @@ export function SalesReport({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor={toId} className="text-sm font-medium">
+          <Label htmlFor={toId} className="text-ui font-medium">
             Até
           </Label>
           <Input id={toId} type="date" name="to" defaultValue={toDate} aria-label="Até" required />
@@ -183,13 +184,13 @@ export function SalesReport({
         </div>
       </form>
 
-      <section className="border-border grid gap-3 rounded-md border p-4 text-sm sm:grid-cols-3">
+      <section className="border-border text-ui grid gap-3 rounded-md border p-4 sm:grid-cols-3">
         <Stat label="Total de vendas" value={formatBRLFromCents(totals.totalInCents)} />
         <Stat label="Estornos" value={formatBRLFromCents(totals.totalOutCents)} />
         <Stat label="Movimentos" value={String(totals.count)} />
       </section>
 
-      <section className="border-border space-y-2 rounded-md border p-4 text-sm">
+      <section className="border-border text-ui space-y-2 rounded-md border p-4">
         <div className="font-medium">Vendas por forma de pagamento</div>
         {salesByMethodEntries.length === 0 ? (
           <p className="text-muted-foreground">Nenhuma venda no período.</p>
@@ -208,9 +209,9 @@ export function SalesReport({
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-base font-semibold">Movimentos ({movements.length})</h3>
+        <h3 className="text-body font-semibold">Movimentos ({movements.length})</h3>
         {movements.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Nenhuma venda no período.</p>
+          <p className="text-muted-foreground text-ui">Nenhuma venda no período.</p>
         ) : (
           <Table>
             <TableHeader>

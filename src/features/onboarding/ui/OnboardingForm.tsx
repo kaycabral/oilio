@@ -52,11 +52,11 @@ export function OnboardingForm() {
     >
       <header className="mb-2 space-y-1">
         <Typography variant="pageTitle">Dê um nome ao seu negócio</Typography>
-        <p className="text-muted-foreground text-sm">Você pode mudar depois.</p>
+        <p className="text-muted-foreground text-ui">Você pode mudar depois.</p>
       </header>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor="onboarding-name" className="text-sm font-medium">
+        <Label htmlFor="onboarding-name" className="text-ui font-medium">
           Nome do negócio
         </Label>
         <Input
@@ -69,7 +69,7 @@ export function OnboardingForm() {
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor="onboarding-vertical" className="text-sm font-medium">
+        <Label htmlFor="onboarding-vertical" className="text-ui font-medium">
           Segmento
         </Label>
         <Select name="vertical" required>
@@ -86,7 +86,7 @@ export function OnboardingForm() {
         </Select>
       </div>
 
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
 
       <Button type="submit" disabled={pending || !isValid}>
         {pending ? 'Criando…' : 'Criar negócio'}

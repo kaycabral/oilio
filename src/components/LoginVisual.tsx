@@ -109,7 +109,7 @@ function SubscriptionTile() {
           4 de 6 usos no mês
         </Typography>
         <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
-          <div className="bg-primary h-full w-2/3 rounded-full" />
+          <div className="bg-foreground h-full w-2/3 rounded-full" />
         </div>
         <Typography variant="muted" className="text-xs">
           Renova em 12 dias
@@ -131,7 +131,7 @@ function CommissionTile() {
         {people.map((person) => (
           <div key={person.name} className="flex items-center gap-2">
             <Avatar className="size-6">
-              <AvatarFallback className="text-[10px]">{person.initials}</AvatarFallback>
+              <AvatarFallback className="text-xs">{person.initials}</AvatarFallback>
             </Avatar>
             <Typography variant="muted" className="flex-1 text-xs">
               {person.name}

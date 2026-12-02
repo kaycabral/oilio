@@ -27,8 +27,8 @@ export function OrderCommissionsTable({
   return (
     <section className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">Comissões geradas</h2>
-        <span className="text-sm font-semibold tabular-nums">
+        <h2 className="text-ui font-semibold">Comissões geradas</h2>
+        <span className="text-ui font-semibold tabular-nums">
           Total {formatBRLFromCents(totalCommission)}
         </span>
       </div>

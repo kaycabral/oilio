@@ -146,7 +146,7 @@ export function CatalogItemForm({
         priceOnRequestDefault={item?.priceVisibility === 'on_request'}
       />
 
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+      {error ? <p className="text-destructive text-ui">{error}</p> : null}
       <div className={cn('flex justify-end pt-2', formId && 'max-md:hidden')}>
         <Button type="submit" disabled={pending || !isValid || submitBlocked}>
           {submitLabel}

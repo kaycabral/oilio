@@ -53,7 +53,7 @@ export default async function MemberDetailPage({
 
       <header className="space-y-1">
         <Typography variant="pageTitle">{displayName}</Typography>
-        <dl className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <dl className="text-muted-foreground text-ui flex flex-wrap gap-x-6 gap-y-1">
           <div className="flex items-center gap-1" role="group" aria-label="Email">
             <dt>Email:</dt>
             <dd>{memberEmail || '—'}</dd>
@@ -69,13 +69,13 @@ export default async function MemberDetailPage({
         <section className="border-border flex flex-wrap gap-x-8 gap-y-2 rounded-md border p-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-muted-foreground text-xs">Papel</span>
-            <span className="text-sm" role="group" aria-label="Papel">
+            <span className="text-ui" role="group" aria-label="Papel">
               {roleLabel(member.role)}
             </span>
           </div>
           <div className="flex flex-col gap-0.5">
             <span className="text-muted-foreground text-xs">Status</span>
-            <span className="text-sm" role="group" aria-label="Status">
+            <span className="text-ui" role="group" aria-label="Status">
               {STATUS_LABELS[member.status]}
             </span>
           </div>
@@ -124,7 +124,7 @@ export default async function MemberDetailPage({
 }
 
 const NOT_MATERIALIZED = (
-  <p className="text-muted-foreground text-sm">
+  <p className="text-muted-foreground text-ui">
     Este membro é profissional, mas a projeção operacional ainda não foi materializada.
   </p>
 )

@@ -15,8 +15,8 @@ export function CustomerDetail({ customer }: { customer: Customer }) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
-      <dt className="text-muted-foreground text-sm font-medium">{label}</dt>
-      <dd className="text-foreground text-sm">{value}</dd>
+      <dt className="text-muted-foreground text-ui font-medium">{label}</dt>
+      <dd className="text-foreground text-ui">{value}</dd>
     </div>
   )
 }
