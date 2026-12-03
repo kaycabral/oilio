@@ -141,6 +141,22 @@ async function offboardMemberRows(args: {
   if (blockIds.length > 0) {
     must(await db.from('agenda_blocks').delete().eq('org_id', orgId).in('id', blockIds))
   }
+  if (memberOperationId) {
+    must(
+      await db
+        .from('member_operation_services')
+        .delete()
+        .eq('org_id', orgId)
+        .eq('member_operation_id', memberOperationId),
+    )
+    must(
+      await db
+        .from('member_operations')
+        .update({ catalog_service_ids: [], updated_at: new Date().toISOString() })
+        .eq('org_id', orgId)
+        .eq('id', memberOperationId),
+    )
+  }
   const inviteIds = pendingInvites.map((i) => i.id)
   if (inviteIds.length > 0) {
     must(await db.from('invites').delete().eq('org_id', orgId).in('id', inviteIds))

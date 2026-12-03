@@ -144,15 +144,18 @@ export async function listMemberOperationsForServiceInUnit(
   serviceId: string,
   unitId: string,
 ): Promise<MemberOperation[]> {
-  const [inUnit, forService] = await Promise.all([
+  const [inUnit, forService, bookableMemberUserIds] = await Promise.all([
     idsWithUnit(orgId, unitId),
     listMemberOperationIdsForService(orgId, serviceId),
+    listBookableMemberUserIds(orgId),
   ])
   const catalogServiceIds = new Set(forService)
   const ids = inUnit.filter((id) => catalogServiceIds.has(id))
   if (ids.length === 0) return []
   const enriched = await enrichMemberOperations(orgId, await readMemberOperations(orgId, { ids }))
-  return enriched.filter((p) => p.operationalStatus === 'operational').sort(byName)
+  return enriched
+    .filter((p) => p.operationalStatus === 'operational' && bookableMemberUserIds.has(p.userId))
+    .sort(byName)
 }
 
 export async function listMemberOperationStatuses(
