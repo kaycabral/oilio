@@ -18,4 +18,18 @@ export class ServicesPage {
   saveButton(): Locator {
     return this.page.getByRole('button', { name: /salvar/i })
   }
+
+  professionalsSelect(): Locator {
+    return this.page.getByRole('combobox', { name: 'Profissionais que executam', exact: true })
+  }
+
+  professionalOption(name: string): Locator {
+    return this.page.getByRole('menuitemcheckbox', { name, exact: true })
+  }
+
+  async toggleProfessionals(...names: string[]): Promise<void> {
+    await this.professionalsSelect().click()
+    for (const name of names) await this.professionalOption(name).click()
+    await this.page.keyboard.press('Escape')
+  }
 }

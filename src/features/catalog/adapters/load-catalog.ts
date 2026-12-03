@@ -4,6 +4,7 @@ import {
   type CatalogItem,
   type CatalogItemKind,
   type Category,
+  type MemberOperation,
   type StoredUnit,
 } from '@/domain'
 import { filterCatalogItems, normalizeKindFilter } from '@/features/catalog/core/catalog-item-form'
@@ -15,7 +16,7 @@ import {
   catalogItemHasActiveReference,
   type WithCanDelete,
 } from '@/shared/org/delete-guard'
-import { listMemberOperationsForOrg } from '@/shared/org/member-operation-read'
+import { listActiveMemberOperationsForOrg } from '@/shared/org/member-operation-read'
 import { requireCapabilityPage } from '@/shared/org/membership'
 import { listStoredUnitsForOrg } from '@/shared/org/unit-read'
 import { notFound } from 'next/navigation'
@@ -32,12 +33,21 @@ export type CatalogPageData = {
   canManage: boolean
   canDelete: boolean
   state: ListSurfaceState
+  createForm: CatalogCreateFormData | null
+  openCreate: boolean
+}
+
+export type CatalogCreateFormData = {
+  units: StoredUnit[]
+  categories: Category[]
+  memberOperations: MemberOperation[]
 }
 
 export async function loadCatalogPage(rawParams: {
   kind?: string
   categoryId?: string
   q?: string
+  new?: string
 }): Promise<CatalogPageData> {
   const ctx = await requireCapabilityPage('canManageCatalog')
 
@@ -49,9 +59,10 @@ export async function loadCatalogPage(rawParams: {
   const searchQuery = rawParams.q ?? ''
   const searchTerm = searchQuery.trim().toLowerCase()
 
-  const [catalogItems, allCategories] = await Promise.all([
+  const [catalogItems, allCategories, createForm] = await Promise.all([
     listCatalogItems(ctx.membership.orgId),
     listCategoriesForOrg(ctx.membership.orgId),
+    canManage ? loadCatalogCreateForm(ctx.membership.orgId) : Promise.resolve(null),
   ])
 
   const allItems = catalogItems.filter((it) => !it.archivedAt)
@@ -67,7 +78,11 @@ export async function loadCatalogPage(rawParams: {
     catalogItemHasActiveReference(ctx.membership.orgId, id),
   )
 
-  const createKind: CatalogItemKind = kindFilter === 'product' ? 'product' : 'service'
+  const requestedKind = rawParams.new
+  const openCreate = createForm !== null && requestedKind !== undefined
+  const createKind: CatalogItemKind = normalizeCatalogItemKind(
+    requestedKind || (kindFilter === 'product' ? 'product' : 'service'),
+  )
 
   const state = resolveListSurfaceState({
     hasAnyData: allItems.length > 0,
@@ -85,13 +100,9 @@ export async function loadCatalogPage(rawParams: {
     canManage,
     canDelete,
     state,
+    createForm,
+    openCreate,
   }
-}
-
-export type NewCatalogItemPageData = {
-  kind: CatalogItemKind
-  units: StoredUnit[]
-  categories: Category[]
 }
 
 async function loadCatalogMasterData(
@@ -106,34 +117,32 @@ async function loadCatalogMasterData(
   return { units, categories }
 }
 
-export async function loadNewCatalogItemPage(rawParams: {
-  kind?: string
-}): Promise<NewCatalogItemPageData> {
-  const ctx = await requireCapabilityPage('canManageCatalog')
-
-  const kind: CatalogItemKind = normalizeCatalogItemKind(rawParams.kind)
-  const { units, categories } = await loadCatalogMasterData(ctx.membership.orgId)
-  return { kind, units, categories }
+async function loadCatalogCreateForm(orgId: string): Promise<CatalogCreateFormData> {
+  const [{ units, categories }, memberOperations] = await Promise.all([
+    loadCatalogMasterData(orgId),
+    listActiveMemberOperationsForOrg(orgId),
+  ])
+  return { units, categories, memberOperations }
 }
 
 export type EditCatalogItemPageData = {
   item: CatalogItem & { id: string }
   units: StoredUnit[]
   categories: Category[]
-  memberOperations: Awaited<ReturnType<typeof listMemberOperationsForOrg>>
+  memberOperations: MemberOperation[]
+  canDelete: boolean
+  removable: boolean
 }
 
 export async function loadEditCatalogItemPage(itemId: string): Promise<EditCatalogItemPageData> {
   const ctx = await requireCapabilityPage('canManageCatalog')
 
-  const [item, allUnits, allCategories, memberOperations] = await Promise.all([
-    getCatalogItemById(ctx.membership.orgId, itemId),
-    listStoredUnitsForOrg(ctx.membership.orgId),
-    listCategoriesForOrg(ctx.membership.orgId),
-    listMemberOperationsForOrg(ctx.membership.orgId),
+  const orgId = ctx.membership.orgId
+  const [item, form, referenced] = await Promise.all([
+    getCatalogItemById(orgId, itemId),
+    loadCatalogCreateForm(orgId),
+    catalogItemHasActiveReference(orgId, itemId),
   ])
   if (!item) notFound()
-  const units = allUnits.filter((u) => !u.archivedAt)
-  const categories = allCategories.filter((c) => !c.archivedAt)
-  return { item, units, categories, memberOperations }
+  return { item, ...form, canDelete: ctx.membership.role === 'owner', removable: !referenced }
 }

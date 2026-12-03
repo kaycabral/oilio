@@ -2,6 +2,7 @@ import type { CatalogItemUnitOverride, Unit } from '@/domain'
 import { EMPTY_ADDRESS, EMPTY_BUSINESS_HOURS } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import {
+  catalogItemDeleteDescription,
   commissionKindFor,
   formatCents,
   formatCommissionInput,
@@ -107,5 +108,15 @@ describe('isOverrideCommissionKind', () => {
   it('rejects an unknown string', () => {
     expect(isOverrideCommissionKind('bogus')).toBe(false)
     expect(isOverrideCommissionKind('')).toBe(false)
+  })
+})
+
+describe('catalogItemDeleteDescription', () => {
+  it('avisa remoção definitiva quando nada referencia o item', () => {
+    expect(catalogItemDeleteDescription(true)).toMatch(/removido em definitivo/)
+  })
+
+  it('avisa que o item só sai do catálogo quando está referenciado', () => {
+    expect(catalogItemDeleteDescription(false)).toMatch(/sai do catálogo/)
   })
 })

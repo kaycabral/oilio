@@ -25,18 +25,18 @@ async function startNewProduct(authedPage: Page): Promise<void> {
 }
 
 async function searchAndChoose(authedPage: Page, term: string, optionName: string): Promise<void> {
-  const name = authedPage.locator('input[name="name"]')
+  const name = authedPage.locator('input[name="name"][id$="-catalog-name"]')
   await name.click()
   await name.fill(term)
   await authedPage.getByRole('option', { name: new RegExp(optionName, 'i') }).click()
 }
 
 async function fillProductName(authedPage: Page, value: string): Promise<void> {
-  const nameInput = authedPage.locator('input[name="name"]')
+  const nameInput = authedPage.locator('input[name="name"][id$="-catalog-name"]')
   await nameInput.click()
   await nameInput.fill(value)
   await expect(nameInput).toHaveValue(value)
-  await nameInput.press('Escape')
+  await nameInput.blur()
   await expect(authedPage.getByText('Buscando…')).toBeHidden()
   await expect(authedPage.getByRole('listbox')).toBeHidden()
 }
@@ -87,7 +87,7 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
     await code.fill(ns.knownEan13)
     await code.press('Enter')
 
-    const name = authedPage.locator('input[name="name"]')
+    const name = authedPage.locator('input[name="name"][id$="-catalog-name"]')
     await expect(name).toHaveValue(ns.knownName)
     await expect(name).toHaveAttribute('readonly', '')
     await expect(authedPage.getByText(/veio preenchido da base/i)).toBeVisible()
@@ -111,7 +111,7 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
     await code.fill(ns.unseenEan13)
     await code.press('Enter')
 
-    const name = authedPage.locator('input[name="name"]')
+    const name = authedPage.locator('input[name="name"][id$="-catalog-name"]')
     await expect(name).not.toHaveAttribute('readonly', '')
     await expect(authedPage.getByText(/dê um nome a este produto/i)).toBeVisible()
 
@@ -132,7 +132,7 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
     const code2 = authedPage.getByLabel('Código do produto')
     await code2.fill(ns.unseenEan13)
     await code2.press('Enter')
-    const name2 = authedPage.locator('input[name="name"]')
+    const name2 = authedPage.locator('input[name="name"][id$="-catalog-name"]')
     await expect(name2).toHaveValue(ns.contributedName)
     await expect(name2).toHaveAttribute('readonly', '')
   })
@@ -147,7 +147,7 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
     await startNewProduct(authedPage)
     await searchAndChoose(authedPage, ns.knownSearchTerm, ns.knownName)
 
-    const name = authedPage.locator('input[name="name"]')
+    const name = authedPage.locator('input[name="name"][id$="-catalog-name"]')
     await expect(name).toHaveValue(ns.knownName)
     await expect(name).toHaveAttribute('readonly', '')
 
@@ -168,7 +168,7 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
     await startNewProduct(authedPage)
     await searchAndChoose(authedPage, ns.knownSearchTypo, ns.knownName)
 
-    const name = authedPage.locator('input[name="name"]')
+    const name = authedPage.locator('input[name="name"][id$="-catalog-name"]')
     await expect(name).toHaveValue(ns.knownName)
     await expect(name).toHaveAttribute('readonly', '')
   })
@@ -181,7 +181,7 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
     await seedProductBase({ gtin14: ns.knownGtin14, name: ns.knownName, source: 'official' })
 
     await startNewProduct(authedPage)
-    const name = authedPage.locator('input[name="name"]')
+    const name = authedPage.locator('input[name="name"][id$="-catalog-name"]')
 
     await authedPage.locator('input[name="priceCents"]').fill('5,00')
     await authedPage.locator('input[name="stock"]').fill('10')

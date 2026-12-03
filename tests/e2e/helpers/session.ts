@@ -347,6 +347,23 @@ export async function setSubscriptionStatus(
   )
 }
 
+export async function revokeMemberOperationMembership(
+  orgId: string,
+  memberOperationId: string,
+): Promise<void> {
+  const row = must(
+    await adminDb()
+      .from('member_operations')
+      .select('user_id')
+      .eq('org_id', orgId)
+      .eq('id', memberOperationId)
+      .maybeSingle(),
+  )
+  if (!row) throw new Error(`revokeMemberOperationMembership: ${memberOperationId} not found`)
+  const current = await readMembershipDoc(`${orgId}_${row.user_id}`)
+  await writeMembership({ ...current, status: 'revoked', updatedAt: new Date().toISOString() })
+}
+
 export async function setMembershipUnitId(
   membershipId: string,
   unitId: string | null,

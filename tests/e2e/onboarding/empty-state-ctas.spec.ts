@@ -1,19 +1,12 @@
 import { expect, test } from '../fixtures'
 
 const AREAS = [
-  {
-    path: '/catalog?kind=service',
-    cta: 'Novo item',
-    newPath: '/catalog/new\\?kind=service',
-    title: /nenhum item no catálogo/i,
-  },
   { path: '/plans', cta: 'Novo plano', newPath: '/plans/new', title: /nenhum plano/i },
-  {
-    path: '/catalog?kind=product',
-    cta: 'Novo item',
-    newPath: '/catalog/new\\?kind=product',
-    title: /nenhum item no catálogo/i,
-  },
+] as const
+
+const CATALOG_KINDS = [
+  { kind: 'service', durationVisible: true },
+  { kind: 'product', durationVisible: false },
 ] as const
 
 test.describe('Empty-state CTAs — core areas (#987)', () => {
@@ -33,6 +26,21 @@ test.describe('Empty-state CTAs — core areas (#987)', () => {
 
       await cta.click()
       await expect(authedPage).toHaveURL(new RegExp(`${area.newPath}$`))
+    })
+  }
+
+  for (const { kind, durationVisible } of CATALOG_KINDS) {
+    test(`/catalog?kind=${kind}: empty state CTA opens the new item dialog`, async ({
+      authedPage,
+    }) => {
+      await authedPage.goto(`/catalog?kind=${kind}`)
+      await expect(authedPage.getByText(/nenhum item no catálogo/i)).toBeVisible()
+      await authedPage.getByRole('button', { name: 'Novo item' }).first().click()
+      const dialog = authedPage.getByRole('dialog', { name: 'Novo item' })
+      await expect(dialog).toBeVisible()
+      await expect(dialog.locator('input[name="durationMinutes"]')).toHaveCount(
+        durationVisible ? 1 : 0,
+      )
     })
   }
 
