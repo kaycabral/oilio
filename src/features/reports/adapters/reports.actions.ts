@@ -8,7 +8,7 @@ import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { getOrgTier } from '@/shared/org/billing-read'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
 
 export type MarkPaidResult = { ok: true; markedCount: number } | { ok: false; error: string }
@@ -79,7 +79,7 @@ async function markPaid(
 }
 
 export async function markCommissionsPaid(formData: FormData): Promise<MarkPaidResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return { ok: false, error: r.error }
   const gate = await assertCommissionsCapability(r.ctx.membership.orgId)
   if (gate) return gate
@@ -117,7 +117,7 @@ export async function markCommissionsPaid(formData: FormData): Promise<MarkPaidR
 }
 
 export async function markCommissionPaid(formData: FormData): Promise<MarkPaidResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return { ok: false, error: r.error }
   const gate = await assertCommissionsCapability(r.ctx.membership.orgId)
   if (gate) return gate

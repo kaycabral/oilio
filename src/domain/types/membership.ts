@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { canManageOrg, MembershipStatus, Role } from './enums'
+import { MembershipStatus, Role } from './enums'
 
 export const MembershipPermissions = z.object({
   canHaveAgenda: z.boolean(),
@@ -40,7 +40,7 @@ export function membershipDocId(orgId: string, userId: string): string {
 }
 
 export function operatesCrossUnit(membership: Membership): boolean {
-  return canManageOrg(membership.role) && membership.accessUnitIds === null
+  return membership.permissions.canManageOperators && membership.accessUnitIds === null
 }
 
 export function canAccessUnit(membership: Membership, unitId: string): boolean {

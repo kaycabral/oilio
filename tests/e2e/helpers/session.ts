@@ -312,6 +312,25 @@ async function readMembershipDoc(membershipId: string): Promise<Membership> {
   return membershipFromRow(row)
 }
 
+export async function assignCustomRole(
+  orgId: string,
+  membershipId: string,
+  permissions: Partial<Record<keyof MembershipPermissions, boolean>>,
+): Promise<string> {
+  const roleId = `e2e-role-${uniqueSuffix()}`
+  const db = adminDb()
+  must(
+    await db.from('org_roles').insert({
+      org_id: orgId,
+      id: roleId,
+      name: `Cargo ${roleId}`,
+      permissions,
+    }),
+  )
+  must(await db.from('memberships').update({ role_id: roleId }).eq('id', membershipId))
+  return roleId
+}
+
 export async function setMembershipRole(membershipId: string, role: string): Promise<void> {
   const current = await readMembershipDoc(membershipId)
   const nextRole = RoleSchema.parse(role)

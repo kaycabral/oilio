@@ -19,7 +19,7 @@ import { messageForCategory } from '@/shared/errors/messages'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listCategoriesForOrg } from '@/shared/org/category-read'
 import { canDeletePlan } from '@/shared/org/delete-guard'
-import { requireRecurringManagerCtx } from '@/shared/org/membership'
+import { requireRecurringCan } from '@/shared/org/membership'
 import { getSubscriptionPlanById } from '@/shared/org/subscription-plan-read'
 import { listStoredUnitsForOrg } from '@/shared/org/unit-read'
 import { revalidatePath } from 'next/cache'
@@ -57,7 +57,7 @@ async function validateCoverageRefs(
 }
 
 export async function createPlan(formData: FormData): Promise<PlanMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManagePlans')
   if (!r.ok) return r
   const parsed = parsePlanForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
@@ -97,7 +97,7 @@ export async function createPlan(formData: FormData): Promise<PlanMutationResult
 }
 
 export async function updatePlan(planId: string, formData: FormData): Promise<PlanMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManagePlans')
   if (!r.ok) return r
   const parsed = parsePlanForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
@@ -127,7 +127,7 @@ export async function updatePlan(planId: string, formData: FormData): Promise<Pl
 }
 
 export async function deletePlan(planId: string): Promise<PlanMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManagePlans')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
 
@@ -142,7 +142,7 @@ export async function deletePlan(planId: string): Promise<PlanMutationResult> {
 }
 
 export async function archivePlan(planId: string, archived = true): Promise<PlanMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManagePlans')
   if (!r.ok) return r
   const archivedAt = archived ? new Date().toISOString() : null
   const res = await attempt(() => setPlanArchivedAt(r.ctx.membership.orgId, planId, archivedAt))

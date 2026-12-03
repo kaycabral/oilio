@@ -10,7 +10,7 @@ import { messageForCategory } from '@/shared/errors/messages'
 
 import { parsePaymentMethod, validateClosableItems } from '@/features/orders/core/order-helpers'
 
-import { requireManagerCtx, requireOrgCtx } from '@/shared/org/membership'
+import { requireCan, requireOrgCtx } from '@/shared/org/membership'
 
 import type { CloseOrderResult, OrderMutationResult } from '@/features/orders/core/order-results'
 import {
@@ -87,7 +87,7 @@ export async function closeOrder(orderId: string, formData: FormData): Promise<C
 }
 
 export async function undoCloseOrder(orderId: string): Promise<OrderMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return { ok: false, error: r.error }
 
   const db = await sessionDb()

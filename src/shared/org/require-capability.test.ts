@@ -21,7 +21,7 @@ vi.mock('@/shared/db/client', async () => {
 vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))
 vi.mock('@/shared/lib/track', () => ({ track: mocks.track }))
 
-import { requireCapability, requireRecurringManagerCtx } from './membership'
+import { requireCan, requireCapability, requireRecurringCan } from './membership'
 
 const ORG = 'org-1'
 const UID = 'user-1'
@@ -108,12 +108,12 @@ describe('requireCapability', () => {
   })
 })
 
-describe('requireRecurringManagerCtx', () => {
+describe('requireRecurringCan', () => {
   it('allows a Pro manager (RBAC ∧ tier both pass)', async () => {
     signedIn()
     mocks.getOrgTier.mockResolvedValue('pro')
 
-    const res = await requireRecurringManagerCtx()
+    const res = await requireRecurringCan('canManagePlans')
 
     expect(res.ok).toBe(true)
     expect(mocks.track).not.toHaveBeenCalled()
@@ -123,7 +123,7 @@ describe('requireRecurringManagerCtx', () => {
     signedIn()
     mocks.getOrgTier.mockResolvedValue('free')
 
-    const res = await requireRecurringManagerCtx()
+    const res = await requireRecurringCan('canManagePlans')
 
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error).toContain('Pro')
@@ -138,10 +138,28 @@ describe('requireRecurringManagerCtx', () => {
     mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
     mocks.readRows.mockResolvedValue([membershipRow('receptionist')])
 
-    const res = await requireRecurringManagerCtx()
+    const res = await requireRecurringCan('canManagePlans')
 
     expect(res.ok).toBe(false)
     expect(mocks.getOrgTier).not.toHaveBeenCalled()
     expect(mocks.track).not.toHaveBeenCalled()
+  })
+})
+
+describe('requireCan', () => {
+  it('passes when the membership holds the permission', async () => {
+    signedIn()
+    expect((await requireCan('canManageCatalog')).ok).toBe(true)
+  })
+
+  it('refuses when the role lacks it, naming the permission', async () => {
+    mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
+    mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
+    mocks.readRows.mockResolvedValue([membershipRow('receptionist')])
+
+    const res = await requireCan('canViewFinancials')
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error).toContain('canViewFinancials')
   })
 })

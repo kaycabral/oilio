@@ -1,12 +1,13 @@
 import type { Membership } from '@/domain'
-import { canManageOrg, operatesCrossUnit } from '@/domain'
+import { operatesCrossUnit } from '@/domain'
 
 export type SettingsSectionKey =
   'organizations' | 'team' | 'roles' | 'privacy' | 'billing' | 'notifications'
 
 export type SettingsModalKey = 'account' | 'appearance' | 'units' | SettingsSectionKey
 
-export type SettingsSectionAccess = 'member' | 'manage' | 'crossUnit'
+export type SettingsSectionAccess =
+  'member' | 'crossUnit' | 'canManageOperators' | 'canManageBilling'
 
 export type SettingsSection = {
   key: SettingsSectionKey
@@ -41,7 +42,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     label: 'Equipe',
     description: 'Membros, papéis e convites.',
     keywords: ['membros', 'convites', 'profissionais', 'funcionários', 'papéis'],
-    access: 'manage',
+    access: 'canManageOperators',
   },
   {
     key: 'roles',
@@ -49,7 +50,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     label: 'Cargos e permissões',
     description: 'O que cada cargo da equipe pode fazer.',
     keywords: ['cargos', 'papéis', 'permissões', 'acesso', 'gerente', 'recepção', 'profissional'],
-    access: 'manage',
+    access: 'canManageOperators',
   },
   {
     key: 'billing',
@@ -57,7 +58,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     label: 'Cobrança',
     description: 'Seu plano, unidades cobradas e assinatura do Oilio.',
     keywords: ['plano', 'assinatura', 'pagamento', 'fatura', 'unidades'],
-    access: 'manage',
+    access: 'canManageBilling',
   },
   {
     key: 'notifications',
@@ -65,7 +66,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     label: 'Notificações',
     description: 'As mensagens automáticas enviadas por WhatsApp.',
     keywords: ['whatsapp', 'mensagens', 'lembretes', 'modelos'],
-    access: 'manage',
+    access: 'canManageOperators',
   },
   {
     key: 'privacy',
@@ -105,8 +106,9 @@ function hasAccess(membership: Membership, access: SettingsSectionAccess): boole
   switch (access) {
     case 'member':
       return true
-    case 'manage':
-      return canManageOrg(membership.role)
+    case 'canManageOperators':
+    case 'canManageBilling':
+      return membership.permissions[access]
     case 'crossUnit':
       return operatesCrossUnit(membership)
   }

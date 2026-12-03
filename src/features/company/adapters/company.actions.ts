@@ -9,7 +9,7 @@ import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
 
 function isVertical(value: string): value is Vertical {
@@ -19,7 +19,7 @@ function isVertical(value: string): value is Vertical {
 export type UpdateCompanyResult = { ok: true } | { ok: false; error: string }
 
 export async function updateCompany(formData: FormData): Promise<UpdateCompanyResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
 
   const name = formString(formData, 'name').trim()

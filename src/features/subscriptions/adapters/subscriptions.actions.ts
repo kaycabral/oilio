@@ -32,7 +32,7 @@ import {
 } from '@/features/subscriptions/core/subscription-form'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getCustomerUserId } from '@/shared/org/customer-read'
-import { requireManagerCtx, requireRecurringManagerCtx } from '@/shared/org/membership'
+import { requireCan, requireRecurringCan } from '@/shared/org/membership'
 import { getSubscriptionPlanById } from '@/shared/org/subscription-plan-read'
 
 import type {
@@ -61,7 +61,7 @@ async function customerHasActiveSubscription(orgId: string, customerId: string):
 }
 
 export async function createSubscription(formData: FormData): Promise<SubscriptionMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManageSubscriptions')
   if (!r.ok) return r
   const parsed = parseCreateForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
@@ -160,7 +160,7 @@ export async function cancelSubscription(
   subscriptionId: string,
   reason: string | null,
 ): Promise<ChargeMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageSubscriptions')
   if (!r.ok) return r
 
   const orgId = r.ctx.membership.orgId
@@ -186,7 +186,7 @@ export async function changeSubscriptionPlan(
   subscriptionId: string,
   newPlanId: string,
 ): Promise<ChargeMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManageSubscriptions')
   if (!r.ok) return r
 
   const trimmedPlanId = newPlanId.trim()
@@ -226,7 +226,7 @@ export async function changeSubscriptionPlan(
 export async function reactivateSubscription(
   subscriptionId: string,
 ): Promise<ChargeMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManageSubscriptions')
   if (!r.ok) return r
 
   const orgId = r.ctx.membership.orgId

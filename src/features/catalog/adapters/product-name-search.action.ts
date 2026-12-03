@@ -5,14 +5,14 @@ import {
   type ProductSuggestion,
 } from '@/features/catalog/core/catalog-item-form'
 import { MIN_SEARCH_TERM_LENGTH, normalizeSearchTerm, searchProductsByName } from '@/product'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { getProductSource } from '@/shared/product/product-source'
 import { logProductTelemetry } from '@/shared/product/product-telemetry'
 import { logger, withActionContext } from '@cbrl/log'
 
 export const searchProductsByNameForForm = withActionContext(
   async (rawQuery: string): Promise<ProductSuggestion[]> => {
-    const ctx = await requireManagerCtx()
+    const ctx = await requireCan('canManageCatalog')
     if (!ctx.ok) return []
 
     try {

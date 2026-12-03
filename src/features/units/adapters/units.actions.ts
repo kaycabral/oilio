@@ -37,7 +37,7 @@ import { track } from '@/shared/lib/track'
 import { setActiveUnitCookie } from '@/shared/org/active-unit'
 import { canDeleteUnit } from '@/shared/org/delete-guard'
 import { hasOperationalMemberOperationInUnit } from '@/shared/org/member-operation-read'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { getUnitById, listUnitSlugs } from '@/shared/org/unit-read'
 import { toRoute } from '@/shared/routes'
 import { revalidatePath } from 'next/cache'
@@ -101,7 +101,7 @@ async function resolveUnitSlug({
 }
 
 export async function createUnit(formData: FormData): Promise<UnitMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
 
   const orgId = r.ctx.membership.orgId
@@ -165,7 +165,7 @@ export async function createUnit(formData: FormData): Promise<UnitMutationResult
 }
 
 export async function updateUnit(unitId: string, formData: FormData): Promise<UnitMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const parsed = parseUnitForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
@@ -219,7 +219,7 @@ export async function checkUnitSlugAvailability(
   slug: string,
   selfUnitId: string | null,
 ): Promise<SlugCheck> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const candidate = slug.trim().toLowerCase()
   if (candidate.length === 0) return { ok: true, available: false, reason: 'invalid' }
@@ -252,7 +252,7 @@ function isWizardMode(value: string): value is WizardMode {
 }
 
 export async function trackUnitWizardEvent(input: UnitWizardTelemetry): Promise<void> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return
   const base = { org_id: r.ctx.membership.orgId, user_id: r.ctx.session.uid }
   switch (input.event) {
@@ -279,14 +279,14 @@ export type UnitAdditionCostResult =
   { ok: true; cost: UnitAdditionCost } | { ok: false; error: string }
 
 export async function getUnitAdditionCostPreview(): Promise<UnitAdditionCostResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const cost = await getUnitAdditionCost(r.ctx.membership.orgId)
   return { ok: true, cost }
 }
 
 export async function deleteUnit(unitId: string): Promise<UnitMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
 
@@ -313,7 +313,7 @@ export async function deleteUnit(unitId: string): Promise<UnitMutationResult> {
 }
 
 export async function archiveUnit(unitId: string, archived = true): Promise<UnitMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   if (!archived) {

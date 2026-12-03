@@ -5,7 +5,7 @@ import { sessionDb } from '@/shared/db/client'
 import { toJsonValue } from '@/shared/db/mappers/json'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import type { PostgrestError } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 
@@ -21,7 +21,7 @@ function done(roleId?: string): RoleMutationResult {
 }
 
 export async function createRole(formData: FormData): Promise<RoleMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const parsed = parseRoleForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
@@ -37,7 +37,7 @@ export async function createRole(formData: FormData): Promise<RoleMutationResult
 }
 
 export async function updateRole(roleId: string, formData: FormData): Promise<RoleMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const parsed = parseRoleForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
@@ -54,7 +54,7 @@ export async function updateRole(roleId: string, formData: FormData): Promise<Ro
 }
 
 export async function duplicateRole(roleId: string): Promise<RoleMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const db = await sessionDb()
   const { data, error } = await db.rpc('duplicate_org_role', {
@@ -66,7 +66,7 @@ export async function duplicateRole(roleId: string): Promise<RoleMutationResult>
 }
 
 export async function restoreRole(roleId: string): Promise<RoleMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const db = await sessionDb()
   const { error } = await db.rpc('restore_org_role', {
@@ -78,7 +78,7 @@ export async function restoreRole(roleId: string): Promise<RoleMutationResult> {
 }
 
 export async function deleteRole(roleId: string): Promise<RoleMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const db = await sessionDb()
   const { error } = await db.rpc('delete_org_role', {

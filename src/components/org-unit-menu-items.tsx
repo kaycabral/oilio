@@ -1,6 +1,6 @@
 'use client'
 
-import { canManageOrg, operatesCrossUnit } from '@/domain'
+import { operatesCrossUnit } from '@/domain'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
 import { settingsHash } from '@/features/settings/core/settings-sections'
 import { openSettings } from '@/features/settings/ui/open-settings'
@@ -85,7 +85,7 @@ export function OrgUnitMenuItems() {
   const actions = useContext(OrgMenuContext)
   const [pending, startTransition] = useTransition()
   const unitsUnlimited = useCapability('units.unlimited')
-  const canCreateOrg = actions !== null && canManageOrg(membership.role)
+  const canCreateOrg = actions !== null && membership.permissions.canManageOperators
   const canCreateUnit = actions !== null && operatesCrossUnit(membership)
   const unitNeedsUpgrade = !unitsUnlimited && units.length > 0
 

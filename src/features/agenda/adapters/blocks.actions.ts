@@ -16,7 +16,7 @@ import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { getUnitById } from '@/shared/org/unit-read'
 import { revalidatePath } from 'next/cache'
 
@@ -109,7 +109,7 @@ function failure(error: unknown): BlockMutationResult {
 }
 
 export async function createBlock(formData: FormData): Promise<BlockMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const unitId = formString(formData, 'unitId').trim()
   const unit = unitId ? await getUnitById(r.ctx.membership.orgId, unitId) : null
@@ -140,7 +140,7 @@ export async function updateBlock(
   blockId: string,
   formData: FormData,
 ): Promise<BlockMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const unitId = formString(formData, 'unitId').trim()
   const unit = unitId ? await getUnitById(r.ctx.membership.orgId, unitId) : null
@@ -177,7 +177,7 @@ export async function updateBlock(
 }
 
 export async function deleteBlock(blockId: string): Promise<BlockMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const db = await sessionDb()
   const { error } = await db

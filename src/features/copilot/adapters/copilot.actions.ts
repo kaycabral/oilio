@@ -8,7 +8,7 @@ import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { getOrgTier } from '@/shared/org/billing-read'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { parseBRLInput } from '@cbrl/br/money'
 import { revalidatePath } from 'next/cache'
 
@@ -45,7 +45,7 @@ function parseGoalForm(formData: FormData): GoalFormPayload | string {
 }
 
 export async function defineGoal(formData: FormData): Promise<GoalMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return r
   const gate = await assertCopilotCapability(r.ctx.membership.orgId)
   if (gate) return gate
@@ -75,7 +75,7 @@ export async function defineGoal(formData: FormData): Promise<GoalMutationResult
 }
 
 export async function updateGoal(goalId: string, formData: FormData): Promise<GoalMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return r
   const gate = await assertCopilotCapability(r.ctx.membership.orgId)
   if (gate) return gate

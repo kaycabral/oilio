@@ -3,7 +3,7 @@ import { settingsSectionMeta } from '@/features/settings/core/settings-sections'
 import { getDefaultPaymentMethod, listRecentInvoices } from '@/shared/billing/billing-details'
 import { track } from '@/shared/lib/track'
 import { getOrgBilling, isBillingEnabled } from '@/shared/org/billing-read'
-import { hasMembershipCapability, requireManagerPage } from '@/shared/org/membership'
+import { hasMembershipCapability, requireCapabilityPage } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
 import { SettingsSection } from '@cbrl/design'
@@ -11,7 +11,7 @@ import { connection } from 'next/server'
 
 export default async function BillingPage() {
   await connection()
-  const ctx = await requireManagerPage()
+  const ctx = await requireCapabilityPage('canManageBilling')
 
   track('settings_section_viewed', {
     org_id: ctx.membership.orgId,

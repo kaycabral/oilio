@@ -8,7 +8,7 @@ import { type DashboardPendencies } from '@/features/dashboard/core/pendencies'
 import { type TrendPoint } from '@/features/dashboard/core/trend'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listCustomersForOrg } from '@/shared/org/customer-read'
-import { requireManagerPage } from '@/shared/org/membership'
+import { requireCapabilityPage } from '@/shared/org/membership'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
 import 'server-only'
 
@@ -29,7 +29,7 @@ function pickFirst(value: string | string[] | undefined): string | undefined {
 }
 
 export async function loadDashboardPage(params: SearchParams): Promise<DashboardPageProps> {
-  const ctx = await requireManagerPage()
+  const ctx = await requireCapabilityPage('canViewFinancials')
 
   const orgId = ctx.membership.orgId
   const units = await listUnitsForOrg(orgId)

@@ -1,7 +1,7 @@
 'use server'
 
 import type { MessageTemplate } from '@/domain'
-import { canManageOrg, operatesCrossUnit } from '@/domain'
+import { operatesCrossUnit } from '@/domain'
 import type { BillingCycle, Tier } from '@/domain/billing/tiers'
 import {
   loadOrganizationsData,
@@ -49,7 +49,8 @@ export type TeamSectionData = TeamSnapshot
 export async function loadTeamSection(): Promise<SettingsLoadResult<TeamSectionData>> {
   const auth = await requireMemberContext()
   if (!auth.ok) return auth
-  if (!canManageOrg(auth.ctx.membership.role)) return { ok: false, redirectTo: '/agenda' }
+  if (!auth.ctx.membership.permissions.canManageOperators)
+    return { ok: false, redirectTo: '/agenda' }
 
   track('settings_section_viewed', {
     org_id: auth.ctx.membership.orgId,
@@ -67,7 +68,8 @@ export type RolesSectionData = RolesSnapshot
 export async function loadRolesSection(): Promise<SettingsLoadResult<RolesSectionData>> {
   const auth = await requireMemberContext()
   if (!auth.ok) return auth
-  if (!canManageOrg(auth.ctx.membership.role)) return { ok: false, redirectTo: '/agenda' }
+  if (!auth.ctx.membership.permissions.canManageOperators)
+    return { ok: false, redirectTo: '/agenda' }
 
   track('settings_section_viewed', {
     org_id: auth.ctx.membership.orgId,
@@ -123,7 +125,7 @@ export async function loadNotificationsSection(): Promise<
     section: 'notifications',
   })
 
-  const canManage = auth.ctx.membership.role === 'owner' || auth.ctx.membership.role === 'manager'
+  const canManage = auth.ctx.membership.permissions.canManageOperators
   const templates = await listMessageTemplates(auth.ctx.membership.orgId)
   return { ok: true, data: { templates, canManage } }
 }
@@ -148,7 +150,7 @@ export async function loadBillingSection(): Promise<SettingsLoadResult<BillingSe
   const auth = await requireMemberContext()
   if (!auth.ok) return auth
   const { ctx, session } = auth
-  if (ctx.membership.role !== 'owner' && ctx.membership.role !== 'manager') {
+  if (!ctx.membership.permissions.canManageBilling) {
     return { ok: false, redirectTo: '/agenda' }
   }
 
