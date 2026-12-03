@@ -70,7 +70,7 @@ export class MemberOperationsPage {
   }
 
   multiSelect(label: 'Atende em' | 'Acesso às unidades' | 'Serviços'): Locator {
-    return this.dialog().getByRole('button', { name: label, exact: true })
+    return this.dialog().getByRole('combobox', { name: label, exact: true })
   }
 
   option(name: string): Locator {

@@ -1,14 +1,17 @@
 'use client'
 
 import {
-  Button,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
 } from '@cbrl/design'
 import { ChevronsUpDown } from 'lucide-react'
+import { useState } from 'react'
 
 export type MultiSelectOption = { value: string; label: string }
 
@@ -59,6 +62,7 @@ export function MultiSelect({
   countLabel: (count: number) => string
   invalid?: boolean
 }) {
+  const [open, setOpen] = useState(false)
   const everyValue = options.map((o) => o.value)
   const allChecked = onAllChange
     ? all
@@ -82,20 +86,36 @@ export function MultiSelect({
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button
-          id={id}
-          type="button"
-          variant="outline"
-          aria-invalid={invalid || undefined}
-          className="w-full justify-between font-normal"
-        >
-          <span className="truncate">
-            {multiSelectSummary({ options, selected, all, allLabel, placeholder, countLabel })}
-          </span>
-          <ChevronsUpDown className="text-muted-foreground" aria-hidden="true" />
-        </Button>
+        <InputGroup className="cursor-pointer">
+          <InputGroupInput
+            id={id}
+            readOnly
+            role="combobox"
+            aria-expanded={open}
+            aria-haspopup="menu"
+            aria-invalid={invalid || undefined}
+            className="cursor-pointer"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+                e.preventDefault()
+                setOpen(true)
+              }
+            }}
+            value={multiSelectSummary({
+              options,
+              selected,
+              all,
+              allLabel,
+              placeholder,
+              countLabel,
+            })}
+          />
+          <InputGroupAddon align="inline-end">
+            <ChevronsUpDown aria-hidden="true" />
+          </InputGroupAddon>
+        </InputGroup>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
         <DropdownMenuCheckboxItem

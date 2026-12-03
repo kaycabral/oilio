@@ -73,7 +73,7 @@ test.describe('Definição default na unidade ativa (#1092)', () => {
 
       await expect(dialog).toBeVisible()
       const units = pros.multiSelect('Atende em')
-      await expect(units).toHaveText('Todas as unidades')
+      await expect(units).toHaveValue('Todas as unidades')
       await units.click()
       await expect(pros.option('Todas as unidades')).toHaveAttribute('aria-checked', 'true')
       await pros.option('Todas as unidades').click()
@@ -84,7 +84,7 @@ test.describe('Definição default na unidade ativa (#1092)', () => {
       await expect(pros.option('Unidade 1')).toHaveAttribute('aria-checked', 'true')
       await expect(pros.option('Unidade 2')).toHaveAttribute('aria-checked', 'true')
       await authedPage.keyboard.press('Escape')
-      await expect(units).toHaveText('Unidade 1, Unidade 2')
+      await expect(units).toHaveValue('Unidade 1, Unidade 2')
     })
   })
 })

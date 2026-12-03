@@ -60,7 +60,7 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       const reopened = await pros.openMember('Profissional 1')
       await expect(reopened.getByRole('radio', { name: '%', exact: true })).toBeChecked()
       await expect(reopened.locator('input[name="commissionValue"]')).toHaveValue('40')
-      await expect(pros.multiSelect('Serviços')).toContainText('Corte Detalhe')
+      await expect(pros.multiSelect('Serviços')).toHaveValue(/Corte Detalhe/)
     })
   })
 
