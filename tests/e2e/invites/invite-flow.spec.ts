@@ -54,7 +54,7 @@ test.describe('Fluxo de convite', { tag: '@critical' }, () => {
     expect(m!.role).toBe('manager')
     expect(m!.status).toBe('active')
 
-    expect(m!.rlsUnitScope).toBeNull()
+    expect(m!.accessUnitIds).toBeNull()
     expect(m!.permissions).toEqual(defaultPermissionsForRole('manager'))
 
     const u = await readUser(invitee.uid)

@@ -3,7 +3,6 @@ import { formatBrazilPhone } from '@cbrl/br/phone'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import { expectNotFound } from '../helpers/not-found'
-import { chooseOption } from '../helpers/select'
 import {
   readMemberOperationByUserId,
   readRow,
@@ -20,11 +19,10 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
   test.describe('Cenário 1 — editar profissional pelo /team', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 1 } })
 
-    test('detalhe do membro edita campos operacionais com um Salvar; identidade read-only; /memberOperations não existe', async ({
+    test('diálogo do membro edita campos operacionais com um Salvar; identidade read-only; /memberOperations não existe', async ({
       org,
       authedPage,
     }) => {
-      const proUid = `e2e-prof-user-${org.memberOperationIds[0]!}`
       const pros = new MemberOperationsPage(authedPage)
 
       await authedPage.goto('/team')
@@ -32,37 +30,32 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
       await openMember(authedPage, 'Profissional 1')
-      await expect(authedPage).toHaveURL(new RegExp(`/team/${proUid}$`))
 
-      await expect(authedPage.getByRole('button', { name: 'Editar' })).toHaveCount(0)
-      await expect(authedPage.getByRole('combobox', { name: 'Papel' })).toHaveText('Profissional')
+      const dialog = pros.dialog()
+      await expect(pros.roleRadio('Profissional')).toBeChecked()
+      await expect(dialog.getByRole('group', { name: 'Comissão padrão' })).toBeVisible()
+      await expect(pros.multiSelect('Atende em')).toBeVisible()
 
-      await expect(
-        authedPage.getByRole('group', { name: 'Comissão padrão', exact: true }),
-      ).toBeVisible()
-      await expect(authedPage.getByRole('group', { name: 'Unidades', exact: true })).toBeVisible()
-
-      await expect(pros.identityName()).toHaveText('Profissional 1')
-      await expect(pros.identityWhatsapp()).toHaveText(/^\(\d{2}\) \d{5}-\d{4}$/)
-      await expect(pros.identityEmail()).toContainText('@e2e.local')
-      await expect(authedPage.locator('input[name="name"]')).toHaveCount(0)
-      await expect(authedPage.locator('input[name="whatsapp"]')).toHaveCount(0)
-      await expect(authedPage.locator('input[name="email"]')).toHaveCount(0)
+      await expect(pros.dialogTitle()).toHaveText('Profissional 1')
+      await expect(pros.dialogWhatsapp()).toHaveText(/^\(\d{2}\) \d{5}-\d{4}$/)
+      await expect(dialog.locator('input[name="name"]')).toHaveCount(0)
+      await expect(dialog.locator('input[name="whatsapp"]')).toHaveCount(0)
+      await expect(dialog.locator('input[name="email"]')).toHaveCount(0)
 
       await seedService(org.orgId, {
         name: 'Corte Jornada',
         publicVisible: true,
         unitIds: [org.unitIds[0]!],
       })
-      await pros.gotoByUserId(proUid)
-      await authedPage.getByRole('radio', { name: /percentual/i }).check()
-      await authedPage.locator('input[name="commissionValue"]').fill('35')
-      await authedPage.getByRole('checkbox', { name: 'Corte Jornada' }).check()
+      const editing = await pros.openMember('Profissional 1')
+      await editing.getByRole('radio', { name: '%', exact: true }).click()
+      await editing.locator('input[name="commissionValue"]').fill('35')
+      await pros.toggleOptions('Serviços', ['Corte Jornada'])
       await pros.saveButton().click()
-      await expect(authedPage.getByText('Alterações salvas.')).toBeVisible()
+      await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
-      await pros.gotoByUserId(proUid)
-      await expect(authedPage.locator('input[name="commissionValue"]')).toHaveValue('35')
+      const reopened = await pros.openMember('Profissional 1')
+      await expect(reopened.locator('input[name="commissionValue"]')).toHaveValue('35')
 
       await expectNotFound(authedPage, `/memberOperations/${org.memberOperationIds[0]!}`)
     })
@@ -81,11 +74,12 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       expect(await readMemberOperationByUserId(org.orgId, member.uid)).toBeNull()
 
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(member.uid)
-      await expect(authedPage.getByRole('combobox', { name: 'Papel' })).toHaveText('Recepção')
+      await pros.openMember('E2E Invitee')
+      await expect(pros.roleRadio('Recepção')).toBeChecked()
 
-      await chooseOption(authedPage, 'Papel', 'Profissional')
+      await pros.roleRadio('Profissional').click()
       await pros.saveButton().click()
+      await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
       await expect
         .poll(
@@ -105,12 +99,10 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         publicVisible: true,
         unitIds: [org.unitIds[0]!],
       })
-      await pros.gotoByUserId(member.uid)
-      const unitGroup = authedPage.getByRole('group', { name: 'Unidades', exact: true })
-      await unitGroup.getByRole('checkbox').first().check()
-      await authedPage.getByRole('checkbox', { name: 'Corte Materializado' }).check()
+      await pros.openMember('E2E Invitee')
+      await pros.toggleOptions('Serviços', ['Corte Materializado'])
       await pros.saveButton().click()
-      await expect(authedPage.getByText('Alterações salvas.')).toBeVisible()
+      await expect(authedPage.getByText('Membro atualizado').first()).toBeVisible()
 
       await expect
         .poll(
@@ -140,10 +132,10 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       )
 
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(proUid)
-      await expect(authedPage.getByRole('combobox', { name: 'Papel' })).toHaveText('Profissional')
+      await pros.openMember('Profissional 1')
+      await expect(pros.roleRadio('Profissional')).toBeChecked()
 
-      await chooseOption(authedPage, 'Papel', 'Recepção')
+      await pros.roleRadio('Recepção').click()
       await pros.saveButton().click()
 
       await expect
@@ -185,7 +177,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
 
-      const convidar = authedPage.getByRole('button', { name: 'Convidar' })
+      const convidar = authedPage.getByRole('button', { name: 'Convidar', exact: true })
       const firstMember = teamRow(authedPage, 'Profissional 1')
       await expect(convidar).toBeVisible()
       await expect(firstMember).toBeVisible()
@@ -198,20 +190,18 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       await expect(authedPage.getByText(pendingDisplay)).toBeVisible()
       await expect(firstMember).toBeVisible()
 
-      await authedPage.getByRole('button', { name: 'Convidar' }).click()
-      const dialog = authedPage.getByRole('dialog')
-      await expect(dialog.getByText('Convidar membro')).toBeVisible()
-      await chooseOption(dialog, 'Papel', 'Profissional')
-      await expect(
-        dialog.getByRole('note', { name: 'Permissões do papel', exact: true }),
-      ).toContainText(roleDescription('member_operator'))
+      await convidar.click()
+      const dialog = authedPage.getByRole('dialog', { name: 'Convidar membro' })
+      await expect(dialog).toBeVisible()
+      await expect(dialog.getByRole('radio', { name: /^Profissional/ })).toBeVisible()
+      await expect(dialog.getByText(roleDescription('member_operator'))).toBeVisible()
     })
   })
 
   test.describe('Baseline — render + empty + owner não-editável', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
 
-    test('/team abre só com owner; owner não é link e seu detalhe é read-only', async ({
+    test('/team abre só com owner; owner sem ações e seu detalhe redireciona', async ({
       org,
       authedPage,
     }) => {
@@ -219,17 +209,15 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
-      await expect(authedPage.getByRole('button', { name: 'Convidar' })).toBeVisible()
+      await expect(authedPage.getByRole('button', { name: 'Convidar', exact: true })).toBeVisible()
 
       const ownerRow = teamRow(authedPage, '(você)')
       await expect(ownerRow).toBeVisible()
-      await expect(ownerRow.getByRole('link')).toHaveCount(0)
+      await expect(ownerRow.getByRole('button', { name: /^Editar/ })).toHaveCount(0)
 
       const pros = new MemberOperationsPage(authedPage)
       await pros.gotoByUserId(org.uid)
-      await expect(authedPage.getByRole('group', { name: 'Papel', exact: true })).toHaveText('Dono')
-      await expect(authedPage.getByRole('combobox', { name: 'Papel' })).toHaveCount(0)
-      await expect(pros.saveButton()).toHaveCount(0)
+      await expect(authedPage).toHaveURL(/#settings\/team$/)
     })
   })
 })

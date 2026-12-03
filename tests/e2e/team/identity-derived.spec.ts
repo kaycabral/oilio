@@ -12,7 +12,7 @@ function memberOperatorUserId(memberOperationId: string): string {
 test.describe('Professionals — identidade derivada (#1046)', { tag: '@critical' }, () => {
   test.use({ orgInput: { unitCount: 1, memberOperationCount: 1 } })
 
-  test('o form de edição mostra nome/WhatsApp/email read-only (sem inputs)', async ({
+  test('o diálogo de edição mostra nome/WhatsApp read-only (sem inputs)', async ({
     org,
     authedPage,
   }) => {
@@ -21,15 +21,14 @@ test.describe('Professionals — identidade derivada (#1046)', { tag: '@critical
     await patchUser(memberOperatorUserId(proId), { mobile: wa }, new Date().toISOString())
 
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoById(proId)
+    const dialog = await pros.openMember('Profissional 1')
 
-    await expect(pros.identityName()).toHaveText('Profissional 1')
-    await expect(pros.identityWhatsapp()).toHaveText(formatBrazilPhone(wa))
-    await expect(pros.identityEmail()).toContainText('@e2e.local')
+    await expect(pros.dialogTitle()).toHaveText('Profissional 1')
+    await expect(pros.dialogWhatsapp()).toHaveText(formatBrazilPhone(wa))
 
-    await expect(authedPage.locator('input[name="name"]')).toHaveCount(0)
-    await expect(authedPage.locator('input[name="mobile"]')).toHaveCount(0)
-    await expect(authedPage.locator('input[name="email"]')).toHaveCount(0)
+    await expect(dialog.locator('input[name="name"]')).toHaveCount(0)
+    await expect(dialog.locator('input[name="mobile"]')).toHaveCount(0)
+    await expect(dialog.locator('input[name="email"]')).toHaveCount(0)
   })
 
   test('alterar User.whatsapp reflete no profissional sem reescrever a projeção', async ({
@@ -43,13 +42,13 @@ test.describe('Professionals — identidade derivada (#1046)', { tag: '@critical
     const initialWa = uniqueWhatsapp()
     await patchUser(uid, { mobile: initialWa }, new Date().toISOString())
 
-    await pros.gotoById(proId)
-    await expect(pros.identityWhatsapp()).toHaveText(formatBrazilPhone(initialWa))
+    await pros.openMember('Profissional 1')
+    await expect(pros.dialogWhatsapp()).toHaveText(formatBrazilPhone(initialWa))
 
     const nextWa = uniqueWhatsapp()
     await patchUser(uid, { mobile: nextWa }, new Date().toISOString())
 
-    await pros.gotoById(proId)
-    await expect(pros.identityWhatsapp()).toHaveText(formatBrazilPhone(nextWa))
+    await pros.openMember('Profissional 1')
+    await expect(pros.dialogWhatsapp()).toHaveText(formatBrazilPhone(nextWa))
   })
 })

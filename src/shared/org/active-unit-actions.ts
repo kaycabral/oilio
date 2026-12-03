@@ -11,10 +11,6 @@ export async function setActiveUnit(unitId: string): Promise<SetActiveUnitResult
   if (!result.ok) return { ok: false, error: result.error }
 
   const { membership } = result.ctx
-  if (membership.rlsUnitScope) {
-    return { ok: false, error: 'Member is locked to a single unit' }
-  }
-
   const units = await listAccessibleUnits(membership)
   if (!units.some((u) => u.id === unitId)) {
     return { ok: false, error: 'Unit not accessible' }

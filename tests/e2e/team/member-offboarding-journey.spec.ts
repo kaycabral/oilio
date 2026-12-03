@@ -192,10 +192,9 @@ test.describe('Offboarding de membro — jornada Feature-level (#1102)', { tag: 
 
     const pros = new MemberOperationsPage(authedPage)
     await pros.gotoList()
-    await expect(authedPage.getByText(realName)).toBeVisible()
+    await expect(pros.memberRow(realName)).toBeVisible()
 
-    await pros.gotoByUserId(proUserId)
-    await authedPage.getByRole('button', { name: 'Remover do time' }).click()
+    await pros.removeMember(realName)
 
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
@@ -212,7 +211,7 @@ test.describe('Offboarding de membro — jornada Feature-level (#1102)', { tag: 
     await expect.poll(() => inviteStillExists(org.orgId, inviteId)).toBe(false)
 
     await pros.gotoList()
-    await expect(authedPage.getByText(realName)).toHaveCount(0)
+    await expect(pros.memberRow(realName)).toHaveCount(0)
     const publicBooking = new PublicBookingPage(authedPage, orgSlug(org.orgId))
     await publicBooking.gotoUnit('unidade-1')
     await expect(authedPage.getByText(realName)).toHaveCount(0)
@@ -265,8 +264,7 @@ test.describe('Offboarding de membro — jornada Feature-level (#1102)', { tag: 
     })
 
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoByUserId(proUserId)
-    await authedPage.getByRole('button', { name: 'Remover do time' }).click()
+    await pros.removeMember('Profissional 1')
 
     await expect(authedPage.getByText(/comanda aberta/i)).toBeVisible()
     expect(await readMembershipStatus(org.orgId, membershipId)).toBe('active')
@@ -295,8 +293,7 @@ test.describe('Offboarding de membro — jornada Feature-level (#1102)', { tag: 
     })
 
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoByUserId(proUserId)
-    await authedPage.getByRole('button', { name: 'Remover do time' }).click()
+    await pros.removeMember(realName)
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
     await authedPage.goto('/reports')

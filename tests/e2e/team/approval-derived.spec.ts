@@ -23,17 +23,13 @@ test.describe(
       },
     })
 
-    test('não há input de status — o status é texto read-only derivado', async ({
-      org,
-      authedPage,
-    }) => {
+    test('não há input de status — o status é texto read-only derivado', async ({ authedPage }) => {
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoById(org.memberOperationIds[0]!)
+      await pros.gotoList()
+      await expect(pros.incompleteBadge('Profissional 1')).toBeVisible()
 
-      await expect(pros.operationalStatus()).toHaveText('Cadastro incompleto')
-
-      await expect(authedPage.locator('select[name="operationalStatus"]')).toHaveCount(0)
-      await expect(authedPage.locator('[name="operationalStatus"]')).toHaveCount(0)
+      await pros.openMember('Profissional 1')
+      await expect(pros.dialog().locator('[name="operationalStatus"]')).toHaveCount(0)
     })
 
     test('sem WhatsApp/serviço fica incompleto e não aparece na agenda pública', async ({
@@ -55,8 +51,8 @@ test.describe(
       })
 
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoById(proId)
-      await expect(pros.operationalStatus()).toHaveText('Cadastro incompleto')
+      await pros.gotoList()
+      await expect(pros.incompleteBadge('Profissional 1')).toBeVisible()
 
       const booking = new PublicBookingPage(page, orgSlug(org.orgId))
       await booking.gotoAvailability('unidade-1', { serviceId, from: nextWeekday('Wed') })
@@ -86,15 +82,17 @@ test.describe(
       })
 
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoById(proId)
-      await expect(pros.operationalStatus()).toHaveText('Cadastro incompleto')
+      await pros.gotoList()
+      await expect(pros.incompleteBadge('Profissional 1')).toBeVisible()
 
-      await authedPage.getByRole('checkbox', { name: 'Corte' }).check()
+      await pros.openMember('Profissional 1')
+      await pros.toggleOptions('Serviços', ['Corte'])
       await pros.saveButton().click()
-      await expect(authedPage.getByText('Alterações salvas.')).toBeVisible()
+      await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
-      await pros.gotoById(proId)
-      await expect(pros.operationalStatus()).toHaveText('Operacional')
+      await pros.gotoList()
+      await expect(pros.actionsButton('Profissional 1')).toBeVisible()
+      await expect(pros.incompleteBadge('Profissional 1')).toHaveCount(0)
 
       const booking = new PublicBookingPage(page, orgSlug(org.orgId))
       await booking.gotoAvailability('unidade-1', { serviceId, from: nextWeekday('Wed') })

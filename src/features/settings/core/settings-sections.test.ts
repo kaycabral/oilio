@@ -12,7 +12,7 @@ import {
 const FLAG_ON = { notifications: true }
 const FLAG_OFF = { notifications: false }
 
-function membership(role: Role, rlsUnitScope: string | null = null): Membership {
+function membership(role: Role, unit: string | null = null): Membership {
   return {
     id: `org_${role}`,
     orgId: 'org',
@@ -22,7 +22,7 @@ function membership(role: Role, rlsUnitScope: string | null = null): Membership 
     invitedBy: null,
     joinedAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
-    rlsUnitScope,
+    accessUnitIds: unit ? [unit] : null,
     permissions: defaultPermissionsForRole(role),
   }
 }

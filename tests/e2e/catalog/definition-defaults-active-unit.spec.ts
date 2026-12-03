@@ -64,20 +64,27 @@ test.describe('Definição default na unidade ativa (#1092)', () => {
       authedPage,
       baseURL,
     }) => {
-      const [unitOne, unitTwo] = org.unitIds
-      const proUid = `e2e-prof-user-${org.memberOperationIds[0]!}`
+      const [, unitTwo] = org.unitIds
 
       await setActiveUnitCookie(context, baseURL, unitTwo!)
 
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(proUid)
+      const dialog = await pros.openMember('Profissional 1')
 
-      const unitsGroup = authedPage.getByRole('group', { name: 'Unidades', exact: true })
-      const unitOneBox = unitsGroup.locator(`input[name="unitIds"][value="${unitOne}"]`)
-      const unitTwoBox = unitsGroup.locator(`input[name="unitIds"][value="${unitTwo}"]`)
-
-      await expect(unitOneBox).toBeChecked()
-      await expect(unitTwoBox).toBeChecked()
+      await expect(dialog).toBeVisible()
+      const units = pros.multiSelect('Atende em')
+      await expect(units).toHaveValue('Todas as unidades')
+      await units.click()
+      await expect(pros.option('Todas as unidades')).toHaveAttribute('aria-checked', 'true')
+      await pros.option('Todas as unidades').click()
+      await expect(pros.option('Unidade 1')).toHaveAttribute('aria-checked', 'false')
+      await pros.option('Unidade 1').click()
+      await pros.option('Unidade 2').click()
+      await expect(pros.option('Todas as unidades')).toHaveAttribute('aria-checked', 'false')
+      await expect(pros.option('Unidade 1')).toHaveAttribute('aria-checked', 'true')
+      await expect(pros.option('Unidade 2')).toHaveAttribute('aria-checked', 'true')
+      await authedPage.keyboard.press('Escape')
+      await expect(units).toHaveValue('Unidade 1, Unidade 2')
     })
   })
 })

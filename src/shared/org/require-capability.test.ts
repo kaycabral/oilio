@@ -38,7 +38,7 @@ function membershipRow(role: Role = 'owner'): Record<string, unknown> {
     last_event_version: 1,
     role,
     status: 'active',
-    rls_unit_scope: null,
+    access_unit_ids: null,
     invited_by: null,
     joined_at: '2026-01-01T00:00:00.000Z',
     permissions: defaultPermissionsForRole(role),
