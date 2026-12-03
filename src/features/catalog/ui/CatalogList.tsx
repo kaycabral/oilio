@@ -143,7 +143,7 @@ export function CatalogList({
           open
           onOpenChange={onEditOpenChange}
           kind={editing.kind}
-          edit={{ item: editing, canDelete, removable: editing.canDelete }}
+          edit={{ item: editing }}
           units={createForm.units}
           categories={createForm.categories}
           memberOperations={createForm.memberOperations}
