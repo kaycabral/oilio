@@ -1,5 +1,6 @@
 'use client'
 
+import { RouteSkeleton } from '@/components/skeletons/page-skeletons'
 import { UserMenu } from '@/components/user-menu'
 import { unitUsesAgenda } from '@/domain'
 import { NotificationBell } from '@/features/notifications/ui/NotificationBell'
@@ -31,7 +32,7 @@ export function AppShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  const { membership, units, tier } = useOrg()
+  const { membership, units, tier, switching } = useOrg()
   const usesAgenda = units.some((u) => unitUsesAgenda(u))
   const sections = getNavSections(membership, { usesAgenda }, tier)
   useSettingsShortcut()
@@ -70,7 +71,7 @@ export function AppShell({
           />
         }
       >
-        {children}
+        {switching ? <RouteSkeleton pathname={pathname} /> : children}
         <SettingsModal />
         <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />
       </BaseAppShell>

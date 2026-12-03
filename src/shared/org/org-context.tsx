@@ -6,7 +6,14 @@ import type { Tier } from '@/domain/billing/tiers'
 import { setActiveOrg as setActiveOrgAction } from '@/shared/org/active-org-actions'
 import { setActiveUnit as setActiveUnitAction } from '@/shared/org/active-unit-actions'
 import { useRouter } from 'next/navigation'
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useTransition,
+  type ReactNode,
+} from 'react'
 import { toast } from 'sonner'
 
 export type OrgOption = { id: string; name: string }
@@ -20,13 +27,14 @@ export type OrgContextValue = {
   units: Unit[]
   activeUnitId: string | null
   unitLocked: boolean
+  switching: boolean
   setActiveUnit: (unitId: string) => Promise<void>
   setActiveOrg: (orgId: string) => Promise<void>
 }
 
 const OrgContext = createContext<OrgContextValue | null>(null)
 
-export type OrgProviderValue = Omit<OrgContextValue, 'setActiveUnit' | 'setActiveOrg'>
+export type OrgProviderValue = Omit<OrgContextValue, 'switching' | 'setActiveUnit' | 'setActiveOrg'>
 
 function contextLabel(orgName: string, unitName: string | null): string {
   return unitName ? `${orgName} · ${unitName}` : orgName
@@ -39,15 +47,23 @@ function announceContext(orgName: string, unitName: string | null): void {
 export function OrgProvider({ value, children }: { value: OrgProviderValue; children: ReactNode }) {
   const router = useRouter()
 
+  const [switching, startSwitch] = useTransition()
+
   const setActiveUnit = useCallback(
     async (unitId: string) => {
       if (unitId === value.activeUnitId) return
-      const result = await setActiveUnitAction(unitId)
-      if (result.ok) {
-        router.refresh()
-        const unitName = value.units.find((u) => u.id === unitId)?.name ?? null
-        announceContext(value.org.name, unitName)
-      }
+      const unitName = value.units.find((u) => u.id === unitId)?.name ?? null
+      const orgName = value.org.name
+      await new Promise<void>((resolve) => {
+        startSwitch(async () => {
+          const result = await setActiveUnitAction(unitId)
+          if (result.ok) {
+            startSwitch(() => router.refresh())
+            announceContext(orgName, unitName)
+          }
+          resolve()
+        })
+      })
     },
     [router, value.activeUnitId, value.units, value.org.name],
   )
@@ -55,18 +71,23 @@ export function OrgProvider({ value, children }: { value: OrgProviderValue; chil
   const setActiveOrg = useCallback(
     async (orgId: string) => {
       if (orgId === value.org.id) return
-      const result = await setActiveOrgAction(orgId)
-      if (result.ok) {
-        router.refresh()
-        announceContext(result.orgName, result.unitName)
-      }
+      await new Promise<void>((resolve) => {
+        startSwitch(async () => {
+          const result = await setActiveOrgAction(orgId)
+          if (result.ok) {
+            startSwitch(() => router.refresh())
+            announceContext(result.orgName, result.unitName)
+          }
+          resolve()
+        })
+      })
     },
     [router, value.org.id],
   )
 
   const contextValue = useMemo<OrgContextValue>(
-    () => ({ ...value, setActiveUnit, setActiveOrg }),
-    [value, setActiveUnit, setActiveOrg],
+    () => ({ ...value, switching, setActiveUnit, setActiveOrg }),
+    [value, switching, setActiveUnit, setActiveOrg],
   )
 
   return <OrgContext.Provider value={contextValue}>{children}</OrgContext.Provider>

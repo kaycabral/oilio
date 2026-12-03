@@ -1,0 +1,49 @@
+import { type BlockSegment, type HoursRange, hhmmToMinutes } from '@/domain'
+
+export type GridWindow = { startHour: number; endHour: number; minutePx: number }
+
+/** @remarks The slot (minutes from midnight) under a point `offsetPx` from the grid top, snapped down to the slot size. */
+export function slotAtOffset(offsetPx: number, slotMinutes: number, grid: GridWindow): number {
+  const startMin = grid.startHour * 60
+  const lastMin = grid.endHour * 60 - slotMinutes
+  const raw = startMin + Math.max(0, offsetPx) / grid.minutePx
+  const snapped = startMin + Math.floor((raw - startMin) / slotMinutes) * slotMinutes
+  return Math.min(lastMin, snapped)
+}
+
+/** @remarks Whether a new appointment may start at `startMin`: inside business hours (when configured) and outside every block. */
+export function isBookableSlot(args: {
+  startMin: number
+  slotMinutes: number
+  dayHours: readonly HoursRange[]
+  hasBusinessHours: boolean
+  blockSegments: readonly BlockSegment[]
+}): boolean {
+  const { startMin, slotMinutes, dayHours, hasBusinessHours, blockSegments } = args
+  const endMin = startMin + slotMinutes
+  if (hasBusinessHours) {
+    const open = dayHours.some(
+      (r) => hhmmToMinutes(r.open) <= startMin && endMin <= hhmmToMinutes(r.close),
+    )
+    if (!open) return false
+  }
+  return !blockSegments.some((b) => b.startMin < endMin && startMin < b.endMin)
+}
+
+/** @remarks Drops the grid times whose `[start, start + duration)` touches a block of the professional (or of the whole unit). */
+export function filterGridByBlocks(
+  grid: readonly string[],
+  blockSegments: readonly BlockSegment[],
+  memberOperationId: string,
+  durationMinutes: number,
+): string[] {
+  const relevant = blockSegments.filter(
+    (b) => b.memberOperationId === null || b.memberOperationId === memberOperationId,
+  )
+  if (relevant.length === 0 || durationMinutes <= 0) return [...grid]
+  return grid.filter((t) => {
+    const start = hhmmToMinutes(t)
+    const end = start + durationMinutes
+    return !relevant.some((b) => b.startMin < end && start < b.endMin)
+  })
+}
