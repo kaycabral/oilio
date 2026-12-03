@@ -1,6 +1,7 @@
 import { cspDirectives, devOrigins, withSecurityHeaders } from '@cbrl/next/config'
 import { withSentryConfig } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
+import { createHash } from 'node:crypto'
 
 // Defense in depth. The browser only talks to Supabase Auth
 // (Google sign-in is a full-page redirect: no Google script or frame) and to
@@ -12,7 +13,13 @@ const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
   : 'https://*.supabase.co'
 
+const buildSha = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA
+const appVersion = buildSha
+  ? createHash('sha256').update(`oilio:${buildSha}`).digest('hex').slice(0, 16)
+  : undefined
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_APP_VERSION: appVersion },
   cacheComponents: true,
   partialPrefetching: true,
   typedRoutes: true,
