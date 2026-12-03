@@ -35,12 +35,15 @@ export function OrganizationsPanel({ data }: { data: OrganizationsSectionData })
 export function TeamPanel({ data }: { data: TeamSectionData }) {
   return (
     <TeamMembers
-      action={<InviteDialog orgId={data.orgId} baseUrl={data.baseUrl} />}
+      action={<InviteDialog />}
       entries={data.entries}
       currentUserId={data.currentUserId}
       displayNameByUserId={data.displayNameByUserId}
       birthDateByUserId={data.birthDateByUserId}
       operationalByUserId={data.operationalByUserId}
+      mobileByUserId={data.mobileByUserId}
+      memberOperationByUserId={data.memberOperationByUserId}
+      services={data.services}
     />
   )
 }

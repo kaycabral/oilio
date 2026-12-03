@@ -505,14 +505,14 @@ isOneToOne: false
                   ]
                 },"memberships": {
                   Row: {
-                    "id": string,"invited_by": string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"rls_unit_scope": string | null,"role": string,"status": string,"updated_at": string,"user_id": string
+                    "access_unit_ids": Json | null,"id": string,"invited_by": string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"role": string,"status": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id": string,"invited_by"?: string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"rls_unit_scope"?: string | null,"role": string,"status": string,"updated_at": string,"user_id": string
+                    "access_unit_ids"?: Json | null,"id": string,"invited_by"?: string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"role": string,"status": string,"updated_at": string,"user_id": string
                   }
                   Update: {
-                    "id"?: string,"invited_by"?: string | null,"joined_at"?: string,"org_id"?: string,"permissions"?: NonNullable<Json>,"rls_unit_scope"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "access_unit_ids"?: Json | null,"id"?: string,"invited_by"?: string | null,"joined_at"?: string,"org_id"?: string,"permissions"?: NonNullable<Json>,"role"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -521,12 +521,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["org_id"]
-    },{
-      foreignKeyName: "memberships_rls_unit_scope_fk"
-      columns: ["org_id","rls_unit_scope"]
-isOneToOne: false
-      referencedRelation: "units"
-      referencedColumns: ["org_id","id"]
     }
                   ]
                 },"message_templates": {
@@ -957,6 +951,9 @@ isOneToOne: false
 { Args: { "p_appointment_id": string,"p_attribution"?: Json,"p_member_operation_id": string,"p_org_id": string,"p_service_id": string,"p_start_at": string,"p_unit_id": string }; Returns: {
               "customer_created": boolean,"customer_id": string
             }[]
+                           },
+"set_member_units":
+{ Args: { "p_membership_id": string,"p_org_id": string,"p_unit_ids": Json }; Returns: undefined
                            },
 "supersede_fixed_cost":
 { Args: { "p_amount_cents": number,"p_effective_from": string,"p_fixed_cost_id": string,"p_next_id": string,"p_org_id": string }; Returns: undefined

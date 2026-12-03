@@ -1,9 +1,17 @@
-import type { Membership } from '@/domain'
-import { ROLE_SUBJECT_NOUN, resolveSubjectName, type OperationalStatus } from '@/domain'
+import {
+  isCatalogService,
+  resolveSubjectName,
+  ROLE_SUBJECT_NOUN,
+  type CatalogServiceItem,
+  type MemberOperation,
+  type Membership,
+  type OperationalStatus,
+} from '@/domain'
 import type { TeamEntry } from '@/features/team/core/team-view'
+import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { getUsersByIds } from '@/shared/db/users'
 import { listInvitesForOrg } from '@/shared/org/invite-read'
-import { listMemberOperationStatuses } from '@/shared/org/member-operation-read'
+import { listMemberOperationsForOrg } from '@/shared/org/member-operation-read'
 import { listMembershipsForOrg } from '@/shared/org/membership'
 import { resolveBaseUrl } from '@/shared/site-url'
 import 'server-only'
@@ -19,6 +27,8 @@ export type TeamSnapshot = {
   mobileByUserId: Record<string, string>
   birthDateByUserId: Record<string, string>
   operationalByUserId: Record<string, OperationalStatus>
+  memberOperationByUserId: Record<string, MemberOperation>
+  services: CatalogServiceItem[]
   pendingCount: number
 }
 
@@ -48,15 +58,20 @@ export async function loadTeamSnapshot(
 ): Promise<TeamSnapshot> {
   const baseUrl = await resolveBaseUrl()
 
-  const [allMemberships, invites, memberOperations] = await Promise.all([
+  const [allMemberships, invites, memberOperations, catalogItems] = await Promise.all([
     listMembershipsForOrg(orgId),
     listInvitesForOrg(orgId),
-    listMemberOperationStatuses(orgId),
+    listMemberOperationsForOrg(orgId),
+    listCatalogItems(orgId),
   ])
 
   const operationalByUserId: Record<string, OperationalStatus> = {}
   for (const pro of memberOperations) {
     if (pro.userId) operationalByUserId[pro.userId] = pro.operationalStatus
+  }
+  const memberOperationByUserId: Record<string, MemberOperation> = {}
+  for (const pro of memberOperations) {
+    if (pro.userId) memberOperationByUserId[pro.userId] = pro
   }
 
   const members = allMemberships.filter((m) => m.status !== 'revoked')
@@ -77,6 +92,8 @@ export async function loadTeamSnapshot(
     mobileByUserId,
     birthDateByUserId,
     operationalByUserId,
+    memberOperationByUserId,
+    services: catalogItems.filter(isCatalogService),
     pendingCount: pendingInvites.length,
   }
 }

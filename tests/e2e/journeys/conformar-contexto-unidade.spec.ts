@@ -126,12 +126,13 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       await expect(newUnitOne).toBeChecked()
       await expect(newUnitTwo).toBeChecked()
 
-      const proUid = `e2e-prof-user-${org.memberOperationIds[0]}`
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(proUid)
-      const unitsGroup = authedPage.getByRole('group', { name: 'Unidades', exact: true })
-      await expect(unitsGroup.locator(`input[name="unitIds"][value="${unitOne}"]`)).toBeChecked()
-      await expect(unitsGroup.locator(`input[name="unitIds"][value="${unitTwo}"]`)).toBeChecked()
+      const dialog = await pros.openMember('Profissional 1')
+      const allUnits = dialog.getByRole('switch', { name: 'Todas as unidades' })
+      await expect(allUnits).toBeChecked()
+      await allUnits.click()
+      await expect(dialog.getByRole('checkbox', { name: 'Unidade 1', exact: true })).toBeChecked()
+      await expect(dialog.getByRole('checkbox', { name: 'Unidade 2', exact: true })).toBeChecked()
     })
   })
 

@@ -197,7 +197,7 @@ export function buildMembership(
     invitedBy: null,
     joinedAt: now,
     updatedAt: now,
-    rlsUnitScope: null,
+    accessUnitIds: null,
     permissions: defaultPermissionsForRole(role),
   }
   return { ...base, ...overrides }

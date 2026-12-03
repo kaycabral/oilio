@@ -100,8 +100,8 @@ SELECT results_eq($$ SELECT count(*)::int FROM public.member_operations WHERE us
 SELECT results_eq($$ SELECT unit_ids, catalog_service_ids FROM public.member_operations WHERE user_id = 'pro' $$,
   $$ VALUES ('["unit-inv"]'::jsonb, '["svc-in"]'::jsonb) $$,
   'the professional acts in the invite unit with its active services');
-SELECT results_eq($$ SELECT rls_unit_scope FROM public.memberships WHERE user_id = 'pro' $$,
-  $$ VALUES (NULL::text) $$, 'a professional is not locked to the unit');
+SELECT results_eq($$ SELECT access_unit_ids FROM public.memberships WHERE user_id = 'pro' $$,
+  $$ VALUES ('["unit-inv"]'::jsonb) $$, 'a professional gets access to the invite unit');
 SELECT results_eq($$ SELECT current_org_id = (SELECT org FROM ids) FROM public.users WHERE uid = 'pro' $$,
   $$ VALUES (true) $$, 'the org becomes current');
 
@@ -114,8 +114,8 @@ SELECT is_empty($$ SELECT 1 FROM public.memberships WHERE user_id = 'late' $$, '
 SELECT pg_temp.as_user('desk');
 SELECT results_eq($$ SELECT outcome FROM public.accept_invite((SELECT org FROM ids), 'inv-desk', 'secret-desk') $$,
   $$ VALUES ('accepted') $$, 'a receptionist accepts a unit invite');
-SELECT results_eq($$ SELECT rls_unit_scope FROM public.memberships WHERE user_id = 'desk' $$,
-  $$ VALUES ('unit-inv'::text) $$, 'a receptionist is locked to the invite unit');
+SELECT results_eq($$ SELECT access_unit_ids FROM public.memberships WHERE user_id = 'desk' $$,
+  $$ VALUES ('["unit-inv"]'::jsonb) $$, 'a receptionist gets access to the invite unit only');
 RESET ROLE;
 SELECT results_eq($$ SELECT status FROM public.invites WHERE id = 'inv-old' $$, $$ VALUES ('expired') $$,
   'the expired invite is flagged');

@@ -74,7 +74,7 @@ test.describe('neutral label for anonymized accounts', () => {
     await expect(page.getByText('Carla Ativa', { exact: true })).toBeVisible()
   })
 
-  test('team list + member detail: anonymized member shows `Profissional ‹CODE›`', async ({
+  test('team list + member dialog: anonymized member shows `Profissional ‹CODE›`', async ({
     context,
   }) => {
     const owner = await seedOrg({ memberOperationCount: 0 })
@@ -94,8 +94,9 @@ test.describe('neutral label for anonymized accounts', () => {
     await expect(page.getByText('Daniel Profissional')).toHaveCount(0)
     await expect(page.getByText(/removido/i)).toHaveCount(0)
 
-    await page.goto(`/team/${userId}`)
-    await expect(page.getByRole('heading', { name: label })).toBeVisible()
+    await page.getByRole('button', { name: `Editar ${label}`, exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: label, exact: true })
+    await expect(dialog.getByRole('heading', { name: label })).toBeVisible()
     await expect(page.getByText('Daniel Profissional')).toHaveCount(0)
   })
 })

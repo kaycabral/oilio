@@ -28,7 +28,7 @@ async function SelectUnitPageContent() {
   if (!ctx) redirect('/onboarding')
   if (!ctx.user.completionCompleted) redirect('/onboarding/profile')
 
-  if (ctx.membership.rlsUnitScope) redirect('/agenda')
+  if (ctx.membership.accessUnitIds?.length === 1) redirect('/agenda')
 
   const units = await listAccessibleUnits(ctx.membership)
   if (units.length < 2) redirect('/agenda')

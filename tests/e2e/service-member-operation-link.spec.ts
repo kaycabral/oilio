@@ -18,10 +18,10 @@ test.describe('Vínculo Serviço ↔ Profissional', { tag: '@critical' }, () => 
       await setActiveUnitCookie(context, org.unitIds[0]!, baseURL ?? undefined)
 
       const memberOperations = new MemberOperationsPage(authedPage)
-      await memberOperations.gotoById(org.memberOperationIds[0]!)
-      await expect(authedPage.getByText('Serviços que executa')).toBeVisible()
-      await expect(authedPage.getByRole('checkbox', { name: 'Corte' })).toBeVisible()
-      await expect(authedPage.getByRole('checkbox', { name: 'Manicure' })).toBeVisible()
+      const dialog = await memberOperations.openMember('Profissional 1')
+      await expect(dialog.getByRole('group', { name: 'Serviços' })).toBeVisible()
+      await expect(memberOperations.serviceCheckbox('Corte')).toBeVisible()
+      await expect(memberOperations.serviceCheckbox('Manicure')).toBeVisible()
     })
   })
 

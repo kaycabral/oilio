@@ -157,29 +157,26 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
       expect(pros[0]!.userId).toBe(maria.uid)
 
       const prosPage = new MemberOperationsPage(authedPage)
-      await prosPage.gotoByUserId(maria.uid)
       const user = await readUserRow(maria.uid)
       expect(user).not.toBeNull()
       const identity = user ?? { displayName: null, mobile: null, email: null }
-      await expect(prosPage.identityName()).toHaveText(
-        requireUserStr(identity, maria.uid, 'displayName'),
-      )
-      await expect(prosPage.identityWhatsapp()).toHaveText(
+      const mariaName = requireUserStr(identity, maria.uid, 'displayName')
+      await prosPage.gotoList()
+      await expect(prosPage.incompleteBadge(mariaName)).toBeVisible()
+
+      await prosPage.openMember(mariaName)
+      await expect(prosPage.dialogTitle()).toHaveText(mariaName)
+      await expect(prosPage.dialogWhatsapp()).toHaveText(
         formatBrazilPhone(requireUserStr(identity, maria.uid, 'mobile')),
       )
-      await expect(prosPage.identityEmail()).toContainText(
-        requireUserStr(identity, maria.uid, 'email'),
-      )
 
-      await expect(prosPage.operationalStatus()).toHaveText('Cadastro incompleto')
-
-      await authedPage.getByRole('checkbox', { name: 'Unidade 1' }).check()
-      await authedPage.getByRole('checkbox', { name: 'Corte Jornada' }).check()
+      await prosPage.serviceCheckbox('Corte Jornada').check()
       await prosPage.saveButton().click()
-      await expect(authedPage.getByText('Alterações salvas.')).toBeVisible()
+      await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
-      await prosPage.gotoByUserId(maria.uid)
-      await expect(prosPage.operationalStatus()).toHaveText('Operacional')
+      await prosPage.gotoList()
+      await expect(prosPage.editButton(mariaName)).toBeVisible()
+      await expect(prosPage.incompleteBadge(mariaName)).toHaveCount(0)
       pros = await listMemberOperations(org.orgId)
       expect(pros).toHaveLength(1)
       expect(pros[0]!.userId).toBe(maria.uid)
@@ -218,11 +215,11 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
       })
 
       const prosPage = new MemberOperationsPage(authedPage)
-      await prosPage.gotoById(proId)
-      await expect(prosPage.operationalStatus()).toHaveText('Cadastro incompleto')
+      await prosPage.gotoList()
+      await expect(prosPage.incompleteBadge('Profissional 1')).toBeVisible()
 
-      await expect(authedPage.locator('select[name="operationalStatus"]')).toHaveCount(0)
-      await expect(authedPage.locator('[name="operationalStatus"]')).toHaveCount(0)
+      await prosPage.openMember('Profissional 1')
+      await expect(prosPage.dialog().locator('[name="operationalStatus"]')).toHaveCount(0)
 
       const booking = new PublicBookingPage(page, orgSlug(org.orgId))
       await booking.gotoAvailability('unidade-1', { serviceId, from: nextWeekday('Wed') })
@@ -241,17 +238,17 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
       const uid = `e2e-prof-user-${proId}`
       const prosPage = new MemberOperationsPage(authedPage)
 
-      await prosPage.gotoById(proId)
-      await expect(authedPage.locator('input[name="name"]')).toHaveCount(0)
-      await expect(authedPage.locator('input[name="mobile"]')).toHaveCount(0)
-      await expect(authedPage.locator('input[name="email"]')).toHaveCount(0)
-      await expect(prosPage.identityWhatsapp()).toHaveText(/^\(\d{2}\) \d{5}-\d{4}$/)
+      const dialog = await prosPage.openMember('Profissional 1')
+      await expect(dialog.locator('input[name="name"]')).toHaveCount(0)
+      await expect(dialog.locator('input[name="mobile"]')).toHaveCount(0)
+      await expect(dialog.locator('input[name="email"]')).toHaveCount(0)
+      await expect(prosPage.dialogWhatsapp()).toHaveText(/^\(\d{2}\) \d{5}-\d{4}$/)
 
       const newMobile = uniqueWhatsapp()
       await patchUserMobile(uid, newMobile)
 
-      await prosPage.gotoById(proId)
-      await expect(prosPage.identityWhatsapp()).toHaveText(formatBrazilPhone(newMobile))
+      await prosPage.openMember('Profissional 1')
+      await expect(prosPage.dialogWhatsapp()).toHaveText(formatBrazilPhone(newMobile))
     })
   })
 

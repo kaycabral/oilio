@@ -64,20 +64,18 @@ test.describe('Definição default na unidade ativa (#1092)', () => {
       authedPage,
       baseURL,
     }) => {
-      const [unitOne, unitTwo] = org.unitIds
-      const proUid = `e2e-prof-user-${org.memberOperationIds[0]!}`
+      const [, unitTwo] = org.unitIds
 
       await setActiveUnitCookie(context, baseURL, unitTwo!)
 
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(proUid)
+      const dialog = await pros.openMember('Profissional 1')
 
-      const unitsGroup = authedPage.getByRole('group', { name: 'Unidades', exact: true })
-      const unitOneBox = unitsGroup.locator(`input[name="unitIds"][value="${unitOne}"]`)
-      const unitTwoBox = unitsGroup.locator(`input[name="unitIds"][value="${unitTwo}"]`)
-
-      await expect(unitOneBox).toBeChecked()
-      await expect(unitTwoBox).toBeChecked()
+      const allUnits = dialog.getByRole('switch', { name: 'Todas as unidades' })
+      await expect(allUnits).toBeChecked()
+      await allUnits.click()
+      await expect(dialog.getByRole('checkbox', { name: 'Unidade 1', exact: true })).toBeChecked()
+      await expect(dialog.getByRole('checkbox', { name: 'Unidade 2', exact: true })).toBeChecked()
     })
   })
 })

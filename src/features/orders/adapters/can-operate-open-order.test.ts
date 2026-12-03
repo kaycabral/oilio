@@ -19,7 +19,7 @@ function membership(role: Role, userId = 'me'): Membership {
     invitedBy: null,
     joinedAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
-    rlsUnitScope: null,
+    accessUnitIds: null,
     permissions: defaultPermissionsForRole(role),
   }
 }

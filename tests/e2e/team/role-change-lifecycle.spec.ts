@@ -2,7 +2,6 @@ import { defaultPermissionsForRole, membershipDocId, MembershipPermissions, Role
 import type { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
-import { chooseOption } from '../helpers/select'
 import {
   readMemberOperationByUserId,
   readRow,
@@ -38,11 +37,12 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
       expect(await readMemberOperationByUserId(org.orgId, member.uid)).toBeNull()
 
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(member.uid)
-      await expect(authedPage.getByRole('combobox', { name: 'Papel' })).toHaveText('Recepção')
+      await pros.openMember('E2E Invitee')
+      await expect(pros.roleRadio('Recepção')).toBeChecked()
 
-      await chooseOption(authedPage, 'Papel', 'Profissional')
+      await pros.roleRadio('Profissional').click()
       await pros.saveButton().click()
+      await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
       await expect
         .poll(
@@ -50,8 +50,9 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
         )
         .toBe('incomplete')
 
-      await pros.gotoByUserId(member.uid)
-      await expect(authedPage.getByRole('combobox', { name: 'Papel' })).toHaveText('Profissional')
+      await pros.openMember('E2E Invitee')
+      await expect(pros.roleRadio('Profissional')).toBeChecked()
+      await authedPage.keyboard.press('Escape')
 
       const membership = await readMembershipRow(org.orgId, membershipDocId(org.orgId, member.uid))
       expect(membership?.role).toBe('member_operator')
@@ -62,15 +63,16 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
         publicVisible: true,
         unitIds: [org.unitIds[0]!],
       })
-      await pros.gotoByUserId(member.uid)
-      const unitGroup = authedPage.getByRole('group', { name: 'Unidades', exact: true })
-      await unitGroup.getByRole('checkbox').first().check()
-      await authedPage.getByRole('checkbox', { name: 'Corte Operável' }).check()
+      await pros.openMember('E2E Invitee')
+      await pros.serviceCheckbox('Corte Operável').check()
       await pros.saveButton().click()
-      await expect(authedPage.getByText('Alterações salvas.')).toBeVisible()
+      await expect(authedPage.getByText('Membro atualizado').first()).toBeVisible()
 
-      const afterProfile = await readMemberOperationByUserId(org.orgId, member.uid)
-      expect(afterProfile?.operationalStatus).toBe('operational')
+      await expect
+        .poll(
+          async () => (await readMemberOperationByUserId(org.orgId, member.uid))?.operationalStatus,
+        )
+        .toBe('operational')
       expect(svc).toBeTruthy()
     })
   })
@@ -94,10 +96,10 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
       expect(before?.operationalStatus).toBe('operational')
 
       const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(proUid)
-      await expect(authedPage.getByRole('combobox', { name: 'Papel' })).toHaveText('Profissional')
+      await pros.openMember('Profissional 1')
+      await expect(pros.roleRadio('Profissional')).toBeChecked()
 
-      await chooseOption(authedPage, 'Papel', 'Recepção')
+      await pros.roleRadio('Recepção').click()
       await pros.saveButton().click()
       await expect
         .poll(

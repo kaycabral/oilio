@@ -20,6 +20,7 @@ import {
   insertInvite,
   insertMemberOperation,
   patchMembership,
+  setMemberUnits,
   updateMemberOperationRow,
 } from '@/features/team/adapters/member-writes'
 import { offboardMemberInOrg, type OffboardWarning } from '@/features/team/adapters/offboard-member'
@@ -34,7 +35,10 @@ import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { canDeleteMemberOperation } from '@/shared/org/delete-guard'
-import { writeMemberOperationPii } from '@/shared/org/member-operation-read'
+import {
+  getMemberOperationByUserId,
+  writeMemberOperationPii,
+} from '@/shared/org/member-operation-read'
 import {
   assertCanManage,
   getActiveOrgContext,
@@ -297,25 +301,55 @@ export async function removeMemberFromTeam(targetUserId: string): Promise<Remove
 
 export type SaveMemberResult = { ok: true } | { ok: false; error: string }
 
-export async function saveMemberDetail(input: {
-  targetUserId: string
-  currentRole: Role
-  newRole: Role
-  memberOperationId: string | null
-  formData: FormData | null
-}): Promise<SaveMemberResult> {
-  const { targetUserId, currentRole, newRole, memberOperationId, formData } = input
+export async function saveMember(formData: FormData): Promise<SaveMemberResult> {
+  const r = await requireManagerCtx()
+  if (!r.ok) return r
+  const orgId = r.ctx.membership.orgId
+  const targetUserId = formString(formData, 'targetUserId')
+  const role = formString(formData, 'role')
+  if (!isRole(role) || role === 'owner') return { ok: false, error: 'Papel inválido' }
 
-  if (newRole !== currentRole) {
-    const roleResult = await changeMemberRole(targetUserId, newRole)
+  const member = await getMembership(orgId, targetUserId)
+  if (!member) return { ok: false, error: 'Membro não encontrado' }
+  if (member.role === 'owner') return { ok: false, error: 'O dono acessa todas as unidades' }
+
+  if (role !== member.role) {
+    const roleResult = await changeMemberRole(targetUserId, role)
     if (!roleResult.ok) return roleResult
   }
 
-  const staysMemberOperator = newRole === 'member_operator' && currentRole === 'member_operator'
-  if (staysMemberOperator && memberOperationId && formData) {
-    const opResult = await updateMemberOperation(memberOperationId, formData)
+  const unitIds = parseUnitAccess(formData)
+  if (unitIds !== null && unitIds.length === 0) {
+    return { ok: false, error: 'Escolha ao menos uma unidade' }
+  }
+  const failed = await attempt(() => setMemberUnits(orgId, member.id, unitIds))
+  if (failed) return failed
+
+  if (role === 'member_operator') {
+    const opResult = await saveMemberOperationFromForm(orgId, targetUserId, formData)
     if (!opResult.ok) return opResult
   }
 
+  revalidatePath('/', 'layout')
   return { ok: true }
+}
+
+function parseUnitAccess(formData: FormData): string[] | null {
+  if (formData.get('allUnits') === 'on') return null
+  return formData.getAll('unitIds').filter((u): u is string => typeof u === 'string' && u !== '')
+}
+
+async function saveMemberOperationFromForm(
+  orgId: string,
+  userId: string,
+  formData: FormData,
+): Promise<SaveMemberResult> {
+  const operation = await getMemberOperationByUserId(orgId, userId)
+  if (!operation) return { ok: false, error: 'Profissional não encontrado' }
+  const operationForm = new FormData()
+  for (const [key, value] of formData.entries()) {
+    if (key !== 'unitIds') operationForm.append(key, value)
+  }
+  for (const unitId of operation.unitIds) operationForm.append('unitIds', unitId)
+  return updateMemberOperation(operation.id, operationForm)
 }

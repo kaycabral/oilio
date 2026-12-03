@@ -13,7 +13,7 @@ import {
   withRoleDefaultedPermissions,
 } from './membership'
 
-function makeMembership(role: Role, rlsUnitScope: string | null): Membership {
+function makeMembership(role: Role, unit: string | null): Membership {
   return {
     id: membershipDocId('t1', 'u1'),
     orgId: 't1',
@@ -23,7 +23,7 @@ function makeMembership(role: Role, rlsUnitScope: string | null): Membership {
     invitedBy: null,
     joinedAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
-    rlsUnitScope,
+    accessUnitIds: unit ? [unit] : null,
     permissions: defaultPermissionsForRole(role),
   }
 }
@@ -250,15 +250,15 @@ describe('roleLabel', () => {
 })
 
 describe('operatesCrossUnit', () => {
-  it('is true for an owner (always org-wide, rlsUnitScope null)', () => {
+  it('is true for an owner (always org-wide, accessUnitIds null)', () => {
     expect(operatesCrossUnit(makeMembership('owner', null))).toBe(true)
   })
 
-  it('is true for a org-wide manager (rlsUnitScope null)', () => {
+  it('is true for a org-wide manager (accessUnitIds null)', () => {
     expect(operatesCrossUnit(makeMembership('manager', null))).toBe(true)
   })
 
-  it('is false for a manager bound to a unit (rlsUnitScope set)', () => {
+  it('is false for a manager bound to a unit (accessUnitIds set)', () => {
     expect(operatesCrossUnit(makeMembership('manager', 'unit-1'))).toBe(false)
   })
 

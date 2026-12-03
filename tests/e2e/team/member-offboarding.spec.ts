@@ -60,10 +60,10 @@ test.describe('Equipe — offboarding de membro (#1103)', { tag: '@critical' }, 
 
     const pros = new MemberOperationsPage(authedPage)
     await pros.gotoList()
-    await expect(authedPage.getByText('Profissional 1')).toBeVisible()
+    await expect(pros.memberRow('Profissional 1')).toBeVisible()
 
-    await pros.gotoByUserId(proUserId)
-    await authedPage.getByRole('button', { name: 'Remover do time' }).click()
+    await pros.removeMember('Profissional 1')
+    await expect(authedPage.getByText('Profissional 1 saiu da equipe')).toBeVisible()
 
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
@@ -73,13 +73,15 @@ test.describe('Equipe — offboarding de membro (#1103)', { tag: '@critical' }, 
     expect(await memberOperationPiiExists(org.orgId, proId)).toBe(true)
 
     await pros.gotoList()
-    await expect(authedPage.getByText('Profissional 1')).toHaveCount(0)
+    await expect(pros.memberRow('Profissional 1')).toHaveCount(0)
   })
 
-  test('não é possível remover o owner (identidade imutável)', async ({ org, authedPage }) => {
+  test('não é possível remover o owner (identidade imutável)', async ({ authedPage }) => {
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoByUserId(org.uid)
-    await expect(authedPage.getByRole('form', { name: 'Remover do time' })).toHaveCount(0)
+    await pros.gotoList()
+    await expect(pros.memberRow('(você)')).toBeVisible()
+    await expect(pros.memberRow('(você)').getByRole('button')).toHaveCount(0)
+    await expect(authedPage.getByRole('button', { name: 'Remover da equipe' })).toHaveCount(0)
   })
 })
 
@@ -113,8 +115,7 @@ test.describe('Equipe — cascade de offboarding (#1104)', { tag: '@critical' },
     })
 
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoByUserId(proUserId)
-    await authedPage.getByRole('button', { name: 'Remover do time' }).click()
+    await pros.removeMember('Profissional 1')
 
     await expect(authedPage.getByText(/comanda aberta/i)).toBeVisible()
     expect(await readMembershipStatus(org.orgId, membershipId)).toBe('active')
@@ -170,8 +171,7 @@ test.describe('Equipe — cascade de offboarding (#1104)', { tag: '@critical' },
     })
 
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoByUserId(proUserId)
-    await authedPage.getByRole('button', { name: 'Remover do time' }).click()
+    await pros.removeMember('Profissional 1')
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
     await expect.poll(() => readAppointmentStatus(org.orgId, futureAppt)).toBe('cancelled')
@@ -210,8 +210,7 @@ test.describe('Equipe — cascade de offboarding (#1105)', { tag: '@critical' },
     })
 
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoByUserId(proUserId)
-    await authedPage.getByRole('button', { name: 'Remover do time' }).click()
+    await pros.removeMember('Profissional 1')
 
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
@@ -229,10 +228,11 @@ test.describe('Equipe — cascade de offboarding (#1105)', { tag: '@critical' },
     const membershipId = membershipDocId(org.orgId, proUserId)
 
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoByUserId(proUserId)
-    const submit = authedPage.getByRole('button', { name: 'Remover do time' })
+    const dialog = await pros.openMember('Profissional 1')
+    const submit = dialog.getByRole('button', { name: 'Remover da equipe', exact: true })
     await expect(submit).toBeEnabled()
     await submit.click()
+    await pros.confirm('Remover')
 
     await expect(authedPage.getByText(/sem profissional/i)).toBeVisible()
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
@@ -265,8 +265,7 @@ test.describe('Equipe — cascade de offboarding (#1105)', { tag: '@critical' },
     })
 
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoByUserId(proUserId)
-    await authedPage.getByRole('button', { name: 'Remover do time' }).click()
+    await pros.removeMember('Profissional 1')
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')
 
     await expect.poll(() => inviteExists(org.orgId, inviteId)).toBe(false)

@@ -42,7 +42,7 @@ async function SignedInApp({ children }: { children: React.ReactNode }) {
   const { units, activeUnitId } = await resolveActiveUnit(ctx.membership)
 
   const orgs = await listAccessibleOrgs(session.uid)
-  const unitLocked = Boolean(ctx.membership.rlsUnitScope)
+  const unitLocked = units.length < 2
 
   const tier = await getOrgTier(ctx.membership.orgId)
 
