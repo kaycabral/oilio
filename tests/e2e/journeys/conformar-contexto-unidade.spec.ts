@@ -209,13 +209,9 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
         whatsapp: '11955554444',
       })
 
-      await expect(authedPage).toHaveURL(/\/select-unit$/)
-      await expect(authedPage.getByRole('button', { name: 'Filial Centro Velho' })).toBeVisible()
-      await authedPage.getByRole('button', { name: 'Unidade 1' }).click()
-      await expect(authedPage).toHaveURL(/\/agenda$/)
-      await authedPage.goto('/units')
       await expect(authedPage).toHaveURL(/#settings\/units$/)
       await expect(listItem(authedPage, /Filial Centro Velho/)).toBeVisible()
+      await expect(authedPage.getByLabel('Conta').getByText('Filial Centro Velho')).toBeVisible()
 
       const membershipId = membershipDocId(org.orgId, org.uid)
       const [unit1] = oneUnit(org.unitIds)

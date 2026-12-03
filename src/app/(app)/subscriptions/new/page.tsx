@@ -4,6 +4,7 @@ import { RoutedEditorSheet } from '@/components/routed-editor-sheet'
 import { isCapabilityLocked } from '@/features/billing/adapters/capability-lock'
 import { loadCustomersAndPlans } from '@/features/subscriptions/adapters/load-subscription-form'
 import { SubscriptionForm } from '@/features/subscriptions/ui/SubscriptionForm'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { requireCapabilityPage } from '@/shared/org/membership'
 import { EmptyState, Main, PageHeader } from '@cbrl/design'
 import Link from 'next/link'
@@ -16,7 +17,8 @@ export default async function NewSubscriptionPage() {
 
   if (await isCapabilityLocked(ctx.membership.orgId, 'plans.recurring')) notFound()
 
-  const { customers, plans } = await loadCustomersAndPlans(ctx.membership.orgId)
+  const { activeUnitId } = await resolveActiveUnit(ctx.membership)
+  const { customers, plans } = await loadCustomersAndPlans(ctx.membership.orgId, activeUnitId)
 
   if (plans.length === 0) {
     return (

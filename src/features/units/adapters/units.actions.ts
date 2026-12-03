@@ -1,6 +1,7 @@
 'use server'
 
 import {
+  canAccessUnit,
   DEFAULT_UNIT_FISCAL,
   inferTimezoneFromAddress,
   isCatalogService,
@@ -29,9 +30,11 @@ import { isForeignKeyViolation } from '@/shared/db/errors'
 import { unitPiiToRow, unitToRow } from '@/shared/db/mappers/unit'
 import { newId } from '@/shared/db/new-id'
 import { must } from '@/shared/db/query'
+import { rememberLastUnit } from '@/shared/db/users'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { track } from '@/shared/lib/track'
+import { setActiveUnitCookie } from '@/shared/org/active-unit'
 import { canDeleteUnit } from '@/shared/org/delete-guard'
 import { hasOperationalMemberOperationInUnit } from '@/shared/org/member-operation-read'
 import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'
@@ -153,6 +156,10 @@ export async function createUnit(formData: FormData): Promise<UnitMutationResult
   })
   if (!created.ok) return { ok: false, error: created.error }
   await syncStripeSubscriptionQuantity(orgId)
+  if (canAccessUnit(r.ctx.membership, unitId)) {
+    await setActiveUnitCookie(unitId)
+    await rememberLastUnit(r.ctx.membership.userId, orgId, unitId)
+  }
   revalidatePath('/', 'layout')
   redirect(toRoute(settingsUrl('units')))
 }

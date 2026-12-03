@@ -121,7 +121,9 @@ async function loadAgendaDayData(args: {
       listCustomersForOrg(orgId),
     ])
   const blockSegments = getBlockSegmentsForDay(blocks, date, timezone)
-  const allServices = catalogItems.filter(isCatalogService)
+  const allServices = catalogItems
+    .filter(isCatalogService)
+    .filter((service) => service.unitIds.includes(activeUnitId))
   const sortedCustomers = enrichedCustomers.sort((a, b) =>
     a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }),
   )

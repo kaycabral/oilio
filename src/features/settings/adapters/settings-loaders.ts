@@ -15,6 +15,7 @@ import { getDefaultPaymentMethod, listRecentInvoices } from '@/shared/billing/bi
 import type { LinkedEstablishment } from '@/shared/identity/org-links'
 import { listMyCustomerEstablishments } from '@/shared/identity/org-links'
 import { track } from '@/shared/lib/track'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getOrgBilling, isBillingEnabled } from '@/shared/org/billing-read'
 import { getActiveOrgContext, hasMembershipCapability } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
@@ -55,7 +56,8 @@ export async function loadTeamSection(): Promise<SettingsLoadResult<TeamSectionD
     section: 'team',
   })
 
-  const data = await loadTeamSnapshot(auth.ctx.membership.orgId, auth.session.uid)
+  const { activeUnitId } = await resolveActiveUnit(auth.ctx.membership)
+  const data = await loadTeamSnapshot(auth.ctx.membership.orgId, auth.session.uid, activeUnitId)
   return { ok: true, data }
 }
 
