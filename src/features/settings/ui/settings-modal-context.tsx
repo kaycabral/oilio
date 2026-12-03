@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react'
 
 type SettingsModalContextValue = {
-  reload: () => void
+  reload: () => Promise<void>
 }
 
 const SettingsModalContext = createContext<SettingsModalContextValue | null>(null)
@@ -11,5 +11,6 @@ const SettingsModalContext = createContext<SettingsModalContextValue | null>(nul
 export const SettingsModalProvider = SettingsModalContext.Provider
 
 export function useSettingsReload(): (() => void) | null {
-  return useContext(SettingsModalContext)?.reload ?? null
+  const reload = useContext(SettingsModalContext)?.reload
+  return reload ? () => void reload() : null
 }
