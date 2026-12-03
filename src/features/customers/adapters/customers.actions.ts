@@ -11,7 +11,8 @@ import {
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
-import { getCustomerUserId } from '@/shared/org/customer-read'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
+import { claimCustomerHomeUnit, getCustomerUserId } from '@/shared/org/customer-read'
 import { upsertCustomerWithUser } from '@/shared/org/customer-upsert'
 import { getCustomerDeletionImpact, type CustomerDeletionImpact } from '@/shared/org/delete-guard'
 import { guardCapability, requireManagerCtx } from '@/shared/org/membership'
@@ -64,6 +65,11 @@ export async function registerWalkInCustomer(
     birthDate: parsed.birthDate,
   })
   if (!result.ok) return result
+
+  const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
+  if (activeUnitId) {
+    await claimCustomerHomeUnit(r.ctx.membership.orgId, result.customerId, activeUnitId)
+  }
 
   revalidatePath('/customers')
   return { ok: true, customerId: result.customerId }

@@ -277,17 +277,23 @@ isOneToOne: false
                   ]
                 },"customers": {
                   Row: {
-                    "acquisition": Json | null,"archived_at": string | null,"created_at": string,"deactivated_at": string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
+                    "acquisition": Json | null,"archived_at": string | null,"created_at": string,"deactivated_at": string | null,"home_unit_id": string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "acquisition"?: Json | null,"archived_at"?: string | null,"created_at": string,"deactivated_at"?: string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
+                    "acquisition"?: Json | null,"archived_at"?: string | null,"created_at": string,"deactivated_at"?: string | null,"home_unit_id"?: string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
                   }
                   Update: {
-                    "acquisition"?: Json | null,"archived_at"?: string | null,"created_at"?: string,"deactivated_at"?: string | null,"id"?: string,"org_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "acquisition"?: Json | null,"archived_at"?: string | null,"created_at"?: string,"deactivated_at"?: string | null,"home_unit_id"?: string | null,"id"?: string,"org_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "customers_home_unit_fk"
+      columns: ["org_id","home_unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["org_id","id"]
+    },{
       foreignKeyName: "customers_org_id_fk"
       columns: ["org_id"]
 isOneToOne: false
@@ -881,6 +887,9 @@ isOneToOne: false
                            },
 "create_org":
 { Args: { "p_name": string,"p_slug": string,"p_vertical": string }; Returns: string
+                           },
+"customer_ids_in_unit":
+{ Args: { "p_org_id": string,"p_unit_id": string }; Returns: string[]
                            },
 "invite_preview":
 { Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
