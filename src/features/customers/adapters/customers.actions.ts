@@ -1,6 +1,7 @@
 'use server'
 
 import { isUnitPubliclyLive, parseBirthDate } from '@/domain'
+import { generateInviteToken } from '@/features/invites/adapters/invite-token'
 import { sessionDb } from '@/shared/db/client'
 import {
   CUSTOMERS_ORG_MOBILE_UNIQUE,
@@ -11,6 +12,7 @@ import {
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
+import type { CustomerClaim } from '@/shared/invite/client-invite'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { claimCustomerHomeUnit, getCustomerUserId } from '@/shared/org/customer-read'
 import { upsertCustomerWithUser } from '@/shared/org/customer-upsert'
@@ -24,7 +26,8 @@ import { revalidatePath } from 'next/cache'
 
 export type CustomerMutationResult = { ok: true } | { ok: false; error: string }
 
-export type RecordClientInviteResult = { ok: true } | { ok: false; error: string }
+export type IssueCustomerInviteResult =
+  { ok: true; claim: CustomerClaim | null } | { ok: false; error: string }
 
 export type CustomerFormInput = {
   name: string
@@ -46,6 +49,19 @@ function parseCustomerForm(input: CustomerFormInput): ParsedCustomerForm | { err
   const birth = parseBirthDate(input.birthDate)
   if (!birth.ok) return { error: birth.error }
   return { name, mobile, birthDate: birth.value }
+}
+
+function parseInviteForm(
+  input: CustomerFormInput,
+): { name: string | null; mobile: string; birthDate: string | null } | { error: string } {
+  const name = input.name.trim().replace(/\s+/g, ' ')
+  if (name.length === 1) return { error: 'Informe o nome do cliente' }
+  if (name.length > 120) return { error: 'Nome muito longo' }
+  const mobile = normalizeBrazilMobile(input.mobile)
+  if (!mobile) return { error: 'Informe um WhatsApp com DDD e 9 dígitos (ex.: 11 91234-5678)' }
+  const birth = parseBirthDate(input.birthDate)
+  if (!birth.ok) return { error: birth.error }
+  return { name: name.length === 0 ? null : name, mobile, birthDate: birth.value }
 }
 
 export async function registerWalkInCustomer(
@@ -114,9 +130,10 @@ export async function updateCustomer(
   return { ok: true }
 }
 
-export async function recordClientInviteIssued(input: {
+export async function issueCustomerInvite(input: {
   unitSlug: string
-}): Promise<RecordClientInviteResult> {
+  customer: CustomerFormInput
+}): Promise<IssueCustomerInviteResult> {
   const r = await guardCapability('canManageCustomers')
   if (!r.ok) return r
 
@@ -124,12 +141,29 @@ export async function recordClientInviteIssued(input: {
   const unitSlug = input.unitSlug.trim()
   if (unitSlug.length === 0) return { ok: false, error: 'Selecione a unidade do convite' }
 
+  const parsed = parseInviteForm(input.customer)
+  if ('error' in parsed) return { ok: false, error: parsed.error }
+
   const units = await listUnitsForOrg(orgId)
   const unit = units.find((u) => u.slug === unitSlug)
   if (!unit) return { ok: false, error: 'Unidade não encontrada' }
   if (!isUnitPubliclyLive(unit)) {
     return { ok: false, error: 'Essa unidade ainda não está com agendamento público ativo' }
   }
+
+  const { raw, hash } = generateInviteToken()
+  const db = await sessionDb()
+  const { data, error } = await db.rpc('issue_customer_invite', {
+    p_org_id: orgId,
+    p_unit_id: unit.id,
+    p_name: parsed.name ?? undefined,
+    p_mobile: parsed.mobile,
+    p_token_hash: hash,
+    p_birth_date: parsed.birthDate ?? undefined,
+  })
+  if (error) return { ok: false, error: messageForCategory(classifyError(error)) }
+  const row = data[0]
+  if (!row) return { ok: false, error: 'Não foi possível gerar o convite' }
 
   await emitClientFunnelEvent({
     event: 'client_invite_issued',
@@ -141,7 +175,11 @@ export async function recordClientInviteIssued(input: {
     medium: 'invite',
   })
 
-  return { ok: true }
+  revalidatePath('/customers')
+  return {
+    ok: true,
+    claim: row.has_account ? null : { customerId: row.customer_id, token: raw },
+  }
 }
 
 export async function getCustomerDeletionImpactAction(

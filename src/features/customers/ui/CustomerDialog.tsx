@@ -3,7 +3,7 @@
 import { PhoneInput } from '@/components/PhoneInput'
 import { isUnitPubliclyLive, type Customer } from '@/domain'
 import {
-  recordClientInviteIssued,
+  issueCustomerInvite,
   registerWalkInCustomer,
   updateCustomer,
 } from '@/features/customers/adapters/customers.actions'
@@ -22,7 +22,7 @@ import {
   Input,
   WhatsappIcon,
 } from '@cbrl/design'
-import { useId, useMemo, useState, useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 function todayIso(): string {
@@ -58,32 +58,6 @@ export function CustomerDialog({
   const mobileValid = normalizeBrazilMobile(mobile) !== null
   const canSubmit = name.trim().length >= 2 && mobileValid
 
-  const invite = useMemo(
-    () =>
-      activeUnit
-        ? buildClientInviteWhatsapp({
-            rawPhone: mobile,
-            baseUrl: resolveBaseUrlClient(),
-            orgName: org.name,
-            invite: {
-              orgSlug: org.slug,
-              unitSlug: activeUnit.slug,
-              intent: 'signup',
-              attribution: {
-                source: 'whatsapp',
-                medium: 'invite',
-                campaign: null,
-                content: null,
-                term: null,
-                actorId: user.uid,
-                intent: 'signup',
-              },
-            },
-          })
-        : null,
-    [mobile, org.name, org.slug, activeUnit, user.uid],
-  )
-
   function reset(): void {
     setName(customer?.name ?? '')
     setMobile(customer?.mobile ? formatBrazilPhone(customer.mobile) : '')
@@ -114,13 +88,50 @@ export function CustomerDialog({
   }
 
   function onInvite(): void {
-    if (!invite?.ok || !activeUnit) return
-    window.open(invite.href, '_blank', 'noopener,noreferrer')
-    startTransition(() => {
-      void recordClientInviteIssued({ unitSlug: activeUnit.slug })
+    if (!activeUnit || !mobileValid) return
+    setError(null)
+    const tab = window.open('', '_blank')
+    startTransition(async () => {
+      const res = await issueCustomerInvite({
+        unitSlug: activeUnit.slug,
+        customer: { name, mobile, birthDate },
+      })
+      const link = res.ok
+        ? buildClientInviteWhatsapp({
+            rawPhone: mobile,
+            baseUrl: resolveBaseUrlClient(),
+            orgName: org.name,
+            invite: {
+              orgSlug: org.slug,
+              unitSlug: activeUnit.slug,
+              intent: 'signup',
+              attribution: {
+                source: 'whatsapp',
+                medium: 'invite',
+                campaign: null,
+                content: null,
+                term: null,
+                actorId: user.uid,
+                intent: 'signup',
+              },
+              claim: res.claim ?? undefined,
+            },
+          })
+        : res
+      if (!link.ok) {
+        tab?.close()
+        setError(link.error)
+        return
+      }
+      if (tab) {
+        tab.opener = null
+        tab.location.href = link.href
+      } else {
+        window.location.href = link.href
+      }
+      toast.success('Convite aberto no WhatsApp')
+      handleOpenChange(false)
     })
-    toast.success('Convite aberto no WhatsApp')
-    handleOpenChange(false)
   }
 
   return (
@@ -172,7 +183,7 @@ export function CustomerDialog({
                   variant="link"
                   size="sm"
                   className="h-auto p-0"
-                  disabled={!invite?.ok || pending}
+                  disabled={!mobileValid || pending}
                   onClick={onInvite}
                 >
                   <WhatsappIcon className="size-3.5" />
