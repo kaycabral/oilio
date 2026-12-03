@@ -104,8 +104,7 @@ export function CustomersList({
       empty={{
         icon: <Users />,
         title: 'Nenhum cliente cadastrado',
-        description:
-          'Convide seu primeiro cliente: você informa o WhatsApp e ele faz o próprio cadastro pelo link.',
+        description: 'Cadastre seu primeiro cliente na hora ou envie um convite pelo WhatsApp.',
         actionSlot: <ClientInviteDialog />,
       }}
       filteredEmpty={{

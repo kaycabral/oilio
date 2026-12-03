@@ -3,10 +3,18 @@
 import { isUnitPubliclyLive } from '@/domain'
 import { useOrg } from '@/shared/org/org-context'
 import { resolveBaseUrlClient } from '@/shared/site-url-client'
-import { Button, Dialog, DialogTrigger, SheetDialogContent } from '@cbrl/design'
+import {
+  Button,
+  Dialog,
+  DialogTrigger,
+  SegmentedControl,
+  SegmentedControlItem,
+  SheetDialogContent,
+} from '@cbrl/design'
 import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { ClientInviteForm } from './ClientInviteForm'
+import { WalkInCustomerForm } from './WalkInCustomerForm'
 
 export function ClientInviteDialog({
   trigger,
@@ -25,6 +33,8 @@ export function ClientInviteDialog({
 
   const activeUnit = units.find((u) => u.id === activeUnitId) ?? null
   const canInvite = activeUnit !== null && isUnitPubliclyLive(activeUnit)
+  const [mode, setMode] = useState<'invite' | 'walk-in' | null>(null)
+  const effectiveMode = mode ?? (canInvite ? 'invite' : 'walk-in')
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -41,12 +51,24 @@ export function ClientInviteDialog({
       <SheetDialogContent
         title="Novo cliente"
         description={
-          canInvite
-            ? `O convite é para a unidade ${activeUnit.name}. Informe o WhatsApp do cliente — ele faz o próprio cadastro pelo link, você não digita os dados dele.`
-            : 'Para cadastrar clientes, ative o agendamento público desta unidade.'
+          effectiveMode === 'invite'
+            ? `O convite é para a unidade ${activeUnit?.name ?? 'ativa'}. Informe o WhatsApp do cliente — ele faz o próprio cadastro pelo link.`
+            : 'Cadastro rápido na recepção: só nome e WhatsApp. O cliente pode completar o perfil depois.'
         }
       >
-        {canInvite ? (
+        <SegmentedControl
+          role="radiogroup"
+          aria-label="Forma de cadastro"
+          value={effectiveMode}
+          onValueChange={(v) => {
+            if (v === 'invite' || v === 'walk-in') setMode(v)
+          }}
+        >
+          <SegmentedControlItem value="invite">Enviar convite</SegmentedControlItem>
+          <SegmentedControlItem value="walk-in">Cadastrar agora</SegmentedControlItem>
+        </SegmentedControl>
+        {effectiveMode === 'walk-in' ? <WalkInCustomerForm onDone={() => setOpen(false)} /> : null}
+        {effectiveMode === 'invite' && canInvite ? (
           <ClientInviteForm
             unitSlug={activeUnit.slug}
             baseUrl={resolveBaseUrlClient()}
@@ -54,13 +76,14 @@ export function ClientInviteDialog({
             orgName={org.name}
             actorId={user.uid}
           />
-        ) : (
+        ) : null}
+        {effectiveMode === 'invite' && !canInvite ? (
           <p className="text-muted-foreground text-ui rounded-md border border-dashed p-4">
-            A unidade {activeUnit?.name ?? 'ativa'} ainda não está com agendamento público ativo.
-            Publique o agendamento dela pra poder cadastrar clientes — ou troque de unidade no
-            seletor do topo.
+            A unidade {activeUnit?.name ?? 'ativa'} ainda não está com agendamento público ativo,
+            então o convite por link não está disponível. Use &quot;Cadastrar agora&quot; ou
+            publique o agendamento da unidade.
           </p>
-        )}
+        ) : null}
       </SheetDialogContent>
     </Dialog>
   )

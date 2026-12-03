@@ -7,6 +7,7 @@ import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { getCustomerUserId } from '@/shared/org/customer-read'
+import { upsertCustomerWithUser } from '@/shared/org/customer-upsert'
 import { getCustomerDeletionImpact, type CustomerDeletionImpact } from '@/shared/org/delete-guard'
 import { guardCapability, requireManagerCtx } from '@/shared/org/membership'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
@@ -17,6 +18,33 @@ import { revalidatePath } from 'next/cache'
 export type CustomerMutationResult = { ok: true } | { ok: false; error: string }
 
 export type RecordClientInviteResult = { ok: true } | { ok: false; error: string }
+
+export type RegisterWalkInCustomerResult =
+  { ok: true; customerId: string } | { ok: false; error: string }
+
+export async function registerWalkInCustomer(input: {
+  name: string
+  mobile: string
+}): Promise<RegisterWalkInCustomerResult> {
+  const r = await guardCapability('canManageCustomers')
+  if (!r.ok) return r
+
+  const name = input.name.trim().replace(/\s+/g, ' ')
+  if (name.length < 2) return { ok: false, error: 'Informe o nome do cliente' }
+  if (name.length > 120) return { ok: false, error: 'Nome muito longo' }
+
+  const result = await upsertCustomerWithUser({
+    orgId: r.ctx.membership.orgId,
+    name,
+    mobileRaw: input.mobile,
+    email: null,
+    birthDate: null,
+  })
+  if (!result.ok) return result
+
+  revalidatePath('/customers')
+  return { ok: true, customerId: result.customerId }
+}
 
 export async function recordClientInviteIssued(input: {
   unitSlug: string
