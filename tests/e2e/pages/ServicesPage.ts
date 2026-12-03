@@ -16,7 +16,7 @@ export class ServicesPage {
   }
 
   saveButton(): Locator {
-    return this.page.getByRole('button', { name: /salvar/i })
+    return this.page.getByRole('dialog').getByRole('button', { name: /salvar/i })
   }
 
   professionalsSelect(): Locator {

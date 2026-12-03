@@ -81,9 +81,9 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
     await chooseFilter(authedPage, 'Categoria', 'Todas')
 
     await rowAction(authedPage, new RegExp(svcName), 'Editar')
-    await expect(authedPage).toHaveURL(/\/catalog\/.+/)
+    await expect(authedPage.getByRole('dialog', { name: 'Editar item' })).toBeVisible()
     await fillCatalogName(authedPage, svcEdited)
-    const salvar = authedPage.locator('form').getByRole('button', { name: 'Salvar' })
+    const salvar = authedPage.getByRole('dialog').getByRole('button', { name: 'Salvar' })
     await expect(salvar).toBeEnabled()
     await salvar.click()
     await authedPage.waitForURL(/\/catalog$/)

@@ -51,7 +51,7 @@ test.describe('Snapshot do agendamento', () => {
     const services = new ServicesPage(authedPage)
     await services.gotoById(serviceId)
     await authedPage.getByRole('textbox', { name: 'Preço (R$)' }).fill('999,00')
-    await authedPage.locator('form').getByRole('button', { name: 'Salvar' }).click()
+    await authedPage.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
     await expect(authedPage).toHaveURL(/\/catalog$/)
 
     const agenda = new AgendaPage(authedPage)
