@@ -13,6 +13,8 @@ export const PG_EXCLUSION_VIOLATION = '23P01'
 
 export const USERS_MOBILE_UNIQUE = 'users_mobile_unique'
 
+export const CUSTOMERS_ORG_MOBILE_UNIQUE = 'customers_org_mobile_unique'
+
 const SQLSTATE = /^[0-9A-Z]{5}$/
 
 /** @remarks

@@ -5,12 +5,21 @@ import { PhoneInput } from '@/components/PhoneInput'
 import { type Role, roleDescription, roleLabel } from '@/domain'
 import { createInvite } from '@/features/team/adapters/team.actions'
 import { normalizeBrazilMobile } from '@cbrl/br/phone'
-import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@cbrl/design'
+import {
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@cbrl/design'
 import { useMemo, useRef, useState } from 'react'
 
 const INVITABLE_ROLES: Role[] = ['manager', 'member_operator', 'receptionist']
 
 export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string }) {
+  const [name, setName] = useState('')
   const [rawPhone, setRawPhone] = useState('')
   const [role, setRole] = useState<Role | ''>('')
   const [error, setError] = useState<string | null>(null)
@@ -18,7 +27,7 @@ export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string 
   const inviteRef = useRef<{ link: string; whatsappHref: string } | null>(null)
 
   const mobileValid = useMemo(() => normalizeBrazilMobile(rawPhone) !== null, [rawPhone])
-  const ready = mobileValid && role !== ''
+  const ready = name.trim().length >= 2 && mobileValid && role !== ''
 
   function resolveLinkPreview(): string {
     if (invite) return invite.link
@@ -33,6 +42,7 @@ export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string 
     if (!ready) return null
     setError(null)
     const formData = new FormData()
+    formData.set('name', name)
     formData.set('mobile', rawPhone)
     formData.set('role', role)
     const result = await createInvite(formData)
@@ -52,6 +62,23 @@ export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string 
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="invite-name" className="text-ui font-medium">
+          Nome do convidado
+        </Label>
+        <Input
+          id="invite-name"
+          name="name"
+          autoComplete="off"
+          maxLength={120}
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value)
+            inviteRef.current = null
+            setInvite(null)
+          }}
+        />
+      </div>
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col gap-1">
           <Label htmlFor="invite-mobile" className="text-ui font-medium">

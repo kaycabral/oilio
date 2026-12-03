@@ -43,5 +43,11 @@ export async function writeInvitePii(
 /** @remarks Erases the invite's WhatsApp in place (LGPD). */
 export async function deleteInvitePii(orgId: string, inviteId: string): Promise<void> {
   const db = await sessionDb()
-  must(await db.from('invites').update({ mobile: null }).eq('org_id', orgId).eq('id', inviteId))
+  must(
+    await db
+      .from('invites')
+      .update({ mobile: null, invitee_name: null })
+      .eq('org_id', orgId)
+      .eq('id', inviteId),
+  )
 }

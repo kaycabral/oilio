@@ -3,7 +3,6 @@ import { roleLabel } from '@/domain'
 import { getInvitePreview } from '@/features/invites/adapters/invite-preview'
 import { AcceptInviteForm } from '@/features/invites/ui/AcceptInviteForm'
 import { getSessionUser } from '@/shared/auth/session'
-import { getUserDoc } from '@/shared/org/membership'
 import { emitMemberFunnelEvent } from '@/shared/product/member-funnel-events'
 import { Typography } from '@cbrl/design'
 import { isSupabaseConfigured } from '@cbrl/supabase'
@@ -104,12 +103,6 @@ async function AcceptInvitePageContent({
         </a>
       </CenteredScreen>
     )
-  }
-
-  const user = await getUserDoc(session.uid)
-  if (!user?.completionCompleted) {
-    const next = encodeURIComponent(`/invites/${orgId}/${inviteId}?token=${token}`)
-    redirect(`/onboarding/profile?next=${next}`)
   }
 
   return (

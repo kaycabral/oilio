@@ -11,6 +11,7 @@ function customer(args: { id: string; name: string; mobile: string }): Customer 
     mobile: args.mobile,
     birthDate: null,
     avatarUrl: null,
+    hasAccount: false,
     archivedAt: null,
     deactivatedAt: null,
     acquisition: null,

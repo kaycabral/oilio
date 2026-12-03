@@ -1,6 +1,6 @@
 import { type Attribution } from '@/domain'
 import { sessionDb } from '@/shared/db/client'
-import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/errors'
+import { CUSTOMERS_ORG_MOBILE_UNIQUE, isUniqueViolation } from '@/shared/db/errors'
 import { toJsonOrNull } from '@/shared/db/mappers/json'
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
@@ -8,7 +8,7 @@ import { messageForCategory } from '@/shared/errors/messages'
 import { normalizeBrazilMobile } from '@cbrl/br/phone'
 
 const WHATSAPP_IN_USE_ERROR =
-  'Esse número de WhatsApp já pertence a outro cliente. Envie um convite para que a pessoa faça o próprio cadastro.'
+  'Esse WhatsApp já está cadastrado em um cliente deste estabelecimento. Busque o cliente na lista.'
 
 export type { StoredCustomer } from '@/domain'
 
@@ -47,7 +47,7 @@ export async function upsertCustomerWithUser(
     p_acquisition: toJsonOrNull(input.acquisition ?? null) ?? undefined,
   })
   if (error) {
-    if (isUniqueViolation(error, USERS_MOBILE_UNIQUE)) {
+    if (isUniqueViolation(error, CUSTOMERS_ORG_MOBILE_UNIQUE)) {
       return { ok: false, error: WHATSAPP_IN_USE_ERROR }
     }
     return { ok: false, error: messageForCategory(classifyError(error)) }

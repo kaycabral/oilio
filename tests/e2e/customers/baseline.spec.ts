@@ -25,11 +25,10 @@ test.describe('Customers — baseline (#17)', () => {
     const dialog = authedPage.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: 'Novo cliente' })).toBeVisible()
     await dialog.locator('input[name="whatsapp"]').fill(`119${Date.now().toString().slice(-8)}`)
-    await expect(dialog.getByRole('textbox', { name: 'Link do convite' })).toHaveValue(/\/signup\?/)
-    await expect(dialog.getByRole('button', { name: /abrir no whatsapp/i })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Enviar convite pelo WhatsApp' })).toBeEnabled()
   })
 
-  test('listar → ver → excluir (cliente materializado)', async ({ org, authedPage }) => {
+  test('listar → editar → excluir (cliente materializado)', async ({ org, authedPage }) => {
     await seedCustomer(org.orgId, {
       name: 'Cliente Baseline',
       mobile: uniqueWhatsapp(),
@@ -38,15 +37,17 @@ test.describe('Customers — baseline (#17)', () => {
     await authedPage.goto('/customers')
     await expect(authedPage.getByText('Cliente Baseline')).toBeVisible({ timeout: 5000 })
 
-    await rowAction(authedPage, /Cliente Baseline/, 'Ver')
-    await expect(authedPage).toHaveURL(/\/customers\/.+/)
-    await expect(authedPage.getByRole('heading', { name: 'Cliente Baseline' })).toBeVisible()
-    await expect(authedPage.getByRole('button', { name: 'Salvar' })).toBeHidden()
-    await authedPage.goto('/customers')
+    await rowAction(authedPage, /Cliente Baseline/, 'Editar')
+    const edit = authedPage.getByRole('dialog')
+    await edit.locator('input[name="name"]').fill('Cliente Baseline Editado')
+    await edit.getByRole('button', { name: 'Salvar' }).click()
+    await expect(edit).toBeHidden()
+    await expect(authedPage).toHaveURL(/\/customers(\?.*)?$/)
+    await expect(authedPage.getByText('Cliente Baseline Editado')).toBeVisible()
 
     await rowAction(authedPage, /Cliente Baseline/, 'Excluir')
     const dialog = authedPage.getByRole('alertdialog')
-    await dialog.getByRole('textbox').fill('Cliente Baseline')
+    await dialog.getByRole('textbox').fill('Cliente Baseline Editado')
     await dialog.getByRole('button', { name: 'Excluir' }).click()
     await expect(listItem(authedPage, /Cliente Baseline/)).toBeHidden({
       timeout: 5000,

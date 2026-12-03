@@ -82,6 +82,9 @@ export async function createInvite(formData: FormData): Promise<CreateInviteResu
 
   const rawPhone = formString(formData, 'mobile')
   const role = formString(formData, 'role')
+  const inviteeName = formString(formData, 'name').trim().replace(/\s+/g, ' ')
+  if (inviteeName.length < 2) return { ok: false, error: 'Informe o nome do convidado' }
+  if (inviteeName.length > 120) return { ok: false, error: 'Nome muito longo' }
 
   const mobile = normalizeBrazilMobile(rawPhone)
   if (!mobile) return { ok: false, error: 'Celular inválido' }
@@ -107,7 +110,7 @@ export async function createInvite(formData: FormData): Promise<CreateInviteResu
   }
   const base = await resolveBaseUrl()
 
-  const failed = await attempt(() => insertInvite(stored, mobile))
+  const failed = await attempt(() => insertInvite(stored, mobile, inviteeName))
   if (failed) return failed
 
   const inviteLink = `${base}/invites/${ctx.membership.orgId}/${stored.id}?token=${raw}`

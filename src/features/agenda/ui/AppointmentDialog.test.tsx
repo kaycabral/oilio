@@ -82,6 +82,7 @@ function buildCustomer(): Customer {
     mobile: '5511999999999',
     birthDate: null,
     avatarUrl: null,
+    hasAccount: false,
     archivedAt: null,
     deactivatedAt: null,
     acquisition: null,

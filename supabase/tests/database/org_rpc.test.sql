@@ -1,7 +1,7 @@
 -- Org lifecycle functions (20261201190200_org_rpc.sql): onboarding, invite
 -- acceptance and customer registration, called through the Data API roles.
 BEGIN;
-SELECT plan(29);
+SELECT plan(42);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -53,6 +53,8 @@ FROM public.orgs o,
      (VALUES ('inv-pro', 'member_operator', 'secret-pro', interval '1 day'),
              ('inv-old', 'receptionist', 'secret-old', interval '-1 day')) AS v(id, role, token, ttl)
 WHERE o.slug = 'barbearia-2';
+UPDATE public.invites SET mobile = '5511955554444', invitee_name = 'Nome do Convite' WHERE id = 'inv-pro';
+UPDATE public.users SET display_name = NULL WHERE uid = 'pro';
 CREATE TEMP TABLE ids AS SELECT org_id AS org FROM public.orgs WHERE slug = 'barbearia-2';
 GRANT SELECT ON ids TO anon, authenticated;
 
@@ -105,7 +107,7 @@ SELECT lives_ok($$ SELECT * FROM public.register_customer((SELECT org FROM ids),
 SELECT results_eq($$ SELECT u.display_name, u.mobile FROM public.customers c JOIN public.users u ON u.uid = c.user_id $$,
   $$ VALUES ('Ana', '5511912345678') $$, 'the customer and their user exist');
 SELECT throws_ok($$ SELECT * FROM public.register_customer((SELECT org FROM ids), 'Bia', '5511912345678') $$,
-  '23505', NULL, 'a WhatsApp in use is refused');
+  '23505', NULL, 'a WhatsApp already registered in the org is refused');
 
 SELECT pg_temp.as_user('late');
 SELECT results_eq($$ SELECT created FROM public.join_org_as_customer((SELECT org FROM ids)) $$,
@@ -136,6 +138,61 @@ SELECT results_eq($$ SELECT public.cancel_own_subscription((SELECT org FROM ids)
 RESET ROLE;
 SELECT results_eq($$ SELECT cancel_at_period_end, cancellation_reason FROM public.subscriptions WHERE id = 'sub-1' $$,
   $$ VALUES (true, 'self_cancel') $$, 'the subscription ends at the period end');
+
+-- walk-in numbers ---------------------------------------------------------------------
+SELECT lives_ok($$ UPDATE public.users SET mobile = '5511912345678', claimed_at = now() WHERE uid = 'late' $$,
+  'an account takes a number held only by an unclaimed customer');
+SELECT throws_ok($$ UPDATE public.users SET mobile = '5511912345678', claimed_at = now() WHERE uid = 'pro' $$,
+  '23505', NULL, 'two claimed accounts never share a number');
+INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at)
+VALUES ('other', 'other', 'Other', 'outra', 'barbershop', 'founder', '{}', now(), now());
+INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+VALUES ('other', 'other_founder', 'founder', 'owner', 'active', now(), private.default_permissions('owner'), now());
+SELECT pg_temp.as_user('founder');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT * FROM public.register_customer('other', 'Ana', '5511912345678') $$,
+  'another establishment registers the same person');
+RESET ROLE;
+
+-- update_customer -------------------------------------------------------------------
+SELECT pg_temp.as_user('founder');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT * FROM public.register_customer((SELECT org FROM ids), 'Bia', '5511900000002') $$,
+  'a second walk-in customer is registered');
+RESET ROLE;
+CREATE TEMP TABLE cust AS
+SELECT u.display_name AS name, c.id
+FROM public.customers c JOIN public.users u ON u.uid = c.user_id
+WHERE c.org_id = (SELECT org FROM ids);
+GRANT SELECT ON cust TO authenticated;
+
+SELECT pg_temp.as_user('founder');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT public.update_customer((SELECT org FROM ids), (SELECT id FROM cust WHERE name = 'Ana'),
+  ' Ana Souza ', '5511900000001', '1990-05-10') $$,
+  'a customer manager edits a customer without an account');
+SELECT throws_ok($$ SELECT public.update_customer((SELECT org FROM ids), (SELECT id FROM cust WHERE name = 'Ana'),
+  'Ana Souza', '5511900000002', NULL) $$,
+  '23505', NULL, 'a WhatsApp of another customer in the org is refused');
+SELECT throws_ok($$ SELECT public.update_customer((SELECT org FROM ids), (SELECT id FROM cust WHERE name = 'Late'),
+  'Outro Nome', '5511900000003', NULL) $$,
+  '42501', NULL, 'a customer with an account is never edited by the establishment');
+SELECT throws_ok($$ SELECT public.update_customer((SELECT org FROM ids), 'missing', 'X Y', '5511900000004', NULL) $$,
+  'P0002', NULL, 'an unknown customer is reported');
+SELECT pg_temp.as_user('pro');
+SELECT throws_ok($$ SELECT public.update_customer((SELECT org FROM ids), (SELECT id FROM cust WHERE name = 'Bia'),
+  'Bia', '5511900000005', NULL) $$,
+  '42501', NULL, 'without canManageCustomers nobody edits customers');
+RESET ROLE;
+SELECT results_eq($$ SELECT u.display_name, u.mobile, u.birth_date FROM public.users u
+  JOIN public.customers c ON c.user_id = u.uid WHERE c.id = (SELECT id FROM cust WHERE name = 'Ana') $$,
+  $$ VALUES ('Ana Souza', '5511900000001', '1990-05-10') $$, 'the edit is stored, name trimmed');
+SELECT results_eq($$ SELECT display_name FROM public.users WHERE uid = 'late' $$,
+  $$ VALUES ('Late') $$, 'the account holder keeps their own data');
+SELECT results_eq($$ SELECT completion_completed, mobile FROM public.users WHERE uid = 'pro' $$,
+  $$ VALUES (true, '5511955554444') $$, 'accepting an invite completes the profile with the invited WhatsApp');
+SELECT results_eq($$ SELECT display_name FROM public.users WHERE uid = 'pro' $$,
+  $$ VALUES ('Nome do Convite') $$, 'a login without a name takes the name from the invite');
 
 SELECT * FROM finish();
 ROLLBACK;

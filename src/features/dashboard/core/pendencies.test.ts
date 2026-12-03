@@ -49,6 +49,7 @@ function makeCustomer(p: Partial<Customer> & { createdAt: string; updatedAt: str
     mobile: '1',
     birthDate: null,
     avatarUrl: null,
+    hasAccount: false,
     archivedAt: null,
     deactivatedAt: null,
     acquisition: null,

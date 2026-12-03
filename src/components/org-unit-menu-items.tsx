@@ -150,7 +150,7 @@ export function OrgUnitMenuItems() {
           Novo negócio
         </DropdownMenuItem>
       ) : null}
-      <DropdownMenuSeparator />
+      {canSwitchOrg || canCreateOrg ? <DropdownMenuSeparator /> : null}
     </>
   )
 }

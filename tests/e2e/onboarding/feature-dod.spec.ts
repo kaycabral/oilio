@@ -41,10 +41,9 @@ test.describe('Feature 0008 — Definition of Done (onboarding just-in-time)', (
         dialog.locator('input[name="whatsapp"]'),
         `119${Date.now().toString().slice(-8)}`,
       )
-      await expect(dialog.getByRole('textbox', { name: 'Link do convite' })).toHaveValue(
-        /\/signup\?/,
-      )
-      await expect(dialog.getByRole('button', { name: /abrir no whatsapp/i })).toBeVisible()
+      await expect(
+        dialog.getByRole('button', { name: 'Enviar convite pelo WhatsApp' }),
+      ).toBeEnabled()
     })
   })
 

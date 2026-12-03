@@ -1,7 +1,7 @@
 import { canManageOrg, type Customer } from '@/domain'
 import { searchCustomers } from '@/features/customers/core/search-customers'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
-import { getCustomerById, listActiveCustomersForOrg } from '@/shared/org/customer-read'
+import { listActiveCustomersForOrg } from '@/shared/org/customer-read'
 import { requireCapabilityPage } from '@/shared/org/membership'
 import 'server-only'
 
@@ -29,9 +29,4 @@ export async function loadCustomersPage(
   })
 
   return { customers, searchQuery, canDelete, state }
-}
-
-export async function loadCustomerForView(customerId: string): Promise<Customer | null> {
-  const ctx = await requireCapabilityPage('canManageCustomers')
-  return getCustomerById(ctx.membership.orgId, customerId)
 }

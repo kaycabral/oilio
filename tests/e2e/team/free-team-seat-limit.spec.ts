@@ -5,6 +5,7 @@ import { uniqueWhatsapp } from '../helpers/session'
 
 async function submitInvite(dialog: Locator): Promise<void> {
   const mobile = uniqueWhatsapp().slice(2)
+  await dialog.getByLabel(/Nome do convidado/i).fill('Convidado Teste')
   await dialog.getByLabel(/WhatsApp do convidado/i).fill(mobile)
   await chooseOption(dialog, 'Papel', 'Recepção')
   await dialog.getByRole('button', { name: /Gerar e abrir no WhatsApp/i }).click()
