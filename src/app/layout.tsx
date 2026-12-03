@@ -1,4 +1,3 @@
-import { DebugErrorOverlay } from '@/components/debug-error-overlay'
 import { metadataBase } from '@/shared/metadata-base'
 import { ThemeProvider, Toaster } from '@cbrl/design'
 import { WebAnalytics } from '@cbrl/next/analytics'
@@ -63,7 +62,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
           <Toaster />
-          <DebugErrorOverlay />
         </ThemeProvider>
         {process.env.VERCEL_ENV === 'production' ? (
           <WebAnalytics redactRoutes={ANALYTICS_REDACTED_ROUTES} />
