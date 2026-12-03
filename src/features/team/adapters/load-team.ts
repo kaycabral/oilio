@@ -8,10 +8,10 @@ import {
   type Membership,
   type OperationalStatus,
 } from '@/domain'
-import type { TeamEntry } from '@/features/team/core/team-view'
+import { isInviteExpired, orderTeamEntries, type TeamEntry } from '@/features/team/core/team-view'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { getUsersByIds } from '@/shared/db/users'
-import { listInvitesForOrg, listInvitesForUnit } from '@/shared/org/invite-read'
+import { listPendingTeamInvites } from '@/shared/org/invite-read'
 import { listMemberOperationsForOrg } from '@/shared/org/member-operation-read'
 import { listMembershipsForOrg } from '@/shared/org/membership'
 import { resolveBaseUrl } from '@/shared/site-url'
@@ -62,7 +62,7 @@ export async function loadTeamSnapshot(
 
   const [allMemberships, invites, memberOperations, catalogItems] = await Promise.all([
     listMembershipsForOrg(orgId),
-    activeUnitId ? listInvitesForUnit(orgId, activeUnitId) : listInvitesForOrg(orgId),
+    listPendingTeamInvites(orgId, activeUnitId),
     listMemberOperationsForOrg(orgId),
     listCatalogItems(orgId),
   ])
@@ -79,7 +79,13 @@ export async function loadTeamSnapshot(
   const members = allMemberships.filter(
     (m) => m.status !== 'revoked' && (activeUnitId === null || canAccessUnit(m, activeUnitId)),
   )
-  const pendingInvites = invites.filter((i) => i.status === 'pending')
+  const now = new Date()
+  const inviteEntries = invites.map(({ invite, inviteeName }): TeamEntry => ({
+    kind: 'invite',
+    invite,
+    inviteeName,
+    expired: isInviteExpired(invite, now),
+  }))
 
   const { displayNameByUserId, mobileByUserId, birthDateByUserId } =
     await loadMemberIdentities(members)
@@ -88,16 +94,16 @@ export async function loadTeamSnapshot(
     currentUserId,
     orgId,
     baseUrl,
-    entries: [
-      ...members.map((member): TeamEntry => ({ kind: 'member', member })),
-      ...pendingInvites.map((invite): TeamEntry => ({ kind: 'invite', invite })),
-    ],
+    entries: orderTeamEntries(
+      [...members.map((member): TeamEntry => ({ kind: 'member', member })), ...inviteEntries],
+      currentUserId,
+    ),
     displayNameByUserId,
     mobileByUserId,
     birthDateByUserId,
     operationalByUserId,
     memberOperationByUserId,
     services: catalogItems.filter(isCatalogService),
-    pendingCount: pendingInvites.length,
+    pendingCount: inviteEntries.filter((e) => e.kind === 'invite' && !e.expired).length,
   }
 }

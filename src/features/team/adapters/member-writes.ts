@@ -107,7 +107,7 @@ export async function patchMembership(
 export async function insertInvite(
   invite: StoredInvite,
   mobile: string,
-  inviteeName: string,
+  inviteeName: string | null,
   unitId: string | null,
 ): Promise<void> {
   const db = await sessionDb()
@@ -118,6 +118,22 @@ export async function insertInvite(
       unit_id: unitId,
     }),
   )
+}
+
+export async function revokePendingInvites(
+  orgId: string,
+  match: { inviteId: string } | { mobile: string },
+): Promise<number> {
+  const db = await sessionDb()
+  const base = db
+    .from('invites')
+    .update({ status: 'revoked', updated_at: new Date().toISOString() })
+    .eq('org_id', orgId)
+    .eq('status', 'pending')
+  const scoped =
+    'inviteId' in match ? base.eq('id', match.inviteId) : base.eq('mobile', match.mobile)
+  const rows = must(await scoped.select('id'))
+  return rows.length
 }
 
 /** @remarks Sets the units a member works in (`null` = every unit) through `set_member_units`. */
