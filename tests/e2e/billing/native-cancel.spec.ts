@@ -25,12 +25,15 @@ test.describe('Cobrança — cancelamento nativo (brief 0090)', { tag: '@critica
     })
   })
 
-  test('não-owner (manager) não vê a ação de cancelamento', async ({ authedPage, org }) => {
-    await setMembershipRole(`${org.orgId}_${org.uid}`, 'manager')
+  test.describe('gerente com assinatura paga', () => {
+    test.use({ orgInput: { tier: 'pro' } })
 
-    await authedPage.goto('/settings/billing')
-    await expect(authedPage.getByRole('heading', { name: 'Cobrança' })).toBeVisible()
-    await expect(authedPage.getByRole('heading', { name: 'Cancelamento' })).toHaveCount(0)
-    await expect(authedPage.getByRole('button', { name: 'Cancelar plano' })).toHaveCount(0)
+    test('gerente também vê a zona de cancelamento', async ({ authedPage, org }) => {
+      await setMembershipRole(`${org.orgId}_${org.uid}`, 'manager')
+
+      await authedPage.goto('/settings/billing')
+      await expect(authedPage.getByText('Cancelamento', { exact: true })).toBeVisible()
+      await expect(authedPage.getByRole('button', { name: 'Cancelar plano' })).toBeVisible()
+    })
   })
 })
