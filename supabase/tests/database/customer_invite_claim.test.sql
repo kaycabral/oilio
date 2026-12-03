@@ -1,4 +1,4 @@
--- Customer invite claim (20261205100000_customer_invite_claim.sql): the front
+-- Customer invite claim (20261205110000_customer_invite_claim.sql): the front
 -- desk's customer row is folded into the account that opens the invite, without
 -- duplicating the customer and without taking over another account's WhatsApp.
 BEGIN;
