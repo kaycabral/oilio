@@ -124,7 +124,7 @@ test.describe('Profissional — escopo dos próprios dados (brief 0075)', () => 
     await expect(page).toHaveURL(/\/agenda$/)
   })
 
-  test('diálogo de novo agendamento: picker só com o próprio nome e sem "Cadastrar novo"', async ({
+  test('diálogo de novo agendamento: picker só com o próprio nome e sem "Novo cliente"', async ({
     context,
     page,
     org,
@@ -147,7 +147,7 @@ test.describe('Profissional — escopo dos próprios dados (brief 0075)', () => 
     await agenda.goto(APPT_DATE)
     const dialog = await agenda.openNewAppointmentDialog()
 
-    await expect(dialog.getByRole('button', { name: /Cadastrar novo/ })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: /Novo cliente/ })).toHaveCount(0)
 
     await dialog.getByRole('combobox', { name: 'Profissional' }).click()
     const listbox = page.getByRole('listbox')

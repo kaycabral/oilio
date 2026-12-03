@@ -215,7 +215,7 @@ export function AgendaView({
               icon={<CalendarDays />}
               title="Comece cadastrando uma unidade"
               description="A agenda precisa de uma unidade com horários de funcionamento para exibir os encaixes."
-              actionSlot={<Link href={'/units/new'}>Cadastrar unidade</Link>}
+              actionSlot={<Link href={'/units/new'}>Nova unidade</Link>}
             />
           )
         }

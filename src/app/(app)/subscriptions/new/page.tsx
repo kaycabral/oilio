@@ -31,7 +31,7 @@ export default async function NewSubscriptionPage() {
         <EmptyState
           title="Cadastre um plano antes de criar assinaturas"
           description="Nenhum plano ativo cadastrado."
-          actionSlot={<Link href="/plans/new">Cadastrar plano</Link>}
+          actionSlot={<Link href="/plans/new">Novo plano</Link>}
         />
       </Main>
     )

@@ -53,9 +53,10 @@ test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () =
 
       const plansRes = await authedPage.goto('/plans')
       expect(plansRes?.status()).toBe(200)
-      await expect(
-        authedPage.getByRole('link', { name: /Cadastrar plano|Novo plano/ }),
-      ).toHaveAttribute('href', '/plans/new')
+      await expect(authedPage.getByRole('link', { name: /Novo plano/ })).toHaveAttribute(
+        'href',
+        '/plans/new',
+      )
       await expect(authedPage.getByRole('link', { name: 'Fazer upgrade' })).toHaveCount(0)
 
       await authedPage.goto('/reports')

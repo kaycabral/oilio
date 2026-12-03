@@ -3,14 +3,14 @@ import { expect, test } from '../fixtures'
 const AREAS = [
   {
     path: '/catalog?kind=service',
-    cta: 'Cadastrar item',
+    cta: 'Novo item',
     newPath: '/catalog/new\\?kind=service',
     title: /nenhum item no catálogo/i,
   },
-  { path: '/plans', cta: 'Cadastrar plano', newPath: '/plans/new', title: /nenhum plano/i },
+  { path: '/plans', cta: 'Novo plano', newPath: '/plans/new', title: /nenhum plano/i },
   {
     path: '/catalog?kind=product',
-    cta: 'Cadastrar item',
+    cta: 'Novo item',
     newPath: '/catalog/new\\?kind=product',
     title: /nenhum item no catálogo/i,
   },

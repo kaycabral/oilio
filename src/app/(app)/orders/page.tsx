@@ -21,7 +21,7 @@ export default async function OrdersPage({
           icon={<Store />}
           title="Nenhuma unidade ativa"
           description="Cadastre uma unidade para registrar vendas e atendimentos."
-          actionSlot={<Link href="/units/new">Cadastrar unidade</Link>}
+          actionSlot={<Link href="/units/new">Nova unidade</Link>}
         />
       </Main>
     )
