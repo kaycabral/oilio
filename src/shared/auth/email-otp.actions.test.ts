@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('server-only', () => ({}))
+vi.mock('next/headers', () => ({
+  headers: () => Promise.resolve(new Headers({ origin: 'https://www.oilio.com.br' })),
+}))
 vi.mock('@cbrl/log', () => ({ logger: { warn: vi.fn() } }))
 vi.mock('./upsert-user', () => ({ upsertUser: mocks.upsertUser }))
 vi.mock('@cbrl/supabase/server', () => ({
@@ -32,7 +35,10 @@ describe('sendEmailOtpAction', () => {
     expect(await sendEmailOtpAction('  Ana@Example.com ')).toEqual({ ok: true })
     expect(mocks.signInWithOtp).toHaveBeenCalledWith({
       email: 'ana@example.com',
-      options: { shouldCreateUser: true },
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: 'https://www.oilio.com.br/auth/callback?next=%2Fdashboard',
+      },
     })
   })
 

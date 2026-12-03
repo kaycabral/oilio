@@ -1,5 +1,6 @@
 'use client'
 
+import { AUTH_EMAIL_INPUT_ID } from '@/components/auth-brand'
 import { sendEmailOtpAction, verifyEmailOtpAction } from '@/shared/auth/email-otp.actions'
 import { Button, Field, FieldError, Input } from '@cbrl/design'
 import { useState, useTransition, type FormEvent, type ReactNode } from 'react'
@@ -22,7 +23,7 @@ export function EmailOtpSignIn({ next, leading }: EmailOtpSignInProps) {
     event?.preventDefault()
     setError(null)
     startTransition(async () => {
-      const result = await sendEmailOtpAction(email)
+      const result = await sendEmailOtpAction(email, next)
       if (!result.ok) return setError(result.error)
       setCode('')
       setStep('code')
@@ -46,6 +47,7 @@ export function EmailOtpSignIn({ next, leading }: EmailOtpSignInProps) {
         <form className="flex flex-col gap-3" onSubmit={send} noValidate>
           <Field data-invalid={error ? true : undefined}>
             <Input
+              id={AUTH_EMAIL_INPUT_ID}
               aria-label="E-mail"
               type="email"
               autoComplete="email"
@@ -69,9 +71,11 @@ export function EmailOtpSignIn({ next, leading }: EmailOtpSignInProps) {
   return (
     <form className="text-ui flex flex-col gap-5 text-center" onSubmit={verify} noValidate>
       <p className="text-muted-foreground">
-        Para continuar, insira o código enviado para
+        Para continuar, clique no link enviado para
         <br />
         <span className="text-foreground font-medium">{email}</span>
+        <br />
+        ou insira o código do e-mail aqui.
       </p>
       <p className="text-muted-foreground">
         Não recebeu o e-mail?{' '}
@@ -94,7 +98,7 @@ export function EmailOtpSignIn({ next, leading }: EmailOtpSignInProps) {
             inputMode="numeric"
             pattern="[0-9]*"
             maxLength={6}
-            placeholder="Informe o código de 6 dígitos"
+            placeholder="Informe o código"
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             aria-invalid={error ? true : undefined}

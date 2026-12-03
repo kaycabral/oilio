@@ -29,7 +29,7 @@ describe('EmailOtpSignIn', () => {
     vi.stubGlobal('location', { ...window.location, assign })
     actions.verify.mockResolvedValue({ ok: true })
     await requestCode()
-    expect(actions.send).toHaveBeenCalledWith('ana@example.com')
+    expect(actions.send).toHaveBeenCalledWith('ana@example.com', '/agenda')
     expect(screen.getByText(/ana@example.com/)).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Código'), { target: { value: '12a3456' } })
