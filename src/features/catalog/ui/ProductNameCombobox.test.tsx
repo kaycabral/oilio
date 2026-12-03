@@ -143,6 +143,20 @@ describe('ProductNameCombobox', () => {
     expect(onDismiss).toHaveBeenCalled()
   })
 
+  it('Esc com a lista aberta não chega ao dialog que envolve o campo', () => {
+    const { input, onDismiss } = renderCombobox({ suggestions: SUGGESTIONS })
+    const dialogEscape = vi.fn()
+    document.addEventListener('keydown', dialogEscape, { capture: true })
+    input.focus()
+    fireEvent.focus(input)
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    fireEvent.keyDown(input, { key: 'Escape' })
+    document.removeEventListener('keydown', dialogEscape, { capture: true })
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(onDismiss).toHaveBeenCalledTimes(1)
+    expect(dialogEscape).not.toHaveBeenCalled()
+  })
+
   it('blur fecha a lista e aborta a busca SINCRONAMENTE (sem timer diferido)', () => {
     const { input, onDismiss } = renderCombobox({ suggestions: SUGGESTIONS })
     fireEvent.focus(input)

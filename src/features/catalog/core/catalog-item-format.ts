@@ -52,3 +52,9 @@ export function resolveDefaultNewUnitIds(
   if (units.length === 1) return [units[0]!.id]
   return []
 }
+
+export function catalogItemDeleteDescription(removable: boolean): string {
+  return removable
+    ? 'O item será removido em definitivo. Nenhuma comanda aberta ou assinatura ativa o referencia.'
+    : 'O item está em comanda aberta ou coberto por assinatura ativa. Ele sai do catálogo, mas os vínculos atuais mantêm o registro congelado.'
+}

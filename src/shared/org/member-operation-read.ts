@@ -17,7 +17,11 @@ import {
 } from '@/shared/db/mappers/member-operation'
 import { must, uniqueIds } from '@/shared/db/query'
 import { getUsersByIds } from '@/shared/db/users'
-import { listBookableMemberUserIds, operatesFrontDesk } from '@/shared/org/membership'
+import {
+  listActiveOrgMemberships,
+  listBookableMemberUserIds,
+  operatesFrontDesk,
+} from '@/shared/org/membership'
 
 export type { MemberOperationPii, StoredMemberOperation } from '@/domain'
 
@@ -125,6 +129,15 @@ const byName = (a: MemberOperation, b: MemberOperation): number =>
 export async function listMemberOperationsForOrg(orgId: string): Promise<MemberOperation[]> {
   const enriched = await enrichMemberOperations(orgId, await readMemberOperations(orgId))
   return enriched.sort(byName)
+}
+
+export async function listActiveMemberOperationsForOrg(orgId: string): Promise<MemberOperation[]> {
+  const [memberOperations, memberships] = await Promise.all([
+    listMemberOperationsForOrg(orgId),
+    listActiveOrgMemberships(orgId),
+  ])
+  const activeUserIds = new Set(memberships.map((m) => m.userId))
+  return memberOperations.filter((p) => activeUserIds.has(p.userId))
 }
 
 export async function listBookableMemberOperationsForOrg(

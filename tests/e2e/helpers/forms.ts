@@ -19,7 +19,7 @@ export async function fillCatalogName(page: Page, value: string): Promise<void> 
   await name.click()
   await name.fill(value)
   await expect(name).toHaveValue(value)
-  await name.press('Escape')
+  await name.blur()
 }
 
 export async function enableUnitBusinessHours(

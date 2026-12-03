@@ -1,44 +1,12 @@
-import { Breadcrumbs } from '@/components/breadcrumbs'
-import { ResetAfterSubmit } from '@/components/reset-after-submit'
-import { RoutedEditorSheet } from '@/components/routed-editor-sheet'
-import { loadNewCatalogItemPage } from '@/features/catalog/adapters/load-catalog'
-import { CatalogItemForm } from '@/features/catalog/ui/CatalogItemForm'
-import { Main, PageHeader } from '@cbrl/design'
-import { connection } from 'next/server'
+import { normalizeCatalogItemKind } from '@/domain'
+import { toRoute } from '@/shared/routes'
+import { redirect } from 'next/navigation'
 
 export default async function NewCatalogItemPage({
   searchParams,
 }: {
   searchParams: Promise<{ kind?: string }>
 }) {
-  await connection()
-  const params = await searchParams
-  const { kind, units, categories } = await loadNewCatalogItemPage(params)
-
-  return (
-    <Main width="narrow">
-      <Breadcrumbs
-        crumbs={[
-          { label: 'Catálogo', href: '/catalog' },
-          { label: 'Novo', href: null },
-        ]}
-      />
-      <PageHeader title="Novo item" />
-      <ResetAfterSubmit>
-        <RoutedEditorSheet
-          title="Novo item"
-          closeHref="/catalog"
-          formId="new-catalog-form"
-          submitLabel="Criar"
-        >
-          <CatalogItemForm
-            kind={kind}
-            units={units}
-            categories={categories}
-            formId="new-catalog-form"
-          />
-        </RoutedEditorSheet>
-      </ResetAfterSubmit>
-    </Main>
-  )
+  const { kind } = await searchParams
+  redirect(toRoute(`/catalog?new=${normalizeCatalogItemKind(kind)}`))
 }

@@ -36,7 +36,7 @@ async function fillProductName(authedPage: Page, value: string): Promise<void> {
   await nameInput.click()
   await nameInput.fill(value)
   await expect(nameInput).toHaveValue(value)
-  await nameInput.press('Escape')
+  await nameInput.blur()
   await expect(authedPage.getByText('Buscando…')).toBeHidden()
   await expect(authedPage.getByRole('listbox')).toBeHidden()
 }

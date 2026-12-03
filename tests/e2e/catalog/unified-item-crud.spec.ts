@@ -11,7 +11,7 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
   test('render + empty state', async ({ authedPage }) => {
     await authedPage.goto('/catalog')
     await expect(authedPage.getByText(/nenhum item no catálogo/i)).toBeVisible()
-    await expect(authedPage.getByRole('link', { name: 'Novo item' })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Novo item' }).first()).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Catálogo' })).toBeHidden()
   })
 
@@ -96,6 +96,25 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
     await authedPage.getByRole('menuitem', { name: 'Excluir' }).click()
     await authedPage.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
     await expect(svcRow).toBeHidden({ timeout: 5000 })
+  })
+
+  test('editar item → Excluir na própria tela de edição', async ({ org, authedPage }) => {
+    const name = `Item Excluir ${Date.now()}`
+    const id = await seedCatalogItem(org.orgId, {
+      kind: 'product',
+      name,
+      categoryId: null,
+      commission: null,
+      unitIds: org.unitIds,
+    })
+
+    await authedPage.goto(`/catalog/${id}`)
+    await authedPage.getByRole('button', { name: 'Excluir' }).click()
+    const confirm = authedPage.getByRole('alertdialog')
+    await expect(confirm.getByRole('heading', { name: `Excluir "${name}"?` })).toBeVisible()
+    await confirm.getByRole('button', { name: 'Excluir' }).click()
+    await authedPage.waitForURL(/\/catalog$/)
+    await expect(listItem(authedPage, new RegExp(name))).toBeHidden()
   })
 
   test('/services e /products não resolvem mais (rotas deletadas, AC-10)', async ({

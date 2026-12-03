@@ -34,6 +34,22 @@ export function ProductNameCombobox({
 
   const showList = open && suggestions.length > 0
   const listboxId = 'catalog-name-listbox'
+  const onDismissRef = useRef(onDismiss)
+  onDismissRef.current = onDismiss
+
+  useEffect(() => {
+    if (!showList) return
+    function closeListFirst(e: KeyboardEvent): void {
+      if (e.key !== 'Escape' || document.activeElement !== inputRef.current) return
+      e.preventDefault()
+      e.stopPropagation()
+      setOpen(false)
+      setActiveIndex(-1)
+      onDismissRef.current()
+    }
+    window.addEventListener('keydown', closeListFirst, { capture: true })
+    return () => window.removeEventListener('keydown', closeListFirst, { capture: true })
+  }, [showList])
 
   function change(value: string): void {
     setOpen(true)

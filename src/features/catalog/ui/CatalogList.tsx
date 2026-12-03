@@ -4,6 +4,9 @@ import { RowActions, type RowAction } from '@/components/RowActions'
 import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
 import { isCatalogService } from '@/domain'
 import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
+import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-catalog'
+import { catalogItemDeleteDescription } from '@/features/catalog/core/catalog-item-format'
+import { CatalogItemDialog } from '@/features/catalog/ui/CatalogItemDialog'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
@@ -12,7 +15,7 @@ import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import { Badge, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { Handshake, Package, PackageOpen, Plus } from 'lucide-react'
-import Link from 'next/link'
+import { useEffect, useState } from 'react'
 
 export function CatalogList({
   items,
@@ -25,6 +28,8 @@ export function CatalogList({
   canManage,
   canDelete,
   isFiltered,
+  createForm,
+  openCreate,
 }: {
   items: WithCanDelete<CatalogItem>[]
   categoryLabelById: Map<string, string>
@@ -36,8 +41,26 @@ export function CatalogList({
   canManage: boolean
   canDelete: boolean
   isFiltered: boolean
+  createForm: CatalogCreateFormData | null
+  openCreate: boolean
 }) {
   const { setParams } = useListUrlControls()
+  const [createOpen, setCreateOpen] = useState(openCreate)
+  const [createKey, setCreateKey] = useState(0)
+
+  useEffect(() => {
+    if (openCreate) setCreateOpen(true)
+  }, [openCreate])
+
+  function openCreateDialog(): void {
+    setCreateKey((k) => k + 1)
+    setCreateOpen(true)
+  }
+
+  function onCreateOpenChange(open: boolean): void {
+    setCreateOpen(open)
+    if (!open && openCreate) setParams({ new: null })
+  }
   const { page, pageCount, pageItems, onPageChange } = useClientPagination(items, {
     resetKey: `${searchQuery}|${kindFilter}|${categoryFilter}`,
   })
@@ -46,15 +69,7 @@ export function CatalogList({
     <PageHeader
       title="Catálogo"
       primaryAction={
-        canManage
-          ? {
-              label: 'Novo item',
-              icon: Plus,
-              render: (children) => (
-                <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>{children}</Link>
-              ),
-            }
-          : undefined
+        createForm ? { label: 'Novo item', icon: Plus, onSelect: openCreateDialog } : undefined
       }
       toolbar={
         <>
@@ -97,60 +112,67 @@ export function CatalogList({
   )
 
   return (
-    <List
-      items={pageItems}
-      getKey={(it) => it.id}
-      isFiltered={isFiltered}
-      header={header}
-      pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
-      empty={{
-        icon: <PackageOpen />,
-        title: 'Nenhum item no catálogo',
-        description:
-          'Cadastre serviços e produtos em um único lugar. Use o filtro para alternar entre os tipos.',
-        ...(canManage
-          ? {
-              actionSlot: <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>Novo item</Link>,
-            }
-          : {}),
-      }}
-      filteredEmpty={{
-        title: 'Nenhum item corresponde a esses filtros.',
-        action: {
-          label: 'Limpar filtros',
-          onClick: () => setParams({ q: null, kind: null, categoryId: null }),
-        },
-      }}
-      renderItem={(it) => {
-        const isService = isCatalogService(it)
-        const categoryLabel = it.categoryId
-          ? (categoryLabelById.get(it.categoryId) ?? 'Sem categoria')
-          : '—'
-        const detail = isCatalogService(it) ? `${it.durationMinutes} min` : `Estoque: ${it.stock}`
+    <>
+      {createForm ? (
+        <CatalogItemDialog
+          key={createKey}
+          open={createOpen}
+          onOpenChange={onCreateOpenChange}
+          kind={createKind}
+          units={createForm.units}
+          categories={createForm.categories}
+          memberOperations={createForm.memberOperations}
+        />
+      ) : null}
+      <List
+        items={pageItems}
+        getKey={(it) => it.id}
+        isFiltered={isFiltered}
+        header={header}
+        pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
+        empty={{
+          icon: <PackageOpen />,
+          title: 'Nenhum item no catálogo',
+          description:
+            'Cadastre serviços e produtos em um único lugar. Use o filtro para alternar entre os tipos.',
+          ...(createForm ? { action: { label: 'Novo item', onClick: openCreateDialog } } : {}),
+        }}
+        filteredEmpty={{
+          title: 'Nenhum item corresponde a esses filtros.',
+          action: {
+            label: 'Limpar filtros',
+            onClick: () => setParams({ q: null, kind: null, categoryId: null }),
+          },
+        }}
+        renderItem={(it) => {
+          const isService = isCatalogService(it)
+          const categoryLabel = it.categoryId
+            ? (categoryLabelById.get(it.categoryId) ?? 'Sem categoria')
+            : '—'
+          const detail = isCatalogService(it) ? `${it.durationMinutes} min` : `Estoque: ${it.stock}`
 
-        const actions: RowAction[] = []
-        if (canManage)
-          actions.push({ kind: 'link', label: 'Editar', href: toRoute(`/catalog/${it.id}`) })
-        if (canDelete) {
-          actions.push({
-            kind: 'delete',
-            action: () => deleteCatalogItem(it.id),
-            title: `Excluir "${it.name}"?`,
-            description: it.canDelete
-              ? 'O item será removido em definitivo. Nenhuma comanda aberta ou assinatura ativa o referencia.'
-              : 'O item está em comanda aberta ou coberto por assinatura ativa. Ele sai do catálogo, mas os vínculos atuais mantêm o registro congelado.',
-          })
-        }
+          const actions: RowAction[] = []
+          if (canManage)
+            actions.push({ kind: 'link', label: 'Editar', href: toRoute(`/catalog/${it.id}`) })
+          if (canDelete) {
+            actions.push({
+              kind: 'delete',
+              action: () => deleteCatalogItem(it.id),
+              title: `Excluir "${it.name}"?`,
+              description: catalogItemDeleteDescription(it.canDelete),
+            })
+          }
 
-        return {
-          icon: isService ? <Handshake /> : <Package />,
-          title: it.name,
-          badge: it.active ? undefined : <Badge variant="secondary">Inativo</Badge>,
-          description: categoryLabel === '—' ? detail : `${categoryLabel} · ${detail}`,
-          trailing: formatBRLFromCents(it.priceCents),
-          actions: <RowActions actions={actions} label={`Ações de ${it.name}`} />,
-        }
-      }}
-    />
+          return {
+            icon: isService ? <Handshake /> : <Package />,
+            title: it.name,
+            badge: it.active ? undefined : <Badge variant="secondary">Inativo</Badge>,
+            description: categoryLabel === '—' ? detail : `${categoryLabel} · ${detail}`,
+            trailing: formatBRLFromCents(it.priceCents),
+            actions: <RowActions actions={actions} label={`Ações de ${it.name}`} />,
+          }
+        }}
+      />
+    </>
   )
 }

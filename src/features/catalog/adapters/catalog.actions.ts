@@ -33,7 +33,11 @@ import {
   getMemberOperationById,
   listMemberOperationIdsForService,
 } from '@/shared/org/member-operation-read'
-import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'
+import {
+  listActiveOrgMemberships,
+  requireManagerCtx,
+  requireOwnerCtx,
+} from '@/shared/org/membership'
 import { listUnitIds } from '@/shared/org/unit-read'
 import { runProductGate } from '@/shared/product'
 import { revalidatePath } from 'next/cache'
@@ -168,6 +172,13 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
       : {}
 
   const id = newId()
+  const memberOperationIds = parsed.kind === 'service' ? memberOperationIdsFromForm(formData) : null
+  const links =
+    memberOperationIds === null
+      ? []
+      : await planServiceMemberOperationLinks(orgId, linkTargetFor(id, parsed), memberOperationIds)
+  if (typeof links === 'string') return { ok: false, error: links }
+
   const now = new Date().toISOString()
   const item = toCatalogItem({
     id,
@@ -180,7 +191,9 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
   })
   const created = await attempt(() => insertCatalogItem(item))
   if (!created.ok) return { ok: false, error: created.error }
+  const linked = await applyServiceMemberOperationLinks(orgId, links)
   revalidatePath('/catalog')
+  if (!linked.ok) return linked
   return { ok: true }
 }
 
@@ -198,14 +211,29 @@ export async function updateCatalogItem(
 
   const existing = await getCatalogItemById(orgId, catalogItemId)
   if (!existing) return { ok: false, error: 'Item não encontrado' }
+  const memberOperationIds =
+    parsed.kind === 'service' && isCatalogService(existing)
+      ? memberOperationIdsFromForm(formData)
+      : null
+  const links =
+    memberOperationIds === null
+      ? []
+      : await planServiceMemberOperationLinks(
+          orgId,
+          linkTargetFor(catalogItemId, parsed),
+          memberOperationIds,
+        )
+  if (typeof links === 'string') return { ok: false, error: links }
   const updated = await attempt(() =>
     saveCatalogItem(
       toCatalogItem({ ...existing, ...changes, updatedAt: new Date().toISOString() }),
     ),
   )
   if (!updated.ok) return { ok: false, error: updated.error }
+  const linked = await applyServiceMemberOperationLinks(orgId, links)
   revalidatePath('/catalog')
-  return { ok: true }
+  revalidatePath(`/catalog/${catalogItemId}`)
+  return linked
 }
 
 export async function deleteCatalogItem(catalogItemId: string): Promise<CatalogItemMutationResult> {
@@ -249,7 +277,7 @@ export async function archiveCatalogItem(
 
 function nextCatalogServiceIdsFor(
   pro: MemberOperation,
-  service: { id: string; name: string; unitSet: ReadonlySet<string> },
+  service: ServiceLinkTarget,
   should: boolean,
 ): { ids: string[] } | { error: string } {
   if (should) {
@@ -265,43 +293,56 @@ function nextCatalogServiceIdsFor(
   return { ids: (pro.catalogServiceIds ?? []).filter((s) => s !== service.id) }
 }
 
-export async function setServiceMemberOperations(
-  serviceId: string,
-  memberOperationIds: string[],
-): Promise<CatalogItemMutationResult> {
-  const r = await requireManagerCtx()
-  if (!r.ok) return r
-  const orgId = r.ctx.membership.orgId
+type ServiceLinkTarget = { id: string; name: string; unitSet: ReadonlySet<string> }
+type ServiceLinkUpdate = { proId: string; nextCatalogServiceIds: string[] }
 
-  const service = await getCatalogItemById(orgId, serviceId)
-  if (!service || !isCatalogService(service)) return { ok: false, error: 'Serviço não encontrado' }
-  const serviceUnitSet = new Set(service.unitIds ?? [])
-
+async function planServiceMemberOperationLinks(
+  orgId: string,
+  service: ServiceLinkTarget,
+  memberOperationIds: readonly string[],
+): Promise<ServiceLinkUpdate[] | string> {
   const desired = new Set(memberOperationIds)
-  const currentlyLinked = new Set(await listMemberOperationIdsForService(orgId, serviceId))
-  const affectedIds = [...new Set([...desired, ...currentlyLinked])]
-  const updates: { proId: string; nextCatalogServiceIds: string[] }[] = []
-  for (const proId of affectedIds) {
+  const [currentlyLinked, activeUserIds] = await Promise.all([
+    listMemberOperationIdsForService(orgId, service.id).then((ids) => new Set(ids)),
+    listActiveOrgMemberships(orgId).then((ms) => new Set(ms.map((m) => m.userId))),
+  ])
+  const updates: ServiceLinkUpdate[] = []
+  for (const proId of new Set([...desired, ...currentlyLinked])) {
     const has = currentlyLinked.has(proId)
     const should = desired.has(proId)
     if (has === should) continue
     const pro = await getMemberOperationById(orgId, proId)
     if (!pro) continue
-    const next = nextCatalogServiceIdsFor(
-      pro,
-      { id: serviceId, name: service.name, unitSet: serviceUnitSet },
-      should,
-    )
-    if ('error' in next) return { ok: false, error: next.error }
+    if (should && !activeUserIds.has(pro.userId)) {
+      return `${pro.name || 'Profissional'} não faz mais parte da equipe.`
+    }
+    const next = nextCatalogServiceIdsFor(pro, service, should)
+    if ('error' in next) return next.error
     updates.push({ proId: pro.id, nextCatalogServiceIds: next.ids })
   }
+  return updates
+}
 
+async function applyServiceMemberOperationLinks(
+  orgId: string,
+  updates: readonly ServiceLinkUpdate[],
+): Promise<CatalogItemMutationResult> {
   for (const u of updates) {
     const res = await attempt(() =>
       setMemberOperationServices(orgId, u.proId, u.nextCatalogServiceIds),
     )
-    if (!res.ok) return { ok: false, error: res.error }
+    if (!res.ok) return res
   }
-  revalidatePath(`/catalog/${serviceId}`)
   return { ok: true }
+}
+
+function memberOperationIdsFromForm(formData: FormData): string[] | null {
+  if (formData.get('memberOperationsField') !== 'on') return null
+  return formData
+    .getAll('memberOperationIds')
+    .filter((v): v is string => typeof v === 'string' && v.length > 0)
+}
+
+function linkTargetFor(id: string, parsed: CatalogItemPayload): ServiceLinkTarget {
+  return { id, name: parsed.name, unitSet: new Set(parsed.unitIds ?? []) }
 }
