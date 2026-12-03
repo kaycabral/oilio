@@ -1,13 +1,7 @@
 'use client'
 
-import { DeleteAction } from '@/components/destructive/DeleteAction'
 import type { CatalogItem, CatalogItemKind, Category, MemberOperation, StoredUnit } from '@/domain'
-import {
-  createCatalogItem,
-  deleteCatalogItem,
-  updateCatalogItem,
-} from '@/features/catalog/adapters/catalog.actions'
-import { catalogItemDeleteDescription } from '@/features/catalog/core/catalog-item-format'
+import { createCatalogItem, updateCatalogItem } from '@/features/catalog/adapters/catalog.actions'
 import {
   CatalogItemFormFields,
   useCatalogItemFormState,
@@ -18,8 +12,6 @@ import { toast } from 'sonner'
 
 export type CatalogItemDialogEdit = {
   item: CatalogItem
-  canDelete: boolean
-  removable: boolean
 }
 
 export function CatalogItemDialog({
@@ -80,16 +72,6 @@ export function CatalogItemDialog({
         refresh={() => undefined}
       />
       {error ? <FieldError>{error}</FieldError> : null}
-      {item && edit?.canDelete ? (
-        <div className="flex justify-start">
-          <DeleteAction
-            action={() => deleteCatalogItem(item.id)}
-            title={`Excluir "${item.name}"?`}
-            description={catalogItemDeleteDescription(edit.removable)}
-            onDeleted={() => onOpenChange(false)}
-          />
-        </div>
-      ) : null}
     </CreateDialog>
   )
 }
