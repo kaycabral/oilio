@@ -3,7 +3,9 @@
 import {
   type CatalogItem,
   type CatalogItemKind,
+  type CatalogItemUnitOverride,
   type MemberOperation,
+  type Membership,
   type ServicePriceVisibility,
   isCatalogService,
   normalizeCatalogItemKind,
@@ -27,6 +29,7 @@ import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formCents, formString } from '@/shared/form-data'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getCategoryById } from '@/shared/org/category-read'
 import { canDeleteCatalogItem } from '@/shared/org/delete-guard'
 import {
@@ -60,17 +63,52 @@ type CatalogItemPayload = CatalogItem extends infer T
     : never
   : never
 
-async function orgUnitIds(orgId: string): Promise<Set<string>> {
-  return new Set(await listUnitIds(orgId))
-}
-
 async function orgCategoryExists(orgId: string, categoryId: string): Promise<boolean> {
   return (await getCategoryById(orgId, categoryId)) !== null
+}
+
+type UnitScope = {
+  unitIds: string[]
+  baseOverrides: Record<string, CatalogItemUnitOverride> | null
+  overrideUnitIds: string[]
+}
+
+function mergeUnitOverrides(
+  scope: UnitScope,
+  parsed: Record<string, CatalogItemUnitOverride> | null,
+): Record<string, CatalogItemUnitOverride> | null {
+  const next: Record<string, CatalogItemUnitOverride> = { ...(scope.baseOverrides ?? {}) }
+  for (const unitId of scope.overrideUnitIds) delete next[unitId]
+  Object.assign(next, parsed ?? {})
+  return Object.keys(next).length === 0 ? null : next
+}
+
+async function createUnitScope(
+  membership: Membership,
+): Promise<{ unitIds: string[]; activeUnitId: string | null } | string> {
+  const { activeUnitId } = await resolveActiveUnit(membership)
+  const unitIds = activeUnitId !== null ? [activeUnitId] : await listUnitIds(membership.orgId)
+  if (unitIds.length === 0) {
+    return 'Cadastre ao menos uma unidade em Unidades antes de criar itens.'
+  }
+  return { unitIds, activeUnitId }
+}
+
+function editUnitScope(existing: CatalogItem, activeUnitId: string | null): UnitScope {
+  const unitIds = existing.unitIds ?? []
+  const editsActiveOverride =
+    activeUnitId !== null && unitIds.length > 1 && unitIds.includes(activeUnitId)
+  return {
+    unitIds,
+    baseOverrides: existing.unitOverrides ?? null,
+    overrideUnitIds: editsActiveOverride ? [activeUnitId] : [],
+  }
 }
 
 async function parseCatalogItemForm(
   orgId: string,
   formData: FormData,
+  scope: UnitScope,
 ): Promise<CatalogItemPayload | string> {
   const kind: CatalogItemKind = normalizeCatalogItemKind(formData.get('kind'))
 
@@ -94,30 +132,17 @@ async function parseCatalogItemForm(
     formData.get('priceVisibility'),
   )
 
-  const unitIds = formData
-    .getAll('unitIds')
-    .filter((v): v is string => typeof v === 'string')
-    .filter((s) => s.length > 0)
-  if (unitIds.length === 0) {
-    return 'Selecione pelo menos uma unidade onde o item é oferecido.'
-  }
-  const known = await orgUnitIds(orgId)
-  const unknown = unitIds.filter((u) => !known.has(u))
-  if (unknown.length > 0) {
-    return `Unidade(s) desconhecida(s): ${unknown.join(', ')}`
-  }
-  const uniqueUnitIds = Array.from(new Set(unitIds))
-
-  const overrides = parseUnitOverrides(formData, uniqueUnitIds)
+  const overrides = parseUnitOverrides(formData, scope.overrideUnitIds)
   if (typeof overrides === 'string') return overrides
+  const unitOverrides = mergeUnitOverrides(scope, overrides)
 
   const common = {
     name,
     categoryId,
     priceCents,
     commission,
-    unitIds: uniqueUnitIds,
-    unitOverrides: overrides,
+    unitIds: scope.unitIds,
+    unitOverrides,
     publicVisible,
     priceVisibility,
     active,
@@ -163,7 +188,13 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
   const r = await requireManagerCtx()
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
-  const parsed = await parseCatalogItemForm(orgId, formData)
+  const unitScope = await createUnitScope(r.ctx.membership)
+  if (typeof unitScope === 'string') return { ok: false, error: unitScope }
+  const parsed = await parseCatalogItemForm(orgId, formData, {
+    unitIds: unitScope.unitIds,
+    baseOverrides: null,
+    overrideUnitIds: [],
+  })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
   const productFields =
@@ -176,7 +207,12 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
   const links =
     memberOperationIds === null
       ? []
-      : await planServiceMemberOperationLinks(orgId, linkTargetFor(id, parsed), memberOperationIds)
+      : await planServiceMemberOperationLinks(
+          orgId,
+          linkTargetFor(id, parsed),
+          memberOperationIds,
+          unitScope.activeUnitId,
+        )
   if (typeof links === 'string') return { ok: false, error: links }
 
   const now = new Date().toISOString()
@@ -204,13 +240,15 @@ export async function updateCatalogItem(
   const r = await requireManagerCtx()
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
-  const parsed = await parseCatalogItemForm(orgId, formData)
+  const [existing, { activeUnitId }] = await Promise.all([
+    getCatalogItemById(orgId, catalogItemId),
+    resolveActiveUnit(r.ctx.membership),
+  ])
+  if (!existing) return { ok: false, error: 'Item não encontrado' }
+  const parsed = await parseCatalogItemForm(orgId, formData, editUnitScope(existing, activeUnitId))
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
   const changes = parsed.kind === 'product' ? omitGtinFields(parsed) : parsed
-
-  const existing = await getCatalogItemById(orgId, catalogItemId)
-  if (!existing) return { ok: false, error: 'Item não encontrado' }
   const memberOperationIds =
     parsed.kind === 'service' && isCatalogService(existing)
       ? memberOperationIdsFromForm(formData)
@@ -222,6 +260,7 @@ export async function updateCatalogItem(
           orgId,
           linkTargetFor(catalogItemId, parsed),
           memberOperationIds,
+          activeUnitId,
         )
   if (typeof links === 'string') return { ok: false, error: links }
   const updated = await attempt(() =>
@@ -296,10 +335,31 @@ function nextCatalogServiceIdsFor(
 type ServiceLinkTarget = { id: string; name: string; unitSet: ReadonlySet<string> }
 type ServiceLinkUpdate = { proId: string; nextCatalogServiceIds: string[] }
 
+function linkUpdateFor(
+  pro: MemberOperation,
+  service: ServiceLinkTarget,
+  should: boolean,
+  {
+    activeUnitId,
+    activeUserIds,
+  }: { activeUnitId: string | null; activeUserIds: ReadonlySet<string> },
+): ServiceLinkUpdate | null | string {
+  if (activeUnitId !== null && !(pro.unitIds ?? []).includes(activeUnitId)) {
+    return should ? `${pro.name || 'Profissional'} não atende nesta unidade.` : null
+  }
+  if (should && !activeUserIds.has(pro.userId)) {
+    return `${pro.name || 'Profissional'} não faz mais parte da equipe.`
+  }
+  const next = nextCatalogServiceIdsFor(pro, service, should)
+  if ('error' in next) return next.error
+  return { proId: pro.id, nextCatalogServiceIds: next.ids }
+}
+
 async function planServiceMemberOperationLinks(
   orgId: string,
   service: ServiceLinkTarget,
   memberOperationIds: readonly string[],
+  activeUnitId: string | null,
 ): Promise<ServiceLinkUpdate[] | string> {
   const desired = new Set(memberOperationIds)
   const [currentlyLinked, activeUserIds] = await Promise.all([
@@ -313,12 +373,9 @@ async function planServiceMemberOperationLinks(
     if (has === should) continue
     const pro = await getMemberOperationById(orgId, proId)
     if (!pro) continue
-    if (should && !activeUserIds.has(pro.userId)) {
-      return `${pro.name || 'Profissional'} não faz mais parte da equipe.`
-    }
-    const next = nextCatalogServiceIdsFor(pro, service, should)
-    if ('error' in next) return next.error
-    updates.push({ proId: pro.id, nextCatalogServiceIds: next.ids })
+    const update = linkUpdateFor(pro, service, should, { activeUnitId, activeUserIds })
+    if (typeof update === 'string') return update
+    if (update !== null) updates.push(update)
   }
   return updates
 }

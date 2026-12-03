@@ -12,7 +12,7 @@ export default async function EditPlanPage({ params }: { params: Promise<{ id: s
 
   if (data.locked) notFound()
 
-  const { plan, units, catalogItems, categories } = data
+  const { plan, catalogItems, categories } = data
 
   return (
     <Main width="narrow">
@@ -26,7 +26,6 @@ export default async function EditPlanPage({ params }: { params: Promise<{ id: s
       <PlanForm
         key={plan.updatedAt}
         plan={plan}
-        units={units}
         catalogItems={catalogItems}
         categories={categories}
       />

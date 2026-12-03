@@ -86,7 +86,7 @@ test.describe('Active-unit operating context (#1050)', { tag: '@critical' }, () 
       await expect(authedPage.getByRole('main').getByText('R$ 111,00')).toBeHidden()
     })
 
-    test('Catálogo stays cross-unit regardless of the active unit (AC-06)', async ({
+    test('Catálogo lists only the items offered in the active unit', async ({
       context,
       org,
       authedPage,
@@ -100,12 +100,12 @@ test.describe('Active-unit operating context (#1050)', { tag: '@critical' }, () 
       await authedPage.goto('/catalog')
       await expect(authedPage.getByRole('heading', { name: 'Catálogo' })).toBeVisible()
       await expect(authedPage.getByRole('main').getByText('Servico So Unidade A')).toBeVisible()
-      await expect(authedPage.getByRole('main').getByText('Servico So Unidade B')).toBeVisible()
+      await expect(authedPage.getByRole('main').getByText('Servico So Unidade B')).toBeHidden()
 
       await setActiveUnitCookie(context, unitB!, baseURL ?? undefined)
       await authedPage.goto('/catalog')
-      await expect(authedPage.getByRole('main').getByText('Servico So Unidade A')).toBeVisible()
       await expect(authedPage.getByRole('main').getByText('Servico So Unidade B')).toBeVisible()
+      await expect(authedPage.getByRole('main').getByText('Servico So Unidade A')).toBeHidden()
     })
   })
 
