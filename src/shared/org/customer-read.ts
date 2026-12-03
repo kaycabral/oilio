@@ -21,6 +21,7 @@ function emptyEnrichment(c: StoredCustomer): Customer {
     mobile: '',
     birthDate: null,
     avatarUrl: null,
+    hasAccount: false,
     archivedAt: c.archivedAt ?? null,
     deactivatedAt: c.deactivatedAt ?? null,
   }
@@ -36,6 +37,7 @@ function mergeWithUser(c: StoredCustomer, u: User | undefined): Customer {
     mobile: blockedInOrg ? '' : (u.mobile ?? ''),
     birthDate: blockedInOrg ? null : u.birthDate,
     avatarUrl: resolveSubjectAvatar(u, { blockedInOrg }),
+    hasAccount: u.claimedAt !== null,
     archivedAt: c.archivedAt ?? null,
     deactivatedAt: c.deactivatedAt ?? null,
   }

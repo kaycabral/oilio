@@ -73,6 +73,7 @@ function makeCustomer(over: Partial<Customer>): Customer {
     mobile: '+5511900000000',
     birthDate: null,
     avatarUrl: null,
+    hasAccount: false,
     archivedAt: null,
     deactivatedAt: null,
     acquisition: null,

@@ -42,3 +42,45 @@ BEGIN
   RETURN QUERY SELECT new_customer, new_user;
 END
 $$;
+
+-- The establishment edits a customer it registered (no account of their own
+-- yet). A customer with an account manages their own profile.
+CREATE FUNCTION public.update_customer(
+  p_org_id text, p_customer_id text, p_name text, p_mobile text, p_birth_date text DEFAULT NULL)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  target text;
+  target_claimed timestamptz;
+BEGIN
+  IF NOT private.can(p_org_id, 'canManageCustomers') THEN
+    RAISE EXCEPTION 'canManageCustomers required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT c.user_id, u.claimed_at INTO target, target_claimed
+  FROM public.customers c JOIN public.users u ON u.uid = c.user_id
+  WHERE c.org_id = p_org_id AND c.id = p_customer_id AND c.deactivated_at IS NULL;
+  IF target IS NULL THEN
+    RAISE EXCEPTION 'customer not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF target_claimed IS NOT NULL THEN
+    RAISE EXCEPTION 'customer manages their own profile' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('customer-mobile:' || p_org_id || ':' || coalesce(p_mobile, '')));
+  IF p_mobile IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.customers c JOIN public.users u ON u.uid = c.user_id
+    WHERE c.org_id = p_org_id AND c.deactivated_at IS NULL AND u.mobile = p_mobile AND c.user_id <> target
+  ) THEN
+    RAISE EXCEPTION 'duplicate key value violates unique constraint "customers_org_mobile_unique"'
+      USING ERRCODE = '23505';
+  END IF;
+
+  UPDATE public.users
+  SET display_name = btrim(p_name), mobile = p_mobile, birth_date = p_birth_date, updated_at = now()
+  WHERE uid = target;
+END
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.update_customer(text, text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.update_customer(text, text, text, text, text) TO authenticated;

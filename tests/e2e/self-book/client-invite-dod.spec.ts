@@ -43,18 +43,34 @@ test.describe('brief 0077 — Feature-level DoD', { tag: '@critical' }, () => {
     await expect(page).toHaveURL(/\/login\?next=/)
   })
 
-  test('Cenário 2 — recepção convida sem digitar PII do cliente', async ({ authedPage }) => {
+  test('Cenário 2 — recepção convida só com o WhatsApp', async ({ authedPage }) => {
     await authedPage.goto('/customers')
     await authedPage.getByRole('button', { name: 'Novo cliente' }).click()
     const dialog = authedPage.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: 'Novo cliente' })).toBeVisible()
-    await expect(dialog.locator('input[name="name"]')).toHaveCount(0)
-    await expect(dialog.locator('input[name="email"]')).toHaveCount(0)
-    await expect(dialog.locator('input[name="birthDate"]')).toHaveCount(0)
+    const invite = dialog.getByRole('button', { name: 'Enviar convite pelo WhatsApp' })
+    await expect(invite).toBeDisabled()
     await dialog.locator('input[name="whatsapp"]').fill(`119${String(Date.now()).slice(-8)}`)
-    await expect(dialog.getByRole('textbox', { name: 'Link do convite' })).toHaveValue(
-      /\/signup\?.*from=/,
-    )
+    await expect(invite).toBeEnabled()
+    const popup = authedPage.waitForEvent('popup')
+    await invite.click()
+    const opened = await popup
+    expect(decodeURIComponent(opened.url())).toMatch(/wa\.me\/.*\/signup\?.*from=/)
+    await opened.close()
+    await expect(dialog).toBeHidden()
+  })
+
+  test('Cenário 2b — recepção cadastra na hora e continua na lista', async ({ authedPage }) => {
+    const name = `Walk-in ${Date.now()}`
+    await authedPage.goto('/customers')
+    await authedPage.getByRole('button', { name: 'Novo cliente' }).click()
+    const dialog = authedPage.getByRole('dialog')
+    await dialog.locator('input[name="name"]').fill(name)
+    await dialog.locator('input[name="whatsapp"]').fill(`119${String(Date.now()).slice(-8)}`)
+    await dialog.getByRole('button', { name: 'Cadastrar' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(authedPage).toHaveURL(/\/customers(\?.*)?$/)
+    await expect(authedPage.getByText(name)).toBeVisible()
   })
 
   test('Cenário 5 — logado mas incompleto é mandado completar antes de agendar', async ({

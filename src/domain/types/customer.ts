@@ -9,6 +9,7 @@ export const Customer = z.object({
   mobile: z.string(),
   birthDate: z.string().nullable(),
   avatarUrl: z.string().nullable(),
+  hasAccount: z.boolean(),
   archivedAt: z.string().nullable(),
   deactivatedAt: z.string().nullable(),
   acquisition: Attribution.nullable(),
@@ -22,6 +23,7 @@ export const StoredCustomer = Customer.omit({
   mobile: true,
   birthDate: true,
   avatarUrl: true,
+  hasAccount: true,
 })
 export type StoredCustomer = z.infer<typeof StoredCustomer>
 

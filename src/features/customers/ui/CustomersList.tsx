@@ -18,7 +18,7 @@ import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Avatar, AvatarFallback, AvatarImage, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
-import { ClientInviteDialog } from './ClientInviteDialog'
+import { CustomerDialog } from './CustomerDialog'
 
 function buildImpact(c: Customer): () => Promise<DeletionImpact> {
   return async () => {
@@ -71,7 +71,8 @@ export function CustomersList({
   const { page, pageCount, pageItems, onPageChange } = useClientPagination(customers, {
     resetKey: searchQuery,
   })
-  const [inviteOpen, setInviteOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [editing, setEditing] = useState<Customer | null>(null)
 
   const header = (
     <>
@@ -80,7 +81,7 @@ export function CustomersList({
         primaryAction={{
           label: 'Novo cliente',
           icon: UserPlus,
-          onSelect: () => setInviteOpen(true),
+          onSelect: () => setCreateOpen(true),
         }}
         toolbar={
           <ToolbarSearch
@@ -90,7 +91,17 @@ export function CustomersList({
           />
         }
       />
-      <ClientInviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+      <CustomerDialog open={createOpen} onOpenChange={setCreateOpen} />
+      {editing ? (
+        <CustomerDialog
+          key={editing.id}
+          open
+          customer={editing}
+          onOpenChange={(open) => {
+            if (!open) setEditing(null)
+          }}
+        />
+      ) : null}
     </>
   )
 
@@ -105,7 +116,7 @@ export function CustomersList({
         icon: <Users />,
         title: 'Nenhum cliente cadastrado',
         description: 'Cadastre seu primeiro cliente na hora ou envie um convite pelo WhatsApp.',
-        actionSlot: <ClientInviteDialog />,
+        action: { label: 'Novo cliente', onClick: () => setCreateOpen(true) },
       }}
       filteredEmpty={{
         title: 'Nenhum cliente corresponde a essa busca.',
@@ -115,6 +126,9 @@ export function CustomersList({
         const actions: RowAction[] = [
           { kind: 'link', label: 'Ver', href: toRoute(`/customers/${c.id}`) },
         ]
+        if (!c.hasAccount) {
+          actions.push({ kind: 'button', label: 'Editar', onClick: () => setEditing(c) })
+        }
         if (canDelete) {
           actions.push({
             kind: 'delete',
@@ -145,8 +159,8 @@ export function CustomersList({
           description: c.mobile ? formatBrazilPhone(c.mobile) : undefined,
           actions: (
             <>
-              <WhatsappAction phone={c.mobile} label={`WhatsApp de ${c.name}`} />
               <RowActions actions={actions} label={`Ações de ${c.name}`} />
+              <WhatsappAction phone={c.mobile} label={`WhatsApp de ${c.name}`} />
             </>
           ),
         }

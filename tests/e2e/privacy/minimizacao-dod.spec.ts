@@ -13,7 +13,7 @@ test.describe('Minimização de texto livre — DoD 0040 (#1108)', { tag: '@crit
     },
   })
 
-  test('cenário 1: convite de cliente sem campo de notas nem tags', async ({ authedPage }) => {
+  test('cenário 1: novo cliente sem campo de notas nem tags', async ({ authedPage }) => {
     await authedPage.goto('/customers')
     await authedPage.getByRole('button', { name: 'Novo cliente' }).click()
     const dialog = authedPage.getByRole('dialog')
@@ -22,7 +22,7 @@ test.describe('Minimização de texto livre — DoD 0040 (#1108)', { tag: '@crit
     await expect(dialog.locator('textarea[name="notes"]')).toHaveCount(0)
     await expect(dialog.getByText('Observações')).toHaveCount(0)
     await dialog.locator('input[name="whatsapp"]').fill(`119${String(Date.now()).slice(-8)}`)
-    await expect(dialog.getByRole('textbox', { name: 'Link do convite' })).toHaveValue(/\/signup\?/)
+    await expect(dialog.getByRole('button', { name: 'Enviar convite pelo WhatsApp' })).toBeEnabled()
   })
 
   test('cenário 2: detalhe da venda sem campo de observações (só desconto)', async ({

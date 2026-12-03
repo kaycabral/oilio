@@ -1,8 +1,13 @@
 'use server'
 
-import { isUnitPubliclyLive } from '@/domain'
+import { isUnitPubliclyLive, parseBirthDate } from '@/domain'
 import { sessionDb } from '@/shared/db/client'
-import { isForeignKeyViolation } from '@/shared/db/errors'
+import {
+  CUSTOMERS_ORG_MOBILE_UNIQUE,
+  isForeignKeyViolation,
+  isInsufficientPrivilege,
+  isUniqueViolation,
+} from '@/shared/db/errors'
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
@@ -13,37 +18,95 @@ import { guardCapability, requireManagerCtx } from '@/shared/org/membership'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
 import { eraseCustomerCascadeInOrg } from '@/shared/privacy/erase-customer-cascade'
 import { emitClientFunnelEvent } from '@/shared/product'
+import { normalizeBrazilMobile } from '@cbrl/br/phone'
 import { revalidatePath } from 'next/cache'
 
 export type CustomerMutationResult = { ok: true } | { ok: false; error: string }
 
 export type RecordClientInviteResult = { ok: true } | { ok: false; error: string }
 
+export type CustomerFormInput = {
+  name: string
+  mobile: string
+  birthDate: string
+}
+
 export type RegisterWalkInCustomerResult =
   { ok: true; customerId: string } | { ok: false; error: string }
 
-export async function registerWalkInCustomer(input: {
-  name: string
-  mobile: string
-}): Promise<RegisterWalkInCustomerResult> {
+type ParsedCustomerForm = { name: string; mobile: string; birthDate: string | null }
+
+function parseCustomerForm(input: CustomerFormInput): ParsedCustomerForm | { error: string } {
+  const name = input.name.trim().replace(/\s+/g, ' ')
+  if (name.length < 2) return { error: 'Informe o nome do cliente' }
+  if (name.length > 120) return { error: 'Nome muito longo' }
+  const mobile = normalizeBrazilMobile(input.mobile)
+  if (!mobile) return { error: 'Informe um WhatsApp com DDD e 9 dígitos (ex.: 11 91234-5678)' }
+  const birth = parseBirthDate(input.birthDate)
+  if (!birth.ok) return { error: birth.error }
+  return { name, mobile, birthDate: birth.value }
+}
+
+export async function registerWalkInCustomer(
+  input: CustomerFormInput,
+): Promise<RegisterWalkInCustomerResult> {
   const r = await guardCapability('canManageCustomers')
   if (!r.ok) return r
 
-  const name = input.name.trim().replace(/\s+/g, ' ')
-  if (name.length < 2) return { ok: false, error: 'Informe o nome do cliente' }
-  if (name.length > 120) return { ok: false, error: 'Nome muito longo' }
+  const parsed = parseCustomerForm(input)
+  if ('error' in parsed) return { ok: false, error: parsed.error }
 
   const result = await upsertCustomerWithUser({
     orgId: r.ctx.membership.orgId,
-    name,
-    mobileRaw: input.mobile,
+    name: parsed.name,
+    mobileRaw: parsed.mobile,
     email: null,
-    birthDate: null,
+    birthDate: parsed.birthDate,
   })
   if (!result.ok) return result
 
   revalidatePath('/customers')
   return { ok: true, customerId: result.customerId }
+}
+
+export async function updateCustomer(
+  customerId: string,
+  input: CustomerFormInput,
+): Promise<CustomerMutationResult> {
+  const r = await guardCapability('canManageCustomers')
+  if (!r.ok) return r
+  if (!customerId) return { ok: false, error: 'Cliente inválido' }
+
+  const parsed = parseCustomerForm(input)
+  if ('error' in parsed) return { ok: false, error: parsed.error }
+
+  const db = await sessionDb()
+  const { error } = await db.rpc('update_customer', {
+    p_org_id: r.ctx.membership.orgId,
+    p_customer_id: customerId,
+    p_name: parsed.name,
+    p_mobile: parsed.mobile,
+    p_birth_date: parsed.birthDate ?? undefined,
+  })
+  if (error) {
+    if (isUniqueViolation(error, CUSTOMERS_ORG_MOBILE_UNIQUE)) {
+      return {
+        ok: false,
+        error: 'Esse WhatsApp já está cadastrado em outro cliente deste estabelecimento.',
+      }
+    }
+    if (isInsufficientPrivilege(error)) {
+      return {
+        ok: false,
+        error: 'Esse cliente tem conta própria e mantém os próprios dados.',
+      }
+    }
+    return { ok: false, error: messageForCategory(classifyError(error)) }
+  }
+
+  revalidatePath('/customers')
+  revalidatePath(`/customers/${customerId}`)
+  return { ok: true }
 }
 
 export async function recordClientInviteIssued(input: {
