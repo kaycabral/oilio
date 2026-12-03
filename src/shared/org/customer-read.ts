@@ -63,6 +63,28 @@ export async function listActiveCustomersForOrg(orgId: string): Promise<Customer
   return all.filter((c) => c.archivedAt === null && c.deactivatedAt === null)
 }
 
+export async function listCustomerIdsInUnit(orgId: string, unitId: string): Promise<Set<string>> {
+  const db = await sessionDb()
+  const ids = must(await db.rpc('customer_ids_in_unit', { p_org_id: orgId, p_unit_id: unitId }))
+  return new Set(ids)
+}
+
+export async function claimCustomerHomeUnit(
+  orgId: string,
+  customerId: string,
+  unitId: string,
+): Promise<void> {
+  const db = await sessionDb()
+  must(
+    await db
+      .from('customers')
+      .update({ home_unit_id: unitId })
+      .eq('org_id', orgId)
+      .eq('id', customerId)
+      .is('home_unit_id', null),
+  )
+}
+
 export async function getCustomerById(orgId: string, customerId: string): Promise<Customer | null> {
   const db = await sessionDb()
   const row = must(
