@@ -6,6 +6,7 @@ import {
   MeSettingsModal,
   type MeSettingsUser,
 } from '@/features/me/ui/MeSettingsModal'
+import { useNewVersionNotice } from '@/hooks/use-new-version-notice'
 import { toRoute } from '@/shared/routes'
 import {
   Avatar,
@@ -25,6 +26,7 @@ const SETTINGS = { hash: `#${ME_SETTINGS_PREFIX}/account`, label: 'Configuraçõ
 
 export function MeShell({ user, children }: { user: MeSettingsUser; children: React.ReactNode }) {
   const pathname = usePathname()
+  useNewVersionNotice()
 
   return (
     <BaseAppShell

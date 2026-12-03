@@ -6,6 +6,7 @@ import { unitUsesAgenda } from '@/domain'
 import { NotificationBell } from '@/features/notifications/ui/NotificationBell'
 import { openSettings } from '@/features/settings/ui/open-settings'
 import { SettingsModal, settingsHash } from '@/features/settings/ui/SettingsModal'
+import { useNewVersionNotice } from '@/hooks/use-new-version-notice'
 import { isFeatureEnabled } from '@/shared/flags'
 import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
@@ -36,6 +37,7 @@ export function AppShell({
   const usesAgenda = units.some((u) => unitUsesAgenda(u))
   const sections = getNavSections(membership, { usesAgenda }, tier)
   useSettingsShortcut()
+  useNewVersionNotice()
 
   return (
     <OrgMenuProvider>
