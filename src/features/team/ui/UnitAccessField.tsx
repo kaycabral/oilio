@@ -1,29 +1,20 @@
 'use client'
 
+import { MultiSelect } from '@/components/MultiSelect'
 import type { Role, Unit } from '@/domain'
-import {
-  Checkbox,
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-  Switch,
-} from '@cbrl/design'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@cbrl/design'
 import { useId } from 'react'
 
-export function unitAccessCopy(role: Role): { legend: string; description: string } {
+export function unitAccessCopy(role: Role): { label: string; description: string } {
   if (role === 'member_operator') {
     return {
-      legend: 'Atende em',
-      description: 'O profissional aparece na agenda das unidades marcadas.',
+      label: 'Atende em',
+      description: 'O profissional aparece na agenda das unidades escolhidas.',
     }
   }
   return {
-    legend: 'Acesso às unidades',
-    description: 'O membro só vê e opera as unidades marcadas.',
+    label: 'Acesso às unidades',
+    description: 'O membro só vê e opera as unidades escolhidas.',
   }
 }
 
@@ -34,7 +25,7 @@ export function UnitAccessField({
   onAllUnitsChange,
   canGrantAll,
   selected,
-  onToggle,
+  onSelectedChange,
 }: {
   role: Role
   units: readonly Unit[]
@@ -42,49 +33,33 @@ export function UnitAccessField({
   onAllUnitsChange: (all: boolean) => void
   canGrantAll: boolean
   selected: ReadonlySet<string>
-  onToggle: (unitId: string, checked: boolean) => void
+  onSelectedChange: (next: Set<string>) => void
 }) {
-  const ids = useId()
+  const id = useId()
   const copy = unitAccessCopy(role)
-  const showAll = canGrantAll
+  const empty = !allUnits && selected.size === 0
 
   return (
-    <FieldSet>
-      <FieldLegend variant="label">{copy.legend}</FieldLegend>
-      <FieldDescription>{copy.description}</FieldDescription>
-      {showAll ? (
-        <Field orientation="horizontal">
-          <FieldContent>
-            <FieldLabel htmlFor={`${ids}-all`}>Todas as unidades</FieldLabel>
-            <FieldDescription>Inclui as que forem criadas depois.</FieldDescription>
-          </FieldContent>
-          <Switch
-            id={`${ids}-all`}
-            name="allUnits"
-            checked={allUnits}
-            onCheckedChange={onAllUnitsChange}
-          />
-        </Field>
-      ) : null}
-      {allUnits && showAll ? null : (
-        <>
-          {units.map((u) => (
-            <Field key={u.id} orientation="horizontal">
-              <Checkbox
-                id={`${ids}-${u.id}`}
-                name="unitIds"
-                value={u.id}
-                checked={selected.has(u.id)}
-                onCheckedChange={(checked) => onToggle(u.id, checked === true)}
-              />
-              <FieldLabel htmlFor={`${ids}-${u.id}`} className="font-normal">
-                {u.name}
-              </FieldLabel>
-            </Field>
-          ))}
-          {selected.size === 0 ? <FieldError>Escolha ao menos uma unidade.</FieldError> : null}
-        </>
-      )}
-    </FieldSet>
+    <Field>
+      <FieldLabel htmlFor={id}>{copy.label}</FieldLabel>
+      <MultiSelect
+        id={id}
+        options={units.map((u) => ({ value: u.id, label: u.name }))}
+        selected={selected}
+        onSelectedChange={onSelectedChange}
+        all={canGrantAll && allUnits}
+        onAllChange={canGrantAll ? onAllUnitsChange : null}
+        allLabel="Todas as unidades"
+        placeholder="Escolha as unidades"
+        searchPlaceholder="Buscar unidade"
+        emptyText="Nenhuma unidade encontrada."
+        countLabel={(n) => `${n} unidades`}
+        invalid={empty}
+      />
+      <FieldDescription>
+        {canGrantAll && allUnits ? 'Inclui as unidades criadas depois.' : copy.description}
+      </FieldDescription>
+      {empty ? <FieldError>Escolha ao menos uma unidade.</FieldError> : null}
+    </Field>
   )
 }

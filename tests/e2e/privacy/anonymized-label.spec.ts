@@ -94,7 +94,8 @@ test.describe('neutral label for anonymized accounts', () => {
     await expect(page.getByText('Daniel Profissional')).toHaveCount(0)
     await expect(page.getByText(/removido/i)).toHaveCount(0)
 
-    await page.getByRole('button', { name: `Editar ${label}`, exact: true }).click()
+    await page.getByRole('button', { name: `Ações de ${label}`, exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: label, exact: true })
     await expect(dialog.getByRole('heading', { name: label })).toBeVisible()
     await expect(page.getByText('Daniel Profissional')).toHaveCount(0)

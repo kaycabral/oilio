@@ -2,7 +2,6 @@
 
 import { type CatalogServiceItem, type MemberOperation, type Membership, type Role } from '@/domain'
 import { saveMember } from '@/features/team/adapters/team.actions'
-import { toggleInSet } from '@/features/team/core/member-dialog'
 import {
   computeEligibleServices,
   type CommissionKind,
@@ -10,18 +9,10 @@ import {
 } from '@/features/team/core/member-form'
 import { useOrg } from '@/shared/org/org-context'
 import { formatBrazilPhone } from '@cbrl/br/phone'
-import {
-  CreateDialog,
-  FieldDescription,
-  FieldError,
-  FieldLegend,
-  FieldSeparator,
-  FieldSet,
-} from '@cbrl/design'
+import { CreateDialog, FieldDescription, FieldError, FieldLegend, FieldSet } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { MemberStatusActions } from './MemberStatusActions'
 import { ProfessionalFields } from './ProfessionalFields'
 import { RolePicker } from './RolePicker'
 import { UnitAccessField } from './UnitAccessField'
@@ -85,7 +76,8 @@ export function MemberDialog({
     data.set('role', role)
     data.delete('allUnits')
     if (grantsAll) data.set('allUnits', 'on')
-    for (const id of hiddenUnitIds) data.append('unitIds', id)
+    data.delete('unitIds')
+    for (const id of [...unitIds, ...hiddenUnitIds]) data.append('unitIds', id)
     data.delete('catalogServiceIds')
     for (const s of eligibleServices) {
       if (catalogServiceIds.has(s.id)) data.append('catalogServiceIds', s.id)
@@ -127,7 +119,7 @@ export function MemberDialog({
           onAllUnitsChange={setAllUnits}
           canGrantAll={canGrantAll}
           selected={unitIds}
-          onToggle={(id, checked) => setUnitIds((prev) => toggleInSet(prev, id, checked))}
+          onSelectedChange={setUnitIds}
         />
       )}
 
@@ -146,16 +138,6 @@ export function MemberDialog({
       ) : null}
 
       {error ? <FieldError>{error}</FieldError> : null}
-
-      <FieldSeparator />
-      <MemberStatusActions
-        membership={membership}
-        name={member.displayName}
-        disabled={pending}
-        onError={setError}
-        onDone={close}
-        run={run}
-      />
     </CreateDialog>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { RowActions, type RowAction } from '@/components/RowActions'
 import type { Membership } from '@/domain'
 import { removeMemberFromTeam, setMemberStatus } from '@/features/team/adapters/team.actions'
 import {
@@ -16,39 +17,53 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  Button,
 } from '@cbrl/design'
-import { useState } from 'react'
+import { Pause, Pencil, Play, UserMinus } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
-export function MemberStatusActions({
+export function MemberRowActions({
   membership,
   name,
-  disabled,
-  onError,
-  onDone,
-  run,
+  onEdit,
 }: {
   membership: Membership
   name: string
-  disabled: boolean
-  onError: (message: string) => void
-  onDone: () => void
-  run: (work: () => Promise<void>) => void
+  onEdit: () => void
 }) {
+  const router = useRouter()
   const [action, setAction] = useState<MemberStatusAction | null>(null)
+  const [, startTransition] = useTransition()
   const suspended = membership.status === 'suspended'
   const copy = action ? memberActionCopy(action, suspended, name) : null
+
+  const actions: RowAction[] = [
+    { kind: 'button', label: 'Editar', icon: <Pencil />, onClick: onEdit },
+    {
+      kind: 'button',
+      label: suspended ? 'Reativar acesso' : 'Suspender acesso',
+      icon: suspended ? <Play /> : <Pause />,
+      onClick: () => setAction('suspend'),
+    },
+    {
+      kind: 'button',
+      label: 'Remover da equipe',
+      icon: <UserMinus />,
+      destructive: true,
+      onClick: () => setAction('remove'),
+    },
+  ]
 
   function confirm(): void {
     const chosen = action
     setAction(null)
     if (!chosen) return
-    run(async () => {
+    startTransition(async () => {
       if (chosen === 'remove') {
         const res = await removeMemberFromTeam(membership.userId)
         if (!res.ok) {
-          onError(res.error)
+          toast.error(res.error)
           return
         }
         toast.success(memberActionCopy(chosen, suspended, name).done)
@@ -57,38 +72,18 @@ export function MemberStatusActions({
       } else {
         const res = await setMemberStatus(membership.userId, suspended ? 'active' : 'suspended')
         if (!res.ok) {
-          onError(res.error)
+          toast.error(res.error)
           return
         }
         toast.success(memberActionCopy(chosen, suspended, name).done)
       }
-      onDone()
+      router.refresh()
     })
   }
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled}
-          onClick={() => setAction('suspend')}
-        >
-          {suspended ? 'Reativar acesso' : 'Suspender acesso'}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="text-destructive"
-          disabled={disabled}
-          onClick={() => setAction('remove')}
-        >
-          Remover da equipe
-        </Button>
-      </div>
+      <RowActions actions={actions} label={`Ações de ${name}`} />
       <AlertDialog open={copy !== null} onOpenChange={(open) => !open && setAction(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

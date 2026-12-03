@@ -12,7 +12,10 @@ async function readMembershipStatus(orgId: string, membershipId: string): Promis
 test.describe('Equipe — suspender/reativar membro (#1053)', { tag: '@critical' }, () => {
   test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
 
-  test('diálogo mostra a ação; suspender suspende; reativar volta', async ({ org, authedPage }) => {
+  test('menu da linha mostra a ação; suspender suspende; reativar volta', async ({
+    org,
+    authedPage,
+  }) => {
     const member = await seedAuthUser()
     await seedMembershipFor(org.orgId, member.uid, { role: 'receptionist' })
     const membershipId = membershipDocId(org.orgId, member.uid)
@@ -23,8 +26,7 @@ test.describe('Equipe — suspender/reativar membro (#1053)', { tag: '@critical'
     await pros.gotoList()
     await expect(pros.memberRow('E2E Invitee')).toContainText('Ativo')
 
-    const dialog = await pros.openMember('E2E Invitee')
-    await dialog.getByRole('button', { name: 'Suspender acesso', exact: true }).click()
+    await pros.rowAction('E2E Invitee', 'Suspender acesso')
     await pros.confirm('Suspender')
     await expect(authedPage.getByText('Acesso suspenso')).toBeVisible()
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('suspended')
@@ -32,8 +34,7 @@ test.describe('Equipe — suspender/reativar membro (#1053)', { tag: '@critical'
     await pros.gotoList()
     await expect(pros.memberRow('E2E Invitee')).toContainText('Suspenso')
 
-    const reopened = await pros.openMember('E2E Invitee')
-    await reopened.getByRole('button', { name: 'Reativar acesso', exact: true }).click()
+    await pros.rowAction('E2E Invitee', 'Reativar acesso')
     await pros.confirm('Reativar')
     await expect(authedPage.getByText('Acesso reativado')).toBeVisible()
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('active')

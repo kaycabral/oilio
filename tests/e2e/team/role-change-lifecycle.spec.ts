@@ -64,7 +64,7 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
         unitIds: [org.unitIds[0]!],
       })
       await pros.openMember('E2E Invitee')
-      await pros.serviceCheckbox('Corte Operável').check()
+      await pros.toggleOptions('Serviços', ['Corte Operável'])
       await pros.saveButton().click()
       await expect(authedPage.getByText('Membro atualizado').first()).toBeVisible()
 

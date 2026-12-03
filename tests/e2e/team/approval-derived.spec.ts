@@ -86,12 +86,12 @@ test.describe(
       await expect(pros.incompleteBadge('Profissional 1')).toBeVisible()
 
       await pros.openMember('Profissional 1')
-      await pros.serviceCheckbox('Corte').check()
+      await pros.toggleOptions('Serviços', ['Corte'])
       await pros.saveButton().click()
       await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
       await pros.gotoList()
-      await expect(pros.editButton('Profissional 1')).toBeVisible()
+      await expect(pros.actionsButton('Profissional 1')).toBeVisible()
       await expect(pros.incompleteBadge('Profissional 1')).toHaveCount(0)
 
       const booking = new PublicBookingPage(page, orgSlug(org.orgId))

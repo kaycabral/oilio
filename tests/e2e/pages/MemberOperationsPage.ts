@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 
 export class MemberOperationsPage {
+  private openName: string | null = null
+
   constructor(private readonly page: Page) {}
 
   async gotoList(): Promise<void> {
@@ -24,20 +26,31 @@ export class MemberOperationsPage {
       .filter({ hasText: name })
   }
 
-  editButton(name: string): Locator {
-    return this.page.getByRole('button', { name: `Editar ${name}`, exact: true })
+  actionsButton(name: string): Locator {
+    return this.page.getByRole('button', { name: `Ações de ${name}`, exact: true })
+  }
+
+  async rowAction(
+    name: string,
+    item: 'Editar' | 'Suspender acesso' | 'Reativar acesso' | 'Remover da equipe',
+  ): Promise<void> {
+    await this.actionsButton(name).click()
+    await this.page.getByRole('menuitem', { name: item, exact: true }).click()
   }
 
   async openMember(name: string): Promise<Locator> {
     await this.gotoList()
-    await this.editButton(name).click()
-    const dialog = this.page.getByRole('dialog', { name, exact: true })
+    await this.rowAction(name, 'Editar')
+    this.openName = name
+    const dialog = this.dialog()
     await dialog.waitFor()
     return dialog
   }
 
   dialog(): Locator {
-    return this.page.getByRole('dialog').last()
+    return this.openName === null
+      ? this.page.getByRole('dialog').last()
+      : this.page.getByRole('dialog', { name: this.openName, exact: true })
   }
 
   dialogTitle(): Locator {
@@ -56,8 +69,25 @@ export class MemberOperationsPage {
     return this.memberRow(name).getByText('Cadastro incompleto', { exact: true })
   }
 
-  serviceCheckbox(name: string): Locator {
-    return this.dialog().getByRole('checkbox', { name, exact: true })
+  multiSelect(label: 'Atende em' | 'Acesso às unidades' | 'Serviços'): Locator {
+    return this.dialog().getByRole('combobox', { name: label, exact: true })
+  }
+
+  option(name: string): Locator {
+    return this.page.getByRole('option', { name, exact: true })
+  }
+
+  pickedMark(option: Locator): Locator {
+    return option.locator('svg.opacity-100')
+  }
+
+  async toggleOptions(
+    label: 'Atende em' | 'Acesso às unidades' | 'Serviços',
+    names: string[],
+  ): Promise<void> {
+    await this.multiSelect(label).click()
+    for (const name of names) await this.option(name).click()
+    await this.page.keyboard.press('Escape')
   }
 
   saveButton(): Locator {
@@ -72,8 +102,8 @@ export class MemberOperationsPage {
   }
 
   async removeMember(name: string): Promise<void> {
-    const dialog = await this.openMember(name)
-    await dialog.getByRole('button', { name: 'Remover da equipe', exact: true }).click()
+    await this.gotoList()
+    await this.rowAction(name, 'Remover da equipe')
     await this.confirm('Remover')
   }
 }

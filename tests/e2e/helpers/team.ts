@@ -5,8 +5,9 @@ export const teamRow = (page: Page, text: string): Locator =>
 
 export async function openMember(page: Page, name: string): Promise<void> {
   await teamRow(page, name)
-    .getByRole('button', { name: `Editar ${name}`, exact: true })
+    .getByRole('button', { name: `Ações de ${name}`, exact: true })
     .click()
+  await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
   await page.getByRole('dialog', { name, exact: true }).waitFor()
 }
 

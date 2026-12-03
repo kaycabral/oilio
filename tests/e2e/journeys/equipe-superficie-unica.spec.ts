@@ -34,7 +34,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       const dialog = pros.dialog()
       await expect(pros.roleRadio('Profissional')).toBeChecked()
       await expect(dialog.getByRole('group', { name: 'Comissão padrão' })).toBeVisible()
-      await expect(dialog.getByRole('group', { name: 'Atende em' })).toBeVisible()
+      await expect(pros.multiSelect('Atende em')).toBeVisible()
 
       await expect(pros.dialogTitle()).toHaveText('Profissional 1')
       await expect(pros.dialogWhatsapp()).toHaveText(/^\(\d{2}\) \d{5}-\d{4}$/)
@@ -50,7 +50,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       const editing = await pros.openMember('Profissional 1')
       await editing.getByRole('radio', { name: '%', exact: true }).click()
       await editing.locator('input[name="commissionValue"]').fill('35')
-      await pros.serviceCheckbox('Corte Jornada').check()
+      await pros.toggleOptions('Serviços', ['Corte Jornada'])
       await pros.saveButton().click()
       await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
@@ -100,7 +100,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         unitIds: [org.unitIds[0]!],
       })
       await pros.openMember('E2E Invitee')
-      await pros.serviceCheckbox('Corte Materializado').check()
+      await pros.toggleOptions('Serviços', ['Corte Materializado'])
       await pros.saveButton().click()
       await expect(authedPage.getByText('Membro atualizado').first()).toBeVisible()
 
@@ -201,7 +201,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
   test.describe('Baseline — render + empty + owner não-editável', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
 
-    test('/team abre só com owner; owner sem Editar e seu detalhe redireciona', async ({
+    test('/team abre só com owner; owner sem ações e seu detalhe redireciona', async ({
       org,
       authedPage,
     }) => {

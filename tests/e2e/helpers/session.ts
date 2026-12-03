@@ -356,7 +356,12 @@ export async function setMembershipUnitId(
   unitId: string | null,
 ): Promise<void> {
   const current = await readMembershipDoc(membershipId)
-  await writeMembership({ ...current, accessUnitIds: unitId ? [unitId] : null })
+  const demote = unitId !== null && current.role === 'owner'
+  await writeMembership({
+    ...current,
+    ...(demote ? { role: 'manager', permissions: defaultPermissionsForRole('manager') } : {}),
+    accessUnitIds: unitId ? [unitId] : null,
+  })
 }
 
 export async function seedMember(

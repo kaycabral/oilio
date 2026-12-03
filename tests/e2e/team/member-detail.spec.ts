@@ -25,7 +25,7 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
 
       await expect(pros.roleRadio('Profissional')).toBeChecked()
       await expect(dialog.getByRole('group', { name: 'Comissão padrão' })).toBeVisible()
-      await expect(dialog.getByRole('group', { name: 'Atende em' })).toBeVisible()
+      await expect(pros.multiSelect('Atende em')).toBeVisible()
       await expect(dialog.getByRole('link', { name: 'Folgas e bloqueios' })).toHaveAttribute(
         'href',
         `/team/${proUid}`,
@@ -53,14 +53,14 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
 
       await dialog.getByRole('radio', { name: '%', exact: true }).click()
       await dialog.locator('input[name="commissionValue"]').fill('40')
-      await pros.serviceCheckbox('Corte Detalhe').check()
+      await pros.toggleOptions('Serviços', ['Corte Detalhe'])
       await pros.saveButton().click()
       await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
       const reopened = await pros.openMember('Profissional 1')
       await expect(reopened.getByRole('radio', { name: '%', exact: true })).toBeChecked()
       await expect(reopened.locator('input[name="commissionValue"]')).toHaveValue('40')
-      await expect(pros.serviceCheckbox('Corte Detalhe')).toBeChecked()
+      await expect(pros.multiSelect('Serviços')).toContainText('Corte Detalhe')
     })
   })
 
@@ -76,7 +76,7 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       const dialog = await pros.openMember('E2E Invitee')
 
       await expect(pros.roleRadio('Recepção')).toBeChecked()
-      await expect(dialog.getByRole('group', { name: 'Acesso às unidades' })).toBeVisible()
+      await expect(pros.multiSelect('Acesso às unidades')).toBeVisible()
       await expect(dialog.getByRole('group', { name: 'Comissão padrão' })).toHaveCount(0)
       await expect(pros.saveButton()).toBeVisible()
 
@@ -88,7 +88,7 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
   test.describe('owner não-editável (refino A)', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 1 } })
 
-    test('owner não tem Editar na lista e seu detalhe redireciona', async ({ org, authedPage }) => {
+    test('owner não tem ações na lista e seu detalhe redireciona', async ({ org, authedPage }) => {
       await authedPage.goto('/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
@@ -99,7 +99,7 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       await expect(ownerRow.getByRole('button', { name: /^Editar/ })).toHaveCount(0)
       await expect(
         teamRow(authedPage, 'Profissional 1').getByRole('button', {
-          name: 'Editar Profissional 1',
+          name: 'Ações de Profissional 1',
         }),
       ).toBeVisible()
 

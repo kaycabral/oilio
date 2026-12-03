@@ -1,7 +1,7 @@
 'use client'
 
+import { MultiSelect } from '@/components/MultiSelect'
 import type { CatalogServiceItem, MemberOperation } from '@/domain'
-import { toggleInSet } from '@/features/team/core/member-dialog'
 import {
   memberCommissionValue,
   type CommissionKind,
@@ -10,7 +10,6 @@ import {
 import { toRoute } from '@/shared/routes'
 import {
   Button,
-  Checkbox,
   Field,
   FieldDescription,
   FieldLabel,
@@ -42,28 +41,35 @@ export function ServicesField({
   selected: ReadonlySet<string>
   onChange: (next: Set<string>) => void
 }) {
-  const ids = useId()
+  const id = useId()
+  if (services.length === 0) {
+    return (
+      <Field>
+        <FieldLabel>Serviços</FieldLabel>
+        <FieldDescription>Nenhum serviço ativo nas unidades escolhidas.</FieldDescription>
+      </Field>
+    )
+  }
   return (
-    <FieldSet>
-      <FieldLegend variant="label">Serviços</FieldLegend>
-      <FieldDescription>
-        {services.length === 0
-          ? 'Nenhum serviço ativo nas unidades escolhidas.'
-          : 'O que ele faz. Sem serviços, ele não aparece no agendamento online.'}
-      </FieldDescription>
-      {services.map((s) => (
-        <Field key={s.id} orientation="horizontal">
-          <Checkbox
-            id={`${ids}-${s.id}`}
-            checked={selected.has(s.id)}
-            onCheckedChange={(checked) => onChange(toggleInSet(selected, s.id, checked === true))}
-          />
-          <FieldLabel htmlFor={`${ids}-${s.id}`} className="font-normal">
-            {s.name}
-          </FieldLabel>
-        </Field>
-      ))}
-    </FieldSet>
+    <Field>
+      <FieldLabel htmlFor={id}>Serviços</FieldLabel>
+      <MultiSelect
+        id={id}
+        options={services.map((s) => ({ value: s.id, label: s.name }))}
+        selected={selected}
+        onSelectedChange={onChange}
+        all={false}
+        onAllChange={null}
+        allLabel="Todos os serviços"
+        placeholder="Nenhum serviço"
+        searchPlaceholder="Buscar serviço"
+        emptyText="Nenhum serviço encontrado."
+        countLabel={(n) =>
+          n === services.length ? `Todos os serviços (${n})` : `${n} de ${services.length} serviços`
+        }
+      />
+      <FieldDescription>Sem serviços, ele não aparece no agendamento online.</FieldDescription>
+    </Field>
   )
 }
 

@@ -19,9 +19,10 @@ test.describe('Vínculo Serviço ↔ Profissional', { tag: '@critical' }, () => 
 
       const memberOperations = new MemberOperationsPage(authedPage)
       const dialog = await memberOperations.openMember('Profissional 1')
-      await expect(dialog.getByRole('group', { name: 'Serviços' })).toBeVisible()
-      await expect(memberOperations.serviceCheckbox('Corte')).toBeVisible()
-      await expect(memberOperations.serviceCheckbox('Manicure')).toBeVisible()
+      await expect(dialog).toBeVisible()
+      await memberOperations.multiSelect('Serviços').click()
+      await expect(memberOperations.option('Corte')).toBeVisible()
+      await expect(memberOperations.option('Manicure')).toBeVisible()
     })
   })
 

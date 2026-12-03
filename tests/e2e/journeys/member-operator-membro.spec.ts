@@ -170,12 +170,12 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
         formatBrazilPhone(requireUserStr(identity, maria.uid, 'mobile')),
       )
 
-      await prosPage.serviceCheckbox('Corte Jornada').check()
+      await prosPage.toggleOptions('Serviços', ['Corte Jornada'])
       await prosPage.saveButton().click()
       await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
       await prosPage.gotoList()
-      await expect(prosPage.editButton(mariaName)).toBeVisible()
+      await expect(prosPage.actionsButton(mariaName)).toBeVisible()
       await expect(prosPage.incompleteBadge(mariaName)).toHaveCount(0)
       pros = await listMemberOperations(org.orgId)
       expect(pros).toHaveLength(1)

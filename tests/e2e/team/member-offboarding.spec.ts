@@ -81,7 +81,6 @@ test.describe('Equipe — offboarding de membro (#1103)', { tag: '@critical' }, 
     await pros.gotoList()
     await expect(pros.memberRow('(você)')).toBeVisible()
     await expect(pros.memberRow('(você)').getByRole('button')).toHaveCount(0)
-    await expect(authedPage.getByRole('button', { name: 'Remover da equipe' })).toHaveCount(0)
   })
 })
 
@@ -228,11 +227,7 @@ test.describe('Equipe — cascade de offboarding (#1105)', { tag: '@critical' },
     const membershipId = membershipDocId(org.orgId, proUserId)
 
     const pros = new MemberOperationsPage(authedPage)
-    const dialog = await pros.openMember('Profissional 1')
-    const submit = dialog.getByRole('button', { name: 'Remover da equipe', exact: true })
-    await expect(submit).toBeEnabled()
-    await submit.click()
-    await pros.confirm('Remover')
+    await pros.removeMember('Profissional 1')
 
     await expect(authedPage.getByText(/sem profissional/i)).toBeVisible()
     await expect.poll(() => readMembershipStatus(org.orgId, membershipId)).toBe('revoked')

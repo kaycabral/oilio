@@ -13,9 +13,10 @@ import type { TeamEntry } from '@/features/team/core/team-view'
 import { isBirthdayToday } from '@/shared/birthday'
 import { useOrg } from '@/shared/org/org-context'
 import { formatBrazilPhone } from '@cbrl/br/phone'
-import { Badge, Button, SettingsGroup, SettingsItem } from '@cbrl/design'
+import { Badge, SettingsGroup, SettingsItem } from '@cbrl/design'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import { MemberDialog, type MemberDialogMember } from './MemberDialog'
+import { MemberRowActions } from './MemberRowActions'
 
 const STATUS_LABEL: Record<MembershipStatus, string> = {
   active: 'Ativo',
@@ -109,12 +110,10 @@ export function TeamMembers({
               )}
               {incompleteProfile ? <Badge variant="warning">Cadastro incompleto</Badge> : null}
               {isOwner || isSelf ? null : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  aria-label={`Editar ${name}`}
-                  onClick={() =>
+                <MemberRowActions
+                  membership={member}
+                  name={name}
+                  onEdit={() =>
                     setEditing({
                       membership: member,
                       displayName: name,
@@ -122,9 +121,7 @@ export function TeamMembers({
                       memberOperation: memberOperationByUserId[member.userId] ?? null,
                     })
                   }
-                >
-                  Editar
-                </Button>
+                />
               )}
             </SettingsItem>
           )
