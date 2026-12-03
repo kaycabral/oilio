@@ -9,7 +9,7 @@ import {
   resolveGoalPeriodWindow,
 } from '@/features/copilot/core/tracking'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
-import { requireManagerPage } from '@/shared/org/membership'
+import { requireCapabilityPage } from '@/shared/org/membership'
 import 'server-only'
 
 export type CopilotPageProps = {
@@ -27,7 +27,7 @@ export type CopilotPageProps = {
 )
 
 export async function loadCopilotPage(): Promise<CopilotPageProps> {
-  const ctx = await requireManagerPage()
+  const ctx = await requireCapabilityPage('canViewFinancials')
 
   const orgId = ctx.membership.orgId
 

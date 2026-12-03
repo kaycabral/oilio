@@ -6,7 +6,7 @@ import { getBreakEven } from '@/features/finance/adapters/contribution-margin.re
 import { listActiveFixedCostsForUnit } from '@/features/finance/adapters/fixed-costs.repo'
 import type { BreakEven } from '@/features/finance/core/cuts'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
-import { requireManagerPage } from '@/shared/org/membership'
+import { requireCapabilityPage } from '@/shared/org/membership'
 
 export type FinancePageProps = {
   period: string
@@ -21,7 +21,7 @@ export type FinancePageProps = {
 )
 
 export async function loadFinancePage(): Promise<FinancePageProps> {
-  const ctx = await requireManagerPage()
+  const ctx = await requireCapabilityPage('canViewFinancials')
   const orgId = ctx.membership.orgId
 
   const { activeUnitId, units } = await resolveActiveUnit(ctx.membership)

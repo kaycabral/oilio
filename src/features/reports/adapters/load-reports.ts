@@ -1,4 +1,4 @@
-import { type LiquidationStatus, canManageOrg, DEFAULT_UNIT_TIMEZONE } from '@/domain'
+import { type LiquidationStatus, DEFAULT_UNIT_TIMEZONE } from '@/domain'
 import { hasCapability } from '@/domain/billing/capabilities'
 import { type CashReportRange, resolveCashReportRange } from '@/features/cash/core/range'
 import { loadCommissionsSectionData } from '@/features/reports/adapters/commissions.repo'
@@ -35,9 +35,8 @@ export async function loadReportsPage(params: SearchParams): Promise<ReportsPage
   const ctx = await getActiveOrgContext(session.uid)
   if (!ctx) redirect('/onboarding')
 
-  const role = ctx.membership.role
-  if (role !== 'owner' && role !== 'manager') redirect('/agenda')
-  const canMarkPaid = canManageOrg(role)
+  if (!ctx.membership.permissions.canViewFinancials) redirect('/agenda')
+  const canMarkPaid = true
 
   const { activeUnitId, units } = await resolveActiveUnit(ctx.membership)
 

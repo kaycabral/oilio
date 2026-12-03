@@ -13,7 +13,7 @@ import { newId } from '@/shared/db/new-id'
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { anyPlanIncludesCategory } from '@/shared/org/subscription-plan-read'
 import { revalidatePath } from 'next/cache'
 
@@ -48,7 +48,7 @@ async function patchCategory(
 }
 
 export async function createCategory(formData: FormData): Promise<CategoryMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const parsed = parseCategoryForm(formData)
@@ -77,7 +77,7 @@ export async function updateCategory(
   categoryId: string,
   formData: FormData,
 ): Promise<CategoryMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const parsed = parseCategoryForm(formData)
@@ -105,14 +105,14 @@ async function categoryReferenceCount(orgId: string, categoryId: string): Promis
 export async function getCategoryDeletionImpactAction(
   categoryId: string,
 ): Promise<{ itemCount: number } | { error: string }> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCatalog')
   if (!r.ok) return { error: r.error }
   const itemCount = await countActiveCatalogItemsInCategory(r.ctx.membership.orgId, categoryId)
   return { itemCount }
 }
 
 export async function deleteCategory(categoryId: string): Promise<CategoryMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
 
@@ -135,7 +135,7 @@ export async function archiveCategory(
   categoryId: string,
   archived = true,
 ): Promise<CategoryMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const archivedAt = archived ? new Date().toISOString() : null
   const res = await patchCategory(r.ctx.membership.orgId, categoryId, { archived_at: archivedAt })

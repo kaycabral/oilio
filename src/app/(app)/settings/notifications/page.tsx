@@ -28,7 +28,7 @@ export default async function NotificationSettingsPage() {
     section: 'notifications',
   })
 
-  const canManage = ctx.membership.role === 'owner' || ctx.membership.role === 'manager'
+  const canManage = ctx.membership.permissions.canManageOperators
   const templates = await listMessageTemplates(ctx.membership.orgId)
 
   const meta = settingsSectionMeta('notifications')

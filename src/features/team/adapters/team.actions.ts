@@ -1,7 +1,6 @@
 'use server'
 
 import {
-  canInviteMembers,
   INVITE_TTL_MS,
   type Membership,
   membershipDocId,
@@ -38,12 +37,7 @@ import {
   getMemberOperationByUserId,
   writeMemberOperationPii,
 } from '@/shared/org/member-operation-read'
-import {
-  assertCanManage,
-  getActiveOrgContext,
-  getMembership,
-  requireManagerCtx,
-} from '@/shared/org/membership'
+import { getActiveOrgContext, getMembership, requireCan } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
 import { emitMemberFunnelEvent } from '@/shared/product/member-funnel-events'
 import { resolveBaseUrl } from '@/shared/site-url'
@@ -86,10 +80,9 @@ async function requireInviteManager(): Promise<InviteManager | Failure> {
   const ctx = await getActiveOrgContext(session.uid)
   if (!ctx) return { ok: false, error: 'No active org' }
 
-  if (!canInviteMembers(ctx.membership.role)) {
-    return { ok: false, error: 'Only owners and managers can invite' }
+  if (!ctx.membership.permissions.canManageOperators) {
+    return { ok: false, error: 'Permission denied (canManageOperators required)' }
   }
-  assertCanManage(ctx.membership)
   return { uid: session.uid, orgId: ctx.membership.orgId, membership: ctx.membership }
 }
 
@@ -224,7 +217,7 @@ export async function updateMemberOperation(
   memberOperationId: string,
   formData: FormData,
 ): Promise<MemberOperationMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const parsed = parseMemberOperationForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
@@ -257,7 +250,7 @@ export async function updateMemberOperation(
 export async function deleteMemberOperation(
   memberOperationId: string,
 ): Promise<MemberOperationMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   if (!(await canDeleteMemberOperation(r.ctx.membership.orgId, memberOperationId))) {
     return { ok: false, error: 'Profissional tem vínculo ativo — desative ou remova do time.' }
@@ -283,7 +276,7 @@ export async function setMemberStatus(
   targetUserId: string,
   status: Extract<Membership['status'], 'active' | 'suspended'>,
 ): Promise<SetMemberStatusResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const { orgId } = r.ctx.membership
   const actorId = r.ctx.session.uid
@@ -313,7 +306,7 @@ export type RemoveMemberResult =
   { ok: true; warnings: OffboardWarning[] } | { ok: false; error: string }
 
 export async function removeMemberFromTeam(targetUserId: string): Promise<RemoveMemberResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const { orgId } = r.ctx.membership
   const actorId = r.ctx.session.uid
@@ -335,7 +328,7 @@ export async function removeMemberFromTeam(targetUserId: string): Promise<Remove
 export type SaveMemberResult = { ok: true } | { ok: false; error: string }
 
 export async function saveMember(formData: FormData): Promise<SaveMemberResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const targetUserId = formString(formData, 'targetUserId')

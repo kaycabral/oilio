@@ -1,6 +1,5 @@
 import {
   BILLING_CYCLES,
-  canManageOrg,
   type BillingCycle,
   type CatalogItem,
   type Category,
@@ -56,8 +55,8 @@ export async function loadPlansPage(
 ): Promise<PlansPageData> {
   const ctx = await requireCapabilityPage('canManagePlans')
 
-  const canManage = canManageOrg(ctx.membership.role)
-  const canDelete = canManageOrg(ctx.membership.role)
+  const canManage = ctx.membership.permissions.canManagePlans
+  const canDelete = ctx.membership.permissions.canManagePlans
   const searchQuery = rawParams.q ?? ''
   const cycleFilter = normalizeCycleFilter(rawParams.cycle)
   const statusFilter = normalizeStatusFilter(rawParams.status)

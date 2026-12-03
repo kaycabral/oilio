@@ -5,13 +5,13 @@ import {
   upsertMessageTemplate,
 } from '@/features/notifications/adapters/message-templates'
 import { parseTemplateForm } from '@/features/settings/core/notification-template-form'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
 
 export type UpdateTemplateResult = { ok: true } | { ok: false; error: string }
 
 export async function updateMessageTemplate(formData: FormData): Promise<UpdateTemplateResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageOperators')
   if (!r.ok) return r
 
   const parsed = parseTemplateForm(formData)

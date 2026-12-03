@@ -1,6 +1,5 @@
 import {
   type Appointment,
-  canManageOrg,
   type CatalogServiceItem,
   type Customer,
   DEFAULT_SLOT_MINUTES,
@@ -211,7 +210,7 @@ export async function loadAgendaPage(searchParams: {
         })
       : EMPTY_AGENDA_DAY_DATA
 
-  const canManage = canManageOrg(ctx.membership.role)
+  const canManage = ctx.membership.permissions.canManageOperators
 
   return {
     date,

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  requireManagerCtx: vi.fn(),
+  requireCan: vi.fn(),
   track: vi.fn(),
 }))
 
 vi.mock('@/shared/org/membership', () => ({
-  requireManagerCtx: mocks.requireManagerCtx,
+  requireCan: mocks.requireCan,
 }))
 vi.mock('@/shared/lib/track', () => ({ track: mocks.track }))
 vi.mock('@cbrl/log', () => ({ logger: { error: vi.fn(), info: vi.fn() } }))
@@ -47,7 +47,7 @@ beforeEach(() => {
 
 describe('trackUnitWizardEvent (AC-21, PII-zero)', () => {
   it('emits unit_wizard_opened with org/user ids from the server context only', async () => {
-    mocks.requireManagerCtx.mockResolvedValue(managerCtx())
+    mocks.requireCan.mockResolvedValue(managerCtx())
     await trackUnitWizardEvent({ event: 'opened' })
     expect(mocks.track).toHaveBeenCalledWith('unit_wizard_opened', {
       org_id: 'org-1',
@@ -56,7 +56,7 @@ describe('trackUnitWizardEvent (AC-21, PII-zero)', () => {
   })
 
   it('emits step_completed with step and mode', async () => {
-    mocks.requireManagerCtx.mockResolvedValue(managerCtx())
+    mocks.requireCan.mockResolvedValue(managerCtx())
     await trackUnitWizardEvent({ event: 'step_completed', step: 'hours', mode: 'appointment' })
     expect(mocks.track).toHaveBeenCalledWith('unit_wizard_step_completed', {
       org_id: 'org-1',
@@ -67,7 +67,7 @@ describe('trackUnitWizardEvent (AC-21, PII-zero)', () => {
   })
 
   it('emits abandoned with last_step', async () => {
-    mocks.requireManagerCtx.mockResolvedValue(managerCtx())
+    mocks.requireCan.mockResolvedValue(managerCtx())
     await trackUnitWizardEvent({ event: 'abandoned', lastStep: 'address' })
     expect(mocks.track).toHaveBeenCalledWith('unit_wizard_abandoned', {
       org_id: 'org-1',
@@ -77,7 +77,7 @@ describe('trackUnitWizardEvent (AC-21, PII-zero)', () => {
   })
 
   it('emits cost_acknowledged', async () => {
-    mocks.requireManagerCtx.mockResolvedValue(managerCtx())
+    mocks.requireCan.mockResolvedValue(managerCtx())
     await trackUnitWizardEvent({ event: 'cost_acknowledged' })
     expect(mocks.track).toHaveBeenCalledWith('unit_wizard_cost_acknowledged', {
       org_id: 'org-1',
@@ -86,13 +86,13 @@ describe('trackUnitWizardEvent (AC-21, PII-zero)', () => {
   })
 
   it('drops the event silently without a manager context', async () => {
-    mocks.requireManagerCtx.mockResolvedValue({ ok: false, error: 'denied' })
+    mocks.requireCan.mockResolvedValue({ ok: false, error: 'denied' })
     await trackUnitWizardEvent({ event: 'opened' })
     expect(mocks.track).not.toHaveBeenCalled()
   })
 
   it('never carries free-text or PII properties — payload keys are a closed set', async () => {
-    mocks.requireManagerCtx.mockResolvedValue(managerCtx())
+    mocks.requireCan.mockResolvedValue(managerCtx())
     await trackUnitWizardEvent({ event: 'step_completed', step: 'identity', mode: null })
     const call: unknown[] = mocks.track.mock.calls[0] ?? []
     const props = call[1]

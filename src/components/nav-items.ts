@@ -1,4 +1,4 @@
-import { canManageOrg, type Membership } from '@/domain'
+import type { Membership } from '@/domain'
 import { hasCapability as tierHasCapability, type Capability } from '@/domain/billing/capabilities'
 import { type Tier } from '@/domain/billing/tiers'
 import { isFeatureEnabled, type FeatureFlag } from '@/shared/flags'
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 
 type NavCapability =
-  | 'manageOrg'
+  | 'canViewFinancials'
   | 'canManageCustomers'
   | 'canManageCatalog'
   | 'canManagePlans'
@@ -43,7 +43,7 @@ const ALL_NAV_SECTIONS: readonly GatedNavSection[] = [
         label: 'Painel',
         icon: LayoutDashboard,
         match: 'prefix',
-        requires: 'manageOrg',
+        requires: 'canViewFinancials',
       },
     ],
   },
@@ -71,7 +71,7 @@ const ALL_NAV_SECTIONS: readonly GatedNavSection[] = [
         label: 'Relatórios',
         icon: BarChart3,
         match: 'prefix',
-        requires: 'manageOrg',
+        requires: 'canViewFinancials',
         requiresTier: 'reports.sales',
       },
       {
@@ -79,7 +79,7 @@ const ALL_NAV_SECTIONS: readonly GatedNavSection[] = [
         label: 'Copiloto',
         icon: Target,
         match: 'prefix',
-        requires: 'manageOrg',
+        requires: 'canViewFinancials',
         requiresTier: 'copilot.profit_goal',
         requiresFlag: 'copilot',
       },
@@ -88,7 +88,7 @@ const ALL_NAV_SECTIONS: readonly GatedNavSection[] = [
         label: 'Financeiro',
         icon: Wallet,
         match: 'prefix',
-        requires: 'manageOrg',
+        requires: 'canViewFinancials',
         requiresFlag: 'finance',
       },
     ],
@@ -124,8 +124,7 @@ const ALL_NAV_SECTIONS: readonly GatedNavSection[] = [
 
 function hasCapability(membership: Membership, capability: NavCapability): boolean {
   switch (capability) {
-    case 'manageOrg':
-      return canManageOrg(membership.role)
+    case 'canViewFinancials':
     case 'canManageCustomers':
     case 'canManageCatalog':
     case 'canManagePlans':

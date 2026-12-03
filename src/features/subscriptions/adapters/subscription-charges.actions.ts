@@ -27,12 +27,12 @@ import { isForeignKeyViolation } from '@/shared/db/errors'
 import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
-import { requireManagerCtx, requireRecurringManagerCtx } from '@/shared/org/membership'
+import { requireCan, requireRecurringCan } from '@/shared/org/membership'
 
 import type { ChargeMutationResult } from '@/features/subscriptions/core/subscription-results'
 
 export async function markChargePaid(chargeId: string): Promise<ChargeMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManageSubscriptions')
   if (!r.ok) return r
 
   const orgId = r.ctx.membership.orgId
@@ -78,7 +78,7 @@ export async function markChargeFailed(
   chargeId: string,
   reason: string | null,
 ): Promise<ChargeMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManageSubscriptions')
   if (!r.ok) return r
 
   const orgId = r.ctx.membership.orgId
@@ -133,7 +133,7 @@ export async function markChargeFailed(
 }
 
 export async function renewSubscription(subscriptionId: string): Promise<ChargeMutationResult> {
-  const r = await requireRecurringManagerCtx()
+  const r = await requireRecurringCan('canManageSubscriptions')
   if (!r.ok) return r
 
   const orgId = r.ctx.membership.orgId
@@ -202,7 +202,7 @@ export async function renewSubscription(subscriptionId: string): Promise<ChargeM
 }
 
 export async function deleteSubscription(subscriptionId: string): Promise<ChargeMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageSubscriptions')
   if (!r.ok) return r
 
   const orgId = r.ctx.membership.orgId

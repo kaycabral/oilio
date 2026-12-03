@@ -24,7 +24,7 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
-import { requireManagerPage } from './membership'
+import { requireCapabilityPage } from './membership'
 
 const ORG = 'org-1'
 const UID = 'user-1'
@@ -45,10 +45,13 @@ function membershipRow(role: Role): Record<string, unknown> {
   }
 }
 
-function signedInAs(role: Role): void {
+function signedInAs(role: Role, permissions: Record<string, boolean> = {}): void {
   mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
   mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
-  mocks.readRows.mockResolvedValue([membershipRow(role)])
+  const row = membershipRow(role)
+  mocks.readRows.mockResolvedValue([
+    { ...row, permissions: { ...defaultPermissionsForRole(role), ...permissions } },
+  ])
 }
 
 beforeEach(() => {
@@ -56,48 +59,69 @@ beforeEach(() => {
   mocks.isSupabaseConfigured.mockReturnValue(true)
 })
 
-describe('requireManagerPage', () => {
+describe('requireCapabilityPage', () => {
   it('lets an owner through, returning the ctx', async () => {
     signedInAs('owner')
-    const ctx = await requireManagerPage()
+    const ctx = await requireCapabilityPage('canViewFinancials')
     expect(ctx.membership.role).toBe('owner')
     expect(ctx.session.uid).toBe(UID)
   })
 
   it('lets a manager through', async () => {
     signedInAs('manager')
-    const ctx = await requireManagerPage()
+    const ctx = await requireCapabilityPage('canViewFinancials')
     expect(ctx.membership.role).toBe('manager')
   })
 
   it('redirects a receptionist to /agenda (the leak this closes)', async () => {
     signedInAs('receptionist')
-    await expect(requireManagerPage()).rejects.toThrow('NEXT_REDIRECT:/agenda')
+    await expect(requireCapabilityPage('canViewFinancials')).rejects.toThrow(
+      'NEXT_REDIRECT:/agenda',
+    )
   })
 
   it('redirects a memberOperation to /agenda', async () => {
     signedInAs('member_operator')
-    await expect(requireManagerPage()).rejects.toThrow('NEXT_REDIRECT:/agenda')
+    await expect(requireCapabilityPage('canViewFinancials')).rejects.toThrow(
+      'NEXT_REDIRECT:/agenda',
+    )
+  })
+
+  it('follows the permission, not the role: a receptionist granted finance gets in', async () => {
+    signedInAs('receptionist', { canViewFinancials: true })
+    const ctx = await requireCapabilityPage('canViewFinancials')
+    expect(ctx.membership.role).toBe('receptionist')
+  })
+
+  it('keeps a manager whose role lost finance out', async () => {
+    signedInAs('manager', { canViewFinancials: false })
+    await expect(requireCapabilityPage('canViewFinancials')).rejects.toThrow(
+      'NEXT_REDIRECT:/agenda',
+    )
   })
 
   it('honors a custom not-manager destination', async () => {
     signedInAs('receptionist')
-    await expect(requireManagerPage('/dashboard')).rejects.toThrow('NEXT_REDIRECT:/dashboard')
+    await expect(requireCapabilityPage('canViewFinancials', '/dashboard')).rejects.toThrow(
+      'NEXT_REDIRECT:/dashboard',
+    )
   })
 
   it('redirects to /login when not signed in (never reaches the role check)', async () => {
     mocks.getSessionUser.mockResolvedValue(null)
-    await expect(requireManagerPage()).rejects.toThrow('NEXT_REDIRECT:/login')
+    await expect(requireCapabilityPage('canViewFinancials')).rejects.toThrow('NEXT_REDIRECT:/login')
   })
 
   it('redirects to /onboarding when there is no active org', async () => {
     mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
     mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: null })
-    await expect(requireManagerPage()).rejects.toThrow('NEXT_REDIRECT:/onboarding')
+    await expect(requireCapabilityPage('canViewFinancials')).rejects.toThrow(
+      'NEXT_REDIRECT:/onboarding',
+    )
   })
 
   it('redirects home when auth is not configured', async () => {
     mocks.isSupabaseConfigured.mockReturnValue(false)
-    await expect(requireManagerPage()).rejects.toThrow('NEXT_REDIRECT:/')
+    await expect(requireCapabilityPage('canViewFinancials')).rejects.toThrow('NEXT_REDIRECT:/')
   })
 })

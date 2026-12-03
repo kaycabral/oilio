@@ -15,7 +15,7 @@ import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { claimCustomerHomeUnit, getCustomerUserId } from '@/shared/org/customer-read'
 import { upsertCustomerWithUser } from '@/shared/org/customer-upsert'
 import { getCustomerDeletionImpact, type CustomerDeletionImpact } from '@/shared/org/delete-guard'
-import { guardCapability, requireManagerCtx } from '@/shared/org/membership'
+import { guardCapability, requireCan } from '@/shared/org/membership'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
 import { eraseCustomerCascadeInOrg } from '@/shared/privacy/erase-customer-cascade'
 import { emitClientFunnelEvent } from '@/shared/product'
@@ -147,14 +147,14 @@ export async function recordClientInviteIssued(input: {
 export async function getCustomerDeletionImpactAction(
   customerId: string,
 ): Promise<CustomerDeletionImpact | { error: string }> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCustomers')
   if (!r.ok) return { error: r.error }
   if (!customerId) return { error: 'Cliente inválido' }
   return getCustomerDeletionImpact(r.ctx.membership.orgId, customerId)
 }
 
 export async function deleteCustomer(customerId: string): Promise<CustomerMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCustomers')
   if (!r.ok) return r
   if (!customerId) return { ok: false, error: 'Cliente inválido' }
   const orgId = r.ctx.membership.orgId

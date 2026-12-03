@@ -1,5 +1,4 @@
 import {
-  canManageOrg,
   normalizeCatalogItemKind,
   type CatalogItem,
   type CatalogItemKind,
@@ -57,8 +56,8 @@ export async function loadCatalogPage(rawParams: {
 }): Promise<CatalogPageData> {
   const ctx = await requireCapabilityPage('canManageCatalog')
 
-  const canManage = canManageOrg(ctx.membership.role)
-  const canDelete = canManageOrg(ctx.membership.role)
+  const canManage = ctx.membership.permissions.canManageCatalog
+  const canDelete = ctx.membership.permissions.canManageCatalog
 
   const kindFilter = normalizeKindFilter(rawParams.kind)
   const categoryFilter = rawParams.categoryId ?? ''

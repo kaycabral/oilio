@@ -1,4 +1,4 @@
-import { canManageOrg, type Customer } from '@/domain'
+import { type Customer } from '@/domain'
 import { searchCustomers } from '@/features/customers/core/search-customers'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
@@ -18,7 +18,7 @@ export async function loadCustomersPage(
 ): Promise<CustomersPageData> {
   const ctx = await requireCapabilityPage('canManageCustomers')
 
-  const canDelete = canManageOrg(ctx.membership.role)
+  const canDelete = ctx.membership.permissions.canManageCustomers
   const searchQuery = rawParams.q ?? ''
   const orgId = ctx.membership.orgId
   const { activeUnitId } = await resolveActiveUnit(ctx.membership)

@@ -2,14 +2,14 @@
 
 import type { CodeLookupOutcome } from '@/features/catalog/core/catalog-item-form'
 import { lookupByGtin } from '@/product'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { getProductSource } from '@/shared/product/product-source'
 import { logProductTelemetry } from '@/shared/product/product-telemetry'
 import { logger, withActionContext } from '@cbrl/log'
 
 export const lookupProductForForm = withActionContext(
   async (rawCode: string): Promise<CodeLookupOutcome> => {
-    const ctx = await requireManagerCtx()
+    const ctx = await requireCan('canManageCatalog')
     if (!ctx.ok) return { status: 'unavailable' }
 
     try {
