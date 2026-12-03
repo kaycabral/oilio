@@ -730,7 +730,7 @@ async function ensureServiceExists(orgId: string, serviceId: string): Promise<vo
     categoryId: null,
     priceCents: 5000,
     commission: null,
-    unitIds: ['e2e-default-unit'],
+    unitIds: [PLACEHOLDER_UNIT_ID],
     unitOverrides: null,
     publicVisible: false,
     priceVisibility: 'visible',
@@ -1052,7 +1052,8 @@ export async function seedService(
   const id = `e2e-svc-${uniqueSuffix()}`
   const now = new Date().toISOString()
   const commission = opts.commission ?? null
-  const unitIds = opts.unitIds && opts.unitIds.length > 0 ? [...opts.unitIds] : ['e2e-default-unit']
+  const unitIds =
+    opts.unitIds && opts.unitIds.length > 0 ? [...opts.unitIds] : [PLACEHOLDER_UNIT_ID]
   const unitOverrides: CatalogServiceItem['unitOverrides'] = opts.unitOverrides
     ? Object.fromEntries(
         Object.entries(opts.unitOverrides).map(([uid, o]) => {
@@ -1195,7 +1196,7 @@ export async function seedCatalogItem(
     categoryId: opts.categoryId ?? null,
     priceCents: opts.priceCents ?? (kind === 'service' ? 5000 : 3000),
     commission,
-    unitIds: opts.unitIds && opts.unitIds.length > 0 ? [...opts.unitIds] : ['e2e-default-unit'],
+    unitIds: opts.unitIds && opts.unitIds.length > 0 ? [...opts.unitIds] : [PLACEHOLDER_UNIT_ID],
     unitOverrides: null,
     publicVisible: opts.publicVisible ?? false,
     priceVisibility: 'visible' as const,
@@ -1801,8 +1802,17 @@ async function existingUnitIds(orgId: string, unitIds: readonly string[]): Promi
   return unitIds.filter((id) => found.has(id))
 }
 
-async function seedCatalogItemDoc(orgId: string, _id: string, doc: CatalogItem): Promise<void> {
+const PLACEHOLDER_UNIT_ID = 'e2e-default-unit'
+
+async function orgUnitIds(orgId: string): Promise<string[]> {
+  const rows = must(await adminDb().from('units').select('id').eq('org_id', orgId))
+  return rows.map((row) => row.id)
+}
+
+async function seedCatalogItemDoc(orgId: string, _id: string, seeded: CatalogItem): Promise<void> {
   const db = adminDb()
+  const orgUnits = seeded.unitIds.includes(PLACEHOLDER_UNIT_ID) ? await orgUnitIds(orgId) : []
+  const doc: CatalogItem = orgUnits.length > 0 ? { ...seeded, unitIds: orgUnits } : seeded
   must(await db.from('catalog_items').insert(catalogItemToRow(doc)))
   const linked = new Set(await existingUnitIds(orgId, doc.unitIds))
   const rows = catalogItemUnitRows(doc).filter((row) => linked.has(row.unit_id))
