@@ -412,43 +412,11 @@ export function ResourcesOrSkuField({
   )
 }
 
-export function UnitScopeFieldset({
-  units,
-  selectedUnitIds,
-  toggleUnit,
-}: {
-  units: StoredUnit[]
-  selectedUnitIds: Set<string>
-  toggleUnit: (id: string, checked: boolean) => void
-}) {
+export function NoUnitsNotice({ units }: { units: StoredUnit[] }) {
+  if (units.length > 0) return null
   return (
-    <fieldset className="border-border rounded-md border p-3">
-      <legend className="text-ui px-1 font-medium">Onde é oferecido</legend>
-      {units.length === 0 ? (
-        <p className="text-destructive text-ui">
-          Cadastre ao menos uma unidade em <strong>Unidades</strong> antes de criar itens.
-        </p>
-      ) : (
-        <div className="flex flex-col gap-2 py-1">
-          {units.map((u) => (
-            <label key={u.id} className="text-ui flex items-center gap-2">
-              <Checkbox
-                name="unitIds"
-                value={u.id}
-                checked={selectedUnitIds.has(u.id)}
-                onCheckedChange={(checked) => toggleUnit(u.id, checked === true)}
-              />
-              <span>{u.name}</span>
-              <span className="text-muted-foreground font-mono text-xs">/{u.slug}</span>
-            </label>
-          ))}
-          {selectedUnitIds.size === 0 ? (
-            <p className="text-destructive text-xs">
-              Selecione ao menos uma unidade onde o item é oferecido.
-            </p>
-          ) : null}
-        </div>
-      )}
-    </fieldset>
+    <p className="text-destructive text-ui">
+      Cadastre ao menos uma unidade em <strong>Unidades</strong> antes de criar itens.
+    </p>
   )
 }

@@ -35,7 +35,7 @@ export function ServiceProfessionalsField({
         <FieldDescription>
           {memberOperations.length === 0
             ? 'Nenhum profissional na equipe ainda. Convide em Profissionais.'
-            : 'Nenhum profissional atende nas unidades escolhidas.'}
+            : 'Nenhum profissional atende nesta unidade.'}
         </FieldDescription>
       </Field>
     )

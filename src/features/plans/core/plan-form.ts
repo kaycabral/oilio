@@ -17,7 +17,6 @@ export type PlanPayload = {
   includedItemIds: string[]
   includedCategoryIds: string[]
   usageLimit: UsageLimit
-  unitAllowlist: string[] | undefined
   allowedTimeScope: AllowedTimeScope | undefined
   bookingLimits: BookingLimits | undefined
   active: boolean
@@ -73,18 +72,6 @@ export function parsePlanForm(formData: FormData): PlanPayload | string {
 
   const active = formData.get('active') === 'on'
 
-  const restrictUnits = formData.get('restrictUnits') === 'on'
-  let unitAllowlist: string[] | undefined
-  if (restrictUnits) {
-    const raw = formData
-      .getAll('unitAllowlist')
-      .filter((v): v is string => typeof v === 'string')
-      .map((v) => v.trim())
-      .filter((v) => v.length > 0)
-    if (raw.length === 0) return 'Selecione ao menos uma unidade ou desmarque a restrição'
-    unitAllowlist = Array.from(new Set(raw))
-  }
-
   const allowedTimeScope = parseAllowedTimeScope(formData)
   if (typeof allowedTimeScope === 'string') return allowedTimeScope
 
@@ -99,7 +86,6 @@ export function parsePlanForm(formData: FormData): PlanPayload | string {
     includedItemIds,
     includedCategoryIds,
     usageLimit,
-    unitAllowlist,
     allowedTimeScope,
     bookingLimits,
     active,
@@ -195,4 +181,21 @@ export function parseBookingLimits(formData: FormData): BookingLimits | undefine
     out.requireCompleteBeforeNext !== true
     ? undefined
     : out
+}
+
+export function defaultPlanUnitAllowlist(
+  orgUnitIds: readonly string[],
+  activeUnitId: string | null,
+): string[] | undefined {
+  if (activeUnitId === null || orgUnitIds.length < 2) return undefined
+  return [activeUnitId]
+}
+
+export function isPlanAvailableInUnit(
+  plan: { unitAllowlist?: readonly string[] | null },
+  activeUnitId: string | null,
+): boolean {
+  if (activeUnitId === null) return true
+  const allowlist = plan.unitAllowlist ?? []
+  return allowlist.length === 0 || allowlist.includes(activeUnitId)
 }

@@ -192,3 +192,11 @@ export function codeNotice(state: CodeFormState): string | null {
     ? 'Não foi possível consultar a base agora — você pode preencher os dados normalmente.'
     : 'Código não reconhecido — preencha os dados do produto normalmente.'
 }
+
+export function isOfferedInUnit(
+  item: Pick<CatalogItem, 'unitIds'>,
+  activeUnitId: string | null,
+): boolean {
+  if (activeUnitId === null) return true
+  return (item.unitIds ?? []).includes(activeUnitId)
+}

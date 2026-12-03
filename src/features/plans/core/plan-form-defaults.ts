@@ -25,8 +25,6 @@ export function derivePlanFormDefaults(plan?: SubscriptionPlan) {
   const limits = plan?.bookingLimits
   return {
     limitKind: plan?.usageLimit.kind ?? 'count',
-    restrictUnits: Array.isArray(plan?.unitAllowlist) && plan.unitAllowlist.length > 0,
-    initialAllowlist: new Set(plan?.unitAllowlist ?? []),
     restrictDays: Array.isArray(scope?.daysOfWeek) && scope.daysOfWeek.length > 0,
     restrictHours: scope?.hourRange != null,
     restrictAdvance: typeof scope?.advanceBookingDays === 'number' && scope.advanceBookingDays > 0,

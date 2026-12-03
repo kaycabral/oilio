@@ -97,34 +97,23 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
     })
   })
 
-  test.describe('Cenário 2 — definição default na ativa, multi-select preservado', () => {
+  test.describe('Cenário 2 — criação só na unidade ativa', () => {
     test.use({ orgInput: { unitCount: 2, memberOperationCount: 1 } })
 
-    test('novo item pré-marca a unidade ativa (multi-select preservado); editar profissional mantém a seleção atual', async ({
+    test('novo item não oferece seletor de unidades; editar profissional mantém a seleção atual', async ({
       context,
       org,
       authedPage,
       baseURL,
     }) => {
-      const [unitOne, unitTwo] = twoUnits(org.unitIds)
+      const [, unitTwo] = twoUnits(org.unitIds)
 
       await setActiveUnitCookie(context, unitTwo, baseURL ?? undefined)
 
       await authedPage.goto('/catalog/new')
       await expect(authedPage.getByRole('heading', { name: 'Novo item' })).toBeVisible()
-      const offered = authedPage.getByRole('group', { name: 'Onde é oferecido', exact: true })
-      const unitBox = (id: string) =>
-        offered
-          .locator('label')
-          .filter({ has: authedPage.locator(`input[name="unitIds"][value="${id}"]`) })
-          .getByRole('checkbox')
-      const newUnitOne = unitBox(unitOne)
-      const newUnitTwo = unitBox(unitTwo)
-      await expect(newUnitTwo).toBeChecked()
-      await expect(newUnitOne).not.toBeChecked()
-      await newUnitOne.check()
-      await expect(newUnitOne).toBeChecked()
-      await expect(newUnitTwo).toBeChecked()
+      await expect(authedPage.locator('input[name="unitIds"]')).toHaveCount(0)
+      await expect(authedPage.getByRole('group', { name: 'Onde é oferecido' })).toHaveCount(0)
 
       const pros = new MemberOperationsPage(authedPage)
       const dialog = await pros.openMember('Profissional 1')

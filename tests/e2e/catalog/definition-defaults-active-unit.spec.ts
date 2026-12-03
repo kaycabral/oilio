@@ -1,5 +1,7 @@
 import type { BrowserContext } from '@playwright/test'
 import { expect, test } from '../fixtures'
+import { fillCatalogName } from '../helpers/forms'
+import { listItem } from '../helpers/list'
 import { MemberOperationsPage } from '../pages'
 
 const ACTIVE_UNIT_COOKIE = 'activeUnitId'
@@ -26,7 +28,7 @@ test.describe('Definição default na unidade ativa (#1092)', () => {
   test.describe('org multi-unidade', () => {
     test.use({ orgInput: { unitCount: 2, memberOperationCount: 1 } })
 
-    test('novo item de catálogo pré-marca a unidade ativa, multi-select preservado', async ({
+    test('novo item de catálogo nasce só na unidade ativa, sem seletor de unidades', async ({
       context,
       org,
       authedPage,
@@ -35,27 +37,23 @@ test.describe('Definição default na unidade ativa (#1092)', () => {
       const [unitOne, unitTwo] = org.unitIds
       expect(unitOne).toBeTruthy()
       expect(unitTwo).toBeTruthy()
+      const name = `Corte Unidade 2 ${Date.now()}`
 
       await setActiveUnitCookie(context, baseURL, unitTwo!)
 
-      await authedPage.goto('/catalog/new')
+      await authedPage.goto('/catalog/new?kind=service')
       await expect(authedPage.getByRole('heading', { name: 'Novo item' })).toBeVisible()
+      await expect(authedPage.locator('input[name="unitIds"]')).toHaveCount(0)
+      await expect(authedPage.getByRole('group', { name: 'Onde é oferecido' })).toHaveCount(0)
 
-      const offered = authedPage.getByRole('group', { name: 'Onde é oferecido', exact: true })
-      const unitBox = (id: string) =>
-        offered
-          .locator('label')
-          .filter({ has: authedPage.locator(`input[name="unitIds"][value="${id}"]`) })
-          .getByRole('checkbox')
-      const unitOneBox = unitBox(unitOne!)
-      const unitTwoBox = unitBox(unitTwo!)
+      await fillCatalogName(authedPage, name)
+      await authedPage.locator('input[name="priceCents"]').fill('50,00')
+      await authedPage.getByRole('button', { name: 'Criar' }).click()
+      await expect(listItem(authedPage, name)).toBeVisible()
 
-      await expect(unitTwoBox).toBeChecked()
-      await expect(unitOneBox).not.toBeChecked()
-
-      await unitOneBox.check()
-      await expect(unitOneBox).toBeChecked()
-      await expect(unitTwoBox).toBeChecked()
+      await setActiveUnitCookie(context, baseURL, unitOne!)
+      await authedPage.goto('/catalog')
+      await expect(authedPage.getByText(name, { exact: true })).toHaveCount(0)
     })
 
     test('editar unidades de um profissional preserva a seleção atual (não reseta pra ativa)', async ({

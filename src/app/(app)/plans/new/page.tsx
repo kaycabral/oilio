@@ -9,7 +9,7 @@ import { connection } from 'next/server'
 
 export default async function NewPlanPage() {
   await connection()
-  const { units, catalogItems, categories, locked } = await loadNewPlanPage()
+  const { catalogItems, categories, locked } = await loadNewPlanPage()
 
   if (locked) notFound()
 
@@ -29,12 +29,7 @@ export default async function NewPlanPage() {
           formId="new-plans-form"
           submitLabel="Criar"
         >
-          <PlanForm
-            units={units}
-            catalogItems={catalogItems}
-            categories={categories}
-            formId="new-plans-form"
-          />
+          <PlanForm catalogItems={catalogItems} categories={categories} formId="new-plans-form" />
         </RoutedEditorSheet>
       </ResetAfterSubmit>
     </Main>

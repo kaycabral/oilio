@@ -61,6 +61,6 @@ describe('ServiceProfessionalsField', () => {
         onChange={vi.fn()}
       />,
     )
-    expect(screen.getByText('Nenhum profissional atende nas unidades escolhidas.')).toBeVisible()
+    expect(screen.getByText('Nenhum profissional atende nesta unidade.')).toBeVisible()
   })
 })

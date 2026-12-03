@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { findDanglingCoverageRef, parseAllowedTimeScope, parsePlanForm } from './plan-form'
+import {
+  defaultPlanUnitAllowlist,
+  findDanglingCoverageRef,
+  isPlanAvailableInUnit,
+  parseAllowedTimeScope,
+  parsePlanForm,
+} from './plan-form'
 
 function makeForm(entries: Record<string, string | string[]>): FormData {
   const fd = new FormData()
@@ -161,7 +167,7 @@ describe('parsePlanForm', () => {
     })
   })
 
-  it('trims + dedupes included categories and the unit allowlist', () => {
+  it('trims + dedupes included categories and ignores any client unit allowlist', () => {
     const result = parsePlanForm(
       makeForm({
         ...validBase(),
@@ -172,13 +178,21 @@ describe('parsePlanForm', () => {
     )
     expect(result).toMatchObject({
       includedCategoryIds: ['cat-a', 'cat-b'],
-      unitAllowlist: ['u1', 'u2'],
     })
+    expect(result).not.toHaveProperty('unitAllowlist')
   })
 
-  it('rejects restrictUnits=on with an empty allowlist', () => {
-    expect(
-      parsePlanForm(makeForm({ ...validBase(), restrictUnits: 'on', unitAllowlist: ['  ', ''] })),
-    ).toBe('Selecione ao menos uma unidade ou desmarque a restrição')
+  it('defaults the unit allowlist to the active unit only in multi-unit orgs', () => {
+    expect(defaultPlanUnitAllowlist(['u1', 'u2'], 'u2')).toEqual(['u2'])
+    expect(defaultPlanUnitAllowlist(['u1'], 'u1')).toBeUndefined()
+    expect(defaultPlanUnitAllowlist(['u1', 'u2'], null)).toBeUndefined()
+  })
+
+  it('treats a missing or empty allowlist as available in every unit', () => {
+    expect(isPlanAvailableInUnit({ unitAllowlist: null }, 'u1')).toBe(true)
+    expect(isPlanAvailableInUnit({ unitAllowlist: [] }, 'u1')).toBe(true)
+    expect(isPlanAvailableInUnit({ unitAllowlist: ['u2'] }, 'u1')).toBe(false)
+    expect(isPlanAvailableInUnit({ unitAllowlist: ['u2'] }, 'u2')).toBe(true)
+    expect(isPlanAvailableInUnit({ unitAllowlist: ['u2'] }, null)).toBe(true)
   })
 })

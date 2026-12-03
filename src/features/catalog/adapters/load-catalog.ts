@@ -7,9 +7,14 @@ import {
   type MemberOperation,
   type StoredUnit,
 } from '@/domain'
-import { filterCatalogItems, normalizeKindFilter } from '@/features/catalog/core/catalog-item-form'
+import {
+  filterCatalogItems,
+  isOfferedInUnit,
+  normalizeKindFilter,
+} from '@/features/catalog/core/catalog-item-form'
 import { getCatalogItemById, listCatalogItems } from '@/shared/db/catalog-item-read'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listCategoriesForOrg } from '@/shared/org/category-read'
 import {
   attachCanDelete,
@@ -59,13 +64,14 @@ export async function loadCatalogPage(rawParams: {
   const searchQuery = rawParams.q ?? ''
   const searchTerm = searchQuery.trim().toLowerCase()
 
-  const [catalogItems, allCategories, createForm] = await Promise.all([
+  const [catalogItems, allCategories, createForm, { activeUnitId }] = await Promise.all([
     listCatalogItems(ctx.membership.orgId),
     listCategoriesForOrg(ctx.membership.orgId),
     canManage ? loadCatalogCreateForm(ctx.membership.orgId) : Promise.resolve(null),
+    resolveActiveUnit(ctx.membership),
   ])
 
-  const allItems = catalogItems.filter((it) => !it.archivedAt)
+  const allItems = catalogItems.filter((it) => !it.archivedAt && isOfferedInUnit(it, activeUnitId))
   const categories = allCategories.filter((c) => !c.archivedAt)
 
   const categoryLabelById = new Map(categories.map((c) => [c.id, c.name]))
