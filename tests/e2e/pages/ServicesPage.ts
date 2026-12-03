@@ -8,7 +8,7 @@ export class ServicesPage {
   }
 
   async gotoById(serviceId: string): Promise<void> {
-    await this.page.goto(`/catalog/${serviceId}`)
+    await this.page.goto(`/catalog?edit=${serviceId}`)
   }
 
   nameField(): Locator {
@@ -16,7 +16,7 @@ export class ServicesPage {
   }
 
   saveButton(): Locator {
-    return this.page.getByRole('button', { name: /salvar/i })
+    return this.page.getByRole('dialog').getByRole('button', { name: /salvar/i })
   }
 
   professionalsSelect(): Locator {

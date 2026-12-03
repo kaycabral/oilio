@@ -7,7 +7,13 @@ import { connection } from 'next/server'
 export default async function CatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kind?: string; categoryId?: string; q?: string; new?: string }>
+  searchParams: Promise<{
+    kind?: string
+    categoryId?: string
+    q?: string
+    new?: string
+    edit?: string
+  }>
 }) {
   await connection()
   const params = await searchParams
@@ -24,6 +30,7 @@ export default async function CatalogPage({
     state,
     createForm,
     openCreate,
+    editItem,
   } = await loadCatalogPage(params)
 
   return (
@@ -41,6 +48,7 @@ export default async function CatalogPage({
         isFiltered={state === 'filtered-empty'}
         createForm={createForm}
         openCreate={openCreate}
+        editItem={editItem}
       />
 
       {state !== 'empty' ? (

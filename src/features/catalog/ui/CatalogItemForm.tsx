@@ -1,13 +1,8 @@
 'use client'
 
-import { DeleteAction } from '@/components/destructive/DeleteAction'
 import type { CatalogItem, CatalogItemKind, Category, MemberOperation, StoredUnit } from '@/domain'
 import { isCatalogProduct, isCatalogService } from '@/domain'
-import { deleteCatalogItem, updateCatalogItem } from '@/features/catalog/adapters/catalog.actions'
-import {
-  catalogItemDeleteDescription,
-  formatCents,
-} from '@/features/catalog/core/catalog-item-format'
+import { formatCents } from '@/features/catalog/core/catalog-item-format'
 import {
   CategoryPicker,
   CommissionFieldset,
@@ -28,12 +23,8 @@ import {
   useProductCodeAutofill,
   type ProductCodeAutofill,
 } from '@/features/catalog/ui/use-product-code-autofill'
-import { useFormValidity } from '@/hooks/use-form-validity'
 import { useOrg } from '@/shared/org/org-context'
-import { Button, FieldError } from '@cbrl/design'
-import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
-import { toast } from 'sonner'
+import { useState } from 'react'
 
 export type CatalogItemFormState = {
   scope: CatalogUnitScope
@@ -173,83 +164,5 @@ export function CatalogItemFormFields({
         priceOnRequestDefault={item?.priceVisibility === 'on_request'}
       />
     </>
-  )
-}
-
-export function CatalogItemForm({
-  item,
-  units,
-  categories,
-  memberOperations,
-  canDelete,
-  removable,
-}: {
-  item: CatalogItem
-  units: StoredUnit[]
-  categories: Category[]
-  memberOperations: readonly MemberOperation[]
-  canDelete: boolean
-  removable: boolean
-}) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
-  const { formRef, isValid, refresh } = useFormValidity()
-  const state = useCatalogItemFormState(item.kind, item, units, memberOperations)
-
-  function onSubmit(formData: FormData) {
-    if (pending) return
-    setError(null)
-    startTransition(async () => {
-      const res = await updateCatalogItem(item.id, formData)
-      if (!res.ok) {
-        setError(res.error)
-        return
-      }
-      toast.success('Item atualizado')
-      router.push('/catalog')
-    })
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      <form
-        ref={formRef}
-        action={onSubmit}
-        onInput={refresh}
-        onChange={refresh}
-        className="flex flex-col gap-3"
-      >
-        <CatalogItemFormFields
-          state={state}
-          item={item}
-          units={units}
-          categories={categories}
-          memberOperations={memberOperations}
-          refresh={refresh}
-        />
-        {error ? <FieldError>{error}</FieldError> : null}
-        <div className="flex justify-end pt-2">
-          <Button
-            type="submit"
-            disabled={!isValid || !state.canSubmit}
-            pending={pending}
-            pendingLabel="Salvando…"
-          >
-            Salvar
-          </Button>
-        </div>
-      </form>
-      {canDelete ? (
-        <div className="flex justify-start">
-          <DeleteAction
-            action={() => deleteCatalogItem(item.id)}
-            title={`Excluir "${item.name}"?`}
-            description={catalogItemDeleteDescription(removable)}
-            onDeleted={() => router.push('/catalog')}
-          />
-        </div>
-      ) : null}
-    </div>
   )
 }
