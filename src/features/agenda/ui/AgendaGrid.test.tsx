@@ -206,8 +206,30 @@ describe('AgendaGrid — tap a free slot to book', () => {
 
     fireEvent.pointerDown(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(5 * 60) })
     expect(await screen.findByText('11:00–11:30')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 600))
+    expect(onSelectSlot).not.toHaveBeenCalled()
+    fireEvent.pointerUp(column(), { pointerType: 'touch' })
     await waitFor(() =>
       expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '11:00' }),
+    )
+  })
+
+  it('moves the touch preview while dragging and books where the finger lifts', async () => {
+    const onSelectSlot = vi.fn()
+    renderSlots(onSelectSlot)
+    fireEvent.pointerDown(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(5 * 60) })
+    expect(await screen.findByText('11:00–11:30')).toBeInTheDocument()
+    fireEvent.pointerMove(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(4 * 60) })
+    expect(screen.getByText('10:00–10:30')).toBeInTheDocument()
+    fireEvent.pointerMove(column(), {
+      pointerType: 'touch',
+      clientX: 50,
+      clientY: yOf(6 * 60 + 15),
+    })
+    expect(screen.getByText('10:00–10:30')).toBeInTheDocument()
+    fireEvent.pointerUp(column(), { pointerType: 'touch' })
+    await waitFor(() =>
+      expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '10:00' }),
     )
   })
 

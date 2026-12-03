@@ -6,10 +6,11 @@ import { cn } from '@cbrl/design'
 import { useEffect, useRef, useState } from 'react'
 
 const LONG_PRESS_MS = 400
-const PREVIEW_BEFORE_OPEN_MS = 300
+const CLICK_OPEN_DELAY_MS = 300
+const TOUCH_OPEN_DELAY_MS = 450
 const MOVE_TOLERANCE_PX = 8
 
-type Press = { x: number; y: number; timer: number }
+type Press = { x: number; y: number; timer: number; active: boolean }
 
 export function AgendaSlotLayer({
   grid,
@@ -30,36 +31,43 @@ export function AgendaSlotLayer({
 }) {
   const [hoverMin, setHoverMin] = useState<number | null>(null)
   const [pressedMin, setPressedMin] = useState<number | null>(null)
+  const pressedRef = useRef<number | null>(null)
   const press = useRef<Press | null>(null)
   const lastPointer = useRef<string>('mouse')
   const openTimer = useRef<number | null>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const el = buttonRef.current
+    const holdScroll = (event: TouchEvent) => {
+      if (press.current?.active) event.preventDefault()
+    }
+    el?.addEventListener('touchmove', holdScroll, { passive: false })
+    return () => {
+      el?.removeEventListener('touchmove', holdScroll)
       if (press.current) window.clearTimeout(press.current.timer)
       if (openTimer.current) window.clearTimeout(openTimer.current)
-    },
-    [],
-  )
+    }
+  }, [])
   useEffect(() => {
-    if (selectedStartTime === null) setPressedMin(null)
+    if (selectedStartTime === null) showPressed(null)
   }, [selectedStartTime])
+
+  function showPressed(min: number | null) {
+    pressedRef.current = min
+    setPressedMin(min)
+  }
 
   const slotAt = (clientY: number, target: Element) =>
     slotAtOffset(clientY - target.getBoundingClientRect().top, slotMinutes, grid)
 
-  const cancelPress = () => {
+  const endPress = () => {
     if (press.current) window.clearTimeout(press.current.timer)
     press.current = null
   }
 
-  const commit = (min: number) => {
-    setPressedMin(min)
-    if (typeof navigator.vibrate === 'function') navigator.vibrate(10)
-    openTimer.current = window.setTimeout(
-      () => onSelectSlot(minutesToHHmm(min)),
-      PREVIEW_BEFORE_OPEN_MS,
-    )
+  const openAfter = (min: number, delayMs: number) => {
+    openTimer.current = window.setTimeout(() => onSelectSlot(minutesToHHmm(min)), delayMs)
   }
 
   const selectedMin = selectedStartTime ? hhmmToMinutes(selectedStartTime) : null
@@ -73,6 +81,7 @@ export function AgendaSlotLayer({
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         aria-label={`Novo agendamento com ${memberOperationName}`}
         className="focus-visible:ring-ring absolute inset-0 cursor-pointer touch-manipulation select-none [-webkit-touch-callout:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
@@ -80,17 +89,16 @@ export function AgendaSlotLayer({
         onPointerDown={(event) => {
           lastPointer.current = event.pointerType
           if (event.pointerType === 'mouse') return
-          cancelPress()
+          endPress()
           const min = slotAt(event.clientY, event.currentTarget)
           if (!bookable(min)) return
-          press.current = {
-            x: event.clientX,
-            y: event.clientY,
-            timer: window.setTimeout(() => {
-              press.current = null
-              commit(min)
-            }, LONG_PRESS_MS),
-          }
+          const timer = window.setTimeout(() => {
+            if (!press.current) return
+            press.current.active = true
+            showPressed(min)
+            if (typeof navigator.vibrate === 'function') navigator.vibrate(10)
+          }, LONG_PRESS_MS)
+          press.current = { x: event.clientX, y: event.clientY, timer, active: false }
         }}
         onPointerMove={(event) => {
           if (event.pointerType === 'mouse') {
@@ -99,15 +107,27 @@ export function AgendaSlotLayer({
             return
           }
           const p = press.current
-          if (p && Math.hypot(event.clientX - p.x, event.clientY - p.y) > MOVE_TOLERANCE_PX) {
-            cancelPress()
+          if (!p) return
+          if (p.active) {
+            const min = slotAt(event.clientY, event.currentTarget)
+            if (bookable(min) && min !== pressedRef.current) showPressed(min)
+            return
           }
+          if (Math.hypot(event.clientX - p.x, event.clientY - p.y) > MOVE_TOLERANCE_PX) endPress()
         }}
-        onPointerUp={cancelPress}
-        onPointerCancel={cancelPress}
-        onPointerLeave={() => {
-          cancelPress()
-          setHoverMin(null)
+        onPointerUp={() => {
+          const wasActive = press.current?.active === true
+          endPress()
+          const min = pressedRef.current
+          if (wasActive && min !== null) openAfter(min, TOUCH_OPEN_DELAY_MS)
+        }}
+        onPointerCancel={() => {
+          const wasActive = press.current?.active === true
+          endPress()
+          if (wasActive) showPressed(null)
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType === 'mouse') setHoverMin(null)
         }}
         onClick={(event) => {
           if (event.detail === 0) {
@@ -116,7 +136,9 @@ export function AgendaSlotLayer({
           }
           if (lastPointer.current !== 'mouse') return
           const min = slotAt(event.clientY, event.currentTarget)
-          if (bookable(min)) commit(min)
+          if (!bookable(min)) return
+          showPressed(min)
+          openAfter(min, CLICK_OPEN_DELAY_MS)
         }}
       />
       {ghostMin !== null ? (
