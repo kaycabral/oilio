@@ -96,6 +96,8 @@ const SECTION_ICONS: Record<SettingsSectionKey, SettingsDialogSection['icon']> =
   team: Users,
 }
 
+const PENDING_INVITES_REFRESH_MS = 20_000
+
 type LoadedSection =
   | { section: 'privacy'; data: PrivacySectionData }
   | { section: 'billing'; data: BillingSectionData }
@@ -222,6 +224,28 @@ export function SettingsModal() {
   const reload = useCallback(() => {
     if (section && isLoadedSection(section)) void load(section)
   }, [section, load])
+
+  useEffect(() => {
+    if (!section || !isLoadedSection(section)) return
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') reload()
+    }
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    window.addEventListener('focus', refreshWhenVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+      window.removeEventListener('focus', refreshWhenVisible)
+    }
+  }, [section, reload])
+
+  const awaitingInvitees = loaded?.section === 'team' && loaded.data.pendingCount > 0
+  useEffect(() => {
+    if (!awaitingInvitees) return
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') reload()
+    }, PENDING_INVITES_REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [awaitingInvitees, reload])
 
   function onOpenChange(next: boolean) {
     if (!next) close()

@@ -3,6 +3,7 @@
 import { rememberLastUnit } from '@/shared/db/users'
 import { listAccessibleUnits, setActiveUnitCookie } from '@/shared/org/active-unit'
 import { requireOrgCtx } from '@/shared/org/membership'
+import { revalidatePath } from 'next/cache'
 
 export type SetActiveUnitResult = { ok: true } | { ok: false; error: string }
 
@@ -18,6 +19,7 @@ export async function setActiveUnit(unitId: string): Promise<SetActiveUnitResult
 
   await setActiveUnitCookie(unitId)
   await rememberLastUnit(membership.userId, membership.orgId, unitId)
+  revalidatePath('/', 'layout')
 
   return { ok: true }
 }
