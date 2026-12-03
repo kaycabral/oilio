@@ -1,7 +1,7 @@
 -- Org lifecycle functions (20261201190200_org_rpc.sql): onboarding, invite
 -- acceptance and customer registration, called through the Data API roles.
 BEGIN;
-SELECT plan(42);
+SELECT plan(46);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -13,7 +13,8 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('founder', 'f@t', 'Founder', true, false, now(), now()),
   ('pro', 'p@t', 'Pro', true, false, now(), now()),
   ('late', 'l@t', 'Late', true, false, now(), now()),
-  ('recep', 'r@t', 'Recep', true, false, now(), now());
+  ('recep', 'r@t', 'Recep', true, false, now(), now()),
+  ('desk', 'd@t', 'Desk', true, false, now(), now());
 
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('taken', 'taken', 'Taken', 'barbearia', 'barbershop', 'someone', '{}', now(), now());
@@ -54,6 +55,24 @@ FROM public.orgs o,
              ('inv-old', 'receptionist', 'secret-old', interval '-1 day')) AS v(id, role, token, ttl)
 WHERE o.slug = 'barbearia-2';
 UPDATE public.invites SET mobile = '5511955554444', invitee_name = 'Nome do Convite' WHERE id = 'inv-pro';
+INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, created_at, updated_at)
+SELECT o.org_id, v.id, v.name, v.id, 'America/Sao_Paulo', 'fixed', 'informal',
+       '{"postalCode":"01000000","state":"SP","city":"SP","neighborhood":"Sé","street":"Rua A"}', '{}', '{}', now(), now()
+FROM public.orgs o, (VALUES ('unit-inv', 'Invite'), ('unit-other', 'Other')) AS v(id, name)
+WHERE o.slug = 'barbearia-2';
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, unit_ids, public_visible, archived_at, created_at, updated_at)
+SELECT o.org_id, v.id, 'service', v.id, 3000, 'visible', v.active, 30, v.units::jsonb, true, v.archived, now(), now()
+FROM public.orgs o,
+     (VALUES ('svc-in', true, '["unit-inv"]', NULL::timestamptz),
+             ('svc-off', false, '["unit-inv"]', NULL),
+             ('svc-gone', true, '["unit-inv"]', now()),
+             ('svc-elsewhere', true, '["unit-other"]', NULL)) AS v(id, active, units, archived)
+WHERE o.slug = 'barbearia-2';
+UPDATE public.invites SET unit_id = 'unit-inv' WHERE id = 'inv-pro';
+INSERT INTO public.invites (org_id, id, role, token_hash, expires_at, status, invited_by, unit_id, created_at, updated_at)
+SELECT org_id, 'inv-desk', 'receptionist', encode(extensions.digest('secret-desk', 'sha256'), 'hex'), now() + interval '1 day',
+       'pending', 'founder', 'unit-inv', now(), now()
+FROM public.orgs WHERE slug = 'barbearia-2';
 UPDATE public.users SET display_name = NULL WHERE uid = 'pro';
 CREATE TEMP TABLE ids AS SELECT org_id AS org FROM public.orgs WHERE slug = 'barbearia-2';
 GRANT SELECT ON ids TO anon, authenticated;
@@ -78,6 +97,11 @@ SELECT results_eq($$ SELECT role, status, (permissions ->> 'canBeBooked')::boole
   'the membership carries the invite role');
 SELECT results_eq($$ SELECT count(*)::int FROM public.member_operations WHERE user_id = 'pro' $$,
   $$ VALUES (1) $$, 'a professional gets a member operation');
+SELECT results_eq($$ SELECT unit_ids, catalog_service_ids FROM public.member_operations WHERE user_id = 'pro' $$,
+  $$ VALUES ('["unit-inv"]'::jsonb, '["svc-in"]'::jsonb) $$,
+  'the professional acts in the invite unit with its active services');
+SELECT results_eq($$ SELECT rls_unit_scope FROM public.memberships WHERE user_id = 'pro' $$,
+  $$ VALUES (NULL::text) $$, 'a professional is not locked to the unit');
 SELECT results_eq($$ SELECT current_org_id = (SELECT org FROM ids) FROM public.users WHERE uid = 'pro' $$,
   $$ VALUES (true) $$, 'the org becomes current');
 
@@ -87,6 +111,11 @@ SELECT results_eq($$ SELECT outcome FROM public.accept_invite((SELECT org FROM i
 SELECT results_eq($$ SELECT outcome FROM public.accept_invite((SELECT org FROM ids), 'inv-old', 'secret-old') $$,
   $$ VALUES ('expired') $$, 'an expired invite is refused');
 SELECT is_empty($$ SELECT 1 FROM public.memberships WHERE user_id = 'late' $$, 'no membership from a refused invite');
+SELECT pg_temp.as_user('desk');
+SELECT results_eq($$ SELECT outcome FROM public.accept_invite((SELECT org FROM ids), 'inv-desk', 'secret-desk') $$,
+  $$ VALUES ('accepted') $$, 'a receptionist accepts a unit invite');
+SELECT results_eq($$ SELECT rls_unit_scope FROM public.memberships WHERE user_id = 'desk' $$,
+  $$ VALUES ('unit-inv'::text) $$, 'a receptionist is locked to the invite unit');
 RESET ROLE;
 SELECT results_eq($$ SELECT status FROM public.invites WHERE id = 'inv-old' $$, $$ VALUES ('expired') $$,
   'the expired invite is flagged');

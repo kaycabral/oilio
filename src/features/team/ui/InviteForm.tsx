@@ -4,6 +4,7 @@ import { InviteLinkActions } from '@/components/InviteLinkActions'
 import { PhoneInput } from '@/components/PhoneInput'
 import { type Role, roleDescription, roleLabel } from '@/domain'
 import { createInvite } from '@/features/team/adapters/team.actions'
+import { useOrg } from '@/shared/org/org-context'
 import { normalizeBrazilMobile } from '@cbrl/br/phone'
 import {
   Input,
@@ -22,6 +23,8 @@ export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string 
   const [name, setName] = useState('')
   const [rawPhone, setRawPhone] = useState('')
   const [role, setRole] = useState<Role | ''>('')
+  const { units, activeUnitId } = useOrg()
+  const unitName = units.find((u) => u.id === activeUnitId)?.name ?? null
   const [error, setError] = useState<string | null>(null)
   const [invite, setInvite] = useState<{ link: string; whatsappHref: string } | null>(null)
   const inviteRef = useRef<{ link: string; whatsappHref: string } | null>(null)
@@ -62,6 +65,11 @@ export function InviteForm({ orgId, baseUrl }: { orgId: string; baseUrl: string 
 
   return (
     <div className="flex flex-col gap-4">
+      {unitName ? (
+        <p className="text-muted-foreground text-ui">
+          Convite para a unidade <strong className="text-foreground">{unitName}</strong>.
+        </p>
+      ) : null}
       <div className="flex flex-col gap-1">
         <Label htmlFor="invite-name" className="text-ui font-medium">
           Nome do convidado

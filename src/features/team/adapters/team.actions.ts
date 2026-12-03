@@ -32,6 +32,7 @@ import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { canDeleteMemberOperation } from '@/shared/org/delete-guard'
 import { writeMemberOperationPii } from '@/shared/org/member-operation-read'
 import {
@@ -109,8 +110,9 @@ export async function createInvite(formData: FormData): Promise<CreateInviteResu
     updatedAt: new Date(now).toISOString(),
   }
   const base = await resolveBaseUrl()
+  const { activeUnitId } = await resolveActiveUnit(ctx.membership)
 
-  const failed = await attempt(() => insertInvite(stored, mobile, inviteeName))
+  const failed = await attempt(() => insertInvite(stored, mobile, inviteeName, activeUnitId))
   if (failed) return failed
 
   const inviteLink = `${base}/invites/${ctx.membership.orgId}/${stored.id}?token=${raw}`

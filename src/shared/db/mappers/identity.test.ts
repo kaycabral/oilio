@@ -285,6 +285,7 @@ describe('invite mapper', () => {
       accepted_by_uid: null,
       mobile: null,
       invitee_name: null,
+      unit_id: null,
       ...inviteToRow(invite, '5511912345678'),
     }
     expect(storedInviteFromRow(row)).toEqual(invite)
