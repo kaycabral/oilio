@@ -90,7 +90,7 @@ export function PendenciesPanel({ pendencies, unitsById, customersById }: Penden
                     icon: <UserRound />,
                     title: c.name,
                     description: formatDaysInactive(c.daysInactive),
-                    href: `/customers/${c.id}`,
+                    href: `/customers?q=${encodeURIComponent(c.name)}`,
                   })}
                 />
               </section>

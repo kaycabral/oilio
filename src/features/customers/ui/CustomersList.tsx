@@ -13,7 +13,6 @@ import { isBirthdayToday } from '@/shared/birthday'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
-import { toRoute } from '@/shared/routes'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Avatar, AvatarFallback, AvatarImage, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { UserPlus, Users } from 'lucide-react'
@@ -124,9 +123,7 @@ export function CustomersList({
           action: { label: 'Limpar busca', onClick: () => setParams({ q: null }) },
         }}
         renderItem={(c) => {
-          const actions: RowAction[] = [
-            { kind: 'link', label: 'Ver', href: toRoute(`/customers/${c.id}`) },
-          ]
+          const actions: RowAction[] = []
           if (!c.hasAccount) {
             actions.push({ kind: 'button', label: 'Editar', onClick: () => setEditing(c) })
           }

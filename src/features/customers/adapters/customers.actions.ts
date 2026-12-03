@@ -105,7 +105,6 @@ export async function updateCustomer(
   }
 
   revalidatePath('/customers')
-  revalidatePath(`/customers/${customerId}`)
   return { ok: true }
 }
 

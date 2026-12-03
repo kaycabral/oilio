@@ -78,7 +78,7 @@ describe('PendenciesPanel', () => {
       />,
     )
     expect(screen.getByText('Clientes inativos')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Bob/ })).toHaveAttribute('href', '/customers/c1')
+    expect(screen.getByRole('link', { name: /Bob/ })).toHaveAttribute('href', '/customers?q=Bob')
     expect(screen.getByText('90 dias sem visitar')).toBeInTheDocument()
   })
 })

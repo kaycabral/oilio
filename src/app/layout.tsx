@@ -11,7 +11,6 @@ const ANALYTICS_REDACTED_ROUTES = [
   '/subscriptions/new',
   '/units/new',
   '/catalog/[id]',
-  '/customers/[id]',
   '/invites/[orgId]/[inviteId]',
   '/orders/[id]',
   '/plans/[id]',
