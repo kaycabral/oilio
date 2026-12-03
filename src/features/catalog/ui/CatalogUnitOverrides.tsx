@@ -123,7 +123,7 @@ function UnitOverrideRow({
 
 export function UnitOverridesFieldset({
   units,
-  selectedUnitIds,
+  overrideUnitIds,
   overrides,
   setOverride,
   overridesOpen,
@@ -131,7 +131,7 @@ export function UnitOverridesFieldset({
   isService,
 }: {
   units: StoredUnit[]
-  selectedUnitIds: Set<string>
+  overrideUnitIds: readonly string[]
   overrides: Record<string, CatalogItemUnitOverride>
   setOverride: (id: string, patch: CatalogItemUnitOverride | null) => void
   overridesOpen: boolean
@@ -146,16 +146,16 @@ export function UnitOverridesFieldset({
           className="text-ui underline-offset-2 hover:underline"
           onClick={() => setOverridesOpen((v) => !v)}
         >
-          Exceções por unidade {overridesOpen ? '▾' : '▸'}
+          Exceções nesta unidade {overridesOpen ? '▾' : '▸'}
         </button>
       </legend>
       {overridesOpen ? (
         <div className="flex flex-col gap-3 pt-2">
           <p className="text-muted-foreground text-xs">
-            Sobrescreva preço, duração ou comissão para uma unidade específica. Campo em branco
-            herda o valor padrão acima.
+            Sobrescreva preço, duração ou comissão só nesta unidade. Campo em branco herda o valor
+            padrão acima.
           </p>
-          {Array.from(selectedUnitIds).map((unitId) => {
+          {overrideUnitIds.map((unitId) => {
             const unit = units.find((u) => u.id === unitId)
             if (!unit) return null
             return (

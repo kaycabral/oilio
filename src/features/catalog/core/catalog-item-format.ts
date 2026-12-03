@@ -44,13 +44,20 @@ export function overrideCommissionKindFor(
   return override.commission.kind
 }
 
-export function resolveDefaultNewUnitIds(
+export function resolveCatalogUnitScope(
+  itemUnitIds: readonly string[] | null,
+  units: readonly StoredUnit[],
   activeUnitId: string | null,
-  units: StoredUnit[],
-): string[] {
-  if (activeUnitId != null) return [activeUnitId]
-  if (units.length === 1) return [units[0]!.id]
-  return []
+): { professionalUnitIds: string[]; overrideUnitIds: string[] } {
+  if (activeUnitId === null) {
+    return {
+      professionalUnitIds: [...(itemUnitIds ?? units.map((u) => u.id))],
+      overrideUnitIds: [],
+    }
+  }
+  const shared =
+    itemUnitIds !== null && itemUnitIds.length > 1 && itemUnitIds.includes(activeUnitId)
+  return { professionalUnitIds: [activeUnitId], overrideUnitIds: shared ? [activeUnitId] : [] }
 }
 
 export function catalogItemDeleteDescription(removable: boolean): string {

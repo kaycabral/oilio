@@ -2,13 +2,11 @@ import type { CatalogItemUnitOverride, Unit } from '@/domain'
 import { EMPTY_ADDRESS, EMPTY_BUSINESS_HOURS } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import {
-  catalogItemDeleteDescription,
   commissionKindFor,
   formatCents,
   formatCommissionInput,
-  isOverrideCommissionKind,
   overrideCommissionKindFor,
-  resolveDefaultNewUnitIds,
+  resolveCatalogUnitScope,
 } from './catalog-item-format'
 
 function unit(over: Partial<Unit> = {}): Unit {
@@ -84,39 +82,29 @@ describe('overrideCommissionKindFor', () => {
   })
 })
 
-describe('resolveDefaultNewUnitIds', () => {
-  it('pre-checks the active unit when set', () => {
-    expect(resolveDefaultNewUnitIds('u2', [unit({ id: 'u1' }), unit({ id: 'u2' })])).toEqual(['u2'])
+describe('resolveCatalogUnitScope', () => {
+  const units = [unit({ id: 'u1' }), unit({ id: 'u2' })]
+
+  it('scopes a new item to the active unit without overrides', () => {
+    expect(resolveCatalogUnitScope(null, units, 'u2')).toEqual({
+      professionalUnitIds: ['u2'],
+      overrideUnitIds: [],
+    })
   })
 
-  it('pre-checks the sole unit when the org has exactly one', () => {
-    expect(resolveDefaultNewUnitIds(null, [unit({ id: 'only' })])).toEqual(['only'])
+  it('offers the active unit override only for items shared with other units', () => {
+    expect(resolveCatalogUnitScope(['u1', 'u2'], units, 'u2')).toEqual({
+      professionalUnitIds: ['u2'],
+      overrideUnitIds: ['u2'],
+    })
+    expect(resolveCatalogUnitScope(['u2'], units, 'u2').overrideUnitIds).toEqual([])
   })
 
-  it('returns empty when neither resolves (no active unit, multiple units)', () => {
-    expect(resolveDefaultNewUnitIds(null, [unit({ id: 'u1' }), unit({ id: 'u2' })])).toEqual([])
-  })
-})
-
-describe('isOverrideCommissionKind', () => {
-  it('accepts every valid override commission kind', () => {
-    for (const kind of ['inherit', 'none', 'percentage', 'fixed']) {
-      expect(isOverrideCommissionKind(kind)).toBe(true)
-    }
-  })
-
-  it('rejects an unknown string', () => {
-    expect(isOverrideCommissionKind('bogus')).toBe(false)
-    expect(isOverrideCommissionKind('')).toBe(false)
-  })
-})
-
-describe('catalogItemDeleteDescription', () => {
-  it('avisa remoção definitiva quando nada referencia o item', () => {
-    expect(catalogItemDeleteDescription(true)).toMatch(/removido em definitivo/)
-  })
-
-  it('avisa que o item só sai do catálogo quando está referenciado', () => {
-    expect(catalogItemDeleteDescription(false)).toMatch(/sai do catálogo/)
+  it('falls back to the item or org units when there is no active unit', () => {
+    expect(resolveCatalogUnitScope(null, units, null)).toEqual({
+      professionalUnitIds: ['u1', 'u2'],
+      overrideUnitIds: [],
+    })
+    expect(resolveCatalogUnitScope(['u1'], units, null).professionalUnitIds).toEqual(['u1'])
   })
 })

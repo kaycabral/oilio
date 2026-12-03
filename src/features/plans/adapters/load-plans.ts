@@ -4,13 +4,17 @@ import {
   type BillingCycle,
   type CatalogItem,
   type Category,
+  type Membership,
   type StoredUnit,
   type SubscriptionPlan,
 } from '@/domain'
 import { isCapabilityLocked } from '@/features/billing/adapters/capability-lock'
+import { isOfferedInUnit } from '@/features/catalog/core/catalog-item-form'
+import { isPlanAvailableInUnit } from '@/features/plans/core/plan-form'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { filterBySearch } from '@/shared/list/filter-by-search'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listCategoriesForOrg } from '@/shared/org/category-read'
 import {
   attachCanDelete,
@@ -71,8 +75,13 @@ export async function loadPlansPage(
     }
   }
 
-  const allPlansForOrg = await listSubscriptionPlansForOrg(ctx.membership.orgId)
-  const activePlans = allPlansForOrg.filter((p) => !p.archivedAt)
+  const [allPlansForOrg, { activeUnitId }] = await Promise.all([
+    listSubscriptionPlansForOrg(ctx.membership.orgId),
+    resolveActiveUnit(ctx.membership),
+  ])
+  const activePlans = allPlansForOrg.filter(
+    (p) => !p.archivedAt && isPlanAvailableInUnit(p, activeUnitId),
+  )
   const allPlans = await attachCanDelete(activePlans, (id) =>
     planHasActiveReference(ctx.membership.orgId, id),
   )
@@ -105,14 +114,21 @@ export type PlanMasterData = {
   categories: Category[]
 }
 
-async function loadPlanMasterData(orgId: string): Promise<PlanMasterData> {
-  const [allUnits, items, allCategories] = await Promise.all([
+async function loadPlanMasterData(
+  membership: Membership,
+  keepItemIds: readonly string[] = [],
+): Promise<PlanMasterData> {
+  const orgId = membership.orgId
+  const [allUnits, items, allCategories, { activeUnitId }] = await Promise.all([
     listStoredUnitsForOrg(orgId),
     listCatalogItems(orgId),
     listCategoriesForOrg(orgId),
+    resolveActiveUnit(membership),
   ])
   const units = allUnits.filter((u) => !u.archivedAt)
-  const catalogItems = items.filter((it) => !it.archivedAt)
+  const catalogItems = items.filter(
+    (it) => !it.archivedAt && (isOfferedInUnit(it, activeUnitId) || keepItemIds.includes(it.id)),
+  )
   const categories = allCategories.filter((c) => !c.archivedAt)
   return { units, catalogItems, categories }
 }
@@ -124,7 +140,7 @@ export async function loadNewPlanPage(): Promise<PlanFormPageData> {
   if (await isCapabilityLocked(ctx.membership.orgId, 'plans.recurring')) {
     return { units: [], catalogItems: [], categories: [], locked: true }
   }
-  const masterData = await loadPlanMasterData(ctx.membership.orgId)
+  const masterData = await loadPlanMasterData(ctx.membership)
   return { ...masterData, locked: false }
 }
 
@@ -137,6 +153,6 @@ export async function loadEditPlanPage(planId: string): Promise<EditPlanPageData
   if (await isCapabilityLocked(orgId, 'plans.recurring')) return { locked: true }
   const plan = await getSubscriptionPlanById(orgId, planId)
   if (!plan) notFound()
-  const masterData = await loadPlanMasterData(orgId)
+  const masterData = await loadPlanMasterData(ctx.membership, plan.includedItemIds)
   return { locked: false, plan, ...masterData }
 }

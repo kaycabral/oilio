@@ -66,7 +66,6 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
 
     await authedPage.locator('input[name="priceCents"]').fill('8,00')
     await authedPage.locator('input[name="stock"]').fill('3')
-    await authedPage.locator('input[name="unitIds"]').first().check()
     await fillProductName(authedPage, 'Manufaturado Próprio')
 
     await submitNewItem(authedPage)
@@ -94,7 +93,6 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
 
     await authedPage.locator('input[name="priceCents"]').fill('12,90')
     await authedPage.locator('input[name="stock"]').fill('7')
-    await authedPage.locator('input[name="unitIds"]').first().check()
     await submitNewItem(authedPage)
 
     expect(await catalogItemGtin14(org.orgId, ns.knownName)).toBe(ns.knownGtin14)
@@ -117,7 +115,6 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
 
     await authedPage.locator('input[name="priceCents"]').fill('3,50')
     await authedPage.locator('input[name="stock"]').fill('20')
-    await authedPage.locator('input[name="unitIds"]').first().check()
 
     await fillProductName(authedPage, ns.contributedName)
     await submitNewItem(authedPage)
@@ -153,7 +150,6 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
 
     await authedPage.locator('input[name="priceCents"]').fill('12,90')
     await authedPage.locator('input[name="stock"]').fill('7')
-    await authedPage.locator('input[name="unitIds"]').first().check()
     await submitNewItem(authedPage)
 
     expect(await catalogItemGtin14(org.orgId, ns.knownName)).toBe(ns.knownGtin14)
@@ -185,7 +181,6 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
 
     await authedPage.locator('input[name="priceCents"]').fill('5,00')
     await authedPage.locator('input[name="stock"]').fill('10')
-    await authedPage.locator('input[name="unitIds"]').first().check()
 
     await fillProductName(authedPage, 'Parafuso Sextavado Inox')
 
