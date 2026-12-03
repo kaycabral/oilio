@@ -32,12 +32,6 @@ export async function getUsersByIds(
   return new Map(rows.map((row) => [row.uid, userFromRow(row)] as const))
 }
 
-export async function findUserByMobile(mobile: string): Promise<User | null> {
-  const db = await sessionDb()
-  const row = must(await db.from('users').select('*').eq('mobile', mobile).limit(1).maybeSingle())
-  return row ? userFromRow(row) : null
-}
-
 /** @remarks Updates columns of `uid`'s row; `false` when no visible row matched. */
 export async function patchUser(
   uid: string,

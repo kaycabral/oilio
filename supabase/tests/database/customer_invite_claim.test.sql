@@ -2,7 +2,7 @@
 -- desk's customer row is folded into the account that opens the invite, without
 -- duplicating the customer and without taking over another account's WhatsApp.
 BEGIN;
-SELECT plan(22);
+SELECT plan(27);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -52,7 +52,7 @@ RESET ROLE;
 SELECT is((SELECT count(*)::int FROM public.customers WHERE org_id = 'org' AND user_id = 'owner'), 1,
   'no duplicate customer for the existing account');
 SELECT is((SELECT home_unit_id FROM public.customers WHERE id = 'own'), 'u1', 'the existing home unit is kept');
-SELECT is((SELECT claim_token_hash FROM public.customers WHERE id = 'own'), NULL, 'no claim is issued for an account');
+SELECT isnt((SELECT claim_token_hash FROM public.customers WHERE id = 'own'), NULL, 'a claim is issued even when the WhatsApp has an account');
 SELECT is((SELECT has_account FROM issued WHERE k = 'newbie'), false, 'a new WhatsApp registers a placeholder');
 SELECT is((SELECT c.home_unit_id FROM public.customers c JOIN issued i ON i.customer_id = c.id WHERE i.k = 'newbie'),
   'u2', 'the placeholder belongs to the inviting unit');
@@ -96,16 +96,32 @@ SET LOCAL ROLE authenticated;
 SELECT is((SELECT outcome FROM public.claim_customer_invite('org', (SELECT customer_id FROM issued WHERE k = 'newbie'), 'tok-b')),
   'invalid', 'a used claim cannot be taken by someone else');
 SELECT is((SELECT outcome FROM public.claim_customer_invite('org', (SELECT customer_id FROM issued WHERE k = 'taken'), 'tok-c')),
-  'mobile_owned_by_other', 'a WhatsApp owned by another account is never taken over');
+  'claimed', 'the token holder claims even when another account uses the same WhatsApp');
+SELECT is((SELECT user_id FROM public.customers WHERE id = (SELECT customer_id FROM issued WHERE k = 'taken')), 'outsider',
+  'the claimed row is linked to the token holder');
 
 RESET ROLE;
-UPDATE public.customers SET claim_expires_at = now() - interval '1 minute'
-WHERE id = (SELECT customer_id FROM issued WHERE k = 'taken');
-UPDATE public.users SET mobile = NULL WHERE uid = 'other';
-SELECT pg_temp.as_user('outsider');
+UPDATE public.customers SET claim_expires_at = now() - interval '1 minute' WHERE id = 'own';
+SELECT pg_temp.as_user('newbie');
 SET LOCAL ROLE authenticated;
-SELECT is((SELECT outcome FROM public.claim_customer_invite('org', (SELECT customer_id FROM issued WHERE k = 'taken'), 'tok-c')),
-  'expired', 'an expired claim is refused');
+SELECT is((SELECT outcome FROM public.claim_customer_invite('org', 'own', 'tok-own')), 'expired', 'an expired claim is refused');
+RESET ROLE;
+UPDATE public.customers SET claim_expires_at = now() + interval '1 day' WHERE id = 'own';
+SELECT pg_temp.as_user('newbie');
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT outcome FROM public.claim_customer_invite('org', 'own', 'tok-own')), 'joined',
+  'a row of another account is never handed over: the holder joins as their own customer');
+RESET ROLE;
+SELECT is((SELECT user_id FROM public.customers WHERE id = 'own'), 'owner', 'the other account keeps its customer row');
+
+SELECT lives_ok($$ INSERT INTO public.users (uid, email, display_name, email_verified, mobile, birth_date, completion_completed, claimed_at, created_at, updated_at)
+  VALUES ('twin', 't@t', 'Twin', true, '5511900000001', '1990-01-01', true, now(), now(), now()) $$,
+  'two accounts may share a WhatsApp');
+
+SELECT pg_temp.as_user('owner');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT public.register_customer('org', 'Dup', '5511900000003') $$,
+  '23505', NULL, 'within an org the WhatsApp still dedupes the registered customers');
 
 RESET ROLE;
 SELECT throws_ok($$ UPDATE public.customers SET claim_token_hash = 'x', claim_expires_at = NULL WHERE id = 'own' $$,

@@ -3,7 +3,6 @@
 import { parseProfileForm } from '@/features/onboarding/core/profile-form'
 import { resolveSignupOrgContext } from '@/features/onboarding/core/signup-context'
 import { getSessionUser } from '@/shared/auth/session'
-import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/errors'
 import { getUserById, patchUser } from '@/shared/db/users'
 import { formString } from '@/shared/form-data'
 import { ensureSelfSignupCustomer } from '@/shared/org/customer-upsert'
@@ -33,27 +32,16 @@ export const completeProfile = withActionContext(
 
     const now = new Date().toISOString()
 
-    try {
-      await patchUser(
-        session.uid,
-        {
-          display_name: name,
-          mobile,
-          birth_date: birthDate,
-          completion_completed: true,
-        },
-        now,
-      )
-    } catch (err) {
-      if (isUniqueViolation(err, USERS_MOBILE_UNIQUE)) {
-        return {
-          ok: false,
-          error:
-            'Esse WhatsApp já pertence a outra conta do Oilio. Entre com a conta Google que você usa com esse número ou informe outro WhatsApp.',
-        }
-      }
-      throw err
-    }
+    await patchUser(
+      session.uid,
+      {
+        display_name: name,
+        mobile,
+        birth_date: birthDate,
+        completion_completed: true,
+      },
+      now,
+    )
 
     await materializeSelfSignupCustomer(formData, session.uid)
 
