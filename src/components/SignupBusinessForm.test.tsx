@@ -24,7 +24,6 @@ describe('SignupBusinessForm', () => {
   it('leads with the owner-facing brand and heading', () => {
     searchParams.value = new URLSearchParams()
     render(<SignupBusinessForm />)
-    expect(screen.getByText('Oilio')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /crie seu negócio no oilio/i })).toBeInTheDocument()
   })
 

@@ -1,6 +1,5 @@
 'use client'
 
-import { BrandMark } from '@/components/brand-mark'
 import { OAuthSignInButtons } from '@/components/oauth-sign-in-buttons'
 import { Typography } from '@cbrl/design'
 import { useSearchParams } from 'next/navigation'
@@ -10,12 +9,8 @@ export function LoginForm() {
   const next = params.get('next') ?? '/dashboard'
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 text-center">
-        <span className="text-title flex flex-col items-center gap-2 font-semibold tracking-tight">
-          <BrandMark className="size-12" />
-          Oilio
-        </span>
         <Typography variant="hero">Entre na sua conta</Typography>
         <Typography variant="muted" className="md:hidden" data-slot="subtitle-narrow">
           Sua agenda, assinaturas e caixa num lugar só.

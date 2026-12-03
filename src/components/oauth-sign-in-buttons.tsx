@@ -1,15 +1,18 @@
 'use client'
 
+import { EmailOtpSignIn } from '@/components/email-otp-sign-in'
 import { DEV_USER } from '@/shared/auth/dev-user'
-import { GoogleIcon, SocialButton } from '@cbrl/design'
+import { Card, CardContent, Divider, GoogleIcon, SocialButton } from '@cbrl/design'
 import { safeNext } from '@cbrl/next'
 import { useGoogleSignIn } from '@cbrl/supabase/react'
+import Link from 'next/link'
 import { toast } from 'sonner'
 
 export type OAuthSignInButtonsProps = {
   next: string
   googleLabel?: string
   pendingLabel?: string
+  legalNotice?: React.ReactNode
 }
 
 function notifyFailure(): void {
@@ -31,6 +34,7 @@ export function OAuthSignInButtons({
   next,
   googleLabel = 'Continuar com Google',
   pendingLabel = 'Conectando…',
+  legalNotice,
 }: OAuthSignInButtonsProps) {
   const target = safeNext(next, '/dashboard')
   const { signIn, pending } = useGoogleSignIn({ next: target, onError: notifyFailure })
@@ -40,8 +44,8 @@ export function OAuthSignInButtons({
     await signIn()
   }
 
-  return (
-    <div className="flex flex-col gap-3">
+  const providers = (
+    <>
       <SocialButton
         type="button"
         icon={<GoogleIcon />}
@@ -50,6 +54,24 @@ export function OAuthSignInButtons({
       >
         {pending ? pendingLabel : googleLabel}
       </SocialButton>
-    </div>
+      <Divider>ou</Divider>
+    </>
+  )
+
+  return (
+    <Card className="rounded-3xl">
+      <CardContent className="flex flex-col gap-4">
+        <EmailOtpSignIn next={target} leading={providers} />
+        {legalNotice ?? (
+          <p className="text-muted-foreground text-caption text-center">
+            Ao continuar, você declara estar ciente da{' '}
+            <Link href="/privacy" className="text-foreground underline underline-offset-4">
+              Política de Privacidade
+            </Link>{' '}
+            do Oilio.
+          </p>
+        )}
+      </CardContent>
+    </Card>
   )
 }

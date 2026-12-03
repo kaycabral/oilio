@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const MONTAGE_MARKER = 'Assinantes ativos'
+const PANEL = '[data-slot="auth-split-screen-visual"]'
 
 test.describe('Login — split-screen responsivo (0095)', { tag: '@critical' }, () => {
   test('mobile (390px): coluna única, sem painel decorativo', async ({ page }) => {
@@ -9,37 +9,37 @@ test.describe('Login — split-screen responsivo (0095)', { tag: '@critical' }, 
 
     await expect(page.getByRole('heading', { name: /entre na sua conta/i })).toBeVisible()
     await expect(page.getByRole('button', { name: /continuar com google/i })).toBeVisible()
-    await expect(page.getByText(MONTAGE_MARKER).first()).toBeHidden()
+    await expect(page.locator(PANEL)).toBeHidden()
     await expect(page.getByText(/sua agenda, assinaturas e caixa num lugar só/i)).toBeVisible()
     await expect(page.getByText(/entre para continuar de onde parou/i)).toBeHidden()
   })
 
-  test('tablet (768px): split ATIVO — 768px liga o split, não desliga', async ({ page }) => {
+  test('tablet (768px): coluna única, painel ainda oculto (abaixo de xl)', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 })
     await page.goto('/login')
 
     await expect(page.getByRole('button', { name: /continuar com google/i })).toBeVisible()
-    await expect(page.getByText(MONTAGE_MARKER).first()).toBeVisible()
+    await expect(page.locator(PANEL)).toBeHidden()
     await expect(page.getByText(/entre para continuar de onde parou/i)).toBeVisible()
   })
 
-  for (const width of [320, 767]) {
-    test(`limiar md — painel oculto em ${width}px`, async ({ page }) => {
+  for (const width of [320, 767, 1023, 1279]) {
+    test(`limiar xl — painel oculto em ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/login')
 
       await expect(page.getByRole('button', { name: /continuar com google/i })).toBeVisible()
-      await expect(page.getByText(MONTAGE_MARKER).first()).toBeHidden()
+      await expect(page.locator(PANEL)).toBeHidden()
     })
   }
 
-  for (const width of [768, 1024, 1280]) {
-    test(`limiar md — painel visível em ${width}px`, async ({ page }) => {
+  for (const width of [1280, 1440]) {
+    test(`limiar xl — painel visível em ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/login')
 
       await expect(page.getByRole('button', { name: /continuar com google/i })).toBeVisible()
-      await expect(page.getByText(MONTAGE_MARKER).first()).toBeVisible()
+      await expect(page.locator(PANEL)).toBeVisible()
     })
   }
 

@@ -13,6 +13,9 @@ vi.mock('@cbrl/supabase/react', () => ({
   },
 }))
 
+vi.mock('./email-otp-sign-in', () => ({
+  EmailOtpSignIn: ({ leading }: { leading?: React.ReactNode }) => leading,
+}))
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 
 function clickGoogle(): void {

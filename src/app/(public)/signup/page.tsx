@@ -64,21 +64,27 @@ async function PublicSignupPageContent({ searchParams }: PageProps) {
             conta funciona em qualquer estabelecimento da plataforma.
           </p>
         ) : (
-          <p className="text-muted-foreground text-ui">Use sua conta Google.</p>
+          <p className="text-muted-foreground text-ui">
+            Use sua conta Google ou receba um código por e-mail.
+          </p>
         )}
       </header>
-      <OAuthSignInButtons next={next} />
-      <p className="text-muted-foreground text-center text-xs">
-        Ao continuar, você concorda com nossos{' '}
-        <a href={TERMS_PATH} className="hover:text-foreground underline underline-offset-2">
-          Termos
-        </a>{' '}
-        e a{' '}
-        <a href={PRIVACY_PATH} className="hover:text-foreground underline underline-offset-2">
-          Política de Privacidade
-        </a>
-        .
-      </p>
+      <OAuthSignInButtons
+        next={next}
+        legalNotice={
+          <p className="text-muted-foreground text-caption text-center">
+            Ao continuar, você concorda com nossos{' '}
+            <a href={TERMS_PATH} className="hover:text-foreground underline underline-offset-2">
+              Termos
+            </a>{' '}
+            e a{' '}
+            <a href={PRIVACY_PATH} className="hover:text-foreground underline underline-offset-2">
+              Política de Privacidade
+            </a>
+            .
+          </p>
+        }
+      />
     </main>
   )
 }

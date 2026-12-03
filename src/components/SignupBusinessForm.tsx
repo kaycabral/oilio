@@ -1,6 +1,5 @@
 'use client'
 
-import { BrandMark } from '@/components/brand-mark'
 import { OAuthSignInButtons } from '@/components/oauth-sign-in-buttons'
 import { Typography } from '@cbrl/design'
 import Link from 'next/link'
@@ -12,12 +11,8 @@ export function SignupBusinessForm() {
   const next = intent ? `/onboarding?intent=${encodeURIComponent(intent)}` : '/onboarding'
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 text-center">
-        <span className="text-title flex flex-col items-center gap-2 font-semibold tracking-tight">
-          <BrandMark className="size-12" />
-          Oilio
-        </span>
         <Typography variant="hero">Crie seu negócio no Oilio</Typography>
         <Typography variant="muted" className="md:hidden" data-slot="subtitle-narrow">
           Agenda, assinaturas e caixa prontos pra configurar.
