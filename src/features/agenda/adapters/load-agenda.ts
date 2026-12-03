@@ -26,7 +26,7 @@ import {
   listMemberOperationAppointmentsInRange,
   listUnitAppointmentsInRange,
 } from '@/shared/org/appointment-read'
-import { listCustomersForOrg } from '@/shared/org/customer-read'
+import { listCustomerIdsInUnit, listCustomersForOrg } from '@/shared/org/customer-read'
 import {
   listBookableMemberOperationsForOrg,
   NO_MEMBER_OPERATION_SCOPE,
@@ -97,29 +97,36 @@ async function loadAgendaDayData(args: {
   includeCancelled: boolean
 }): Promise<AgendaDayData> {
   const { orgId, activeUnitId, date, timezone, dayStart, dayEnd, memberOperationScope } = args
-  const [dayAppointments, busyPerMemberOperation, blocks, catalogItems, enrichedCustomers] =
-    await Promise.all([
-      listUnitAppointmentsInRange(
-        orgId,
-        activeUnitId,
-        { startUtc: dayStart, endUtc: dayEnd },
-        {
-          memberOperationId: memberOperationScope,
-          includeCancelled: args.includeCancelled,
-        },
+  const [
+    dayAppointments,
+    busyPerMemberOperation,
+    blocks,
+    catalogItems,
+    enrichedCustomers,
+    unitCustomerIds,
+  ] = await Promise.all([
+    listUnitAppointmentsInRange(
+      orgId,
+      activeUnitId,
+      { startUtc: dayStart, endUtc: dayEnd },
+      {
+        memberOperationId: memberOperationScope,
+        includeCancelled: args.includeCancelled,
+      },
+    ),
+    Promise.all(
+      args.memberOperationIds.map((id) =>
+        listMemberOperationAppointmentsInRange(orgId, id, {
+          startUtc: dayStart,
+          endUtc: dayEnd,
+        }).then((appointments) => [id, appointments] as const),
       ),
-      Promise.all(
-        args.memberOperationIds.map((id) =>
-          listMemberOperationAppointmentsInRange(orgId, id, {
-            startUtc: dayStart,
-            endUtc: dayEnd,
-          }).then((appointments) => [id, appointments] as const),
-        ),
-      ),
-      listAgendaBlocksForUnit(orgId, activeUnitId, memberOperationScope),
-      listCatalogItems(orgId),
-      listCustomersForOrg(orgId),
-    ])
+    ),
+    listAgendaBlocksForUnit(orgId, activeUnitId, memberOperationScope),
+    listCatalogItems(orgId),
+    listCustomersForOrg(orgId),
+    listCustomerIdsInUnit(orgId, activeUnitId),
+  ])
   const blockSegments = getBlockSegmentsForDay(blocks, date, timezone)
   const allServices = catalogItems
     .filter(isCatalogService)
@@ -128,7 +135,7 @@ async function loadAgendaDayData(args: {
     a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }),
   )
   const allCustomers = sortedCustomers.filter(
-    (c) => c.archivedAt === null && c.deactivatedAt === null,
+    (c) => c.archivedAt === null && c.deactivatedAt === null && unitCustomerIds.has(c.id),
   )
   return {
     appointments: dayAppointments,
