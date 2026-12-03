@@ -358,6 +358,7 @@ function MemberOperationColumn({
 
   const [hoverMin, setHoverMin] = useState<number | null>(null)
   const bookable = (startMin: number) =>
+    (nowMin === null || startMin >= nowMin) &&
     isBookableSlot({ startMin, slotMinutes, dayHours, hasBusinessHours, blockSegments })
   const slotFromPointer = (event: React.PointerEvent | React.MouseEvent) => {
     const box = event.currentTarget.getBoundingClientRect()

@@ -198,6 +198,18 @@ describe('AgendaGrid — tap a free slot to book', () => {
     expect(onSelectSlot).not.toHaveBeenCalled()
   })
 
+  it('ignores a slot of today that already passed', () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-05-15T14:00:00.000Z'))
+    const onSelectSlot = vi.fn()
+    renderSlots(onSelectSlot)
+    fireEvent.click(column(), { detail: 1, clientY: yOf(4 * 60) })
+    expect(onSelectSlot).not.toHaveBeenCalled()
+    fireEvent.click(column(), { detail: 1, clientY: yOf(5 * 60) })
+    expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '11:00' })
+    vi.useRealTimers()
+  })
+
   it('opens the professional without a time from the keyboard', () => {
     const onSelectSlot = vi.fn()
     renderSlots(onSelectSlot)
