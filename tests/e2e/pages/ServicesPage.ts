@@ -8,7 +8,7 @@ export class ServicesPage {
   }
 
   async gotoById(serviceId: string): Promise<void> {
-    await this.page.goto(`/catalog/${serviceId}`)
+    await this.page.goto(`/catalog?edit=${serviceId}`)
   }
 
   nameField(): Locator {

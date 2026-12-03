@@ -11,7 +11,6 @@ import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
-import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import { Badge, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { Handshake, Package, PackageOpen, Plus } from 'lucide-react'
@@ -30,6 +29,7 @@ export function CatalogList({
   isFiltered,
   createForm,
   openCreate,
+  editItem,
 }: {
   items: WithCanDelete<CatalogItem>[]
   categoryLabelById: Map<string, string>
@@ -43,14 +43,27 @@ export function CatalogList({
   isFiltered: boolean
   createForm: CatalogCreateFormData | null
   openCreate: boolean
+  editItem: WithCanDelete<CatalogItem> | null
 }) {
   const { setParams } = useListUrlControls()
   const [createOpen, setCreateOpen] = useState(openCreate)
   const [createKey, setCreateKey] = useState(0)
 
+  const [editing, setEditing] = useState<WithCanDelete<CatalogItem> | null>(editItem)
+
   useEffect(() => {
     if (openCreate) setCreateOpen(true)
   }, [openCreate])
+
+  useEffect(() => {
+    if (editItem) setEditing(editItem)
+  }, [editItem])
+
+  function onEditOpenChange(open: boolean): void {
+    if (open) return
+    setEditing(null)
+    if (editItem) setParams({ edit: null })
+  }
 
   function openCreateDialog(): void {
     setCreateKey((k) => k + 1)
@@ -124,6 +137,18 @@ export function CatalogList({
           memberOperations={createForm.memberOperations}
         />
       ) : null}
+      {createForm && editing ? (
+        <CatalogItemDialog
+          key={editing.id}
+          open
+          onOpenChange={onEditOpenChange}
+          kind={editing.kind}
+          edit={{ item: editing, canDelete, removable: editing.canDelete }}
+          units={createForm.units}
+          categories={createForm.categories}
+          memberOperations={createForm.memberOperations}
+        />
+      ) : null}
       <List
         items={pageItems}
         getKey={(it) => it.id}
@@ -153,7 +178,7 @@ export function CatalogList({
 
           const actions: RowAction[] = []
           if (canManage)
-            actions.push({ kind: 'link', label: 'Editar', href: toRoute(`/catalog/${it.id}`) })
+            actions.push({ kind: 'button', label: 'Editar', onClick: () => setEditing(it) })
           if (canDelete) {
             actions.push({
               kind: 'delete',

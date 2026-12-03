@@ -24,7 +24,6 @@ import {
 import { listActiveMemberOperationsForOrg } from '@/shared/org/member-operation-read'
 import { requireCapabilityPage } from '@/shared/org/membership'
 import { listStoredUnitsForOrg } from '@/shared/org/unit-read'
-import { notFound } from 'next/navigation'
 import 'server-only'
 
 export type CatalogPageData = {
@@ -40,6 +39,7 @@ export type CatalogPageData = {
   state: ListSurfaceState
   createForm: CatalogCreateFormData | null
   openCreate: boolean
+  editItem: WithCanDelete<CatalogItem & { id: string }> | null
 }
 
 export type CatalogCreateFormData = {
@@ -53,6 +53,7 @@ export async function loadCatalogPage(rawParams: {
   categoryId?: string
   q?: string
   new?: string
+  edit?: string
 }): Promise<CatalogPageData> {
   const ctx = await requireCapabilityPage('canManageCatalog')
 
@@ -90,6 +91,11 @@ export async function loadCatalogPage(rawParams: {
     requestedKind || (kindFilter === 'product' ? 'product' : 'service'),
   )
 
+  const editItem =
+    createForm !== null && rawParams.edit
+      ? await loadEditableItem(ctx.membership.orgId, rawParams.edit)
+      : null
+
   const state = resolveListSurfaceState({
     hasAnyData: allItems.length > 0,
     visibleCount: items.length,
@@ -108,7 +114,20 @@ export async function loadCatalogPage(rawParams: {
     state,
     createForm,
     openCreate,
+    editItem,
   }
+}
+
+async function loadEditableItem(
+  orgId: string,
+  itemId: string,
+): Promise<WithCanDelete<CatalogItem & { id: string }> | null> {
+  const [item, referenced] = await Promise.all([
+    getCatalogItemById(orgId, itemId),
+    catalogItemHasActiveReference(orgId, itemId),
+  ])
+  if (!item || item.archivedAt) return null
+  return { ...item, canDelete: !referenced }
 }
 
 async function loadCatalogMasterData(
@@ -129,26 +148,4 @@ async function loadCatalogCreateForm(orgId: string): Promise<CatalogCreateFormDa
     listActiveMemberOperationsForOrg(orgId),
   ])
   return { units, categories, memberOperations }
-}
-
-export type EditCatalogItemPageData = {
-  item: CatalogItem & { id: string }
-  units: StoredUnit[]
-  categories: Category[]
-  memberOperations: MemberOperation[]
-  canDelete: boolean
-  removable: boolean
-}
-
-export async function loadEditCatalogItemPage(itemId: string): Promise<EditCatalogItemPageData> {
-  const ctx = await requireCapabilityPage('canManageCatalog')
-
-  const orgId = ctx.membership.orgId
-  const [item, form, referenced] = await Promise.all([
-    getCatalogItemById(orgId, itemId),
-    loadCatalogCreateForm(orgId),
-    catalogItemHasActiveReference(orgId, itemId),
-  ])
-  if (!item) notFound()
-  return { item, ...form, canDelete: ctx.membership.role === 'owner', removable: !referenced }
 }

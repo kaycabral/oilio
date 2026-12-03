@@ -103,7 +103,7 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
       await authedPage.getByRole('button', { name: 'Unidade 1' }).click()
       await expect(switcher(authedPage)).toContainText('Unidade 1')
 
-      await authedPage.goto(`/catalog/${serviceId}`)
+      await authedPage.goto(`/catalog?edit=${serviceId}`)
       await expect(authedPage.getByRole('heading', { name: 'Editar item' })).toBeVisible()
       await expect(authedPage.locator('input[name="unitIds"]')).toHaveCount(0)
       await authedPage.getByRole('button', { name: /Exceções nesta unidade/ }).click()

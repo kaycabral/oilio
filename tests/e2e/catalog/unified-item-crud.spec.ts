@@ -96,7 +96,7 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
     await expect(svcRow).toBeHidden({ timeout: 5000 })
   })
 
-  test('editar item → Excluir na própria tela de edição', async ({ org, authedPage }) => {
+  test('editar item → Excluir dentro do dialog de edição', async ({ org, authedPage }) => {
     const name = `Item Excluir ${Date.now()}`
     const id = await seedCatalogItem(org.orgId, {
       kind: 'product',
@@ -107,11 +107,14 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
     })
 
     await authedPage.goto(`/catalog/${id}`)
-    await authedPage.getByRole('button', { name: 'Excluir' }).click()
+    await authedPage.waitForURL(new RegExp(`/catalog\\?edit=${id}$`))
+    const dialog = authedPage.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: 'Editar item' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Excluir' }).click()
     const confirm = authedPage.getByRole('alertdialog')
     await expect(confirm.getByRole('heading', { name: `Excluir "${name}"?` })).toBeVisible()
     await confirm.getByRole('button', { name: 'Excluir' }).click()
-    await authedPage.waitForURL(/\/catalog$/)
+    await expect(authedPage.getByRole('heading', { name: 'Editar item' })).toBeHidden()
     await expect(listItem(authedPage, new RegExp(name))).toBeHidden()
   })
 
