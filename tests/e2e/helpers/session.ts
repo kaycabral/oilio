@@ -109,12 +109,8 @@ function uniqueSuffix() {
   return `${Date.now()}-${randomBytes(4).toString('hex')}`
 }
 
-let whatsappCounter = 0
 export function uniqueWhatsapp(): string {
-  whatsappCounter += 1
-  const random = String(randomInt(1_000_000)).padStart(6, '0')
-  const sequence = String(whatsappCounter % 100).padStart(2, '0')
-  return `55119${random}${sequence}`
+  return `55119${String(randomInt(100_000_000)).padStart(8, '0')}`
 }
 
 export function uniqueNationalWhatsapp(): string {

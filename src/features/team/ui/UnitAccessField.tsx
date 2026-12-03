@@ -51,8 +51,6 @@ export function UnitAccessField({
         onAllChange={canGrantAll ? onAllUnitsChange : null}
         allLabel="Todas as unidades"
         placeholder="Escolha as unidades"
-        searchPlaceholder="Buscar unidade"
-        emptyText="Nenhuma unidade encontrada."
         countLabel={(n) => `${n} unidades`}
         invalid={empty}
       />

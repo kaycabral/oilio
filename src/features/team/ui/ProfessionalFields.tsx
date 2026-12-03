@@ -62,8 +62,6 @@ export function ServicesField({
         onAllChange={null}
         allLabel="Todos os serviços"
         placeholder="Nenhum serviço"
-        searchPlaceholder="Buscar serviço"
-        emptyText="Nenhum serviço encontrado."
         countLabel={(n) =>
           n === services.length ? `Todos os serviços (${n})` : `${n} de ${services.length} serviços`
         }

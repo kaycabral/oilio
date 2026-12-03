@@ -2,23 +2,15 @@
 
 import {
   Button,
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from '@cbrl/design'
-import { Check, ChevronsUpDown } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronsUpDown } from 'lucide-react'
 
 export type MultiSelectOption = { value: string; label: string }
-
-const SEARCH_FROM = 7
 
 export function multiSelectSummary({
   options,
@@ -42,6 +34,8 @@ export function multiSelectSummary({
   return countLabel(picked.length)
 }
 
+const keepOpen = (event: Event) => event.preventDefault()
+
 export function MultiSelect({
   id,
   options,
@@ -51,8 +45,6 @@ export function MultiSelect({
   onAllChange,
   allLabel,
   placeholder,
-  searchPlaceholder,
-  emptyText,
   countLabel,
   invalid,
 }: {
@@ -64,46 +56,38 @@ export function MultiSelect({
   onAllChange: ((all: boolean) => void) | null
   allLabel: string
   placeholder: string
-  searchPlaceholder: string
-  emptyText: string
   countLabel: (count: number) => string
   invalid?: boolean
 }) {
-  const [open, setOpen] = useState(false)
   const everyValue = options.map((o) => o.value)
-  const isChecked = (value: string) => all || selected.has(value)
-
-  function toggleAll(): void {
-    if (onAllChange) {
-      onAllChange(!all)
-      if (all) onSelectedChange(new Set())
-      return
-    }
-    const everyPicked = everyValue.every((v) => selected.has(v))
-    onSelectedChange(new Set(everyPicked ? [] : everyValue))
-  }
-
-  function toggle(value: string): void {
-    const base = all ? new Set(everyValue) : new Set(selected)
-    if (base.has(value)) base.delete(value)
-    else base.add(value)
-    if (all && onAllChange) onAllChange(false)
-    onSelectedChange(base)
-  }
-
   const allChecked = onAllChange
     ? all
     : everyValue.length > 0 && everyValue.every((v) => selected.has(v))
 
+  function setAll(on: boolean): void {
+    if (onAllChange) {
+      onAllChange(on)
+      if (!on) onSelectedChange(new Set())
+      return
+    }
+    onSelectedChange(new Set(on ? everyValue : []))
+  }
+
+  function setOne(value: string, on: boolean): void {
+    const next = all ? new Set(everyValue) : new Set(selected)
+    if (on) next.add(value)
+    else next.delete(value)
+    if (all && onAllChange) onAllChange(false)
+    onSelectedChange(next)
+  }
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           id={id}
           type="button"
           variant="outline"
-          role="combobox"
-          aria-expanded={open}
           aria-invalid={invalid || undefined}
           className="w-full justify-between font-normal"
         >
@@ -112,37 +96,29 @@ export function MultiSelect({
           </span>
           <ChevronsUpDown className="text-muted-foreground" aria-hidden="true" />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-        <Command>
-          {options.length >= SEARCH_FROM ? <CommandInput placeholder={searchPlaceholder} /> : null}
-          <CommandList>
-            <CommandEmpty>{emptyText}</CommandEmpty>
-            <CommandGroup>
-              <CommandItem value={`__all__ ${allLabel}`} onSelect={toggleAll}>
-                <Check className={allChecked ? 'opacity-100' : 'opacity-0'} aria-hidden="true" />
-                {allLabel}
-              </CommandItem>
-            </CommandGroup>
-            <CommandSeparator />
-            <CommandGroup>
-              {options.map((o) => (
-                <CommandItem
-                  key={o.value}
-                  value={`${o.label} ${o.value}`}
-                  onSelect={() => toggle(o.value)}
-                >
-                  <Check
-                    className={isChecked(o.value) ? 'opacity-100' : 'opacity-0'}
-                    aria-hidden="true"
-                  />
-                  {o.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
+        <DropdownMenuCheckboxItem
+          indicator="checkbox"
+          checked={allChecked}
+          onSelect={keepOpen}
+          onCheckedChange={(on) => setAll(on === true)}
+        >
+          {allLabel}
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
+        {options.map((o) => (
+          <DropdownMenuCheckboxItem
+            key={o.value}
+            indicator="checkbox"
+            checked={all || selected.has(o.value)}
+            onSelect={keepOpen}
+            onCheckedChange={(on) => setOne(o.value, on === true)}
+          >
+            {o.label}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

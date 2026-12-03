@@ -70,15 +70,11 @@ export class MemberOperationsPage {
   }
 
   multiSelect(label: 'Atende em' | 'Acesso às unidades' | 'Serviços'): Locator {
-    return this.dialog().getByRole('combobox', { name: label, exact: true })
+    return this.dialog().getByRole('button', { name: label, exact: true })
   }
 
   option(name: string): Locator {
-    return this.page.getByRole('option', { name, exact: true })
-  }
-
-  pickedMark(option: Locator): Locator {
-    return option.locator('svg.opacity-100')
+    return this.page.getByRole('menuitemcheckbox', { name, exact: true })
   }
 
   async toggleOptions(
