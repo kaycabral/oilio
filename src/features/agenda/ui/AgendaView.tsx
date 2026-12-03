@@ -96,6 +96,7 @@ export function AgendaView({
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
   const [selectedSlot, setSelectedSlot] = useState<AgendaSlot | null>(null)
+  const [slotDuration, setSlotDuration] = useState<number | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
 
   const appointmentGrid = useMemo(() => {
@@ -262,6 +263,7 @@ export function AgendaView({
             onSelectAppointment={canCreate ? openEditDialog : undefined}
             onSelectSlot={canCreate && date >= today ? openSlotDialog : undefined}
             selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
+            selectedDurationMinutes={slotDuration}
           />
         )
       })()}
@@ -282,6 +284,7 @@ export function AgendaView({
           defaultMemberOperationId={selectedSlot?.memberOperationId}
           defaultStartTime={selectedSlot?.startTime || undefined}
           blockSegments={blockSegments}
+          onDurationChange={setSlotDuration}
           businessName={businessName}
           confirmationTemplate={confirmationTemplate}
           selfMemberOperationId={selfMemberOperationId}

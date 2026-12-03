@@ -13,9 +13,10 @@ import {
   minutesToHHmm,
   toOrgTime,
 } from '@/domain'
-import { isBookableSlot, slotAtOffset } from '@/features/agenda/core/grid-slot'
+import { isBookableSlot } from '@/features/agenda/core/grid-slot'
 import { cn } from '@cbrl/design'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AgendaSlotLayer } from './AgendaSlotLayer'
 
 const GRID_START_HOUR = 6
 const GRID_END_HOUR = 22
@@ -162,6 +163,7 @@ export function AgendaGrid({
   onSelectAppointment,
   onSelectSlot,
   selectedSlot = null,
+  selectedDurationMinutes = null,
 }: {
   memberOperations: MemberOperation[]
   appointments: Appointment[]
@@ -176,6 +178,7 @@ export function AgendaGrid({
   onSelectAppointment?: (appointment: Appointment) => void
   onSelectSlot?: (slot: AgendaSlot) => void
   selectedSlot?: AgendaSlot | null
+  selectedDurationMinutes?: number | null
 }) {
   const nowMin = useNowMinutes(date === getTodayInOrgTz(timezone) ? timezone : null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -264,6 +267,7 @@ export function AgendaGrid({
             selectedStartTime={
               selectedSlot?.memberOperationId === p.id ? selectedSlot.startTime : null
             }
+            selectedDurationMinutes={selectedDurationMinutes}
             appointments={apptsByMemberOperation.get(p.id) ?? []}
             customersById={customersById}
             servicesById={servicesById}
@@ -287,6 +291,7 @@ function MemberOperationColumn({
   memberOperationName,
   onSelectSlot,
   selectedStartTime,
+  selectedDurationMinutes,
   nowMin,
   appointments,
   customersById,
@@ -302,6 +307,7 @@ function MemberOperationColumn({
   memberOperationName: string
   onSelectSlot?: (startTime: string) => void
   selectedStartTime: string | null
+  selectedDurationMinutes: number | null
   nowMin: number | null
   appointments: Appointment[]
   customersById: Record<string, Customer>
@@ -356,15 +362,9 @@ function MemberOperationColumn({
       (b): b is { blockId: string; reason: string; top: number; height: number } => b !== null,
     )
 
-  const [hoverMin, setHoverMin] = useState<number | null>(null)
   const bookable = (startMin: number) =>
     (nowMin === null || startMin >= nowMin) &&
     isBookableSlot({ startMin, slotMinutes, dayHours, hasBusinessHours, blockSegments })
-  const slotFromPointer = (event: React.PointerEvent | React.MouseEvent) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    return slotAtOffset(event.clientY - box.top, slotMinutes, GRID_WINDOW)
-  }
-  const ghostMin = selectedStartTime ? hhmmToMinutes(selectedStartTime) : hoverMin
 
   return (
     <div
@@ -372,42 +372,17 @@ function MemberOperationColumn({
       style={{ height: TOTAL_HEIGHT_PX }}
     >
       {onSelectSlot ? (
-        <button
-          type="button"
-          aria-label={`Novo agendamento com ${memberOperationName}`}
-          className="focus-visible:ring-ring absolute inset-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
-          onPointerMove={(event) => {
-            if (event.pointerType !== 'mouse') return
-            const min = slotFromPointer(event)
-            setHoverMin(bookable(min) ? min : null)
-          }}
-          onPointerLeave={() => setHoverMin(null)}
-          onClick={(event) => {
-            if (event.detail === 0) {
-              onSelectSlot('')
-              return
-            }
-            const min = slotFromPointer(event)
-            if (bookable(min)) onSelectSlot(minutesToHHmm(min))
-          }}
+        <AgendaSlotLayer
+          grid={GRID_WINDOW}
+          memberOperationName={memberOperationName}
+          slotMinutes={slotMinutes}
+          bookable={bookable}
+          onSelectSlot={onSelectSlot}
+          selectedStartTime={selectedStartTime}
+          selectedDurationMinutes={selectedDurationMinutes}
         />
       ) : null}
       <NowLine nowMin={nowMin} />
-      {onSelectSlot && ghostMin !== null ? (
-        <div
-          aria-hidden="true"
-          className={cn(
-            'border-interactive text-interactive pointer-events-none absolute right-1 left-1 z-[1] flex items-center rounded border px-2 text-xs leading-none font-medium tabular-nums',
-            selectedStartTime ? 'bg-interactive/15 border-solid' : 'bg-interactive/5 border-dashed',
-          )}
-          style={{
-            top: (ghostMin - GRID_START_HOUR * 60) * MINUTE_PX,
-            height: slotMinutes * MINUTE_PX,
-          }}
-        >
-          {minutesToHHmm(ghostMin)}
-        </div>
-      ) : null}
       {offHoursBands.map((b, i) => (
         <div
           key={`off-${i}`}

@@ -338,6 +338,19 @@ describe('AppointmentDialog — omit already-busy slots (#1318)', () => {
 })
 
 describe('AppointmentDialog — booking from a tapped slot', () => {
+  it('reports the chosen service duration so the grid preview can follow it', () => {
+    const onDurationChange = vi.fn()
+    render(
+      <AppointmentDialog
+        {...makeBaseProps()}
+        appointment={null}
+        defaultStartTime="10:30"
+        onDurationChange={onDurationChange}
+      />,
+    )
+    expect(onDurationChange).toHaveBeenLastCalledWith(30)
+  })
+
   it('preselects the tapped professional and time', () => {
     vi.setSystemTime(new Date('2026-05-15T11:00:00.000Z'))
     render(

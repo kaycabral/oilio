@@ -1,6 +1,6 @@
 import type { HoursRange, MemberOperation } from '@/domain'
 import { buildAppointment } from '@/shared/fixtures/domain-builders'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AgendaGrid } from './AgendaGrid'
 
@@ -183,11 +183,46 @@ describe('AgendaGrid — tap a free slot to book', () => {
   const yOf = (minutesFromSix: number) => (minutesFromSix * 16) / 15 + 2
   const column = () => screen.getByRole('button', { name: 'Novo agendamento com Ana' })
 
-  it('opens the slot under the tap, snapped to the slot size', () => {
+  it('previews a 30-minute block on the clicked slot, then opens it', async () => {
     const onSelectSlot = vi.fn()
     renderSlots(onSelectSlot)
+    fireEvent.pointerDown(column(), { pointerType: 'mouse', clientY: yOf(4 * 60 + 20) })
     fireEvent.click(column(), { detail: 1, clientY: yOf(4 * 60 + 20) })
-    expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '10:15' })
+    expect(screen.getByText('10:15–10:45')).toBeInTheDocument()
+    expect(onSelectSlot).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '10:15' }),
+    )
+  })
+
+  it('books on touch only after a long press, showing the preview first', async () => {
+    const onSelectSlot = vi.fn()
+    renderSlots(onSelectSlot)
+    fireEvent.pointerDown(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(5 * 60) })
+    fireEvent.pointerUp(column(), { pointerType: 'touch' })
+    fireEvent.click(column(), { detail: 1, clientY: yOf(5 * 60) })
+    await new Promise((r) => setTimeout(r, 800))
+    expect(onSelectSlot).not.toHaveBeenCalled()
+
+    fireEvent.pointerDown(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(5 * 60) })
+    expect(await screen.findByText('11:00–11:30')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '11:00' }),
+    )
+  })
+
+  it('cancels the long press when the finger moves to scroll', async () => {
+    const onSelectSlot = vi.fn()
+    renderSlots(onSelectSlot)
+    fireEvent.pointerDown(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(5 * 60) })
+    fireEvent.pointerMove(column(), {
+      pointerType: 'touch',
+      clientX: 50,
+      clientY: yOf(5 * 60) + 40,
+    })
+    await new Promise((r) => setTimeout(r, 800))
+    expect(onSelectSlot).not.toHaveBeenCalled()
+    expect(screen.queryByText(/11:00–/)).not.toBeInTheDocument()
   })
 
   it('ignores taps outside business hours and on blocks', () => {
@@ -198,15 +233,18 @@ describe('AgendaGrid — tap a free slot to book', () => {
     expect(onSelectSlot).not.toHaveBeenCalled()
   })
 
-  it('ignores a slot of today that already passed', () => {
+  it('ignores a slot of today that already passed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(new Date('2026-05-15T14:00:00.000Z'))
     const onSelectSlot = vi.fn()
     renderSlots(onSelectSlot)
     fireEvent.click(column(), { detail: 1, clientY: yOf(4 * 60) })
-    expect(onSelectSlot).not.toHaveBeenCalled()
+    expect(screen.queryByText(/10:00–/)).not.toBeInTheDocument()
     fireEvent.click(column(), { detail: 1, clientY: yOf(5 * 60) })
-    expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '11:00' })
+    await waitFor(() =>
+      expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '11:00' }),
+    )
+    expect(onSelectSlot).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
   })
 
