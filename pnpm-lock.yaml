@@ -17,8 +17,8 @@ importers:
   .:
     dependencies:
       '@cbrl/br':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.2.1
+        version: 0.2.1
       '@cbrl/design':
         specifier: ^0.39.0
         version: 0.39.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
@@ -483,8 +483,8 @@ packages:
     resolution: {integrity: sha512-7Pef8ePwieXjrgTwByM5zTyevB16XVbC/ioA59D19Fp6FFBN/vusDeFq20aTsf36KGjItiIsfqW7EuWMfyutsg==}
     engines: {node: '>=18.18'}
 
-  '@cbrl/br@0.2.0':
-    resolution: {integrity: sha512-xOKKFSMNIUjuY1QZl0DPwyW0NtJGgUNtfeQlnE+GLX6fGe7eFkbYmLBft/CTMiRIG9qHxRshDGGY/D7/kHWglw==}
+  '@cbrl/br@0.2.1':
+    resolution: {integrity: sha512-xAzziOmvwZDGupWLGDV/UHrBSPmzMfG2b6ijl9HgkDwj1oa/8FnzhYuvL+lKfyPu+OrGkGjJv0W9+Gq9zaRJoQ==}
 
   '@cbrl/commitlint-config@0.2.0':
     resolution: {integrity: sha512-r/HNw8U+8gzdS9q2P6DtcVNJwRAg8UsZ/zg7RBmFkpNvTcWHDCamMdhXpyjVHwXoQPd5hLS+TalwuI7Zz02LYw==}
@@ -6573,7 +6573,7 @@ snapshots:
       '@boundaries/elements': 3.3.4
       handlebars: 4.7.10
 
-  '@cbrl/br@0.2.0': {}
+  '@cbrl/br@0.2.1': {}
 
   '@cbrl/commitlint-config@0.2.0(@commitlint/cli@21.3.0(conventional-commits-parser@7.1.4)(typescript@6.0.3))':
     dependencies:
