@@ -51,7 +51,9 @@ test.describe('Units — baseline (#17)', () => {
     })
     await dismissUnitInterstitialIfPresent(authedPage)
     await expect(authedPage).toHaveURL(/#settings\/units$/)
-    await expect(authedPage.getByText(name, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(
+      authedPage.getByRole('list', { name: 'Unidades' }).getByText(name, { exact: true }),
+    ).toBeVisible({ timeout: 5000 })
 
     await rowAction(authedPage, new RegExp(ts), 'Editar')
     await expect(authedPage).toHaveURL(/\/units\/.+/)
@@ -59,7 +61,9 @@ test.describe('Units — baseline (#17)', () => {
     await authedPage.getByRole('button', { name: 'Salvar' }).click()
     await dismissUnitInterstitialIfPresent(authedPage)
     await expect(authedPage).toHaveURL(/#settings\/units$/)
-    await expect(authedPage.getByText(edited, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(
+      authedPage.getByRole('list', { name: 'Unidades' }).getByText(edited, { exact: true }),
+    ).toBeVisible({ timeout: 5000 })
 
     await rowAction(authedPage, new RegExp(ts), 'Excluir')
     const delDialog = authedPage.getByRole('alertdialog')

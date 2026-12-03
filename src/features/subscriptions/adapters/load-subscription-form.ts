@@ -12,8 +12,17 @@ export type PlanLite = {
   active: boolean
 }
 
+export function planAvailableInUnit(
+  plan: { unitAllowlist?: readonly string[] | null },
+  unitId: string | null,
+): boolean {
+  if (!unitId || !plan.unitAllowlist || plan.unitAllowlist.length === 0) return true
+  return plan.unitAllowlist.includes(unitId)
+}
+
 export async function loadCustomersAndPlans(
   orgId: string,
+  unitId: string | null,
 ): Promise<{ customers: CustomerLite[]; plans: PlanLite[] }> {
   const [customers, plans] = await Promise.all([
     listActiveCustomersForOrg(orgId),
@@ -24,7 +33,7 @@ export async function loadCustomersAndPlans(
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
       .map((c) => ({ id: c.id, name: c.name })),
     plans: plans
-      .filter((p) => p.active && !p.archivedAt)
+      .filter((p) => p.active && !p.archivedAt && planAvailableInUnit(p, unitId))
       .map((p) => ({
         id: p.id,
         name: p.name,

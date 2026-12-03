@@ -29,7 +29,7 @@ export async function loadOrderDetailPage(orderId: string): Promise<OrderDetailP
   const order = await loadOrderById(ctx.membership.orgId, orderId)
   if (!order) notFound()
 
-  const [customer, catalogItems, members, commissions, activeSub] = await Promise.all([
+  const [customer, allCatalogItems, orgMembers, commissions, activeSub] = await Promise.all([
     order.customerId
       ? getCustomerById(ctx.membership.orgId, order.customerId)
       : Promise.resolve(null),
@@ -43,6 +43,10 @@ export async function loadOrderDetailPage(orderId: string): Promise<OrderDetailP
       : Promise.resolve(null),
   ])
 
+  const catalogItems = allCatalogItems.filter((item) => item.unitIds.includes(order.unitId))
+  const members = orgMembers.filter(
+    (m) => m.role === 'owner' || m.accessUnitIds === null || m.accessUnitIds.includes(order.unitId),
+  )
   const services = catalogItems.filter(isCatalogService)
   const products = catalogItems.filter(isCatalogProduct)
 

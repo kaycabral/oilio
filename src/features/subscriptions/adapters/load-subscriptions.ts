@@ -14,6 +14,7 @@ import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
 import { must } from '@/shared/db/query'
 import { filterBySearch } from '@/shared/list/filter-by-search'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getCustomerById, listCustomersForOrg } from '@/shared/org/customer-read'
 import { requireCapabilityPage } from '@/shared/org/membership'
 import { listSubscriptionPlansForOrg } from '@/shared/org/subscription-plan-read'
@@ -35,19 +36,23 @@ const OPEN_STATUSES: SubscriptionStatus[] = ['active', 'past_due']
 
 async function loadSubscriptionStatusSlice(
   orgId: string,
+  unitId: string | null,
   filter: SubscriptionsFilter,
 ): Promise<Subscription[]> {
   const db = await sessionDb()
   let query = db.from('subscriptions').select('*').eq('org_id', orgId)
+  if (unitId) query = query.eq('unit_id', unitId)
   if (filter === 'open') query = query.in('status', OPEN_STATUSES)
   if (filter === 'cancelled') query = query.eq('status', 'cancelled')
   const rows = must(await query.order('created_at', { ascending: false }).limit(200))
   return rows.map(subscriptionFromRow)
 }
 
-async function hasAnySubscription(orgId: string): Promise<boolean> {
+async function hasAnySubscription(orgId: string, unitId: string | null): Promise<boolean> {
   const db = await sessionDb()
-  const rows = must(await db.from('subscriptions').select('id').eq('org_id', orgId).limit(1))
+  let query = db.from('subscriptions').select('id').eq('org_id', orgId)
+  if (unitId) query = query.eq('unit_id', unitId)
+  const rows = must(await query.limit(1))
   return rows.length > 0
 }
 
@@ -76,7 +81,8 @@ export async function loadSubscriptionsPage(rawParams: {
     }
   }
 
-  const statusSlice = await loadSubscriptionStatusSlice(orgId, filter)
+  const { activeUnitId } = await resolveActiveUnit(ctx.membership)
+  const statusSlice = await loadSubscriptionStatusSlice(orgId, activeUnitId, filter)
 
   const allCustomers = await listCustomersForOrg(orgId)
   const customers: Record<string, Customer> = Object.fromEntries(allCustomers.map((c) => [c.id, c]))
@@ -88,7 +94,7 @@ export async function loadSubscriptionsPage(rawParams: {
   const visibleCount = subscriptions.length
   let hasAnyData = visibleCount > 0
   if (!hasAnyData) {
-    hasAnyData = await hasAnySubscription(orgId)
+    hasAnyData = await hasAnySubscription(orgId, activeUnitId)
   }
   const state = resolveListSurfaceState({ hasAnyData, visibleCount })
 
