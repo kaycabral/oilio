@@ -1,9 +1,11 @@
 import { attributionToSearchParams } from '@/domain'
+import { linkInvitedCustomer } from '@/features/onboarding/adapters/customer-claim'
 import { deriveProfilePrefill } from '@/features/onboarding/core/profile-form'
 import { resolveSignupOrgContext } from '@/features/onboarding/core/signup-context'
 import { CompleteProfileForm } from '@/features/onboarding/ui/CompleteProfileForm'
 import { getSessionUser } from '@/shared/auth/session'
 import { getUserById } from '@/shared/db/users'
+import { readCustomerClaimFromPath, stripCustomerClaim } from '@/shared/invite/client-invite'
 import { toRoute } from '@/shared/routes'
 import { Typography } from '@cbrl/design'
 import { safeNext } from '@cbrl/next'
@@ -31,13 +33,34 @@ async function CompleteProfilePageContent({ searchParams }: { searchParams: Sear
   const session = await getSessionUser()
   if (!session) redirect('/login')
 
-  const user = await getUserById(session.uid)
-  if (user?.completionCompleted) {
-    const { next } = await searchParams
-    redirect(toRoute(safeNext(next, '/dashboard')))
+  const { next: rawNext } = await searchParams
+  const orgCtx = resolveSignupOrgContext(rawNext)
+  const claim = readCustomerClaimFromPath(rawNext)
+  const next = rawNext ? stripCustomerClaim(rawNext) : rawNext
+
+  if (orgCtx && claim) {
+    await linkInvitedCustomer({
+      uid: session.uid,
+      orgSlug: orgCtx.orgSlug,
+      claim,
+      attribution: orgCtx.attribution,
+      joinWithoutClaim: false,
+    })
   }
 
-  const { next } = await searchParams
+  const user = await getUserById(session.uid)
+  if (user?.completionCompleted) {
+    if (orgCtx) {
+      await linkInvitedCustomer({
+        uid: session.uid,
+        orgSlug: orgCtx.orgSlug,
+        claim: null,
+        attribution: orgCtx.attribution,
+        joinWithoutClaim: true,
+      })
+    }
+    redirect(toRoute(safeNext(next, '/dashboard')))
+  }
 
   const prefill = deriveProfilePrefill({
     name: user?.displayName ?? session.displayName,
@@ -51,7 +74,6 @@ async function CompleteProfilePageContent({ searchParams }: { searchParams: Sear
       ? 'Confira seus dados e confirme para finalizar a conta.'
       : 'Confirme seus dados — só falta o que ainda não temos.'
 
-  const orgCtx = resolveSignupOrgContext(next)
   const contextQuery = orgCtx
     ? (() => {
         const params = attributionToSearchParams(orgCtx.attribution)

@@ -5,6 +5,9 @@ import {
   buildClientInvitePath,
   buildClientInviteUrl,
   buildClientInviteWhatsapp,
+  readCustomerClaim,
+  readCustomerClaimFromPath,
+  stripCustomerClaim,
 } from './client-invite'
 
 const ATTR: Attribution = {
@@ -125,5 +128,41 @@ describe('buildClientInviteWhatsapp', () => {
       invite,
     })
     expect(res).toEqual({ ok: false, error: 'Celular inválido' })
+  })
+})
+
+describe('customer claim', () => {
+  it('carries the claim of the registered customer on a signup invite', () => {
+    const path = buildClientInvitePath({
+      orgSlug: 'salao-x',
+      unitSlug: 'centro',
+      intent: 'signup',
+      attribution: ATTR,
+      claim: { customerId: 'c1', token: 'tok' },
+    })
+    expect(readCustomerClaimFromPath(path)).toEqual({ customerId: 'c1', token: 'tok' })
+  })
+
+  it('omits the claim when the invite has none', () => {
+    const path = buildClientInvitePath({ orgSlug: 'salao-x', intent: 'signup', attribution: ATTR })
+    expect(readCustomerClaimFromPath(path)).toBeNull()
+  })
+
+  it('needs both the customer and the token', () => {
+    expect(readCustomerClaim((k) => (k === 'customer' ? 'c1' : null))).toBeNull()
+    expect(readCustomerClaim((k) => (k === 'claim' ? 'tok' : undefined))).toBeNull()
+  })
+
+  it('ignores paths that are not same-origin', () => {
+    expect(readCustomerClaimFromPath('//evil.com/?customer=c&claim=t')).toBeNull()
+    expect(readCustomerClaimFromPath(null)).toBeNull()
+    expect(stripCustomerClaim('//evil.com/?customer=c')).toBe('//evil.com/?customer=c')
+  })
+
+  it('strips the claim and keeps the rest of the return path', () => {
+    expect(stripCustomerClaim('/salao-x/centro?cbrl_source=whatsapp&customer=c1&claim=tok')).toBe(
+      '/salao-x/centro?cbrl_source=whatsapp',
+    )
+    expect(stripCustomerClaim('/salao-x?customer=c1&claim=tok')).toBe('/salao-x')
   })
 })
