@@ -1,5 +1,6 @@
 'use client'
 
+import { useEditorSheetPending } from '@/components/routed-editor-sheet'
 import {
   BILLING_CYCLES,
   isCatalogService,
@@ -71,7 +72,10 @@ export function PlanForm({
   const initialPrice = d.initialPrice
   const initialQuantity = d.initialQuantity
 
+  useEditorSheetPending(pending)
+
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = plan ? await updatePlan(plan.id, formData) : await createPlan(formData)
@@ -310,11 +314,13 @@ export function PlanForm({
 
       {error ? <p className="text-destructive text-ui">{error}</p> : null}
       <div className={cn('flex justify-end pt-2', formId && 'max-md:hidden')}>
-        <Button type="submit" disabled={pending || !isValid}>
-          {(() => {
-            if (pending) return 'Salvando…'
-            return plan ? 'Salvar' : 'Criar'
-          })()}
+        <Button
+          type="submit"
+          disabled={!isValid}
+          pending={pending}
+          pendingLabel={plan ? 'Salvando…' : 'Criando…'}
+        >
+          {plan ? 'Salvar' : 'Criar'}
         </Button>
       </div>
     </form>

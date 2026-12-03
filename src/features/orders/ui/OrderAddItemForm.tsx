@@ -59,6 +59,7 @@ export function OrderAddItemForm({
   }
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     if (!selected) {
       setError('Selecione um item do catálogo')
@@ -175,7 +176,7 @@ export function OrderAddItemForm({
           +
         </Button>
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" pending={pending} pendingLabel="Adicionando…">
         Adicionar item
       </Button>
       {error ? <p className="text-destructive text-ui col-span-full">{error}</p> : null}

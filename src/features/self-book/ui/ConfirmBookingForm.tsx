@@ -80,6 +80,7 @@ export function ConfirmBookingForm({
   }
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     setOutOfScope(null)
     setRescheduleSignal(null)

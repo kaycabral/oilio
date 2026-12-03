@@ -79,8 +79,14 @@ function SubscriptionActions({
   }
 
   return (
-    <Button variant="destructive" size="sm" onClick={handleCancel} disabled={pending}>
-      {pending ? 'Cancelando…' : 'Cancelar assinatura'}
+    <Button
+      variant="destructive"
+      size="sm"
+      onClick={handleCancel}
+      pending={pending}
+      pendingLabel="Cancelando…"
+    >
+      Cancelar assinatura
     </Button>
   )
 }

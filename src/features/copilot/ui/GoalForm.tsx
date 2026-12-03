@@ -20,6 +20,7 @@ export function GoalForm({ unitId, period, goal }: GoalFormProps) {
   const targetId = useId()
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = goal ? await updateGoal(goal.id, formData) : await defineGoal(formData)

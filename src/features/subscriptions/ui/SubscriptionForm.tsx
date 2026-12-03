@@ -1,5 +1,6 @@
 'use client'
 
+import { useEditorSheetPending } from '@/components/routed-editor-sheet'
 import { type BillingCycle, BILLING_CYCLES } from '@/domain'
 import type {
   CustomerLite,
@@ -58,7 +59,10 @@ export function SubscriptionForm({
 
   const selectedPlan = plans.find((p) => p.id === planId)
 
+  useEditorSheetPending(pending)
+
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = await createSubscription(formData)
@@ -171,8 +175,8 @@ export function SubscriptionForm({
       {error ? <p className="text-destructive text-ui">{error}</p> : null}
 
       <div className={cn('flex justify-end gap-2 pt-2', formId && 'max-md:hidden')}>
-        <Button type="submit" disabled={pending || !isValid}>
-          {pending ? 'Criando…' : 'Criar assinatura'}
+        <Button type="submit" disabled={!isValid} pending={pending} pendingLabel="Criando…">
+          Criar assinatura
         </Button>
       </div>
     </form>

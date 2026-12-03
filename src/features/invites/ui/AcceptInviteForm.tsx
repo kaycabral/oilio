@@ -17,6 +17,7 @@ export function AcceptInviteForm({
   const [error, setError] = useState<string | null>(null)
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = await acceptInvite(formData)
@@ -29,8 +30,8 @@ export function AcceptInviteForm({
       <input type="hidden" name="orgId" value={orgId} />
       <input type="hidden" name="inviteId" value={inviteId} />
       <input type="hidden" name="token" value={token} />
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Aceitando…' : 'Aceitar convite'}
+      <Button type="submit" pending={pending} pendingLabel="Aceitando…">
+        Aceitar convite
       </Button>
       {error ? <p className="text-destructive text-ui">{error}</p> : null}
     </form>

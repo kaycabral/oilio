@@ -186,8 +186,14 @@ export function BillingPanel({
             {cancelAtPeriodEnd ? 'Cancela no fim do ciclo' : (STATUS_LABEL[status] ?? status)}
           </Badge>
           {canManageBilling ? (
-            <Button variant="secondary" size="sm" onClick={openPortal} disabled={pending}>
-              {pending ? 'Abrindo…' : 'Ajustar plano'}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={openPortal}
+              pending={pending}
+              pendingLabel="Abrindo…"
+            >
+              Ajustar plano
             </Button>
           ) : null}
         </SettingsItem>

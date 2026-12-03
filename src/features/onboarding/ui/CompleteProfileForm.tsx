@@ -28,6 +28,7 @@ export function CompleteProfileForm({
   const isMissing = (f: 'name') => prefill.missing.includes(f)
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = await completeProfile(formData)
@@ -75,8 +76,8 @@ export function CompleteProfileForm({
           />
         </Field>
         {error ? <p className="text-destructive text-ui">{error}</p> : null}
-        <Button type="submit" disabled={pending || !isValid}>
-          {pending ? 'Salvando…' : 'Continuar'}
+        <Button type="submit" disabled={!isValid} pending={pending} pendingLabel="Salvando…">
+          Continuar
         </Button>
       </FieldGroup>
     </form>

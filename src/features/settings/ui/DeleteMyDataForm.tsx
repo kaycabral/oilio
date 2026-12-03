@@ -18,6 +18,7 @@ export function DeleteMyDataForm() {
   const canSubmit = confirmText.trim().toUpperCase() === CONFIRM_WORD
 
   function onSubmit() {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = await deleteMyDataAction()
@@ -64,8 +65,15 @@ export function DeleteMyDataForm() {
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
         />
-        <Button type="submit" variant="destructive" size="sm" disabled={pending || !canSubmit}>
-          {pending ? 'Anonimizando…' : 'Excluir meus dados'}
+        <Button
+          type="submit"
+          variant="destructive"
+          size="sm"
+          disabled={!canSubmit}
+          pending={pending}
+          pendingLabel="Anonimizando…"
+        >
+          Excluir meus dados
         </Button>
       </SettingsItem>
       {error ? <p className="text-destructive text-ui">{error}</p> : null}

@@ -31,6 +31,7 @@ export function OnboardingForm() {
   const { formRef, isValid, refresh } = useFormValidity()
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const result = await createOrg(formData)
@@ -88,8 +89,8 @@ export function OnboardingForm() {
 
       {error ? <p className="text-destructive text-ui">{error}</p> : null}
 
-      <Button type="submit" disabled={pending || !isValid}>
-        {pending ? 'Criando…' : 'Criar negócio'}
+      <Button type="submit" disabled={!isValid} pending={pending} pendingLabel="Criando…">
+        Criar negócio
       </Button>
     </form>
   )
