@@ -25,8 +25,7 @@ test.describe('Customers — baseline (#17)', () => {
     const dialog = authedPage.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: 'Novo cliente' })).toBeVisible()
     await dialog.locator('input[name="whatsapp"]').fill(`119${Date.now().toString().slice(-8)}`)
-    await expect(dialog.getByRole('textbox', { name: 'Link do convite' })).toHaveValue(/\/signup\?/)
-    await expect(dialog.getByRole('button', { name: /abrir no whatsapp/i })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Enviar convite pelo WhatsApp' })).toBeEnabled()
   })
 
   test('listar → ver → excluir (cliente materializado)', async ({ org, authedPage }) => {

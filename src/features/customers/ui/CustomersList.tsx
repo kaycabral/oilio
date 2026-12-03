@@ -91,6 +91,11 @@ export function CustomersList({
           />
         }
       />
+    </>
+  )
+
+  return (
+    <>
       <CustomerDialog open={createOpen} onOpenChange={setCreateOpen} />
       {editing ? (
         <CustomerDialog
@@ -102,69 +107,66 @@ export function CustomersList({
           }}
         />
       ) : null}
-    </>
-  )
-
-  return (
-    <List
-      items={pageItems}
-      getKey={(c) => c.id}
-      isFiltered={isFiltered}
-      header={header}
-      pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
-      empty={{
-        icon: <Users />,
-        title: 'Nenhum cliente cadastrado',
-        description: 'Cadastre seu primeiro cliente na hora ou envie um convite pelo WhatsApp.',
-        action: { label: 'Novo cliente', onClick: () => setCreateOpen(true) },
-      }}
-      filteredEmpty={{
-        title: 'Nenhum cliente corresponde a essa busca.',
-        action: { label: 'Limpar busca', onClick: () => setParams({ q: null }) },
-      }}
-      renderItem={(c) => {
-        const actions: RowAction[] = [
-          { kind: 'link', label: 'Ver', href: toRoute(`/customers/${c.id}`) },
-        ]
-        if (!c.hasAccount) {
-          actions.push({ kind: 'button', label: 'Editar', onClick: () => setEditing(c) })
-        }
-        if (canDelete) {
-          actions.push({
-            kind: 'delete',
-            action: () => deleteCustomer(c.id),
-            title: `Excluir cliente "${c.name}"?`,
-            description:
-              'O cliente sai das listas e dos seletores. O histórico de vendas é preservado, com o nome (não é anonimização — essa é uma ação do próprio titular).',
-            confirmText: c.name,
-            loadImpact: buildImpact(c),
-          })
-        }
-        return {
-          leading: (
-            <Avatar>
-              {c.avatarUrl ? <AvatarImage src={c.avatarUrl} alt="" /> : null}
-              <AvatarFallback>{initials(c.name)}</AvatarFallback>
-            </Avatar>
-          ),
-          title:
-            c.birthDate && isBirthdayToday(c.birthDate) ? (
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate">{c.name}</span>
-                <BirthdayIndicator />
-              </span>
-            ) : (
-              c.name
+      <List
+        items={pageItems}
+        getKey={(c) => c.id}
+        isFiltered={isFiltered}
+        header={header}
+        pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
+        empty={{
+          icon: <Users />,
+          title: 'Nenhum cliente cadastrado',
+          description: 'Cadastre seu primeiro cliente na hora ou envie um convite pelo WhatsApp.',
+          action: { label: 'Novo cliente', onClick: () => setCreateOpen(true) },
+        }}
+        filteredEmpty={{
+          title: 'Nenhum cliente corresponde a essa busca.',
+          action: { label: 'Limpar busca', onClick: () => setParams({ q: null }) },
+        }}
+        renderItem={(c) => {
+          const actions: RowAction[] = [
+            { kind: 'link', label: 'Ver', href: toRoute(`/customers/${c.id}`) },
+          ]
+          if (!c.hasAccount) {
+            actions.push({ kind: 'button', label: 'Editar', onClick: () => setEditing(c) })
+          }
+          if (canDelete) {
+            actions.push({
+              kind: 'delete',
+              action: () => deleteCustomer(c.id),
+              title: `Excluir cliente "${c.name}"?`,
+              description:
+                'O cliente sai das listas e dos seletores. O histórico de vendas é preservado, com o nome (não é anonimização — essa é uma ação do próprio titular).',
+              confirmText: c.name,
+              loadImpact: buildImpact(c),
+            })
+          }
+          return {
+            leading: (
+              <Avatar>
+                {c.avatarUrl ? <AvatarImage src={c.avatarUrl} alt="" /> : null}
+                <AvatarFallback>{initials(c.name)}</AvatarFallback>
+              </Avatar>
             ),
-          description: c.mobile ? formatBrazilPhone(c.mobile) : undefined,
-          actions: (
-            <>
-              <RowActions actions={actions} label={`Ações de ${c.name}`} />
-              <WhatsappAction phone={c.mobile} label={`WhatsApp de ${c.name}`} />
-            </>
-          ),
-        }
-      }}
-    />
+            title:
+              c.birthDate && isBirthdayToday(c.birthDate) ? (
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate">{c.name}</span>
+                  <BirthdayIndicator />
+                </span>
+              ) : (
+                c.name
+              ),
+            description: c.mobile ? formatBrazilPhone(c.mobile) : undefined,
+            actions: (
+              <>
+                <RowActions actions={actions} label={`Ações de ${c.name}`} />
+                <WhatsappAction phone={c.mobile} label={`WhatsApp de ${c.name}`} />
+              </>
+            ),
+          }
+        }}
+      />
+    </>
   )
 }

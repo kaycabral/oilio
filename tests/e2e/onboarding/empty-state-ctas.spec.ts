@@ -36,7 +36,7 @@ test.describe('Empty-state CTAs — core areas (#987)', () => {
     })
   }
 
-  test('/customers: empty state CTA opens the contextual-invite dialog', async ({ authedPage }) => {
+  test('/customers: empty state CTA opens the new customer dialog', async ({ authedPage }) => {
     await authedPage.goto('/customers')
     await expect(authedPage.getByText(/nenhum cliente/i)).toBeVisible()
     await authedPage.getByRole('button', { name: 'Novo cliente' }).click()
