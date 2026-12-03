@@ -1,4 +1,4 @@
-import { operatesCrossUnit, type Org, type TaxIdentity, type Unit } from '@/domain'
+import { canManageOrg, operatesCrossUnit, type Org, type TaxIdentity, type Unit } from '@/domain'
 import { getSessionUser } from '@/shared/auth/session'
 import { getActiveOrgContext } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
@@ -28,6 +28,6 @@ export async function loadUnitForEdit(unitId: string): Promise<UnitForEditData> 
   ])
   if (!unit) notFound()
 
-  const canFormalize = ctx.membership.role === 'owner'
+  const canFormalize = canManageOrg(ctx.membership.role)
   return { orgId: ctx.membership.orgId, unit, org, unitTaxIdentity, canFormalize }
 }

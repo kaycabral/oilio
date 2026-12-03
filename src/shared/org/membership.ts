@@ -168,15 +168,6 @@ export async function requireManagerCtx(): Promise<RequireCtxResult> {
   return base
 }
 
-export async function requireOwnerCtx(): Promise<RequireCtxResult> {
-  const base = await requireOrgCtx()
-  if (!base.ok) return base
-  if (base.ctx.membership.role !== 'owner') {
-    return { ok: false, error: 'Permission denied (owner required)' }
-  }
-  return base
-}
-
 export async function requireManagerPage(notManagerTo: Route = '/agenda'): Promise<RequiredOrgCtx> {
   if (!isSupabaseConfigured()) redirect('/')
   const session = await getSessionUser()
@@ -215,12 +206,6 @@ export async function requireCapability(capability: Capability): Promise<Require
 
 export async function requireRecurringManagerCtx(): Promise<RequireCtxResult> {
   const r = await requireManagerCtx()
-  if (!r.ok) return r
-  return assertRecurringTier(r)
-}
-
-export async function requireRecurringOwnerCtx(): Promise<RequireCtxResult> {
-  const r = await requireOwnerCtx()
   if (!r.ok) return r
   return assertRecurringTier(r)
 }

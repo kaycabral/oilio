@@ -8,14 +8,14 @@ import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
-import { requireOwnerCtx } from '@/shared/org/membership'
+import { requireManagerCtx } from '@/shared/org/membership'
 import { getUnitById } from '@/shared/org/unit-read'
 import { revalidatePath } from 'next/cache'
 
 export type FormalizeResult = { ok: true } | { ok: false; error: string }
 
 export async function formalizeUnit(formData: FormData): Promise<FormalizeResult> {
-  const r = await requireOwnerCtx()
+  const r = await requireManagerCtx()
   if (!r.ok) return r
 
   const orgId = r.ctx.membership.orgId

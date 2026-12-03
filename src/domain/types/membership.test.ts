@@ -77,7 +77,7 @@ const EXPECTED_PERMISSIONS: Record<Role, MembershipPermissions> = {
     canViewFinancials: true,
     canManagePlans: true,
     canManageSubscriptions: true,
-    canManageBilling: false,
+    canManageBilling: true,
     canBeBooked: false,
     canEarnCommission: false,
   },
@@ -139,11 +139,11 @@ describe('defaultPermissionsForRole', () => {
 })
 
 describe('canManageBilling capability (#1377)', () => {
-  it('grants billing only to the owner (owner-only preset)', () => {
-    expect(defaultPermissionsForRole('owner').canManageBilling).toBe(true)
+  it('grants billing to the owner and the manager only', () => {
     for (const role of ROLES) {
-      if (role === 'owner') continue
-      expect(defaultPermissionsForRole(role).canManageBilling).toBe(false)
+      expect(defaultPermissionsForRole(role).canManageBilling).toBe(
+        role === 'owner' || role === 'manager',
+      )
     }
   })
 
@@ -196,8 +196,8 @@ describe('withRoleDefaultedPermissions (#1377)', () => {
     expect(perms.canManageBilling).toBe(true)
   })
 
-  it('leaves a legacy non-owner denied (role default is false)', () => {
-    for (const role of ['manager', 'receptionist', 'member_operator'] as const) {
+  it('leaves a legacy operator denied (role default is false)', () => {
+    for (const role of ['receptionist', 'member_operator'] as const) {
       const { canManageBilling: _omit, ...legacyNonOwner } = defaultPermissionsForRole(role)
       expect(withRoleDefaultedPermissions(role, legacyNonOwner).canManageBilling).toBe(false)
     }
@@ -222,7 +222,7 @@ describe('withRoleDefaultedPermissions (#1377)', () => {
 describe('roleDescription', () => {
   const EXPECTED: Record<Role, string> = {
     owner: 'Acesso total: gerencia equipe, serviços, finanças e configurações do negócio.',
-    manager: 'Gerencia equipe, serviços, planos e vê finanças — quase tudo, menos ser o dono.',
+    manager: 'Faz tudo o que o dono faz, menos excluir a conta ou a empresa.',
     member_operator: 'Tem agenda própria e gerencia os próprios atendimentos.',
     receptionist: 'Agenda e cancela atendimentos e gerencia clientes — sem acesso a finanças.',
   }

@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/shared/org/membership', () => ({
   requireManagerCtx: mocks.requireManagerCtx,
-  requireOwnerCtx: vi.fn(),
 }))
 vi.mock('@/shared/lib/track', () => ({ track: mocks.track }))
 vi.mock('@cbrl/log', () => ({ logger: { error: vi.fn(), info: vi.fn() } }))

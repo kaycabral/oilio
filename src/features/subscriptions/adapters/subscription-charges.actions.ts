@@ -27,7 +27,7 @@ import { isForeignKeyViolation } from '@/shared/db/errors'
 import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
-import { requireOwnerCtx, requireRecurringManagerCtx } from '@/shared/org/membership'
+import { requireManagerCtx, requireRecurringManagerCtx } from '@/shared/org/membership'
 
 import type { ChargeMutationResult } from '@/features/subscriptions/core/subscription-results'
 
@@ -202,7 +202,7 @@ export async function renewSubscription(subscriptionId: string): Promise<ChargeM
 }
 
 export async function deleteSubscription(subscriptionId: string): Promise<ChargeMutationResult> {
-  const r = await requireOwnerCtx()
+  const r = await requireManagerCtx()
   if (!r.ok) return r
 
   const orgId = r.ctx.membership.orgId

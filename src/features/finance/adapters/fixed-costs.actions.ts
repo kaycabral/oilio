@@ -24,7 +24,7 @@ import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
-import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'
+import { requireManagerCtx } from '@/shared/org/membership'
 import { getUnitTimezone } from '@/shared/org/unit-read'
 import { parseSignedBRLInput } from '@cbrl/br/money'
 import { revalidatePath } from 'next/cache'
@@ -156,7 +156,7 @@ export async function archiveFixedCost(
   fixedCostId: string,
   archived = true,
 ): Promise<FixedCostMutationResult> {
-  const r = await requireOwnerCtx()
+  const r = await requireManagerCtx()
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const current = await getFixedCostById(orgId, fixedCostId)

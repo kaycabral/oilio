@@ -53,7 +53,7 @@ export function roleDescription(role: Role): string {
     case 'owner':
       return 'Acesso total: gerencia equipe, serviços, finanças e configurações do negócio.'
     case 'manager':
-      return 'Gerencia equipe, serviços, planos e vê finanças — quase tudo, menos ser o dono.'
+      return 'Faz tudo o que o dono faz, menos excluir a conta ou a empresa.'
     case 'member_operator':
       return 'Tem agenda própria e gerencia os próprios atendimentos.'
     case 'receptionist':
@@ -104,7 +104,7 @@ export function defaultPermissionsForRole(role: Role): MembershipPermissions {
         canViewFinancials: true,
         canManagePlans: true,
         canManageSubscriptions: true,
-        canManageBilling: false,
+        canManageBilling: true,
         canBeBooked: false,
         canEarnCommission: false,
       }

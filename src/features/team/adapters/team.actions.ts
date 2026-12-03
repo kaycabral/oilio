@@ -46,7 +46,6 @@ import {
   getActiveOrgContext,
   getMembership,
   requireManagerCtx,
-  requireOwnerCtx,
 } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
 import { emitMemberFunnelEvent } from '@/shared/product/member-funnel-events'
@@ -239,7 +238,7 @@ export async function updateMemberOperation(
 export async function deleteMemberOperation(
   memberOperationId: string,
 ): Promise<MemberOperationMutationResult> {
-  const r = await requireOwnerCtx()
+  const r = await requireManagerCtx()
   if (!r.ok) return r
   if (!(await canDeleteMemberOperation(r.ctx.membership.orgId, memberOperationId))) {
     return { ok: false, error: 'Profissional tem vínculo ativo — desative ou remova do time.' }

@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/shared/org/membership', () => ({
   requireManagerCtx: mocks.requireManagerCtx,
   requireRecurringManagerCtx: mocks.requireRecurringManagerCtx,
-  requireOwnerCtx: vi.fn(),
 }))
 
 vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))

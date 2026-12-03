@@ -37,7 +37,7 @@ import { track } from '@/shared/lib/track'
 import { setActiveUnitCookie } from '@/shared/org/active-unit'
 import { canDeleteUnit } from '@/shared/org/delete-guard'
 import { hasOperationalMemberOperationInUnit } from '@/shared/org/member-operation-read'
-import { requireManagerCtx, requireOwnerCtx } from '@/shared/org/membership'
+import { requireManagerCtx } from '@/shared/org/membership'
 import { getUnitById, listUnitSlugs } from '@/shared/org/unit-read'
 import { toRoute } from '@/shared/routes'
 import { revalidatePath } from 'next/cache'
@@ -286,7 +286,7 @@ export async function getUnitAdditionCostPreview(): Promise<UnitAdditionCostResu
 }
 
 export async function deleteUnit(unitId: string): Promise<UnitMutationResult> {
-  const r = await requireOwnerCtx()
+  const r = await requireManagerCtx()
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
 
@@ -313,7 +313,7 @@ export async function deleteUnit(unitId: string): Promise<UnitMutationResult> {
 }
 
 export async function archiveUnit(unitId: string, archived = true): Promise<UnitMutationResult> {
-  const r = await requireOwnerCtx()
+  const r = await requireManagerCtx()
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   if (!archived) {

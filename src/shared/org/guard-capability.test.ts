@@ -138,11 +138,13 @@ describe('guardCapability', () => {
     expect(mocks.readRows).not.toHaveBeenCalled()
   })
 
-  it('allows the owner and denies non-owners for canManageBilling', async () => {
-    signedInAs('owner')
-    expect((await guardCapability('canManageBilling')).ok).toBe(true)
+  it('allows the owner and the manager and denies operators for canManageBilling', async () => {
+    for (const role of ['owner', 'manager'] as const) {
+      signedInAs(role)
+      expect((await guardCapability('canManageBilling')).ok).toBe(true)
+    }
 
-    for (const role of ['manager', 'receptionist', 'member_operator'] as const) {
+    for (const role of ['receptionist', 'member_operator'] as const) {
       signedInAs(role)
       const res = await guardCapability('canManageBilling')
       expect(res.ok).toBe(false)

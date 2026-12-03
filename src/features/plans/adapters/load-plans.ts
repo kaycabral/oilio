@@ -57,7 +57,7 @@ export async function loadPlansPage(
   const ctx = await requireCapabilityPage('canManagePlans')
 
   const canManage = canManageOrg(ctx.membership.role)
-  const canDelete = ctx.membership.role === 'owner'
+  const canDelete = canManageOrg(ctx.membership.role)
   const searchQuery = rawParams.q ?? ''
   const cycleFilter = normalizeCycleFilter(rawParams.cycle)
   const statusFilter = normalizeStatusFilter(rawParams.status)
