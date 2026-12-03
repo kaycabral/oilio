@@ -1,10 +1,11 @@
 'use client'
 
-import { PhoneInput } from '@/components/PhoneInput'
+import { SearchCombobox, type SearchComboboxOption } from '@/components/search-combobox'
 import {
   getBusinessHoursForDay,
   resolveCatalogItemForUnit,
   type Appointment,
+  type BlockSegment,
   type BusinessHours,
   type CatalogServiceItem,
   type Customer,
@@ -19,6 +20,7 @@ import {
   resolveInitialDateTime,
   resolveStartTimePicker,
 } from '@/features/agenda/core/appointment-dialog'
+import { filterGridByBlocks } from '@/features/agenda/core/grid-slot'
 import { useFormValidity } from '@/hooks/use-form-validity'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import {
@@ -37,10 +39,10 @@ import {
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import { AppointmentStatusActions, CancelConfirmForm } from './AppointmentStatusActions'
-
-type CustomerMode = 'existing' | 'new'
+import { CustomerField } from './CustomerField'
 
 const MAIN_FORM_ID = 'appointment-dialog-main-form'
+const NO_BLOCKS: readonly BlockSegment[] = []
 
 const SHEET_COPY = {
   edit: {
@@ -73,6 +75,7 @@ export function AppointmentDialog({
   confirmationTemplate,
   selfMemberOperationId = null,
   canRegisterCustomer = true,
+  blockSegments = NO_BLOCKS,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -91,12 +94,14 @@ export function AppointmentDialog({
   confirmationTemplate: string
   selfMemberOperationId?: string | null
   canRegisterCustomer?: boolean
+  blockSegments?: readonly BlockSegment[]
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [customerMode, setCustomerMode] = useState<CustomerMode>('existing')
   const [confirmingCancel, setConfirmingCancel] = useState(false)
+  const [customerId, setCustomerId] = useState(appointment?.customerId ?? '')
+  const [pickedStartTime, setPickedStartTime] = useState<string | null>(null)
   const { formRef, isValid, refresh } = useFormValidity()
 
   const editMode = appointment !== undefined && appointment !== null
@@ -104,15 +109,32 @@ export function AppointmentDialog({
   useEffect(() => {
     if (!open) {
       setError(null)
-      setCustomerMode('existing')
       setConfirmingCancel(false)
+      setPickedStartTime(null)
     }
   }, [open])
 
   const activeServices = useMemo(() => services.filter((s) => s.active), [services])
-  const sortedCustomers = useMemo(
-    () => [...customers].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+  const customerOptions = useMemo<SearchComboboxOption[]>(
+    () =>
+      [...customers]
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .map((c) => ({
+          value: c.id,
+          label: c.name,
+          detail: formatBrazilPhone(c.mobile),
+          keywords: [c.mobile],
+        })),
     [customers],
+  )
+  const serviceOptions = useMemo<SearchComboboxOption[]>(
+    () =>
+      activeServices.map((s) => ({
+        value: s.id,
+        label: s.name,
+        detail: `${resolveCatalogItemForUnit(s, unitId).durationMinutes} min`,
+      })),
+    [activeServices, unitId],
   )
 
   const { date: initialDate, startTime: initialStartTime } = useMemo(
@@ -134,8 +156,16 @@ export function AppointmentDialog({
       setSelectedDate(initialDate)
       setSelectedServiceId(appointment?.serviceId ?? activeServices[0]?.id ?? '')
       setSelectedMemberOperationId(initialMemberOperationId)
+      setCustomerId(appointment?.customerId ?? '')
     }
-  }, [open, initialDate, appointment?.serviceId, activeServices, initialMemberOperationId])
+  }, [
+    open,
+    initialDate,
+    appointment?.serviceId,
+    appointment?.customerId,
+    activeServices,
+    initialMemberOperationId,
+  ])
 
   const selectedDuration = useMemo(() => {
     const svc = activeServices.find((s) => s.id === selectedServiceId)
@@ -160,11 +190,16 @@ export function AppointmentDialog({
         excludeAppointmentId: appointment?.id ?? null,
       },
     )
+    const unblocked =
+      selectedDate === date
+        ? filterGridByBlocks(available, blockSegments, selectedMemberOperationId, selectedDuration)
+        : available
     return resolveStartTimePicker({
-      grid: available,
+      grid: unblocked,
       editMode,
       initialStartTime,
       keepInitial: selectedDate === initialDate,
+      preferredStartTime: defaultStartTime,
     })
   }, [
     appointmentGrid,
@@ -177,7 +212,14 @@ export function AppointmentDialog({
     initialDate,
     timezone,
     editMode,
+    date,
+    blockSegments,
+    defaultStartTime,
   ])
+  const startTime =
+    pickedStartTime && startTimeOptions.includes(pickedStartTime)
+      ? pickedStartTime
+      : startTimeDefault
 
   const whatsappLink = useMemo(
     () =>
@@ -242,29 +284,29 @@ export function AppointmentDialog({
           className="flex flex-col gap-3"
         >
           <input type="hidden" name="unitId" value={unitId} />
-          <input type="hidden" name="customerMode" value={customerMode} />
+
+          <CustomerField
+            options={customerOptions}
+            value={customerId}
+            onValueChange={setCustomerId}
+            allowCreate={!editMode && canRegisterCustomer}
+          />
 
           <div className="flex flex-col gap-1">
             <Label htmlFor="appointment-service" className="text-ui font-medium">
               Serviço
             </Label>
-            <Select
+            <SearchCombobox
+              id="appointment-service"
               name="serviceId"
               required
-              value={selectedServiceId || undefined}
+              options={serviceOptions}
+              value={selectedServiceId}
               onValueChange={setSelectedServiceId}
-            >
-              <SelectTrigger id="appointment-service">
-                <SelectValue placeholder="Selecione…" />
-              </SelectTrigger>
-              <SelectContent>
-                {activeServices.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name} ({s.durationMinutes} min)
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              placeholder="Selecione…"
+              searchPlaceholder="Buscar serviço"
+              emptyLabel="Nenhum serviço encontrado."
+            />
           </div>
 
           <div className="flex flex-col gap-1">
@@ -293,41 +335,6 @@ export function AppointmentDialog({
             </Select>
           </div>
 
-          <div className="flex items-center justify-between">
-            <Label htmlFor="appointment-customer" className="text-ui font-medium">
-              Cliente
-            </Label>
-            {!editMode && canRegisterCustomer ? (
-              <button
-                type="button"
-                onClick={() => setCustomerMode(customerMode === 'existing' ? 'new' : 'existing')}
-                className="text-interactive text-xs hover:underline"
-              >
-                {customerMode === 'existing' ? '+ Novo cliente' : '← Usar existente'}
-              </button>
-            ) : null}
-          </div>
-
-          {customerMode === 'existing' ? (
-            <Select name="customerId" required defaultValue={appointment?.customerId || undefined}>
-              <SelectTrigger id="appointment-customer">
-                <SelectValue placeholder="Selecione…" />
-              </SelectTrigger>
-              <SelectContent>
-                {sortedCustomers.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name} · {formatBrazilPhone(c.mobile)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <Input name="newCustomerName" placeholder="Nome" required minLength={2} />
-              <PhoneInput name="newCustomerMobile" required />
-            </div>
-          )}
-
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <Label htmlFor="appointment-date" className="text-ui font-medium">
@@ -347,7 +354,12 @@ export function AppointmentDialog({
                 Início
               </Label>
               {appointmentGrid ? (
-                <Select name="startTime" required defaultValue={startTimeDefault}>
+                <Select
+                  name="startTime"
+                  required
+                  value={startTime}
+                  onValueChange={setPickedStartTime}
+                >
                   <SelectTrigger id="appointment-startTime">
                     <SelectValue placeholder="Selecione…" />
                   </SelectTrigger>

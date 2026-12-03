@@ -1,7 +1,7 @@
 import type { HoursRange, MemberOperation } from '@/domain'
 import { buildAppointment } from '@/shared/fixtures/domain-builders'
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { AgendaGrid } from './AgendaGrid'
 
 const TZ = 'America/Sao_Paulo'
@@ -120,5 +120,100 @@ describe('AgendaGrid — horizontal split for overlapping appointments (#1312)',
       expect(c.style.width).toBe('')
       expect(c.style.left).toBe('0.25rem')
     }
+  })
+})
+
+describe('AgendaGrid — current time line', () => {
+  function renderOn(date: string) {
+    return render(
+      <AgendaGrid
+        memberOperations={[PRO]}
+        appointments={[]}
+        customersById={{}}
+        servicesById={{}}
+        date={date}
+        timezone={TZ}
+        slotMinutes={15}
+        dayHours={[{ open: '09:00', close: '18:00' }] as HoursRange[]}
+        hasBusinessHours
+        blockSegments={[]}
+      />,
+    )
+  }
+
+  it('marks the current time on today', () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-05-15T13:30:00.000Z'))
+    renderOn(DAY)
+    const line = screen.getByRole('separator', { name: 'Agora, 10:30' })
+    expect(line.style.top).toBe(`${((10 * 60 + 30 - 6 * 60) * 16) / 15 - 1}px`)
+    vi.useRealTimers()
+  })
+
+  it('shows no line on another day', () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-05-16T13:30:00.000Z'))
+    renderOn(DAY)
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    vi.useRealTimers()
+  })
+})
+
+describe('AgendaGrid — tap a free slot to book', () => {
+  type Slot = { memberOperationId: string; startTime: string }
+  function renderSlots(onSelectSlot: (slot: Slot) => void) {
+    return render(
+      <AgendaGrid
+        memberOperations={[PRO]}
+        appointments={[]}
+        customersById={{}}
+        servicesById={{}}
+        date={DAY}
+        timezone={TZ}
+        slotMinutes={15}
+        dayHours={[{ open: '09:00', close: '18:00' }] as HoursRange[]}
+        hasBusinessHours
+        blockSegments={[
+          { blockId: 'b1', memberOperationId: null, reason: 'Almoço', startMin: 720, endMin: 780 },
+        ]}
+        onSelectSlot={onSelectSlot}
+      />,
+    )
+  }
+  const yOf = (minutesFromSix: number) => (minutesFromSix * 16) / 15 + 2
+  const column = () => screen.getByRole('button', { name: 'Novo agendamento com Ana' })
+
+  it('opens the slot under the tap, snapped to the slot size', () => {
+    const onSelectSlot = vi.fn()
+    renderSlots(onSelectSlot)
+    fireEvent.click(column(), { detail: 1, clientY: yOf(4 * 60 + 20) })
+    expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '10:15' })
+  })
+
+  it('ignores taps outside business hours and on blocks', () => {
+    const onSelectSlot = vi.fn()
+    renderSlots(onSelectSlot)
+    fireEvent.click(column(), { detail: 1, clientY: yOf(60) })
+    fireEvent.click(column(), { detail: 1, clientY: yOf(6 * 60 + 30) })
+    expect(onSelectSlot).not.toHaveBeenCalled()
+  })
+
+  it('ignores a slot of today that already passed', () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-05-15T14:00:00.000Z'))
+    const onSelectSlot = vi.fn()
+    renderSlots(onSelectSlot)
+    fireEvent.click(column(), { detail: 1, clientY: yOf(4 * 60) })
+    expect(onSelectSlot).not.toHaveBeenCalled()
+    fireEvent.click(column(), { detail: 1, clientY: yOf(5 * 60) })
+    expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '11:00' })
+    vi.useRealTimers()
+  })
+
+  it('opens the professional without a time from the keyboard', () => {
+    const onSelectSlot = vi.fn()
+    renderSlots(onSelectSlot)
+    fireEvent.click(column(), { detail: 0 })
+    expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '' })
   })
 })

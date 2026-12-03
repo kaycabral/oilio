@@ -121,11 +121,16 @@ export function resolveStartTimePicker(args: {
   editMode: boolean
   initialStartTime: string
   keepInitial: boolean
+  preferredStartTime?: string
 }): { options: string[]; defaultValue: string | undefined } {
-  const { grid, editMode, initialStartTime, keepInitial } = args
+  const { grid, editMode, initialStartTime, keepInitial, preferredStartTime } = args
   if (editMode && keepInitial && initialStartTime && !grid.includes(initialStartTime)) {
     const options = [...grid, initialStartTime].sort((a, b) => a.localeCompare(b))
     return { options, defaultValue: initialStartTime }
+  }
+  if (!editMode && preferredStartTime) {
+    const next = grid.find((t) => t >= preferredStartTime) ?? grid[0]
+    return { options: [...grid], defaultValue: next }
   }
   const defaultValue = editMode ? initialStartTime || undefined : grid[0]
   return { options: [...grid], defaultValue }

@@ -1,5 +1,5 @@
-import { ListPageSkeleton } from '@/components/skeletons/page-skeletons'
+import { RouteSkeleton } from '@/components/skeletons/page-skeletons'
 
 export default function CatalogLoading() {
-  return <ListPageSkeleton titleWidth="w-36" />
+  return <RouteSkeleton pathname="/catalog" />
 }

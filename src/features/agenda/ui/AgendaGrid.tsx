@@ -8,17 +8,56 @@ import {
   type HoursRange,
   type MemberOperation,
   type SlotMinutes,
+  getTodayInOrgTz,
   hhmmToMinutes,
+  minutesToHHmm,
   toOrgTime,
 } from '@/domain'
+import { isBookableSlot, slotAtOffset } from '@/features/agenda/core/grid-slot'
 import { cn } from '@cbrl/design'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 const GRID_START_HOUR = 6
 const GRID_END_HOUR = 22
 const TOTAL_MINUTES = (GRID_END_HOUR - GRID_START_HOUR) * 60
 const MINUTE_PX = 16 / 15
 const TOTAL_HEIGHT_PX = TOTAL_MINUTES * MINUTE_PX
+const GRID_WINDOW = { startHour: GRID_START_HOUR, endHour: GRID_END_HOUR, minutePx: MINUTE_PX }
+const COLUMN_MIN_WIDTH = 'clamp(8.5rem, 40vw, 10rem)'
+
+export type AgendaSlot = { memberOperationId: string; startTime: string }
+
+function minutesNowInTz(tz: string): number {
+  const { hour, minute } = toOrgTime(new Date().toISOString(), tz)
+  return hour * 60 + minute
+}
+
+function NowLine({ nowMin }: { nowMin: number | null }) {
+  if (nowMin === null || nowMin < GRID_START_HOUR * 60 || nowMin >= GRID_END_HOUR * 60) return null
+  return (
+    <div
+      role="separator"
+      aria-label={`Agora, ${minutesToHHmm(nowMin)}`}
+      className="bg-destructive before:bg-destructive pointer-events-none absolute right-0 left-0 z-[2] h-0.5 before:absolute before:top-1/2 before:-left-1 before:size-2 before:-translate-y-1/2 before:rounded-full"
+      style={{ top: (nowMin - GRID_START_HOUR * 60) * MINUTE_PX - 1 }}
+    />
+  )
+}
+
+function useNowMinutes(timezone: string | null): number | null {
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => {
+    if (!timezone) {
+      setNow(null)
+      return
+    }
+    const tick = () => setNow(minutesNowInTz(timezone))
+    tick()
+    const id = window.setInterval(tick, 30_000)
+    return () => window.clearInterval(id)
+  }, [timezone])
+  return now
+}
 
 function minutesFromGridStart(iso: string, dayISO: string, tz: string): number {
   const { dateISO, hour, minute } = toOrgTime(iso, tz)
@@ -121,6 +160,8 @@ export function AgendaGrid({
   hasBusinessHours,
   blockSegments,
   onSelectAppointment,
+  onSelectSlot,
+  selectedSlot = null,
 }: {
   memberOperations: MemberOperation[]
   appointments: Appointment[]
@@ -133,7 +174,22 @@ export function AgendaGrid({
   hasBusinessHours: boolean
   blockSegments: readonly BlockSegment[]
   onSelectAppointment?: (appointment: Appointment) => void
+  onSelectSlot?: (slot: AgendaSlot) => void
+  selectedSlot?: AgendaSlot | null
 }) {
+  const nowMin = useNowMinutes(date === getTodayInOrgTz(timezone) ? timezone : null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const scrolledForDate = useRef<string | null>(null)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || scrolledForDate.current === date) return
+    scrolledForDate.current = date
+    const firstOpen = dayHours.map((r) => hhmmToMinutes(r.open)).sort((a, b) => a - b)[0]
+    const nowMin = date === getTodayInOrgTz(timezone) ? minutesNowInTz(timezone) : null
+    const anchorMin = nowMin ?? firstOpen ?? 8 * 60
+    el.scrollTop = Math.max(0, (anchorMin - GRID_START_HOUR * 60 - 30) * MINUTE_PX)
+  }, [date, timezone, dayHours])
+
   const apptsByMemberOperation = useMemo(() => {
     const map = new Map<string, Appointment[]>()
     for (const a of appointments) {
@@ -156,39 +212,58 @@ export function AgendaGrid({
   }, [])
 
   return (
-    <div className="border-border overflow-hidden rounded-md border">
+    <div
+      ref={scrollRef}
+      data-slot="agenda-grid"
+      className="border-border bg-background max-h-[calc(100dvh-13rem)] overflow-auto overscroll-x-contain rounded-md border md:max-h-[calc(100dvh-15rem)]"
+    >
       <div
-        className="grid"
+        className="grid min-w-full"
         style={{
-          gridTemplateColumns: `64px repeat(${memberOperations.length}, minmax(180px, 1fr))`,
+          gridTemplateColumns: `3.5rem repeat(${memberOperations.length}, minmax(${COLUMN_MIN_WIDTH}, 1fr))`,
         }}
       >
-        <div className="border-border bg-muted/30 border-r border-b" />
+        <div className="border-border bg-muted sticky top-0 left-0 z-30 border-r border-b" />
         {memberOperations.map((p) => (
           <div
             key={p.id}
-            className="border-border bg-muted/30 text-ui flex items-center justify-between gap-2 truncate border-r border-b px-3 py-2 font-medium last:border-r-0"
+            className="border-border bg-muted text-ui sticky top-0 z-20 flex items-center gap-2 truncate border-r border-b px-3 py-2 font-medium last:border-r-0"
             title={p.name}
           >
             <span className="truncate">{p.name}</span>
           </div>
         ))}
 
-        <div className="relative border-r" style={{ height: TOTAL_HEIGHT_PX }}>
-          {hourLabels.map((h) => (
-            <div
-              key={h.label}
-              className="text-muted-foreground absolute -translate-y-1/2 pr-2 text-right text-xs"
-              style={{ top: h.top, right: 0, left: 0 }}
-            >
-              {h.label}
-            </div>
-          ))}
+        <div
+          className="border-border bg-background sticky left-0 z-10 border-r"
+          style={{ height: TOTAL_HEIGHT_PX }}
+        >
+          {hourLabels.map((h, i) =>
+            i === 0 ? null : (
+              <div
+                key={h.label}
+                className="text-muted-foreground absolute right-0 left-0 -translate-y-1/2 pr-2 text-right text-xs tabular-nums"
+                style={{ top: h.top }}
+              >
+                {h.label}
+              </div>
+            ),
+          )}
         </div>
 
         {memberOperations.map((p) => (
           <MemberOperationColumn
             key={p.id}
+            memberOperationName={p.name}
+            onSelectSlot={
+              onSelectSlot
+                ? (startTime) => onSelectSlot({ memberOperationId: p.id, startTime })
+                : undefined
+            }
+            nowMin={nowMin}
+            selectedStartTime={
+              selectedSlot?.memberOperationId === p.id ? selectedSlot.startTime : null
+            }
             appointments={apptsByMemberOperation.get(p.id) ?? []}
             customersById={customersById}
             servicesById={servicesById}
@@ -209,6 +284,10 @@ export function AgendaGrid({
 }
 
 function MemberOperationColumn({
+  memberOperationName,
+  onSelectSlot,
+  selectedStartTime,
+  nowMin,
   appointments,
   customersById,
   servicesById,
@@ -220,6 +299,10 @@ function MemberOperationColumn({
   blockSegments,
   onSelectAppointment,
 }: {
+  memberOperationName: string
+  onSelectSlot?: (startTime: string) => void
+  selectedStartTime: string | null
+  nowMin: number | null
   appointments: Appointment[]
   customersById: Record<string, Customer>
   servicesById: Record<string, CatalogServiceItem>
@@ -273,11 +356,58 @@ function MemberOperationColumn({
       (b): b is { blockId: string; reason: string; top: number; height: number } => b !== null,
     )
 
+  const [hoverMin, setHoverMin] = useState<number | null>(null)
+  const bookable = (startMin: number) =>
+    (nowMin === null || startMin >= nowMin) &&
+    isBookableSlot({ startMin, slotMinutes, dayHours, hasBusinessHours, blockSegments })
+  const slotFromPointer = (event: React.PointerEvent | React.MouseEvent) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    return slotAtOffset(event.clientY - box.top, slotMinutes, GRID_WINDOW)
+  }
+  const ghostMin = selectedStartTime ? hhmmToMinutes(selectedStartTime) : hoverMin
+
   return (
     <div
       className="border-border relative border-r last:border-r-0"
       style={{ height: TOTAL_HEIGHT_PX }}
     >
+      {onSelectSlot ? (
+        <button
+          type="button"
+          aria-label={`Novo agendamento com ${memberOperationName}`}
+          className="focus-visible:ring-ring absolute inset-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
+          onPointerMove={(event) => {
+            if (event.pointerType !== 'mouse') return
+            const min = slotFromPointer(event)
+            setHoverMin(bookable(min) ? min : null)
+          }}
+          onPointerLeave={() => setHoverMin(null)}
+          onClick={(event) => {
+            if (event.detail === 0) {
+              onSelectSlot('')
+              return
+            }
+            const min = slotFromPointer(event)
+            if (bookable(min)) onSelectSlot(minutesToHHmm(min))
+          }}
+        />
+      ) : null}
+      <NowLine nowMin={nowMin} />
+      {onSelectSlot && ghostMin !== null ? (
+        <div
+          aria-hidden="true"
+          className={cn(
+            'border-interactive text-interactive pointer-events-none absolute right-1 left-1 z-[1] flex items-center rounded border px-2 text-xs leading-none font-medium tabular-nums',
+            selectedStartTime ? 'bg-interactive/15 border-solid' : 'bg-interactive/5 border-dashed',
+          )}
+          style={{
+            top: (ghostMin - GRID_START_HOUR * 60) * MINUTE_PX,
+            height: slotMinutes * MINUTE_PX,
+          }}
+        >
+          {minutesToHHmm(ghostMin)}
+        </div>
+      ) : null}
       {offHoursBands.map((b, i) => (
         <div
           key={`off-${i}`}
@@ -289,7 +419,7 @@ function MemberOperationColumn({
       {slotTickTops.map((top) => (
         <div
           key={`slot-${top}`}
-          className="border-border/20 absolute right-0 left-0 border-t"
+          className="border-border/20 pointer-events-none absolute right-0 left-0 border-t"
           style={{ top }}
         />
       ))}
@@ -297,7 +427,7 @@ function MemberOperationColumn({
       {Array.from({ length: GRID_END_HOUR - GRID_START_HOUR }).map((_, i) => (
         <div
           key={`hour-${i}`}
-          className="border-border/50 absolute right-0 left-0 border-t"
+          className="border-border/50 pointer-events-none absolute right-0 left-0 border-t"
           style={{ top: i * 60 * MINUTE_PX }}
         />
       ))}

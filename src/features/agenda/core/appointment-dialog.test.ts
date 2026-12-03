@@ -170,6 +170,20 @@ describe('gridTimeOptions', () => {
 describe('resolveStartTimePicker (#1314 — NEW never preselects a past slot)', () => {
   const GRID = ['10:00', '10:30', '11:00']
 
+  it('NEW preselects the tapped slot, or the next free one when it is taken', () => {
+    const at = (preferredStartTime: string) =>
+      resolveStartTimePicker({
+        grid: GRID,
+        editMode: false,
+        initialStartTime: preferredStartTime,
+        keepInitial: true,
+        preferredStartTime,
+      }).defaultValue
+    expect(at('10:30')).toBe('10:30')
+    expect(at('10:15')).toBe('10:30')
+    expect(at('12:00')).toBe('10:00')
+  })
+
   it('NEW defaults to the first grid slot and never re-injects the fallback', () => {
     const r = resolveStartTimePicker({
       grid: GRID,

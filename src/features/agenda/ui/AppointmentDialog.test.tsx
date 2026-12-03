@@ -337,6 +337,40 @@ describe('AppointmentDialog — omit already-busy slots (#1318)', () => {
   })
 })
 
+describe('AppointmentDialog — booking from a tapped slot', () => {
+  it('preselects the tapped professional and time', () => {
+    vi.setSystemTime(new Date('2026-05-15T11:00:00.000Z'))
+    render(
+      <AppointmentDialog
+        {...makeBaseProps()}
+        appointment={null}
+        defaultMemberOperationId="p1"
+        defaultStartTime="10:30"
+      />,
+    )
+    expect(screen.getByRole('combobox', { name: /profissional/i })).toHaveTextContent('Ana')
+    expect(screen.getByRole('combobox', { name: /início/i })).toHaveTextContent('10:30')
+  })
+
+  it('does not offer a time that runs into a block of the day', () => {
+    vi.setSystemTime(new Date('2026-05-15T11:00:00.000Z'))
+    render(
+      <AppointmentDialog
+        {...makeBaseProps()}
+        appointment={null}
+        defaultMemberOperationId="p1"
+        blockSegments={[
+          { blockId: 'b1', memberOperationId: 'p1', reason: 'Almoço', startMin: 600, endMin: 660 },
+        ]}
+      />,
+    )
+    fireEvent.click(screen.getByRole('combobox', { name: /início/i }))
+    expect(screen.queryByRole('option', { name: '10:00' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: '10:30' })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '11:00' })).toBeInTheDocument()
+  })
+})
+
 describe('AppointmentDialog — no-show flow (#871)', () => {
   const PAST_START = '2020-01-01T13:00:00.000Z'
   const FUTURE_START = '2099-01-01T13:00:00.000Z'

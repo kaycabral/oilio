@@ -1,5 +1,5 @@
-import { ListPageSkeleton } from '@/components/skeletons/page-skeletons'
+import { RouteSkeleton } from '@/components/skeletons/page-skeletons'
 
 export default function CustomersLoading() {
-  return <ListPageSkeleton titleWidth="w-32" />
+  return <RouteSkeleton pathname="/customers" />
 }

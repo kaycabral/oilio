@@ -17,7 +17,7 @@ import { CalendarDays, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
-import { AgendaGrid } from './AgendaGrid'
+import { AgendaGrid, type AgendaSlot } from './AgendaGrid'
 import { AppointmentDialog } from './AppointmentDialog'
 
 function isoToLocalDate(iso: string): Date {
@@ -95,6 +95,7 @@ export function AgendaView({
   const today = getTodayInOrgTz(timezone)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
+  const [selectedSlot, setSelectedSlot] = useState<AgendaSlot | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
 
   const appointmentGrid = useMemo(() => {
@@ -105,17 +106,28 @@ export function AgendaView({
 
   function openCreateDialog() {
     setSelectedAppointment(null)
+    setSelectedSlot(null)
+    setDialogOpen(true)
+  }
+
+  function openSlotDialog(slot: AgendaSlot) {
+    setSelectedAppointment(null)
+    setSelectedSlot(slot)
     setDialogOpen(true)
   }
 
   function openEditDialog(appointment: Appointment) {
     setSelectedAppointment(appointment)
+    setSelectedSlot(null)
     setDialogOpen(true)
   }
 
   function handleDialogChange(open: boolean) {
     setDialogOpen(open)
-    if (!open) setSelectedAppointment(null)
+    if (!open) {
+      setSelectedAppointment(null)
+      setSelectedSlot(null)
+    }
   }
 
   function navigate(next: { date?: string; showCancelled?: boolean }) {
@@ -126,7 +138,7 @@ export function AgendaView({
   }
 
   return (
-    <>
+    <div className="flex flex-col gap-4 max-md:flex-1">
       <PageHeader
         title="Agenda"
         primaryAction={{
@@ -248,6 +260,8 @@ export function AgendaView({
             hasBusinessHours={hasBusinessHours}
             blockSegments={blockSegments}
             onSelectAppointment={canCreate ? openEditDialog : undefined}
+            onSelectSlot={canCreate && date >= today ? openSlotDialog : undefined}
+            selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
           />
         )
       })()}
@@ -265,12 +279,15 @@ export function AgendaView({
           timezone={timezone}
           appointmentGrid={appointmentGrid}
           appointment={selectedAppointment}
+          defaultMemberOperationId={selectedSlot?.memberOperationId}
+          defaultStartTime={selectedSlot?.startTime || undefined}
+          blockSegments={blockSegments}
           businessName={businessName}
           confirmationTemplate={confirmationTemplate}
           selfMemberOperationId={selfMemberOperationId}
           canRegisterCustomer={canManageCustomers}
         />
       ) : null}
-    </>
+    </div>
   )
 }
