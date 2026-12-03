@@ -64,7 +64,7 @@ export async function loadOrderDetailPage(orderId: string): Promise<OrderDetailP
       }
     : null
 
-  const canCancel = ctx.membership.role === 'owner' || ctx.membership.role === 'manager'
+  const canCancel = ctx.membership.permissions.canViewFinancials
 
   return {
     order,

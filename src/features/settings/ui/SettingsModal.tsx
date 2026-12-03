@@ -1,7 +1,7 @@
 'use client'
 
 import { useOrgMenuActions } from '@/components/org-unit-menu-items'
-import { canManageOrg, operatesCrossUnit } from '@/domain'
+import { operatesCrossUnit } from '@/domain'
 import {
   loadBillingSection,
   loadNotificationsSection,
@@ -275,7 +275,7 @@ export function SettingsModal() {
           if (id !== orgContext.org.id) void orgContext.setActiveOrg(id).then(close)
         },
         onAdd:
-          orgActions !== null && canManageOrg(membership.role)
+          orgActions !== null && membership.permissions.canManageOperators
             ? () => orgActions.openNewOrg()
             : undefined,
         addLabel: 'Novo negócio',

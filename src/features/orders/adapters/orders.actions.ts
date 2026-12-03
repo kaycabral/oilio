@@ -24,7 +24,7 @@ import { redirect } from 'next/navigation'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getAppointmentById } from '@/shared/org/appointment-read'
 import { getMemberOperationById } from '@/shared/org/member-operation-read'
-import { canActOnOwnedResource, requireManagerCtx, requireOrgCtx } from '@/shared/org/membership'
+import { canActOnOwnedResource, requireCan, requireOrgCtx } from '@/shared/org/membership'
 
 import type { OrderMutationResult } from '@/features/orders/core/order-results'
 import { findOpenOrderIdForAppointment } from './order-financial-read'
@@ -454,7 +454,7 @@ export async function updateOrderMeta(
 }
 
 export async function cancelOrder(orderId: string): Promise<OrderMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return { ok: false, error: r.error }
 
   const orgId = r.ctx.membership.orgId

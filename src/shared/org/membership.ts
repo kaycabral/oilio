@@ -140,12 +140,6 @@ export function assertRole(membership: Membership, ...allowed: Role[]): void {
   }
 }
 
-export function assertCanManage(membership: Membership): void {
-  if (!canManageOrg(membership.role)) {
-    throw new AuthzError(`Role ${membership.role} cannot manage org ${membership.orgId}`)
-  }
-}
-
 export type RequiredOrgCtx = OrgContext & { session: SessionUser }
 
 export type RequireCtxResult = { ok: true; ctx: RequiredOrgCtx } | { ok: false; error: string }
@@ -157,25 +151,6 @@ export async function requireOrgCtx(): Promise<RequireCtxResult> {
   const ctx = await getActiveOrgContext(session.uid)
   if (!ctx) return { ok: false, error: 'No active org' }
   return { ok: true, ctx: { ...ctx, session } }
-}
-
-export async function requireManagerCtx(): Promise<RequireCtxResult> {
-  const base = await requireOrgCtx()
-  if (!base.ok) return base
-  if (!canManageOrg(base.ctx.membership.role)) {
-    return { ok: false, error: 'Permission denied (owner or manager required)' }
-  }
-  return base
-}
-
-export async function requireManagerPage(notManagerTo: Route = '/agenda'): Promise<RequiredOrgCtx> {
-  if (!isSupabaseConfigured()) redirect('/')
-  const session = await getSessionUser()
-  if (!session) redirect('/login')
-  const ctx = await getActiveOrgContext(session.uid)
-  if (!ctx) redirect('/onboarding')
-  if (!canManageOrg(ctx.membership.role)) redirect(notManagerTo)
-  return { ...ctx, session }
 }
 
 export async function requireCapabilityPage(
@@ -202,12 +177,6 @@ export async function requireCapability(capability: Capability): Promise<Require
     }
   }
   return base
-}
-
-export async function requireRecurringManagerCtx(): Promise<RequireCtxResult> {
-  const r = await requireManagerCtx()
-  if (!r.ok) return r
-  return assertRecurringTier(r)
 }
 
 async function assertRecurringTier(r: {
@@ -247,6 +216,18 @@ export async function guardCapability(capability: MembershipCapability): Promise
     return { ok: false, error: `Permission denied (${capability} required)` }
   }
   return base
+}
+
+export async function requireCan(capability: MembershipCapability): Promise<RequireCtxResult> {
+  return guardCapability(capability)
+}
+
+export async function requireRecurringCan(
+  capability: MembershipCapability,
+): Promise<RequireCtxResult> {
+  const r = await guardCapability(capability)
+  if (!r.ok) return r
+  return assertRecurringTier(r)
 }
 
 export function operatesFrontDesk(membership: Membership): boolean {

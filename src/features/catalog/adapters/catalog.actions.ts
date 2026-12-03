@@ -36,7 +36,7 @@ import {
   getMemberOperationById,
   listMemberOperationIdsForService,
 } from '@/shared/org/member-operation-read'
-import { listActiveOrgMemberships, requireManagerCtx } from '@/shared/org/membership'
+import { listActiveOrgMemberships, requireCan } from '@/shared/org/membership'
 import { listUnitIds } from '@/shared/org/unit-read'
 import { runProductGate } from '@/shared/product'
 import { revalidatePath } from 'next/cache'
@@ -181,7 +181,7 @@ function omitGtinFields(
 }
 
 export async function createCatalogItem(formData: FormData): Promise<CatalogItemMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const unitScope = await createUnitScope(r.ctx.membership)
@@ -233,7 +233,7 @@ export async function updateCatalogItem(
   catalogItemId: string,
   formData: FormData,
 ): Promise<CatalogItemMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const [existing, { activeUnitId }] = await Promise.all([
@@ -272,7 +272,7 @@ export async function updateCatalogItem(
 }
 
 export async function deleteCatalogItem(catalogItemId: string): Promise<CatalogItemMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
 
@@ -299,7 +299,7 @@ export async function archiveCatalogItem(
   catalogItemId: string,
   archived = true,
 ): Promise<CatalogItemMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const archivedAt = archived ? new Date().toISOString() : null
   const res = await attempt(() =>

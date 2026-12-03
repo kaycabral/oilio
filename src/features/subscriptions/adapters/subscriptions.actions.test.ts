@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { callsOf, type FakeQuery } from '@/shared/db/test/fake-db'
 
 const mocks = vi.hoisted(() => ({
-  requireManagerCtx: vi.fn(),
-  requireRecurringManagerCtx: vi.fn(),
+  requireCan: vi.fn(),
+  requireRecurringCan: vi.fn(),
   readRows: vi.fn<() => Record<string, unknown>[]>(() => []),
   queries: [] as FakeQuery[],
   getSubscriptionPlanById: vi.fn(),
@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/shared/org/membership', () => ({
-  requireManagerCtx: mocks.requireManagerCtx,
-  requireRecurringManagerCtx: mocks.requireRecurringManagerCtx,
+  requireCan: mocks.requireCan,
+  requireRecurringCan: mocks.requireRecurringCan,
 }))
 
 vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))
@@ -114,7 +114,7 @@ beforeEach(() => {
 
 describe('createSubscription — tier gate (brief 0088)', () => {
   it('rejeita no tier Free: assinar CONSOME plans.recurring (parede de backend)', async () => {
-    mocks.requireRecurringManagerCtx.mockResolvedValue({
+    mocks.requireRecurringCan.mockResolvedValue({
       ok: false,
       error: 'Planos e assinaturas estão disponíveis no plano Pro. Faça upgrade para continuar.',
     })
@@ -133,7 +133,7 @@ describe('createSubscription — tier gate (brief 0088)', () => {
 
 describe('changeSubscriptionPlan', () => {
   it('rejeita se RBAC falha', async () => {
-    mocks.requireRecurringManagerCtx.mockResolvedValue({ ok: false, error: 'Sem permissão' })
+    mocks.requireRecurringCan.mockResolvedValue({ ok: false, error: 'Sem permissão' })
     expect(await changeSubscriptionPlan('sub-1', 'plan-b')).toEqual({
       ok: false,
       error: 'Sem permissão',
@@ -141,20 +141,20 @@ describe('changeSubscriptionPlan', () => {
   })
 
   it('rejeita planId vazio', async () => {
-    mocks.requireRecurringManagerCtx.mockResolvedValue(makeCtx())
+    mocks.requireRecurringCan.mockResolvedValue(makeCtx())
     const r = await changeSubscriptionPlan('sub-1', '   ')
     expect(r).toEqual({ ok: false, error: 'Plano de destino é obrigatório' })
   })
 
   it('rejeita assinatura inexistente', async () => {
-    mocks.requireRecurringManagerCtx.mockResolvedValue(makeCtx())
+    mocks.requireRecurringCan.mockResolvedValue(makeCtx())
     stubReads({ subscription: null })
     const r = await changeSubscriptionPlan('sub-1', 'plan-b')
     expect(r).toEqual({ ok: false, error: 'Assinatura não encontrada' })
   })
 
   it('rejeita assinatura cancelada', async () => {
-    mocks.requireRecurringManagerCtx.mockResolvedValue(makeCtx())
+    mocks.requireRecurringCan.mockResolvedValue(makeCtx())
     stubReads({
       subscription: subscriptionRow({ status: 'cancelled' }),
       plan: { id: 'plan-b', active: true },
@@ -165,7 +165,7 @@ describe('changeSubscriptionPlan', () => {
   })
 
   it('rejeita troca para o mesmo plano (idempotente)', async () => {
-    mocks.requireRecurringManagerCtx.mockResolvedValue(makeCtx())
+    mocks.requireRecurringCan.mockResolvedValue(makeCtx())
     stubReads({
       subscription: subscriptionRow({ status: 'active' }),
       plan: { id: 'plan-a', active: true },
@@ -176,14 +176,14 @@ describe('changeSubscriptionPlan', () => {
   })
 
   it('rejeita plano de destino inexistente', async () => {
-    mocks.requireRecurringManagerCtx.mockResolvedValue(makeCtx())
+    mocks.requireRecurringCan.mockResolvedValue(makeCtx())
     stubReads({ subscription: subscriptionRow({ status: 'active' }) })
     const r = await changeSubscriptionPlan('sub-1', 'plan-b')
     expect(r).toEqual({ ok: false, error: 'Plano de destino não encontrado' })
   })
 
   it('rejeita plano de destino inativo', async () => {
-    mocks.requireRecurringManagerCtx.mockResolvedValue(makeCtx())
+    mocks.requireRecurringCan.mockResolvedValue(makeCtx())
     stubReads({
       subscription: subscriptionRow({ status: 'active' }),
       plan: { id: 'plan-b', active: false },
@@ -193,7 +193,7 @@ describe('changeSubscriptionPlan', () => {
   })
 
   it('fluxo feliz: emite plan_changed com snapshot fresco do plano de destino', async () => {
-    mocks.requireRecurringManagerCtx.mockResolvedValue(makeCtx())
+    mocks.requireRecurringCan.mockResolvedValue(makeCtx())
     stubReads({
       subscription: subscriptionRow({ status: 'active' }),
       plan: {

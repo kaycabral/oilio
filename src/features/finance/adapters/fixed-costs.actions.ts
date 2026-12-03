@@ -24,7 +24,7 @@ import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
-import { requireManagerCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 import { getUnitTimezone } from '@/shared/org/unit-read'
 import { parseSignedBRLInput } from '@cbrl/br/money'
 import { revalidatePath } from 'next/cache'
@@ -49,7 +49,7 @@ function done(): FixedCostMutationResult {
 }
 
 export async function createFixedCost(formData: FormData): Promise<FixedCostMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const unitId = formString(formData, UNIT_FIELD).trim()
@@ -84,7 +84,7 @@ export async function updateFixedCostValue(
   fixedCostId: string,
   formData: FormData,
 ): Promise<FixedCostMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
 
@@ -120,7 +120,7 @@ export async function updateFixedCostMeta(
   fixedCostId: string,
   formData: FormData,
 ): Promise<FixedCostMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
 
@@ -156,7 +156,7 @@ export async function archiveFixedCost(
   fixedCostId: string,
   archived = true,
 ): Promise<FixedCostMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const current = await getFixedCostById(orgId, fixedCostId)
@@ -177,7 +177,7 @@ export async function setFixedCostOverride(
   month: string,
   formData: FormData,
 ): Promise<FixedCostMutationResult> {
-  const r = await requireManagerCtx()
+  const r = await requireCan('canViewFinancials')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   if (!/^\d{4}-\d{2}$/.test(month)) return { ok: false, error: 'Mês inválido' }

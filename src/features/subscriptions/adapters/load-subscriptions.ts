@@ -1,5 +1,4 @@
 import {
-  canManageOrg,
   type Charge,
   type Customer,
   type Subscription,
@@ -64,7 +63,7 @@ export async function loadSubscriptionsPage(rawParams: {
 
   const filter: SubscriptionsFilter =
     rawParams.status === 'cancelled' || rawParams.status === 'open' ? rawParams.status : 'all'
-  const canManage = canManageOrg(ctx.membership.role)
+  const canManage = ctx.membership.permissions.canManageSubscriptions
   const searchQuery = rawParams.q ?? ''
 
   const orgId = ctx.membership.orgId
@@ -138,7 +137,7 @@ export async function loadSubscriptionDetail(id: string): Promise<SubscriptionDe
 
   const subscription = await getSubscriptionById(orgId, id)
   if (!subscription) return null
-  const canManage = canManageOrg(ctx.membership.role)
+  const canManage = ctx.membership.permissions.canManageSubscriptions
 
   const [customer, charges, allPlans] = await Promise.all([
     getCustomerById(orgId, subscription.customerId),
