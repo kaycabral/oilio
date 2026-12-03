@@ -58,7 +58,7 @@ export async function loadCatalogPage(rawParams: {
   const ctx = await requireCapabilityPage('canManageCatalog')
 
   const canManage = canManageOrg(ctx.membership.role)
-  const canDelete = ctx.membership.role === 'owner'
+  const canDelete = canManageOrg(ctx.membership.role)
 
   const kindFilter = normalizeKindFilter(rawParams.kind)
   const categoryFilter = rawParams.categoryId ?? ''

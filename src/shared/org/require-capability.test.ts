@@ -21,11 +21,7 @@ vi.mock('@/shared/db/client', async () => {
 vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))
 vi.mock('@/shared/lib/track', () => ({ track: mocks.track }))
 
-import {
-  requireCapability,
-  requireRecurringManagerCtx,
-  requireRecurringOwnerCtx,
-} from './membership'
+import { requireCapability, requireRecurringManagerCtx } from './membership'
 
 const ORG = 'org-1'
 const UID = 'user-1'
@@ -147,27 +143,5 @@ describe('requireRecurringManagerCtx', () => {
     expect(res.ok).toBe(false)
     expect(mocks.getOrgTier).not.toHaveBeenCalled()
     expect(mocks.track).not.toHaveBeenCalled()
-  })
-})
-
-describe('requireRecurringOwnerCtx', () => {
-  it('allows a Pro owner', async () => {
-    signedIn()
-    mocks.getOrgTier.mockResolvedValue('pro')
-
-    const res = await requireRecurringOwnerCtx()
-
-    expect(res.ok).toBe(true)
-  })
-
-  it('denies a manager (owner required) before the tier read', async () => {
-    mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
-    mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
-    mocks.readRows.mockResolvedValue([membershipRow('manager')])
-
-    const res = await requireRecurringOwnerCtx()
-
-    expect(res.ok).toBe(false)
-    expect(mocks.getOrgTier).not.toHaveBeenCalled()
   })
 })

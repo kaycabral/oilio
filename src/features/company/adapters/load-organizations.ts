@@ -1,4 +1,4 @@
-import type { Membership, Org, Unit } from '@/domain'
+import { canManageOrg, type Membership, type Org, type Unit } from '@/domain'
 import {
   attachCanDelete,
   unitHasActiveReference,
@@ -27,6 +27,6 @@ export async function loadOrganizationsData(
   )
 
   const canManage = membership.role === 'owner' || membership.role === 'manager'
-  const canDelete = membership.role === 'owner'
+  const canDelete = canManageOrg(membership.role)
   return { org, units, canManage, canDelete }
 }
