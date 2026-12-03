@@ -4,6 +4,7 @@ import { changedProfileFields, parseProfileForm } from '@/features/settings/core
 import { getSessionUser } from '@/shared/auth/session'
 import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/errors'
 import { getUserById, patchUser } from '@/shared/db/users'
+import { getUserMemberships } from '@/shared/org/membership'
 import { logPiiAudit } from '@/shared/privacy/pii-audit'
 
 export type UpdateProfileResult = { ok: true } | { ok: false; error: string }
@@ -16,7 +17,8 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
   if (!user) return { ok: false, error: 'Usuário não encontrado' }
   if (user.anonymizedAt) return { ok: false, error: 'Conta anonimizada não pode ser editada' }
 
-  const parsed = parseProfileForm(formData)
+  const isMember = (await getUserMemberships(session.uid)).length > 0
+  const parsed = parseProfileForm(formData, { birthDateRequired: !isMember })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
   const fieldsChanged = changedProfileFields(parsed, user)

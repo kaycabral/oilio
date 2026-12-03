@@ -7,10 +7,13 @@ export const MIN_AGE_YEARS = 13
 export type ProfileFormPayload = {
   name: string
   mobile: string
-  birthDate: string
+  birthDate: string | null
 }
 
-export function parseProfileForm(formData: FormData): ProfileFormPayload | string {
+export function parseProfileForm(
+  formData: FormData,
+  { birthDateRequired = true }: { birthDateRequired?: boolean } = {},
+): ProfileFormPayload | string {
   const name = formString(formData, 'name').trim()
   if (name.length < 2) return 'Nome é obrigatório'
 
@@ -21,7 +24,10 @@ export function parseProfileForm(formData: FormData): ProfileFormPayload | strin
 
   const birthDateResult = parseBirthDate(formString(formData, 'birthDate'))
   if (!birthDateResult.ok) return birthDateResult.error
-  if (birthDateResult.value === null) return 'Data de nascimento é obrigatória'
+  if (birthDateResult.value === null) {
+    if (birthDateRequired) return 'Data de nascimento é obrigatória'
+    return { name, mobile, birthDate: null }
+  }
   if (!meetsMinAge(birthDateResult.value, MIN_AGE_YEARS)) {
     return `Idade mínima ${MIN_AGE_YEARS} anos`
   }
@@ -46,6 +52,6 @@ export function changedProfileFields(
   const fieldsChanged: string[] = []
   if (payload.name !== (current.displayName ?? '')) fieldsChanged.push('displayName')
   if (payload.mobile !== (current.mobile ?? '')) fieldsChanged.push('mobile')
-  if (payload.birthDate !== (current.birthDate ?? '')) fieldsChanged.push('birthDate')
+  if ((payload.birthDate ?? '') !== (current.birthDate ?? '')) fieldsChanged.push('birthDate')
   return fieldsChanged
 }

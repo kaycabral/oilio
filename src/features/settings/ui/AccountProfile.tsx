@@ -12,9 +12,11 @@ export type ProfileDefaults = { name: string; mobile: string; birthDate: string 
 export function AccountProfile({
   account,
   defaults,
+  birthDateRequired = true,
 }: {
   account: SettingsAccount
   defaults: ProfileDefaults
+  birthDateRequired?: boolean
 }) {
   const uid = useId()
   const { formProps, error, pending, saveSoon, saveAction } = useAutosaveForm(
@@ -57,7 +59,7 @@ export function AccountProfile({
                 id={`${uid}-profile-birthDate`}
                 name="birthDate"
                 defaultValue={defaults.birthDate}
-                required
+                required={birthDateRequired}
                 max={today}
                 captionLayout="dropdown"
                 onValueChange={saveSoon}

@@ -265,6 +265,7 @@ export function SettingsModal() {
     >
       {section === 'account' ? (
         <AccountProfile
+          birthDateRequired={false}
           account={{ name: user.displayName, email: user.email, avatarUrl: user.avatarUrl }}
           defaults={{
             name: user.displayName ?? '',
