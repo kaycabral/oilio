@@ -15,6 +15,7 @@ import { useOrg } from '@/shared/org/org-context'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Badge, SettingsGroup, SettingsItem } from '@cbrl/design'
 import { useState, type ComponentProps, type ReactNode } from 'react'
+import { InviteRowActions } from './InviteRowActions'
 import { MemberDialog, type MemberDialogMember } from './MemberDialog'
 import { MemberRowActions } from './MemberRowActions'
 
@@ -32,6 +33,16 @@ const STATUS_TONE: Record<MembershipStatus, BadgeVariant> = {
   invited: 'info',
   suspended: 'warning',
   revoked: 'destructive',
+}
+
+function formatInviteDeadline(iso: string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date(iso))
 }
 
 export function TeamMembers({
@@ -70,15 +81,27 @@ export function TeamMembers({
       <SettingsGroup title="Membros" action={action} listLabel="Membros">
         {entries.map((entry) => {
           if (entry.kind === 'invite') {
-            const { invite } = entry
+            const { invite, inviteeName, expired } = entry
+            const phone = formatBrazilPhone(invite.mobile)
+            const label = inviteeName ?? phone
+            const validity = expired
+              ? 'convite vencido'
+              : `convite válido até ${formatInviteDeadline(invite.expiresAt)}`
             return (
               <SettingsItem
                 key={`invite:${invite.id}`}
                 as="li"
-                label={formatBrazilPhone(invite.mobile)}
-                description={roleLabel(invite.role)}
+                label={label}
+                description={[roleLabel(invite.role), inviteeName ? phone : null, validity]
+                  .filter(Boolean)
+                  .join(' · ')}
               >
-                <Badge variant="info">Pendente</Badge>
+                {expired ? (
+                  <Badge variant="warning">Expirado</Badge>
+                ) : (
+                  <Badge variant="info">Pendente</Badge>
+                )}
+                <InviteRowActions inviteId={invite.id} label={label} phone={phone} />
               </SettingsItem>
             )
           }

@@ -20,6 +20,7 @@ import {
   insertInvite,
   insertMemberOperation,
   patchMembership,
+  revokePendingInvites,
   setMemberUnits,
   updateMemberOperationRow,
 } from '@/features/team/adapters/member-writes'
@@ -35,6 +36,7 @@ import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { canDeleteMemberOperation } from '@/shared/org/delete-guard'
+import { getPendingInviteRow } from '@/shared/org/invite-read'
 import {
   getMemberOperationByUserId,
   writeMemberOperationPii,
@@ -70,7 +72,9 @@ function isRole(v: string): v is Role {
   return (ROLES as readonly string[]).includes(v)
 }
 
-export async function createInvite(formData: FormData): Promise<CreateInviteResult> {
+type InviteManager = { uid: string; orgId: string; membership: Membership }
+
+async function requireInviteManager(): Promise<InviteManager | Failure> {
   const session = await getSessionUser()
   if (!session) return { ok: false, error: 'Not signed in' }
 
@@ -81,9 +85,73 @@ export async function createInvite(formData: FormData): Promise<CreateInviteResu
     return { ok: false, error: 'Only owners and managers can invite' }
   }
   assertCanManage(ctx.membership)
+  return { uid: session.uid, orgId: ctx.membership.orgId, membership: ctx.membership }
+}
 
-  const quotaError = await assertTeamSeatQuota(ctx.membership.orgId)
+async function issueInvite(
+  manager: InviteManager,
+  invitee: {
+    mobile: string
+    rawPhone: string
+    role: Role
+    name: string | null
+    unitId: string | null
+  },
+): Promise<CreateInviteResult> {
+  const revoked = await attempt(() =>
+    revokePendingInvites(manager.orgId, { mobile: invitee.mobile }),
+  )
+  if (revoked) return revoked
+
+  const quotaError = await assertTeamSeatQuota(manager.orgId)
   if (quotaError) return { ok: false, error: quotaError }
+
+  const now = Date.now()
+  const { raw, hash } = generateInviteToken()
+  const stored: StoredInvite = {
+    id: newId(),
+    orgId: manager.orgId,
+    role: invitee.role,
+    tokenHash: hash,
+    expiresAt: new Date(now + INVITE_TTL_MS).toISOString(),
+    status: 'pending',
+    invitedBy: manager.uid,
+    acceptedByUid: null,
+    acceptedAt: null,
+    createdAt: new Date(now).toISOString(),
+    updatedAt: new Date(now).toISOString(),
+  }
+  const base = await resolveBaseUrl()
+
+  const failed = await attempt(() =>
+    insertInvite(stored, invitee.mobile, invitee.name, invitee.unitId),
+  )
+  if (failed) return failed
+
+  const inviteLink = `${base}/invites/${manager.orgId}/${stored.id}?token=${raw}`
+
+  const org = await getOrg(manager.orgId)
+  const wa = buildMemberInviteWhatsapp({
+    rawPhone: invitee.rawPhone,
+    orgName: org?.name ?? 'Estabelecimento',
+    inviteLink,
+  })
+  if (!wa.ok) return { ok: false, error: wa.error }
+
+  await emitMemberFunnelEvent({
+    event: 'member_invite_issued',
+    orgId: manager.orgId,
+    actorId: manager.uid,
+    role: invitee.role,
+  })
+
+  revalidatePath('/', 'layout')
+  return { ok: true, inviteLink, whatsappHref: wa.href }
+}
+
+export async function createInvite(formData: FormData): Promise<CreateInviteResult> {
+  const manager = await requireInviteManager()
+  if ('ok' in manager) return manager
 
   const rawPhone = formString(formData, 'mobile')
   const role = formString(formData, 'role')
@@ -96,48 +164,40 @@ export async function createInvite(formData: FormData): Promise<CreateInviteResu
   if (!isRole(role)) return { ok: false, error: 'Invalid role' }
   if (role === 'owner') return { ok: false, error: 'Cannot invite as owner' }
 
-  const now = Date.now()
-  const { raw, hash } = generateInviteToken()
+  const { activeUnitId } = await resolveActiveUnit(manager.membership)
+  return issueInvite(manager, { mobile, rawPhone, role, name: inviteeName, unitId: activeUnitId })
+}
 
-  const inviteId = newId()
-  const stored: StoredInvite = {
-    id: inviteId,
-    orgId: ctx.membership.orgId,
-    role,
-    tokenHash: hash,
-    expiresAt: new Date(now + INVITE_TTL_MS).toISOString(),
-    status: 'pending',
-    invitedBy: session.uid,
-    acceptedByUid: null,
-    acceptedAt: null,
-    createdAt: new Date(now).toISOString(),
-    updatedAt: new Date(now).toISOString(),
-  }
-  const base = await resolveBaseUrl()
-  const { activeUnitId } = await resolveActiveUnit(ctx.membership)
+export async function resendInvite(inviteId: string): Promise<CreateInviteResult> {
+  const manager = await requireInviteManager()
+  if ('ok' in manager) return manager
 
-  const failed = await attempt(() => insertInvite(stored, mobile, inviteeName, activeUnitId))
+  const pending = await getPendingInviteRow(manager.orgId, inviteId)
+  if (!pending) return { ok: false, error: 'Convite não encontrado ou já respondido' }
+
+  const { invite, inviteeName, unitId } = pending
+  return issueInvite(manager, {
+    mobile: invite.mobile,
+    rawPhone: invite.mobile,
+    role: invite.role,
+    name: inviteeName,
+    unitId,
+  })
+}
+
+export async function cancelInvite(inviteId: string): Promise<{ ok: true } | Failure> {
+  const manager = await requireInviteManager()
+  if ('ok' in manager) return manager
+
+  let revokedCount = 0
+  const failed = await attempt(async () => {
+    revokedCount = await revokePendingInvites(manager.orgId, { inviteId })
+  })
   if (failed) return failed
-
-  const inviteLink = `${base}/invites/${ctx.membership.orgId}/${stored.id}?token=${raw}`
-
-  const org = await getOrg(ctx.membership.orgId)
-  const wa = buildMemberInviteWhatsapp({
-    rawPhone: rawPhone,
-    orgName: org?.name ?? 'Estabelecimento',
-    inviteLink,
-  })
-  if (!wa.ok) return { ok: false, error: wa.error }
-
-  await emitMemberFunnelEvent({
-    event: 'member_invite_issued',
-    orgId: ctx.membership.orgId,
-    actorId: session.uid,
-    role,
-  })
+  if (revokedCount === 0) return { ok: false, error: 'Convite não encontrado ou já respondido' }
 
   revalidatePath('/', 'layout')
-  return { ok: true, inviteLink, whatsappHref: wa.href }
+  return { ok: true }
 }
 
 export type MemberOperationMutationResult = { ok: true } | { ok: false; error: string }

@@ -11,16 +11,36 @@ export async function listInvitesForOrg(orgId: string): Promise<Invite[]> {
   return rows.map(inviteFromRow)
 }
 
-export async function listInvitesForUnit(orgId: string, unitId: string): Promise<Invite[]> {
+export type TeamInviteRow = { invite: Invite; inviteeName: string | null }
+
+export async function listPendingTeamInvites(
+  orgId: string,
+  unitId: string | null,
+): Promise<TeamInviteRow[]> {
   const db = await sessionDb()
-  const rows = must(
+  let query = db.from('invites').select('*').eq('org_id', orgId).eq('status', 'pending')
+  if (unitId) query = query.or(`unit_id.eq.${unitId},unit_id.is.null`)
+  const rows = must(await query.order('created_at', { ascending: false }))
+  return rows.map((row) => ({ invite: inviteFromRow(row), inviteeName: row.invitee_name }))
+}
+
+export async function getPendingInviteRow(
+  orgId: string,
+  inviteId: string,
+): Promise<(TeamInviteRow & { unitId: string | null }) | null> {
+  const db = await sessionDb()
+  const row = must(
     await db
       .from('invites')
       .select('*')
       .eq('org_id', orgId)
-      .or(`unit_id.eq.${unitId},unit_id.is.null`),
+      .eq('id', inviteId)
+      .eq('status', 'pending')
+      .maybeSingle(),
   )
-  return rows.map(inviteFromRow)
+  return row
+    ? { invite: inviteFromRow(row), inviteeName: row.invitee_name, unitId: row.unit_id }
+    : null
 }
 
 export async function getInviteById(orgId: string, inviteId: string): Promise<Invite | null> {
