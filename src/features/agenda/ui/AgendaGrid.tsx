@@ -484,7 +484,7 @@ function MemberOperationColumn({
               type="button"
               onClick={() => onSelectAppointment(a)}
               className={cn(
-                'focus-visible:ring-ring absolute overflow-hidden rounded border px-2 py-1 text-left text-xs transition hover:brightness-95 focus:outline-none focus-visible:ring-2',
+                'focus-visible:ring-ring absolute scroll-mt-12 scroll-ml-16 overflow-hidden rounded border px-2 py-1 text-left text-xs transition hover:brightness-95 focus:outline-none focus-visible:ring-2',
                 STATUS_STYLES[a.status],
               )}
               style={{ top, height, ...positioning }}
