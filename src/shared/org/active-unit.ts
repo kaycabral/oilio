@@ -1,5 +1,6 @@
 import type { Membership, Unit } from '@/domain'
 import { getLastUnitId } from '@/shared/db/users'
+import { getMemberOperationByUserId } from '@/shared/org/member-operation-read'
 import { pickRememberedUnit } from '@/shared/org/remembered-unit'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
 import { cookies } from 'next/headers'
@@ -51,6 +52,12 @@ export async function listAccessibleUnits(membership: Membership): Promise<Unit[
 
   if (membership.rlsUnitScope) {
     return allUnits.filter((u) => u.id === membership.rlsUnitScope)
+  }
+  if (membership.role === 'member_operator') {
+    const operation = await getMemberOperationByUserId(membership.orgId, membership.userId)
+    const actsIn = operation?.unitIds ?? []
+    const own = allUnits.filter((u) => actsIn.includes(u.id))
+    if (own.length > 0) return own
   }
   return allUnits
 }

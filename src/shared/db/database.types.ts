@@ -375,14 +375,14 @@ isOneToOne: false
                   ]
                 },"invites": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by_uid": string | null,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name": string | null,"mobile": string | null,"org_id": string,"role": string,"status": string,"token_hash": string,"updated_at": string
+                    "accepted_at": string | null,"accepted_by_uid": string | null,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name": string | null,"mobile": string | null,"org_id": string,"role": string,"status": string,"token_hash": string,"unit_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id": string,"role": string,"status": string,"token_hash": string,"updated_at": string
+                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id": string,"role": string,"status": string,"token_hash": string,"unit_id"?: string | null,"updated_at": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id"?: string,"role"?: string,"status"?: string,"token_hash"?: string,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id"?: string,"role"?: string,"status"?: string,"token_hash"?: string,"unit_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -391,6 +391,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["org_id"]
+    },{
+      foreignKeyName: "invites_unit_fk"
+      columns: ["org_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["org_id","id"]
     }
                   ]
                 },"member_funnel_events": {

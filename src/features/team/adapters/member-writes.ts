@@ -108,9 +108,14 @@ export async function insertInvite(
   invite: StoredInvite,
   mobile: string,
   inviteeName: string,
+  unitId: string | null,
 ): Promise<void> {
   const db = await sessionDb()
   must(
-    await db.from('invites').insert({ ...inviteToRow(invite, mobile), invitee_name: inviteeName }),
+    await db.from('invites').insert({
+      ...inviteToRow(invite, mobile),
+      invitee_name: inviteeName,
+      unit_id: unitId,
+    }),
   )
 }
