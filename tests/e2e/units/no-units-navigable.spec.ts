@@ -5,6 +5,7 @@ import { seedAppointment, seedCustomer, seedOpenOrder, seedUnit } from '../helpe
 async function assertNoCrash(authedPage: Page, path: string) {
   const res = await authedPage.goto(path)
   expect(res?.status() ?? 0, `${path} returned a server error`).toBeLessThan(500)
+  await expect(authedPage.locator('main[aria-busy="true"]')).toHaveCount(0)
   await expect(authedPage.getByText('Application error')).toHaveCount(0)
   await expect(authedPage.getByText(/Unhandled Runtime Error/)).toHaveCount(0)
 }
