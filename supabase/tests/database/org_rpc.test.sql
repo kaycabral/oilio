@@ -1,7 +1,7 @@
 -- Org lifecycle functions (20261201190200_org_rpc.sql): onboarding, invite
 -- acceptance and customer registration, called through the Data API roles.
 BEGIN;
-SELECT plan(29);
+SELECT plan(32);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -105,7 +105,7 @@ SELECT lives_ok($$ SELECT * FROM public.register_customer((SELECT org FROM ids),
 SELECT results_eq($$ SELECT u.display_name, u.mobile FROM public.customers c JOIN public.users u ON u.uid = c.user_id $$,
   $$ VALUES ('Ana', '5511912345678') $$, 'the customer and their user exist');
 SELECT throws_ok($$ SELECT * FROM public.register_customer((SELECT org FROM ids), 'Bia', '5511912345678') $$,
-  '23505', NULL, 'a WhatsApp in use is refused');
+  '23505', NULL, 'a WhatsApp already registered in the org is refused');
 
 SELECT pg_temp.as_user('late');
 SELECT results_eq($$ SELECT created FROM public.join_org_as_customer((SELECT org FROM ids)) $$,
@@ -136,6 +136,21 @@ SELECT results_eq($$ SELECT public.cancel_own_subscription((SELECT org FROM ids)
 RESET ROLE;
 SELECT results_eq($$ SELECT cancel_at_period_end, cancellation_reason FROM public.subscriptions WHERE id = 'sub-1' $$,
   $$ VALUES (true, 'self_cancel') $$, 'the subscription ends at the period end');
+
+-- walk-in numbers ---------------------------------------------------------------------
+SELECT lives_ok($$ UPDATE public.users SET mobile = '5511912345678', claimed_at = now() WHERE uid = 'late' $$,
+  'an account takes a number held only by an unclaimed customer');
+SELECT throws_ok($$ UPDATE public.users SET mobile = '5511912345678', claimed_at = now() WHERE uid = 'pro' $$,
+  '23505', NULL, 'two claimed accounts never share a number');
+INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at)
+VALUES ('other', 'other', 'Other', 'outra', 'barbershop', 'founder', '{}', now(), now());
+INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+VALUES ('other', 'other_founder', 'founder', 'owner', 'active', now(), private.default_permissions('owner'), now());
+SELECT pg_temp.as_user('founder');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT * FROM public.register_customer('other', 'Ana', '5511912345678') $$,
+  'another establishment registers the same person');
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;
