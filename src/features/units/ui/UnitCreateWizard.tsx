@@ -178,6 +178,7 @@ export function UnitCreateWizard({
   }
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     submittedRef.current = true
     onDirtyChange?.(false)

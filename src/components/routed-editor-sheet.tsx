@@ -3,7 +3,17 @@
 import { toRoute } from '@/shared/routes'
 import { RoutedEditorSheet as DesignRoutedEditorSheet } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
-import type * as React from 'react'
+import * as React from 'react'
+
+const EditorSheetPendingContext = React.createContext<(pending: boolean) => void>(() => undefined)
+
+export function useEditorSheetPending(pending: boolean): void {
+  const report = React.useContext(EditorSheetPendingContext)
+  React.useEffect(() => {
+    report(pending)
+    return () => report(false)
+  }, [report, pending])
+}
 
 export function RoutedEditorSheet({
   title,
@@ -19,14 +29,17 @@ export function RoutedEditorSheet({
   children: React.ReactNode
 }) {
   const router = useRouter()
+  const [pending, setPending] = React.useState(false)
   return (
-    <DesignRoutedEditorSheet
-      title={title}
-      onClose={() => router.push(toRoute(closeHref))}
-      closeLabel="Fechar"
-      submit={{ label: submitLabel, form: formId }}
-    >
-      {children}
-    </DesignRoutedEditorSheet>
+    <EditorSheetPendingContext.Provider value={setPending}>
+      <DesignRoutedEditorSheet
+        title={title}
+        onClose={() => router.push(toRoute(closeHref))}
+        closeLabel="Fechar"
+        submit={{ label: submitLabel, form: formId, pending }}
+      >
+        {children}
+      </DesignRoutedEditorSheet>
+    </EditorSheetPendingContext.Provider>
   )
 }

@@ -238,6 +238,7 @@ function MetaForm({
   const [error, setError] = useState<string | null>(null)
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     onPending(async () => {
       const res = await updateOrderMeta(orderId, formData)
@@ -263,7 +264,13 @@ function MetaForm({
           defaultValue={formatAmountFromCents(discountCents)}
         />
       </label>
-      <Button type="submit" variant="outline" className="self-end" disabled={pending}>
+      <Button
+        type="submit"
+        variant="outline"
+        className="self-end"
+        pending={pending}
+        pendingLabel="Salvando…"
+      >
         Salvar
       </Button>
       {error ? <p className="text-destructive text-ui col-span-full">{error}</p> : null}

@@ -157,8 +157,8 @@ export function CommissionReport({
             className="w-40"
           />
         </div>
-        <Button type="submit" disabled={pending}>
-          {pending ? 'Filtrando…' : 'Filtrar'}
+        <Button type="submit" pending={pending} pendingLabel="Filtrando…">
+          Filtrar
         </Button>
         <FilterMenu
           activeCount={(memberFilter ? 1 : 0) + (statusFilter ? 1 : 0)}

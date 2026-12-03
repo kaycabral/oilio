@@ -198,6 +198,7 @@ export function CatalogItemForm({
   const state = useCatalogItemFormState(item.kind, item, units, memberOperations)
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = await updateCatalogItem(item.id, formData)
@@ -229,8 +230,13 @@ export function CatalogItemForm({
         />
         {error ? <FieldError>{error}</FieldError> : null}
         <div className="flex justify-end pt-2">
-          <Button type="submit" disabled={pending || !isValid || !state.canSubmit}>
-            {pending ? 'Salvando…' : 'Salvar'}
+          <Button
+            type="submit"
+            disabled={!isValid || !state.canSubmit}
+            pending={pending}
+            pendingLabel="Salvando…"
+          >
+            Salvar
           </Button>
         </div>
       </form>

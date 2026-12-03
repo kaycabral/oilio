@@ -67,6 +67,7 @@ function EditValueDialog({
   }, [open])
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = await updateFixedCostValue(cost.id, formData)
@@ -117,8 +118,8 @@ function EditValueDialog({
           </div>
           {error ? <p className="text-destructive text-ui">{error}</p> : null}
           <DialogFooter>
-            <Button type="submit" disabled={pending || !isValid}>
-              {pending ? 'Salvando…' : 'Salvar novo valor'}
+            <Button type="submit" disabled={!isValid} pending={pending} pendingLabel="Salvando…">
+              Salvar novo valor
             </Button>
           </DialogFooter>
         </form>

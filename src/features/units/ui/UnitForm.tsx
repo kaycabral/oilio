@@ -41,6 +41,7 @@ export function UnitForm({ unit, defaults }: { unit?: Unit; defaults?: UnitFormD
   const priorAppointment = unit ? appointmentAgenda(unit.agenda) : null
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = unit ? await updateUnit(unit.id, formData) : await createUnit(formData)

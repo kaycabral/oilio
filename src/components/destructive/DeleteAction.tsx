@@ -69,6 +69,7 @@ export function ConfirmDeleteDialog({
   }, [open])
 
   function onConfirm() {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = await action()
@@ -83,7 +84,7 @@ export function ConfirmDeleteDialog({
 
   const blockedReason = impact?.blockedReason ?? null
   const typedOk = !confirmText || typed.trim() === confirmText.trim()
-  const confirmDisabled = pending || loadingImpact || Boolean(blockedReason) || !typedOk
+  const confirmDisabled = loadingImpact || Boolean(blockedReason) || !typedOk
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -134,9 +135,11 @@ export function ConfirmDeleteDialog({
             type="button"
             variant="destructive"
             disabled={confirmDisabled}
+            pending={pending}
+            pendingLabel="Excluindo…"
             onClick={onConfirm}
           >
-            {pending ? 'Excluindo…' : confirmLabel}
+            {confirmLabel}
           </Button>
           <Button
             ref={cancelRef}

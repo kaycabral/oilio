@@ -133,8 +133,14 @@ function EraseInEstablishment({ establishment }: { establishment: LinkedEstablis
           >
             Cancelar
           </Button>
-          <Button type="button" variant="destructive" onClick={onConfirm} disabled={pending}>
-            {pending ? 'Excluindo…' : 'Confirmar exclusão'}
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={onConfirm}
+            pending={pending}
+            pendingLabel="Excluindo…"
+          >
+            Confirmar exclusão
           </Button>
         </DialogFooter>
       </DialogContent>

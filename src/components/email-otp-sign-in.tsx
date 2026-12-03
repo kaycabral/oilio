@@ -60,8 +60,14 @@ export function EmailOtpSignIn({ next, leading }: EmailOtpSignInProps) {
             />
             {error ? <FieldError>{error}</FieldError> : null}
           </Field>
-          <Button type="submit" className="w-full" disabled={pending || !email.trim()}>
-            {pending ? 'Enviando…' : 'Continuar com e-mail'}
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={!email.trim()}
+            pending={pending}
+            pendingLabel="Enviando…"
+          >
+            Continuar com e-mail
           </Button>
         </form>
       </div>
@@ -105,8 +111,14 @@ export function EmailOtpSignIn({ next, leading }: EmailOtpSignInProps) {
           />
           {error ? <FieldError>{error}</FieldError> : null}
         </Field>
-        <Button type="submit" className="w-full" disabled={pending || code.length !== 6}>
-          {pending ? 'Verificando…' : 'Verificar código'}
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={code.length !== 6}
+          pending={pending}
+          pendingLabel="Verificando…"
+        >
+          Verificar código
         </Button>
       </div>
     </form>

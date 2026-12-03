@@ -202,6 +202,7 @@ export function AppointmentDialog({
   )
 
   function onSubmit(formData: FormData) {
+    if (pending) return
     setError(null)
     startTransition(async () => {
       const res = editMode
@@ -230,7 +231,7 @@ export function AppointmentDialog({
       <SheetDialogContent
         title={copy.title}
         description={copy.description}
-        submit={{ label: submitLabel, disabled: pending || !isValid, form: MAIN_FORM_ID }}
+        submit={{ label: submitLabel, disabled: !isValid, pending, form: MAIN_FORM_ID }}
       >
         <form
           id={MAIN_FORM_ID}
@@ -425,9 +426,11 @@ export function AppointmentDialog({
             type="submit"
             form={MAIN_FORM_ID}
             className="max-md:hidden"
-            disabled={pending || !isValid}
+            disabled={!isValid}
+            pending={pending}
+            pendingLabel={editMode ? 'Salvando…' : 'Criando…'}
           >
-            {pending ? 'Salvando…' : submitLabel}
+            {submitLabel}
           </Button>
         </DialogFooter>
       </SheetDialogContent>

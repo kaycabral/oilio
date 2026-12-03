@@ -147,8 +147,8 @@ export function OrderClosePanel({
               <form action={formAction}>
                 <input type="hidden" name="orderId" value={order.id} />
                 <input type="hidden" name="paymentMethod" value={paymentMethod} />
-                <Button type="submit" disabled={pending}>
-                  {pending ? 'Fechando…' : 'Confirmar fechamento'}
+                <Button type="submit" pending={pending} pendingLabel="Fechando…">
+                  Confirmar fechamento
                 </Button>
               </form>
             </DialogFooter>
@@ -187,8 +187,8 @@ export function UndoClosePanel({
   return (
     <form action={formAction}>
       <input type="hidden" name="orderId" value={orderId} />
-      <Button type="submit" variant="outline" disabled={pending}>
-        {pending ? 'Desfazendo…' : 'Desfazer fechamento'}
+      <Button type="submit" variant="outline" pending={pending} pendingLabel="Desfazendo…">
+        Desfazer fechamento
       </Button>
     </form>
   )

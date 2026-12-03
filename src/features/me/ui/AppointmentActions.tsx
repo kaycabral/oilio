@@ -162,8 +162,15 @@ function ReschedulePanel({
           </Select>
         </div>
       </div>
-      <Button type="button" size="sm" onClick={onConfirm} disabled={pending || !startTime}>
-        {pending ? 'Reagendando…' : 'Confirmar novo horário'}
+      <Button
+        type="button"
+        size="sm"
+        onClick={onConfirm}
+        disabled={!startTime}
+        pending={pending}
+        pendingLabel="Reagendando…"
+      >
+        Confirmar novo horário
       </Button>
     </div>
   )
@@ -201,10 +208,12 @@ export function AppointmentActions({ data }: { data: AppointmentRowData }) {
         variant="outline"
         size="sm"
         onClick={onCancel}
-        disabled={pending || !data.canCancel}
+        disabled={!data.canCancel}
+        pending={pending}
+        pendingLabel="Cancelando…"
         title={cancelTitle}
       >
-        {pending ? 'Cancelando…' : 'Cancelar'}
+        Cancelar
       </Button>
       {data.reschedule ? (
         <Button
