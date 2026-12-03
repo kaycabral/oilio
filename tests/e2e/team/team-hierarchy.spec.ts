@@ -1,9 +1,8 @@
 import { roleDescription } from '@/domain'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { expect, test } from '../fixtures'
-import { chooseOption } from '../helpers/select'
 import { seedInvite, uniqueWhatsapp } from '../helpers/session'
-import { teamRow } from '../helpers/team'
+import { fillInvite, openInviteDialog, sendInviteButton, teamRow } from '../helpers/team'
 
 test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () => {
   test.describe('org com membros + convites', () => {
@@ -27,7 +26,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
 
-      const convidar = authedPage.getByRole('button', { name: 'Convidar' })
+      const convidar = authedPage.getByRole('button', { name: 'Convidar', exact: true })
       await expect(convidar).toBeVisible()
 
       await expect(teamRow(authedPage, 'Profissional 1')).toBeVisible()
@@ -37,7 +36,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
     test('o convite não afunda abaixo da lista de membros', async ({ authedPage }) => {
       await authedPage.goto('/team')
 
-      const convidar = authedPage.getByRole('button', { name: 'Convidar' })
+      const convidar = authedPage.getByRole('button', { name: 'Convidar', exact: true })
       const firstMember = teamRow(authedPage, 'Profissional 1')
       await expect(convidar).toBeVisible()
       await expect(firstMember).toBeVisible()
@@ -49,21 +48,22 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
       expect(convidarBox!.y).toBeLessThan(memberBox!.y)
     })
 
-    test('criar convite pelo fluxo real (dialog → form → link)', async ({ authedPage }) => {
+    test('criar convite pelo fluxo real (dialog → WhatsApp)', async ({ authedPage }) => {
       await authedPage.goto('/team')
 
-      await authedPage.getByRole('button', { name: 'Convidar' }).click()
-      const dialog = authedPage.getByRole('dialog')
-      await expect(dialog.getByText('Convidar membro')).toBeVisible()
+      const dialog = await openInviteDialog(authedPage)
+      await expect(sendInviteButton(dialog)).toBeDisabled()
 
-      const mobile = uniqueWhatsapp().slice(2)
-      await dialog.getByLabel(/Nome do convidado/i).fill('Convidado Teste')
-      await dialog.getByLabel(/WhatsApp do convidado/i).fill(mobile)
-      await chooseOption(dialog, 'Papel', 'Recepção')
+      const mobile = uniqueWhatsapp()
+      await fillInvite(dialog, {
+        name: 'Convidado Teste',
+        mobile: mobile.slice(2),
+        role: 'Recepção',
+      })
 
       const [waPopup] = await Promise.all([
         authedPage.context().waitForEvent('page'),
-        dialog.getByRole('button', { name: /Gerar e abrir no WhatsApp/i }).click(),
+        sendInviteButton(dialog).click(),
       ])
       await expect
         .poll(() => waPopup.url(), { timeout: 15000 })
@@ -71,33 +71,50 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
       expect(waPopup.url()).toContain('token')
       await waPopup.close()
 
-      await expect(dialog.getByLabel('Link do convite')).toHaveValue(/\/invites\/.*token=/)
+      await expect(authedPage.getByText('Convite aberto no WhatsApp')).toBeVisible()
+      await expect(dialog).toBeHidden()
+      await expect(teamRow(authedPage, formatBrazilPhone(mobile))).toContainText('Pendente')
     })
 
-    test('modal de convite mostra a descrição de permissão do papel selecionado (refino C)', async ({
+    test('copiar link do convite (canal alternativo)', async ({ authedPage, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await authedPage.goto('/team')
+
+      const dialog = await openInviteDialog(authedPage)
+      const copy = dialog.getByRole('button', { name: 'Copiar link do convite' })
+      await expect(copy).toBeDisabled()
+
+      await fillInvite(dialog, {
+        name: 'Convidado Link',
+        mobile: uniqueWhatsapp().slice(2),
+        role: 'Gerente',
+      })
+      await copy.click()
+
+      await expect(authedPage.getByText('Link do convite copiado')).toBeVisible()
+      await expect
+        .poll(() => authedPage.evaluate(() => navigator.clipboard.readText()))
+        .toMatch(/\/invites\/.*token=/)
+    })
+
+    test('modal de convite mostra a descrição de permissão de cada papel (refino C)', async ({
       authedPage,
     }) => {
       await authedPage.goto('/team')
-      await authedPage.getByRole('button', { name: 'Convidar' }).click()
-      const dialog = authedPage.getByRole('dialog')
-      await expect(dialog.getByText('Convidar membro')).toBeVisible()
+      const dialog = await openInviteDialog(authedPage)
 
-      await expect(
-        dialog.getByRole('note', { name: 'Permissões do papel', exact: true }),
-      ).toHaveCount(0)
-      await expect(
-        dialog.getByText('Escolha o papel para ver o que o convidado poderá fazer.'),
-      ).toBeVisible()
+      for (const [label, role] of [
+        ['Profissional', 'member_operator'],
+        ['Recepção', 'receptionist'],
+        ['Gerente', 'manager'],
+      ] as const) {
+        const radio = dialog.getByRole('radio', { name: new RegExp(`^${label}`) })
+        await expect(radio).not.toBeChecked()
+        await expect(dialog.getByText(roleDescription(role))).toBeVisible()
+      }
 
-      await chooseOption(dialog, 'Papel', 'Recepção')
-      const desc = dialog.getByRole('note', { name: 'Permissões do papel', exact: true })
-      await expect(desc).toContainText(roleDescription('receptionist'))
-
-      await chooseOption(dialog, 'Papel', 'Gerente')
-      await expect(desc).toContainText(roleDescription('manager'))
-
-      await chooseOption(dialog, 'Papel', 'Profissional')
-      await expect(desc).toContainText(roleDescription('member_operator'))
+      await dialog.getByRole('radio', { name: /^Gerente/ }).click()
+      await expect(dialog.getByRole('radio', { name: /^Gerente/ })).toBeChecked()
     })
   })
 
@@ -109,7 +126,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
-      await expect(authedPage.getByRole('button', { name: 'Convidar' })).toBeVisible()
+      await expect(authedPage.getByRole('button', { name: 'Convidar', exact: true })).toBeVisible()
 
       await expect(teamRow(authedPage, '(você)')).toBeVisible()
       await expect(teamRow(authedPage, 'Pendente')).toHaveCount(0)

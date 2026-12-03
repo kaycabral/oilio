@@ -119,3 +119,19 @@ export async function insertInvite(
     }),
   )
 }
+
+/** @remarks Sets the units a member works in (`null` = every unit) through `set_member_units`. */
+export async function setMemberUnits(
+  orgId: string,
+  membershipId: string,
+  unitIds: string[] | null,
+): Promise<void> {
+  const db = await sessionDb()
+  must(
+    await db.rpc('set_member_units', {
+      p_org_id: orgId,
+      p_membership_id: membershipId,
+      p_unit_ids: unitIds,
+    }),
+  )
+}

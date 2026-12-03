@@ -30,7 +30,7 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
         rowRef(org.orgId, membershipDocId(org.orgId, org.uid)),
       )
       expect(membership).not.toBeNull()
-      expect(membership?.rls_unit_scope).toBeNull()
+      expect(membership?.access_unit_ids).toBeNull()
 
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/select-unit$/)

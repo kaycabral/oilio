@@ -64,12 +64,12 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
   }) => {
     const ts = Date.now().toString()
     const reason = `Folga Pro ${ts}`
-    const section = authedPage.getByRole('region', { name: 'Bloqueios do profissional' })
+    const section = authedPage.getByRole('region', { name: 'Profissional 1' })
     const pros = new MemberOperationsPage(authedPage)
 
     await pros.gotoById(org.memberOperationIds[0]!)
     await expect(
-      authedPage.getByRole('heading', { name: 'Bloqueios do profissional' }),
+      authedPage.getByRole('heading', { name: 'Folgas e bloqueios', exact: true }),
     ).toBeVisible()
 
     await section.getByRole('button', { name: 'Novo bloqueio' }).click()

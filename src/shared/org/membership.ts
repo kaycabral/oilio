@@ -56,7 +56,7 @@ export type OrgMember = {
   userId: string
   name: string
   role: Role
-  rlsUnitScope: string | null
+  accessUnitIds: string[] | null
 }
 
 export async function listActiveOrgMemberships(orgId: string): Promise<Membership[]> {
@@ -87,7 +87,7 @@ export async function listOrgMembers(orgId: string): Promise<OrgMember[]> {
         userId: m.userId,
         name: resolved || '(membro sem nome)',
         role: m.role,
-        rlsUnitScope: m.rlsUnitScope ?? null,
+        accessUnitIds: m.accessUnitIds,
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))

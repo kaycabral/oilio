@@ -109,12 +109,8 @@ function uniqueSuffix() {
   return `${Date.now()}-${randomBytes(4).toString('hex')}`
 }
 
-let whatsappCounter = 0
 export function uniqueWhatsapp(): string {
-  whatsappCounter += 1
-  const random = String(randomInt(1_000_000)).padStart(6, '0')
-  const sequence = String(whatsappCounter % 100).padStart(2, '0')
-  return `55119${random}${sequence}`
+  return `55119${String(randomInt(100_000_000)).padStart(8, '0')}`
 }
 
 export function uniqueNationalWhatsapp(): string {
@@ -202,7 +198,7 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
     invitedBy: null,
     joinedAt: now,
     updatedAt: now,
-    rlsUnitScope: null,
+    accessUnitIds: null,
     permissions: defaultPermissionsForRole('owner'),
   }
   await seedMembershipDoc(ownerMembership)
@@ -298,7 +294,7 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
       invitedBy: uid,
       joinedAt: now,
       updatedAt: now,
-      rlsUnitScope: null,
+      accessUnitIds: null,
       permissions: defaultPermissionsForRole('member_operator'),
     }
     await seedMembershipDoc(proMembership)
@@ -356,7 +352,12 @@ export async function setMembershipUnitId(
   unitId: string | null,
 ): Promise<void> {
   const current = await readMembershipDoc(membershipId)
-  await writeMembership({ ...current, rlsUnitScope: unitId })
+  const demote = unitId !== null && current.role === 'owner'
+  await writeMembership({
+    ...current,
+    ...(demote ? { role: 'manager', permissions: defaultPermissionsForRole('manager') } : {}),
+    accessUnitIds: unitId ? [unitId] : null,
+  })
 }
 
 export async function seedMember(
@@ -405,7 +406,7 @@ export async function seedMember(
     invitedBy: null,
     joinedAt: now,
     updatedAt: now,
-    rlsUnitScope: opts.unitId ?? null,
+    accessUnitIds: opts.unitId ? [opts.unitId] : null,
     permissions,
   }
   await seedMembershipDoc(membership)
@@ -428,7 +429,7 @@ export async function seedMembershipFor(
     invitedBy: null,
     joinedAt: now,
     updatedAt: now,
-    rlsUnitScope: opts.unitId ?? null,
+    accessUnitIds: opts.unitId ? [opts.unitId] : null,
     permissions: defaultPermissionsForRole(opts.role),
   }
   await seedMembershipDoc(membership)
@@ -475,7 +476,7 @@ export async function seedLoginableMemberOperation(
     invitedBy: null,
     joinedAt: now,
     updatedAt: now,
-    rlsUnitScope: null,
+    accessUnitIds: null,
     permissions: defaultPermissionsForRole('member_operator'),
   }
   await seedMembershipDoc(membership)
@@ -511,7 +512,7 @@ export async function seedLoginableMemberWithoutProfile(
     invitedBy: null,
     joinedAt: now,
     updatedAt: now,
-    rlsUnitScope: null,
+    accessUnitIds: null,
     permissions: defaultPermissionsForRole('member_operator'),
   }
   await seedMembershipDoc(membership)
@@ -549,7 +550,7 @@ export async function seedAdditionalOrg(
     invitedBy: null,
     joinedAt: now,
     updatedAt: now,
-    rlsUnitScope: null,
+    accessUnitIds: null,
     permissions: defaultPermissionsForRole('owner'),
   }
   await seedMembershipDoc(membership)
@@ -701,7 +702,7 @@ async function ensureMemberOperationExists(
       invitedBy: null,
       joinedAt: now,
       updatedAt: now,
-      rlsUnitScope: null,
+      accessUnitIds: null,
       permissions: defaultPermissionsForRole('member_operator'),
     })
   }
@@ -1649,7 +1650,7 @@ export type ReadMembershipResult = {
   orgId: string
   role: string
   status: string
-  rlsUnitScope: string | null
+  accessUnitIds: string[] | null
   permissions: Record<string, boolean> | null
 }
 
@@ -1663,7 +1664,7 @@ export async function readMembership(membershipId: string): Promise<ReadMembersh
     orgId: doc.orgId,
     role: doc.role,
     status: doc.status,
-    rlsUnitScope: doc.rlsUnitScope,
+    accessUnitIds: doc.accessUnitIds,
     permissions: doc.permissions,
   }
 }

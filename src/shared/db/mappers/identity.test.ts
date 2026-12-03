@@ -102,13 +102,17 @@ describe('membership mapper', () => {
     invitedBy: null,
     joinedAt: AT,
     updatedAt: AT,
-    rlsUnitScope: 'unit-1',
+    accessUnitIds: ['unit-1'],
     permissions: defaultPermissionsForRole('member_operator'),
   }
 
   it('round-trips role and unit scope', () => {
     expect(
-      membershipFromRow({ invited_by: null, rls_unit_scope: null, ...membershipToRow(membership) }),
+      membershipFromRow({
+        invited_by: null,
+        access_unit_ids: null,
+        ...membershipToRow(membership),
+      }),
     ).toEqual(membership)
   })
 
@@ -116,12 +120,12 @@ describe('membership mapper', () => {
     const owner: Membership = {
       ...membership,
       role: 'owner',
-      rlsUnitScope: null,
+      accessUnitIds: null,
       permissions: defaultPermissionsForRole('owner'),
     }
     expect(
-      membershipFromRow({ invited_by: null, rls_unit_scope: null, ...membershipToRow(owner) })
-        .rlsUnitScope,
+      membershipFromRow({ invited_by: null, access_unit_ids: null, ...membershipToRow(owner) })
+        .accessUnitIds,
     ).toBeNull()
   })
 })

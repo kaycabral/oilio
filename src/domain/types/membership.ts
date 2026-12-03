@@ -28,7 +28,7 @@ export const MembershipFields = {
   invitedBy: z.string().nullable(),
   joinedAt: z.string(),
   updatedAt: z.string(),
-  rlsUnitScope: z.string().nullable(),
+  accessUnitIds: z.array(z.string()).nullable(),
   permissions: MembershipPermissions,
 } as const
 
@@ -40,7 +40,12 @@ export function membershipDocId(orgId: string, userId: string): string {
 }
 
 export function operatesCrossUnit(membership: Membership): boolean {
-  return canManageOrg(membership.role) && !membership.rlsUnitScope
+  return canManageOrg(membership.role) && membership.accessUnitIds === null
+}
+
+export function canAccessUnit(membership: Membership, unitId: string): boolean {
+  if (membership.role === 'owner' || membership.accessUnitIds === null) return true
+  return membership.accessUnitIds.includes(unitId)
 }
 
 export function roleDescription(role: Role): string {

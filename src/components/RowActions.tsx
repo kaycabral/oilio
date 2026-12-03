@@ -73,7 +73,7 @@ export function RowActions({ actions, label = 'Ações' }: { actions: RowAction[
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="min-w-48">
           {actions.map((a, i) => {
             if (a.kind === 'link') {
               return (

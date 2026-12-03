@@ -82,6 +82,7 @@ export {
 export {
   Membership,
   MembershipPermissions,
+  canAccessUnit,
   defaultPermissionsForRole,
   membershipDocId,
   operatesCrossUnit,

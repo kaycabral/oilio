@@ -6,12 +6,11 @@ test.describe('Profissionais — WhatsApp', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 1 } })
 
     test('detalhe do membro mostra o WhatsApp do profissional (read-only)', async ({
-      org,
       authedPage,
     }) => {
       const memberOperations = new MemberOperationsPage(authedPage)
-      await memberOperations.gotoById(org.memberOperationIds[0]!)
-      await expect(memberOperations.identityWhatsapp()).toHaveText(/^\(\d{2}\) \d{5}-\d{4}$/)
+      await memberOperations.openMember('Profissional 1')
+      await expect(memberOperations.dialogWhatsapp()).toHaveText(/^\(\d{2}\) \d{5}-\d{4}$/)
     })
   })
 })

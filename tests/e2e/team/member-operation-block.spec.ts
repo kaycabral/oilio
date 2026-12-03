@@ -19,11 +19,11 @@ test.describe('Equipe — bloqueios do profissional (#1082)', { tag: '@critical'
     const pros = new MemberOperationsPage(authedPage)
     await pros.gotoById(org.memberOperationIds[0]!)
     await expect(
-      authedPage.getByRole('heading', { name: 'Bloqueios do profissional' }),
+      authedPage.getByRole('heading', { name: 'Folgas e bloqueios', exact: true }),
     ).toBeVisible()
     await expect(
       authedPage
-        .getByRole('region', { name: 'Bloqueios do profissional' })
+        .getByRole('region', { name: 'Profissional 1' })
         .getByText('Nenhum bloqueio cadastrado'),
     ).toBeVisible()
   })
@@ -36,7 +36,7 @@ test.describe('Equipe — bloqueios do profissional (#1082)', { tag: '@critical'
     const ts = Date.now().toString()
     const reason = `Folga ${ts}`
     const edited = `${reason} Editado`
-    const section = authedPage.getByRole('region', { name: 'Bloqueios do profissional' })
+    const section = authedPage.getByRole('region', { name: 'Profissional 1' })
     const pros = new MemberOperationsPage(authedPage)
 
     await pros.gotoById(org.memberOperationIds[0]!)

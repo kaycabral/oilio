@@ -16,7 +16,7 @@ export function membershipFromRow(row: Tables<'memberships'>): Membership {
     invitedBy: row.invited_by,
     joinedAt: iso(row.joined_at),
     updatedAt: iso(row.updated_at),
-    rlsUnitScope: row.rls_unit_scope,
+    accessUnitIds: row.access_unit_ids,
     permissions: withRoleDefaultedPermissions(decodeRole(row.role), row.permissions),
   })
 }
@@ -28,7 +28,7 @@ export function membershipToRow(membership: Membership): TablesInsert<'membershi
     user_id: membership.userId,
     role: membership.role,
     status: membership.status,
-    rls_unit_scope: membership.rlsUnitScope,
+    access_unit_ids: membership.accessUnitIds,
     invited_by: membership.invitedBy,
     joined_at: membership.joinedAt,
     permissions: toJsonValue(membership.permissions),

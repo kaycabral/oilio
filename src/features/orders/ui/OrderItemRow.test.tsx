@@ -8,7 +8,7 @@ const member: OrgMember = {
   userId: 'u1',
   name: 'Zé Barbeiro',
   role: 'member_operator',
-  rlsUnitScope: null,
+  accessUnitIds: null,
 }
 
 function buildItem(coverage: OrderItem['coverage']): OrderItem {
