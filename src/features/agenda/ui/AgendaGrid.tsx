@@ -32,6 +32,33 @@ function minutesNowInTz(tz: string): number {
   return hour * 60 + minute
 }
 
+function NowLine({ nowMin }: { nowMin: number | null }) {
+  if (nowMin === null || nowMin < GRID_START_HOUR * 60 || nowMin >= GRID_END_HOUR * 60) return null
+  return (
+    <div
+      role="separator"
+      aria-label={`Agora, ${minutesToHHmm(nowMin)}`}
+      className="bg-destructive before:bg-destructive pointer-events-none absolute right-0 left-0 z-[2] h-0.5 before:absolute before:top-1/2 before:-left-1 before:size-2 before:-translate-y-1/2 before:rounded-full"
+      style={{ top: (nowMin - GRID_START_HOUR * 60) * MINUTE_PX - 1 }}
+    />
+  )
+}
+
+function useNowMinutes(timezone: string | null): number | null {
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => {
+    if (!timezone) {
+      setNow(null)
+      return
+    }
+    const tick = () => setNow(minutesNowInTz(timezone))
+    tick()
+    const id = window.setInterval(tick, 30_000)
+    return () => window.clearInterval(id)
+  }, [timezone])
+  return now
+}
+
 function minutesFromGridStart(iso: string, dayISO: string, tz: string): number {
   const { dateISO, hour, minute } = toOrgTime(iso, tz)
   if (dateISO !== dayISO) return -1
@@ -150,6 +177,7 @@ export function AgendaGrid({
   onSelectSlot?: (slot: AgendaSlot) => void
   selectedSlot?: AgendaSlot | null
 }) {
+  const nowMin = useNowMinutes(date === getTodayInOrgTz(timezone) ? timezone : null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const scrolledForDate = useRef<string | null>(null)
   useEffect(() => {
@@ -232,6 +260,7 @@ export function AgendaGrid({
                 ? (startTime) => onSelectSlot({ memberOperationId: p.id, startTime })
                 : undefined
             }
+            nowMin={nowMin}
             selectedStartTime={
               selectedSlot?.memberOperationId === p.id ? selectedSlot.startTime : null
             }
@@ -258,6 +287,7 @@ function MemberOperationColumn({
   memberOperationName,
   onSelectSlot,
   selectedStartTime,
+  nowMin,
   appointments,
   customersById,
   servicesById,
@@ -272,6 +302,7 @@ function MemberOperationColumn({
   memberOperationName: string
   onSelectSlot?: (startTime: string) => void
   selectedStartTime: string | null
+  nowMin: number | null
   appointments: Appointment[]
   customersById: Record<string, Customer>
   servicesById: Record<string, CatalogServiceItem>
@@ -360,6 +391,7 @@ function MemberOperationColumn({
           }}
         />
       ) : null}
+      <NowLine nowMin={nowMin} />
       {onSelectSlot && ghostMin !== null ? (
         <div
           aria-hidden="true"

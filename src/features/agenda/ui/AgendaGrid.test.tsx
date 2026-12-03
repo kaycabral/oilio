@@ -123,6 +123,42 @@ describe('AgendaGrid — horizontal split for overlapping appointments (#1312)',
   })
 })
 
+describe('AgendaGrid — current time line', () => {
+  function renderOn(date: string) {
+    return render(
+      <AgendaGrid
+        memberOperations={[PRO]}
+        appointments={[]}
+        customersById={{}}
+        servicesById={{}}
+        date={date}
+        timezone={TZ}
+        slotMinutes={15}
+        dayHours={[{ open: '09:00', close: '18:00' }] as HoursRange[]}
+        hasBusinessHours
+        blockSegments={[]}
+      />,
+    )
+  }
+
+  it('marks the current time on today', () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-05-15T13:30:00.000Z'))
+    renderOn(DAY)
+    const line = screen.getByRole('separator', { name: 'Agora, 10:30' })
+    expect(line.style.top).toBe(`${((10 * 60 + 30 - 6 * 60) * 16) / 15 - 1}px`)
+    vi.useRealTimers()
+  })
+
+  it('shows no line on another day', () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-05-16T13:30:00.000Z'))
+    renderOn(DAY)
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    vi.useRealTimers()
+  })
+})
+
 describe('AgendaGrid — tap a free slot to book', () => {
   type Slot = { memberOperationId: string; startTime: string }
   function renderSlots(onSelectSlot: (slot: Slot) => void) {
