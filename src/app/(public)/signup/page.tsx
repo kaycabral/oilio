@@ -8,6 +8,11 @@ import {
 } from '@/domain'
 import { buildSignupNext } from '@/features/onboarding/core/signup-context'
 import { getPublicOrgBundle } from '@/features/self-book/adapters/public-org'
+import {
+  CUSTOMER_CLAIM_ID_PARAM,
+  CUSTOMER_CLAIM_TOKEN_PARAM,
+  readCustomerClaim,
+} from '@/shared/invite/client-invite'
 import { Typography } from '@cbrl/design'
 import type { Metadata } from 'next'
 import Image from 'next/image'
@@ -103,6 +108,12 @@ function resolveBookingTarget(
 
 function attributionSuffix(params: Record<string, string | undefined>): string {
   const attribution = attributionFromParams((key) => params[key] ?? null)
-  const query = attributionToSearchParams(attribution).toString()
+  const search = attributionToSearchParams(attribution)
+  const claim = readCustomerClaim((key) => params[key])
+  if (claim) {
+    search.set(CUSTOMER_CLAIM_ID_PARAM, claim.customerId)
+    search.set(CUSTOMER_CLAIM_TOKEN_PARAM, claim.token)
+  }
+  const query = search.toString()
   return query ? `?${query}` : ''
 }

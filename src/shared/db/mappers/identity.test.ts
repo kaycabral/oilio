@@ -268,6 +268,8 @@ describe('customer mapper', () => {
         archived_at: null,
         deactivated_at: null,
         home_unit_id: null,
+        claim_token_hash: null,
+        claim_expires_at: null,
         ...customerToRow(customer),
       }),
     ).toEqual(customer)

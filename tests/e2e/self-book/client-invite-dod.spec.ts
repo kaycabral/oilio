@@ -55,6 +55,7 @@ test.describe('brief 0077 — Feature-level DoD', { tag: '@critical' }, () => {
     const popup = authedPage.waitForEvent('popup')
     await invite.click()
     const opened = await popup
+    await opened.waitForURL(/whatsapp/, { timeout: 10_000, waitUntil: 'commit' })
     expect(decodeURIComponent(opened.url())).toMatch(/whatsapp\.com\/send.*\/signup\?.*from=/)
     await opened.close()
     await expect(dialog).toBeHidden()

@@ -49,7 +49,7 @@ export const completeProfile = withActionContext(
         return {
           ok: false,
           error:
-            'Esse número de WhatsApp já está em uso por outra conta. Use o seu próprio número ou fale com o estabelecimento.',
+            'Esse WhatsApp já pertence a outra conta do Oilio. Entre com a conta Google que você usa com esse número ou informe outro WhatsApp.',
         }
       }
       throw err

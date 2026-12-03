@@ -277,14 +277,14 @@ isOneToOne: false
                   ]
                 },"customers": {
                   Row: {
-                    "acquisition": Json | null,"archived_at": string | null,"created_at": string,"deactivated_at": string | null,"home_unit_id": string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
+                    "acquisition": Json | null,"archived_at": string | null,"claim_expires_at": string | null,"claim_token_hash": string | null,"created_at": string,"deactivated_at": string | null,"home_unit_id": string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "acquisition"?: Json | null,"archived_at"?: string | null,"created_at": string,"deactivated_at"?: string | null,"home_unit_id"?: string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
+                    "acquisition"?: Json | null,"archived_at"?: string | null,"claim_expires_at"?: string | null,"claim_token_hash"?: string | null,"created_at": string,"deactivated_at"?: string | null,"home_unit_id"?: string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
                   }
                   Update: {
-                    "acquisition"?: Json | null,"archived_at"?: string | null,"created_at"?: string,"deactivated_at"?: string | null,"home_unit_id"?: string | null,"id"?: string,"org_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "acquisition"?: Json | null,"archived_at"?: string | null,"claim_expires_at"?: string | null,"claim_token_hash"?: string | null,"created_at"?: string,"deactivated_at"?: string | null,"home_unit_id"?: string | null,"id"?: string,"org_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -917,6 +917,11 @@ isOneToOne: false
 "cancel_own_subscription":
 { Args: { "p_org_id": string,"p_subscription_id": string }; Returns: boolean
                            },
+"claim_customer_invite":
+{ Args: { "p_customer_id": string,"p_org_id": string,"p_token": string }; Returns: {
+              "customer_id": string,"outcome": string
+            }[]
+                           },
 "close_order":
 { Args: { "p_accrue_commissions": boolean,"p_member_names"?: Json,"p_order_id": string,"p_org_id": string,"p_payment_method"?: string,"p_subscription_id"?: string }; Returns: number
                            },
@@ -938,6 +943,11 @@ isOneToOne: false
 "invite_preview":
 { Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
               "org_name": string,"outcome": string,"role": string
+            }[]
+                           },
+"issue_customer_invite":
+{ Args: { "p_birth_date"?: string,"p_mobile": string,"p_name"?: string,"p_org_id": string,"p_token_hash": string,"p_unit_id": string }; Returns: {
+              "customer_id": string,"has_account": boolean
             }[]
                            },
 "join_org_as_customer":
