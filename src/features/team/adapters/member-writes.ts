@@ -104,7 +104,13 @@ export async function patchMembership(
 }
 
 /** @remarks Persists a new invite with its delivery WhatsApp. */
-export async function insertInvite(invite: StoredInvite, mobile: string): Promise<void> {
+export async function insertInvite(
+  invite: StoredInvite,
+  mobile: string,
+  inviteeName: string,
+): Promise<void> {
   const db = await sessionDb()
-  must(await db.from('invites').insert(inviteToRow(invite, mobile)))
+  must(
+    await db.from('invites').insert({ ...inviteToRow(invite, mobile), invitee_name: inviteeName }),
+  )
 }

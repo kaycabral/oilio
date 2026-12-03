@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures'
 import { seedCustomer, uniqueWhatsapp } from '../helpers/session'
 
 test.describe('Listagem de clientes (@cbrl/design List)', () => {
-  test('renders rows and exposes Ver/Excluir in the ⋯ menu', async ({ org, authedPage }) => {
+  test('renders rows and exposes Editar/Excluir in the ⋯ menu', async ({ org, authedPage }) => {
     await seedCustomer(org.orgId, { name: 'Maria Silva', mobile: uniqueWhatsapp() })
     await seedCustomer(org.orgId, {
       name: 'João Souza',
@@ -22,9 +22,8 @@ test.describe('Listagem de clientes (@cbrl/design List)', () => {
 
     await authedPage.getByRole('button', { name: 'Ações de Maria Silva' }).click()
 
-    const viewItem = authedPage.getByRole('menuitem', { name: 'Ver' })
-    await expect(viewItem).toBeVisible()
-    await expect(viewItem).toHaveAttribute('href', /\/customers\/e2e-cust-/)
+    await expect(authedPage.getByRole('menuitem', { name: 'Ver' })).toHaveCount(0)
+    await expect(authedPage.getByRole('menuitem', { name: 'Editar' })).toBeVisible()
     await expect(authedPage.getByRole('menuitem', { name: 'Excluir' })).toBeVisible()
   })
 })

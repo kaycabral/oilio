@@ -260,9 +260,7 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
       timeout: 5000,
     })
 
-    await authedPage.goto(`/customers/${customerId}`)
-    await expect(authedPage.getByRole('heading', { name })).toBeVisible()
-
+    await expect(dialog).toBeHidden()
     await authedPage.goto('/subscriptions?status=all')
     await expect(authedPage.getByText(new RegExp(name))).toBeVisible()
     await expect(authedPage.getByText('Cancelada', { exact: true })).toBeVisible()

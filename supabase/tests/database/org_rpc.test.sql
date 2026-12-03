@@ -1,7 +1,7 @@
 -- Org lifecycle functions (20261201190200_org_rpc.sql): onboarding, invite
 -- acceptance and customer registration, called through the Data API roles.
 BEGIN;
-SELECT plan(40);
+SELECT plan(42);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -53,6 +53,8 @@ FROM public.orgs o,
      (VALUES ('inv-pro', 'member_operator', 'secret-pro', interval '1 day'),
              ('inv-old', 'receptionist', 'secret-old', interval '-1 day')) AS v(id, role, token, ttl)
 WHERE o.slug = 'barbearia-2';
+UPDATE public.invites SET mobile = '5511955554444', invitee_name = 'Nome do Convite' WHERE id = 'inv-pro';
+UPDATE public.users SET display_name = NULL WHERE uid = 'pro';
 CREATE TEMP TABLE ids AS SELECT org_id AS org FROM public.orgs WHERE slug = 'barbearia-2';
 GRANT SELECT ON ids TO anon, authenticated;
 
@@ -187,6 +189,10 @@ SELECT results_eq($$ SELECT u.display_name, u.mobile, u.birth_date FROM public.u
   $$ VALUES ('Ana Souza', '5511900000001', '1990-05-10') $$, 'the edit is stored, name trimmed');
 SELECT results_eq($$ SELECT display_name FROM public.users WHERE uid = 'late' $$,
   $$ VALUES ('Late') $$, 'the account holder keeps their own data');
+SELECT results_eq($$ SELECT completion_completed, mobile FROM public.users WHERE uid = 'pro' $$,
+  $$ VALUES (true, '5511955554444') $$, 'accepting an invite completes the profile with the invited WhatsApp');
+SELECT results_eq($$ SELECT display_name FROM public.users WHERE uid = 'pro' $$,
+  $$ VALUES ('Nome do Convite') $$, 'a login without a name takes the name from the invite');
 
 SELECT * FROM finish();
 ROLLBACK;

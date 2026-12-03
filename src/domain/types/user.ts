@@ -33,8 +33,8 @@ const UserComplete = z.object({
   ...userCommonFields,
   anonymizedAt: z.null(),
   completionCompleted: z.literal(true),
-  mobile: z.string(),
-  birthDate: z.string(),
+  mobile: z.string().nullable(),
+  birthDate: z.string().nullable(),
 })
 
 const UserAnonymized = z.object({

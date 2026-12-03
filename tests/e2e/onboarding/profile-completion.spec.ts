@@ -76,7 +76,7 @@ test.describe('Onboarding — conclusão de perfil', () => {
   })
 
   test(
-    'convidado precisa completar perfil antes de aceitar o convite (#827 + #838)',
+    'convidado aceita sem preencher perfil e entra direto no app',
     { tag: '@critical' },
     async ({ context, page, baseURL }) => {
       const owner = await seedOrg({ unitCount: 0, memberOperationCount: 0 })
@@ -90,16 +90,10 @@ test.describe('Onboarding — conclusão de perfil', () => {
       await signInAndAttachSession(context, invitee.email, invitee.password, baseURL ?? undefined)
 
       await page.goto(`/invites/${owner.orgId}/${inviteId}?token=${rawToken}`)
-      await expect(page).toHaveURL(/\/onboarding\/profile/)
-      await expect(page).toHaveURL(/next=/)
-
-      await page.getByRole('textbox', { name: /whatsapp/i }).fill(uniqueNationalWhatsapp())
-      await fillBirthDate(page, '22/07/1992')
-      await page.getByRole('button', { name: /continuar/i }).click()
-
       await expect(page).toHaveURL(new RegExp(`/invites/${owner.orgId}/${inviteId}`))
       await page.getByRole('button', { name: /aceitar convite/i }).click()
       await expect(page).toHaveURL(/\/dashboard/, { timeout: 10_000 })
+      await expect(page).not.toHaveURL(/\/onboarding\/profile/)
     },
   )
 })

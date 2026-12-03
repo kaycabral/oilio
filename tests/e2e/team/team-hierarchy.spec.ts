@@ -57,6 +57,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
       await expect(dialog.getByText('Convidar membro')).toBeVisible()
 
       const mobile = uniqueWhatsapp().slice(2)
+      await dialog.getByLabel(/Nome do convidado/i).fill('Convidado Teste')
       await dialog.getByLabel(/WhatsApp do convidado/i).fill(mobile)
       await chooseOption(dialog, 'Papel', 'Recepção')
 
