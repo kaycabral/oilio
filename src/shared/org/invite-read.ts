@@ -11,7 +11,7 @@ export async function listInvitesForOrg(orgId: string): Promise<Invite[]> {
   return rows.map(inviteFromRow)
 }
 
-export type TeamInviteRow = { invite: Invite; inviteeName: string | null }
+export type TeamInviteRow = { invite: Invite; inviteeName: string | null; roleId?: string | null }
 
 export async function listPendingTeamInvites(
   orgId: string,
@@ -21,7 +21,11 @@ export async function listPendingTeamInvites(
   let query = db.from('invites').select('*').eq('org_id', orgId).eq('status', 'pending')
   if (unitId) query = query.or(`unit_id.eq.${unitId},unit_id.is.null`)
   const rows = must(await query.order('created_at', { ascending: false }))
-  return rows.map((row) => ({ invite: inviteFromRow(row), inviteeName: row.invitee_name }))
+  return rows.map((row) => ({
+    invite: inviteFromRow(row),
+    inviteeName: row.invitee_name,
+    roleId: row.role_id,
+  }))
 }
 
 export async function getPendingInviteRow(
@@ -39,7 +43,12 @@ export async function getPendingInviteRow(
       .maybeSingle(),
   )
   return row
-    ? { invite: inviteFromRow(row), inviteeName: row.invitee_name, unitId: row.unit_id }
+    ? {
+        invite: inviteFromRow(row),
+        inviteeName: row.invitee_name,
+        unitId: row.unit_id,
+        roleId: row.role_id,
+      }
     : null
 }
 

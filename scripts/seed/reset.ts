@@ -42,6 +42,7 @@ const FILTER_COLUMN: { [T in TableName]: keyof Tables[T]['Row'] & string } = {
   orders: 'id',
   org_billing: 'id',
   org_links: 'org_id',
+  org_roles: 'id',
   orgs: 'id',
   plan_included_categories: 'plan_id',
   plan_included_items: 'plan_id',

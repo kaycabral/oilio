@@ -1,4 +1,4 @@
-import type { MemberOperation, Role } from '@/domain'
+import type { MemberOperation } from '@/domain'
 import { formatAmountFromCents } from '@cbrl/br/money'
 
 export type TaxKind = 'none' | 'individual' | 'company'
@@ -8,12 +8,6 @@ export const OPERATIONAL_LABELS: Record<MemberOperation['operationalStatus'], st
   incomplete: 'Cadastro incompleto',
   operational: 'Operacional',
 }
-
-export const ROLE_OPTIONS: { value: Role; label: string }[] = [
-  { value: 'member_operator', label: 'Profissional' },
-  { value: 'receptionist', label: 'Recepção' },
-  { value: 'manager', label: 'Gerente' },
-]
 
 export const TAX_KIND_LABELS: Record<TaxKind, string> = {
   none: 'Sem informar',

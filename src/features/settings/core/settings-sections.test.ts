@@ -31,7 +31,14 @@ describe('visibleSettingsSections', () => {
   it('shows every section to a cross-unit manager', () => {
     for (const role of ['owner', 'manager'] as const) {
       const keys = visibleSettingsSections(membership(role), FLAG_ON).map((s) => s.key)
-      expect(keys).toEqual(['organizations', 'team', 'billing', 'notifications', 'privacy'])
+      expect(keys).toEqual([
+        'organizations',
+        'team',
+        'roles',
+        'billing',
+        'notifications',
+        'privacy',
+      ])
     }
   })
 

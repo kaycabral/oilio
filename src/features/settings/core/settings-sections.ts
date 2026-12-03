@@ -1,7 +1,8 @@
 import type { Membership } from '@/domain'
 import { canManageOrg, operatesCrossUnit } from '@/domain'
 
-export type SettingsSectionKey = 'organizations' | 'team' | 'privacy' | 'billing' | 'notifications'
+export type SettingsSectionKey =
+  'organizations' | 'team' | 'roles' | 'privacy' | 'billing' | 'notifications'
 
 export type SettingsModalKey = 'account' | 'appearance' | 'units' | SettingsSectionKey
 
@@ -39,7 +40,15 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     href: '/team',
     label: 'Equipe',
     description: 'Membros, papéis e convites.',
-    keywords: ['membros', 'convites', 'profissionais', 'funcionários', 'papéis', 'permissões'],
+    keywords: ['membros', 'convites', 'profissionais', 'funcionários', 'papéis'],
+    access: 'manage',
+  },
+  {
+    key: 'roles',
+    href: '/team',
+    label: 'Cargos e permissões',
+    description: 'O que cada cargo da equipe pode fazer.',
+    keywords: ['cargos', 'papéis', 'permissões', 'acesso', 'gerente', 'recepção', 'profissional'],
     access: 'manage',
   },
   {

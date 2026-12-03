@@ -7,11 +7,13 @@ import {
   loadNotificationsSection,
   loadOrganizationsSection,
   loadPrivacySection,
+  loadRolesSection,
   loadTeamSection,
   type BillingSectionData,
   type NotificationsSectionData,
   type OrganizationsSectionData,
   type PrivacySectionData,
+  type RolesSectionData,
   type TeamSectionData,
 } from '@/features/settings/adapters/settings-loaders'
 import {
@@ -28,6 +30,7 @@ import {
   NotificationsPanel,
   OrganizationsPanel,
   PrivacyPanel,
+  RolesPanel,
   TeamPanel,
 } from '@/features/settings/ui/section-panels'
 import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-context'
@@ -51,6 +54,7 @@ import {
   Building2,
   CircleUser,
   CreditCard,
+  KeyRound,
   Palette,
   ShieldCheck,
   Store,
@@ -95,6 +99,7 @@ const SECTION_ICONS: Record<SettingsSectionKey, SettingsDialogSection['icon']> =
   privacy: ShieldCheck,
   organizations: Building2,
   team: Users,
+  roles: KeyRound,
 }
 
 type LoadedSection =
@@ -103,6 +108,7 @@ type LoadedSection =
   | { section: 'notifications'; data: NotificationsSectionData }
   | { section: 'organizations'; data: OrganizationsSectionData }
   | { section: 'team'; data: TeamSectionData }
+  | { section: 'roles'; data: RolesSectionData }
 
 type LoadOutcome = { ok: true; loaded: LoadedSection } | { ok: false; redirectTo: string }
 
@@ -128,6 +134,10 @@ async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
       const r = await loadTeamSection()
       return r.ok ? { ok: true, loaded: { section: 'team', data: r.data } } : r
     }
+    case 'roles': {
+      const r = await loadRolesSection()
+      return r.ok ? { ok: true, loaded: { section: 'roles', data: r.data } } : r
+    }
     case 'notifications': {
       const r = await loadNotificationsSection()
       return r.ok ? { ok: true, loaded: { section: 'notifications', data: r.data } } : r
@@ -147,6 +157,8 @@ function SectionPanel({ loaded }: { loaded: LoadedSection }) {
       return <OrganizationsPanel data={loaded.data} />
     case 'team':
       return <TeamPanel data={loaded.data} />
+    case 'roles':
+      return <RolesPanel data={loaded.data} />
   }
 }
 

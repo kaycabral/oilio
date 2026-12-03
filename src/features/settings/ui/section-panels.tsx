@@ -2,16 +2,19 @@
 
 import { BillingPanel } from '@/features/billing/ui/BillingPanel'
 import { CompanyForm } from '@/features/company/ui/CompanyForm'
+import { RolesSettings } from '@/features/roles/ui/RolesSettings'
 import type {
   BillingSectionData,
   NotificationsSectionData,
   OrganizationsSectionData,
   PrivacySectionData,
+  RolesSectionData,
   TeamSectionData,
 } from '@/features/settings/adapters/settings-loaders'
 import { DeleteMyDataForm } from '@/features/settings/ui/DeleteMyDataForm'
 import { EstablishmentErasureList } from '@/features/settings/ui/EstablishmentErasureList'
 import { NotificationTemplatesForm } from '@/features/settings/ui/NotificationTemplatesForm'
+import { useSettingsReload } from '@/features/settings/ui/settings-modal-context'
 import { InviteDialog } from '@/features/team/ui/InviteDialog'
 import { TeamMembers } from '@/features/team/ui/TeamMembers'
 import { SettingsGroup } from '@cbrl/design'
@@ -35,7 +38,7 @@ export function OrganizationsPanel({ data }: { data: OrganizationsSectionData })
 export function TeamPanel({ data }: { data: TeamSectionData }) {
   return (
     <TeamMembers
-      action={<InviteDialog />}
+      action={<InviteDialog roles={data.roles} />}
       entries={data.entries}
       currentUserId={data.currentUserId}
       displayNameByUserId={data.displayNameByUserId}
@@ -44,8 +47,16 @@ export function TeamPanel({ data }: { data: TeamSectionData }) {
       mobileByUserId={data.mobileByUserId}
       memberOperationByUserId={data.memberOperationByUserId}
       services={data.services}
+      roles={data.roles}
+      roleIdByUserId={data.roleIdByUserId}
+      roleIdByInviteId={data.roleIdByInviteId}
     />
   )
+}
+
+export function RolesPanel({ data }: { data: RolesSectionData }) {
+  const reload = useSettingsReload()
+  return <RolesSettings data={data} onChanged={reload ?? undefined} />
 }
 
 export function NotificationsPanel({ data }: { data: NotificationsSectionData }) {

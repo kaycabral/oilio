@@ -1,7 +1,7 @@
 'use client'
 
 import { PhoneInput } from '@/components/PhoneInput'
-import type { Role } from '@/domain'
+import type { OrgRole } from '@/features/roles/core/org-role'
 import { createInvite } from '@/features/team/adapters/team.actions'
 import { useOrg } from '@/shared/org/org-context'
 import { normalizeBrazilMobile } from '@cbrl/br/phone'
@@ -24,12 +24,12 @@ import { RolePicker } from './RolePicker'
 
 type Minted = { link: string; whatsappHref: string }
 
-export function InviteDialog() {
+export function InviteDialog({ roles }: { roles: OrgRole[] }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [mobile, setMobile] = useState('')
-  const [role, setRole] = useState<Role | ''>('')
+  const [roleId, setRoleId] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [formKey, setFormKey] = useState(0)
   const [pending, startTransition] = useTransition()
@@ -39,7 +39,8 @@ export function InviteDialog() {
 
   const { units, activeUnitId } = useOrg()
   const unitName = units.find((u) => u.id === activeUnitId)?.name ?? null
-  const canSubmit = name.trim().length >= 2 && normalizeBrazilMobile(mobile) !== null && role !== ''
+  const canSubmit =
+    name.trim().length >= 2 && normalizeBrazilMobile(mobile) !== null && roleId !== ''
 
   function invalidate(): void {
     minted.current = null
@@ -48,7 +49,7 @@ export function InviteDialog() {
   function reset(): void {
     setName('')
     setMobile('')
-    setRole('')
+    setRoleId('')
     setError(null)
     setFormKey((k) => k + 1)
     invalidate()
@@ -64,7 +65,7 @@ export function InviteDialog() {
     const data = new FormData()
     data.set('name', name)
     data.set('mobile', mobile)
-    data.set('role', role)
+    data.set('roleId', roleId)
     const res = await createInvite(data)
     if (!res.ok) {
       setError(res.error)
@@ -181,9 +182,10 @@ export function InviteDialog() {
         </Field>
 
         <RolePicker
-          value={role}
+          roles={roles}
+          value={roleId}
           onValueChange={(next) => {
-            setRole(next)
+            setRoleId(next)
             invalidate()
           }}
         />
