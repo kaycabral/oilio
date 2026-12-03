@@ -8,8 +8,7 @@ import { ensureSelfSignupCustomer } from '@/shared/org/customer-upsert'
 import { getOrgBySlug } from '@/shared/org/org'
 import { logger } from '@cbrl/log'
 
-export type CustomerClaimOutcome =
-  'claimed' | 'already_linked' | 'invalid' | 'expired' | 'mobile_owned_by_other'
+export type CustomerClaimOutcome = 'claimed' | 'already_linked' | 'invalid' | 'expired' | 'joined'
 
 /** @remarks
  * Links the session user to the establishment that invited them: folds the
@@ -38,7 +37,7 @@ export async function linkInvitedCustomer(input: {
         }),
       )
       outcome = toOutcome(rows[0]?.outcome)
-      if (outcome !== 'claimed' && outcome !== 'already_linked') {
+      if (outcome === 'invalid' || outcome === 'expired') {
         logger.warn('customer invite claim refused', { scope: 'linkInvitedCustomer', outcome })
       }
     }
@@ -57,7 +56,7 @@ function toOutcome(value: string | undefined): CustomerClaimOutcome {
     case 'claimed':
     case 'already_linked':
     case 'expired':
-    case 'mobile_owned_by_other':
+    case 'joined':
       return value
     default:
       return 'invalid'

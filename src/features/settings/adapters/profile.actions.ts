@@ -2,7 +2,6 @@
 
 import { changedProfileFields, parseProfileForm } from '@/features/settings/core/profile-form'
 import { getSessionUser } from '@/shared/auth/session'
-import { isUniqueViolation, USERS_MOBILE_UNIQUE } from '@/shared/db/errors'
 import { getUserById, patchUser } from '@/shared/db/users'
 import { getUserMemberships } from '@/shared/org/membership'
 import { logPiiAudit } from '@/shared/privacy/pii-audit'
@@ -24,26 +23,15 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
   const fieldsChanged = changedProfileFields(parsed, user)
 
   const now = new Date().toISOString()
-  try {
-    await patchUser(
-      session.uid,
-      {
-        display_name: parsed.name,
-        mobile: parsed.mobile,
-        birth_date: parsed.birthDate,
-      },
-      now,
-    )
-  } catch (err) {
-    if (isUniqueViolation(err, USERS_MOBILE_UNIQUE)) {
-      return {
-        ok: false,
-        error:
-          'Esse número de WhatsApp já está em uso por outra conta. Use o seu próprio número ou fale com o estabelecimento.',
-      }
-    }
-    throw err
-  }
+  await patchUser(
+    session.uid,
+    {
+      display_name: parsed.name,
+      mobile: parsed.mobile,
+      birth_date: parsed.birthDate,
+    },
+    now,
+  )
 
   if (fieldsChanged.length > 0) {
     logPiiAudit('pii_rectified', {

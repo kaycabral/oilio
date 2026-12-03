@@ -6,6 +6,7 @@ import {
   rowsByOrg,
   seedAuthUser,
   seedCustomerShadowForUser,
+  seedOrg,
   setActiveUnitCookie,
   signInAndAttachSession,
   uniqueNationalWhatsapp,
@@ -112,7 +113,7 @@ test.describe(
 
       await setActiveUnitCookie(ownerContext, org.unitIds[1]!, baseURL ?? undefined)
       const invite = await sendInvite(authedPage, { name: 'Outro Nome', whatsapp: mobile.slice(2) })
-      expect(invite.searchParams.get('claim')).toBeNull()
+      expect(invite.searchParams.get('claim')).toBeTruthy()
 
       const stranger = await seedAuthUser({ completionCompleted: true })
       const strangerMobile = (await readUser(stranger.uid))!.mobile!
@@ -132,6 +133,47 @@ test.describe(
       expect(strangerCustomers).toHaveLength(1)
       expect(strangerCustomers[0]!.homeUnitId).toBe(org.unitIds[1])
       expect((await readUser(stranger.uid))?.mobile).toBe(strangerMobile)
+      await context.close()
+    })
+
+    test('dono de outra empresa, com outra conta e o mesmo WhatsApp, vira cliente pelo convite', async ({
+      org,
+      authedPage,
+      context: ownerContext,
+      browser,
+      baseURL,
+    }) => {
+      const slug = orgSlug(org.orgId)
+      const otherBusiness = await seedOrg({ unitCount: 1, memberOperationCount: 1 })
+      const sharedMobile = (await readUser(otherBusiness.uid))!.mobile!
+
+      await setActiveUnitCookie(ownerContext, org.unitIds[0]!, baseURL ?? undefined)
+      const invite = await sendInvite(authedPage, {
+        name: 'Dono da Outra',
+        whatsapp: sharedMobile.slice(2),
+        birthDate: '01/01/1985',
+      })
+      expect(invite.searchParams.get('claim')).toBeTruthy()
+
+      const secondAccount = await seedAuthUser({ completionCompleted: false })
+      const context = await browser.newContext({ baseURL: baseURL ?? undefined })
+      const page = await context.newPage()
+      await signInAndAttachSession(
+        context,
+        secondAccount.email,
+        secondAccount.password,
+        baseURL ?? undefined,
+      )
+      const next = returnPath(slug, 'unidade-1', invite)
+      await page.goto(`/onboarding/profile?next=${encodeURIComponent(next)}`)
+      await expect(page.getByText('Dono da Outra')).toBeVisible()
+      await page.getByRole('button', { name: /continuar/i }).click()
+      await page.waitForURL(new RegExp(`/${slug}/unidade-1$`), { timeout: 10_000 })
+
+      const customers = await listCustomers(org.orgId)
+      expect(customers.filter((c) => c.userId === secondAccount.uid)).toHaveLength(1)
+      expect((await readUser(secondAccount.uid))?.mobile).toBe(sharedMobile)
+      expect((await readUser(otherBusiness.uid))?.mobile).toBe(sharedMobile)
       await context.close()
     })
   },

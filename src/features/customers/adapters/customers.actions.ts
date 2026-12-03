@@ -178,7 +178,7 @@ export async function issueCustomerInvite(input: {
   revalidatePath('/customers')
   return {
     ok: true,
-    claim: row.has_account ? null : { customerId: row.customer_id, token: raw },
+    claim: { customerId: row.customer_id, token: raw },
   }
 }
 

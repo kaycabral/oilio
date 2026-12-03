@@ -171,8 +171,9 @@ SELECT results_eq($$ SELECT cancel_at_period_end, cancellation_reason FROM publi
 -- walk-in numbers ---------------------------------------------------------------------
 SELECT lives_ok($$ UPDATE public.users SET mobile = '5511912345678', claimed_at = now() WHERE uid = 'late' $$,
   'an account takes a number held only by an unclaimed customer');
-SELECT throws_ok($$ UPDATE public.users SET mobile = '5511912345678', claimed_at = now() WHERE uid = 'pro' $$,
-  '23505', NULL, 'two claimed accounts never share a number');
+SELECT lives_ok($$ UPDATE public.users SET mobile = '5511912345678', claimed_at = now() WHERE uid = 'pro' $$,
+  'two accounts may share a number: the phone is contact data, not identity');
+UPDATE public.users SET mobile = '5511955554444' WHERE uid = 'pro';
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at)
 VALUES ('other', 'other', 'Other', 'outra', 'barbershop', 'founder', '{}', now(), now());
 INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
