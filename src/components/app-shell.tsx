@@ -8,7 +8,7 @@ import { SettingsModal, settingsHash } from '@/features/settings/ui/SettingsModa
 import { isFeatureEnabled } from '@/shared/flags'
 import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
-import { AppShell as BaseAppShell, SidebarMenuButton } from '@cbrl/design'
+import { AppShell as BaseAppShell, InstallApp, SidebarMenuButton } from '@cbrl/design'
 import { ChevronsUpDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -72,6 +72,7 @@ export function AppShell({
       >
         {children}
         <SettingsModal />
+        <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />
       </BaseAppShell>
     </OrgMenuProvider>
   )

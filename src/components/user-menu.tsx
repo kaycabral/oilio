@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  InstallAppMenuItem,
   UserMenu as UserMenuShell,
 } from '@cbrl/design'
 import { CircleHelp, LogOut, type LucideIcon, Settings } from 'lucide-react'
@@ -91,6 +92,7 @@ export function UserMenu({
           </Link>
         </DropdownMenuItem>
       ))}
+      <InstallAppMenuItem />
       {helpHref ? (
         <DropdownMenuItem asChild>
           <Link href={toRoute(helpHref)}>
