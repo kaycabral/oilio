@@ -6,7 +6,7 @@ test.describe('Plans — baseline (#17)', { tag: '@critical' }, () => {
   test('render + empty state', async ({ authedPage }) => {
     await authedPage.goto('/plans')
     await expect(authedPage.getByText('Nenhum plano cadastrado')).toBeVisible()
-    await expect(authedPage.getByRole('link', { name: 'Cadastrar plano' })).toBeVisible()
+    await expect(authedPage.getByRole('link', { name: 'Novo plano' })).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Planos de assinatura' })).toBeHidden()
   })
 

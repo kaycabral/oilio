@@ -67,7 +67,7 @@ test.describe('brief 0077 — Feature-level DoD', { tag: '@critical' }, () => {
     const dialog = authedPage.getByRole('dialog')
     await dialog.locator('input[name="name"]').fill(name)
     await dialog.locator('input[name="whatsapp"]').fill(`119${String(Date.now()).slice(-8)}`)
-    await dialog.getByRole('button', { name: 'Cadastrar' }).click()
+    await dialog.getByRole('button', { name: 'Criar' }).click()
     await expect(dialog).toBeHidden()
     await expect(authedPage).toHaveURL(/\/customers(\?.*)?$/)
     await expect(authedPage.getByText(name)).toBeVisible()

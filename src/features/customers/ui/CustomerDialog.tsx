@@ -131,7 +131,7 @@ export function CustomerDialog({
       onSubmit={onSubmit}
       canSubmit={canSubmit}
       pending={pending}
-      submitLabel={isEdit ? 'Salvar' : 'Cadastrar'}
+      submitLabel={isEdit ? 'Salvar' : 'Criar'}
     >
       <Field>
         <FieldLabel htmlFor={nameId} required>

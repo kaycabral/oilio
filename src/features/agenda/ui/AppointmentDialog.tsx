@@ -302,7 +302,7 @@ export function AppointmentDialog({
                 onClick={() => setCustomerMode(customerMode === 'existing' ? 'new' : 'existing')}
                 className="text-interactive text-xs hover:underline"
               >
-                {customerMode === 'existing' ? '+ Cadastrar novo' : '← Usar existente'}
+                {customerMode === 'existing' ? '+ Novo cliente' : '← Usar existente'}
               </button>
             ) : null}
           </div>

@@ -110,9 +110,7 @@ export function CatalogList({
           'Cadastre serviços e produtos em um único lugar. Use o filtro para alternar entre os tipos.',
         ...(canManage
           ? {
-              actionSlot: (
-                <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>Cadastrar item</Link>
-              ),
+              actionSlot: <Link href={toRoute(`/catalog/new?kind=${createKind}`)}>Novo item</Link>,
             }
           : {}),
       }}
