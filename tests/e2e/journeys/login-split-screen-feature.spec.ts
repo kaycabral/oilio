@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures'
 import { seedAuthUser, seedOrg, signInAndAttachSession } from '../helpers/session'
 
-const MONTAGE_MARKER = 'Assinantes ativos'
+const PANEL = '[data-slot="auth-split-screen-visual"]'
 const HEADING = /entre na sua conta/i
 const GOOGLE_BUTTON = /continuar com google/i
 
@@ -16,7 +16,7 @@ test.describe('Login split-screen — DoD Feature-level (#1428 · 0095)', { tag:
 
     await expect(page.getByRole('main')).toContainText('Entre na sua conta')
     await expect(page.getByRole('button', { name: GOOGLE_BUTTON })).toBeVisible()
-    await expect(page.getByText(MONTAGE_MARKER).first()).toBeVisible()
+    await expect(page.locator(PANEL)).toBeVisible()
 
     const seed = await seedOrg({ unitCount: 1, memberOperationCount: 1 })
     await signInAndAttachSession(context, seed.email, seed.password, baseURL ?? undefined)
@@ -30,7 +30,7 @@ test.describe('Login split-screen — DoD Feature-level (#1428 · 0095)', { tag:
     await page.goto('/login')
 
     await expect(page.getByRole('heading', { name: HEADING })).toBeVisible()
-    await expect(page.getByText(MONTAGE_MARKER).first()).toBeHidden()
+    await expect(page.locator(PANEL)).toBeHidden()
     await expect(page.getByText(/sua agenda, assinaturas e caixa num lugar só/i)).toBeVisible()
 
     const button = page.getByRole('button', { name: GOOGLE_BUTTON })
@@ -50,11 +50,11 @@ test.describe('Login split-screen — DoD Feature-level (#1428 · 0095)', { tag:
     await expect(page).toHaveURL(/\/dashboard$/)
   })
 
-  test('Cenário 3: split ativo na faixa de tablet', async ({ page }) => {
+  test('Cenário 3: tablet fica em coluna única, sem painel', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 })
     await page.goto('/login')
 
-    await expect(page.getByText(MONTAGE_MARKER).first()).toBeVisible()
+    await expect(page.locator(PANEL)).toBeHidden()
     await expect(page.getByText(/entre para continuar de onde parou/i)).toBeVisible()
     await expect(page.getByRole('button', { name: GOOGLE_BUTTON })).toBeVisible()
   })

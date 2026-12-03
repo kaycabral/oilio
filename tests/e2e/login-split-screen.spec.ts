@@ -14,7 +14,7 @@ test.describe('Login — split-screen responsivo (0095)', { tag: '@critical' }, 
     await expect(page.getByText(/entre para continuar de onde parou/i)).toBeHidden()
   })
 
-  test('tablet (768px): coluna única, painel ainda oculto (abaixo de lg)', async ({ page }) => {
+  test('tablet (768px): coluna única, painel ainda oculto (abaixo de xl)', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 })
     await page.goto('/login')
 
@@ -23,8 +23,8 @@ test.describe('Login — split-screen responsivo (0095)', { tag: '@critical' }, 
     await expect(page.getByText(/entre para continuar de onde parou/i)).toBeVisible()
   })
 
-  for (const width of [320, 767, 1023]) {
-    test(`limiar lg — painel oculto em ${width}px`, async ({ page }) => {
+  for (const width of [320, 767, 1023, 1279]) {
+    test(`limiar xl — painel oculto em ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/login')
 
@@ -33,8 +33,8 @@ test.describe('Login — split-screen responsivo (0095)', { tag: '@critical' }, 
     })
   }
 
-  for (const width of [1024, 1280]) {
-    test(`limiar lg — painel visível em ${width}px`, async ({ page }) => {
+  for (const width of [1280, 1440]) {
+    test(`limiar xl — painel visível em ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/login')
 
