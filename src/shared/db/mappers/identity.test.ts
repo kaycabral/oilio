@@ -111,6 +111,7 @@ describe('membership mapper', () => {
       membershipFromRow({
         invited_by: null,
         access_unit_ids: null,
+        role_id: null,
         ...membershipToRow(membership),
       }),
     ).toEqual(membership)
@@ -124,8 +125,12 @@ describe('membership mapper', () => {
       permissions: defaultPermissionsForRole('owner'),
     }
     expect(
-      membershipFromRow({ invited_by: null, access_unit_ids: null, ...membershipToRow(owner) })
-        .accessUnitIds,
+      membershipFromRow({
+        invited_by: null,
+        access_unit_ids: null,
+        role_id: null,
+        ...membershipToRow(owner),
+      }).accessUnitIds,
     ).toBeNull()
   })
 })
@@ -290,6 +295,7 @@ describe('invite mapper', () => {
       accepted_by_uid: null,
       mobile: null,
       invitee_name: null,
+      role_id: null,
       unit_id: null,
       ...inviteToRow(invite, '5511912345678'),
     }

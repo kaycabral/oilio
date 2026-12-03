@@ -8,6 +8,8 @@ import {
   type Membership,
   type OperationalStatus,
 } from '@/domain'
+import { listOrgRoles, listRoleIdsByUserId } from '@/features/roles/adapters/org-roles-read'
+import type { OrgRole } from '@/features/roles/core/org-role'
 import { isInviteExpired, orderTeamEntries, type TeamEntry } from '@/features/team/core/team-view'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { getUsersByIds } from '@/shared/db/users'
@@ -31,6 +33,9 @@ export type TeamSnapshot = {
   memberOperationByUserId: Record<string, MemberOperation>
   services: CatalogServiceItem[]
   pendingCount: number
+  roles: OrgRole[]
+  roleIdByUserId: Record<string, string>
+  roleIdByInviteId: Record<string, string>
 }
 
 async function loadMemberIdentities(members: Membership[]): Promise<{
@@ -60,12 +65,17 @@ export async function loadTeamSnapshot(
 ): Promise<TeamSnapshot> {
   const baseUrl = await resolveBaseUrl()
 
-  const [allMemberships, invites, memberOperations, catalogItems] = await Promise.all([
-    listMembershipsForOrg(orgId),
-    listPendingTeamInvites(orgId, activeUnitId),
-    listMemberOperationsForOrg(orgId),
-    listCatalogItems(orgId),
-  ])
+  const [allMemberships, invites, memberOperations, catalogItems, roles, roleIdByUserId] =
+    await Promise.all([
+      listMembershipsForOrg(orgId),
+      listPendingTeamInvites(orgId, activeUnitId),
+      listMemberOperationsForOrg(orgId),
+      listCatalogItems(orgId),
+      listOrgRoles(orgId),
+      listRoleIdsByUserId(orgId),
+    ])
+  const roleIdByInviteId: Record<string, string> = {}
+  for (const row of invites) if (row.roleId) roleIdByInviteId[row.invite.id] = row.roleId
 
   const operationalByUserId: Record<string, OperationalStatus> = {}
   for (const pro of memberOperations) {
@@ -105,5 +115,8 @@ export async function loadTeamSnapshot(
     memberOperationByUserId,
     services: catalogItems.filter(isCatalogService),
     pendingCount: inviteEntries.filter((e) => e.kind === 'invite' && !e.expired).length,
+    roles,
+    roleIdByUserId,
+    roleIdByInviteId,
   }
 }

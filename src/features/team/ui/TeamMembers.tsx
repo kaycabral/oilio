@@ -8,7 +8,9 @@ import {
   type MemberOperation,
   type MembershipStatus,
   type OperationalStatus,
+  type Role,
 } from '@/domain'
+import type { OrgRole } from '@/features/roles/core/org-role'
 import type { TeamEntry } from '@/features/team/core/team-view'
 import { isBirthdayToday } from '@/shared/birthday'
 import { useOrg } from '@/shared/org/org-context'
@@ -54,6 +56,9 @@ export function TeamMembers({
   mobileByUserId,
   memberOperationByUserId,
   services,
+  roles,
+  roleIdByUserId,
+  roleIdByInviteId,
   action,
 }: {
   entries: TeamEntry[]
@@ -64,10 +69,15 @@ export function TeamMembers({
   mobileByUserId: Record<string, string>
   memberOperationByUserId: Record<string, MemberOperation>
   services: CatalogServiceItem[]
+  roles: OrgRole[]
+  roleIdByUserId: Record<string, string>
+  roleIdByInviteId: Record<string, string>
   action?: ReactNode
 }) {
   const { units } = useOrg()
   const [editing, setEditing] = useState<MemberDialogMember | null>(null)
+  const roleName = (roleId: string | undefined, fallback: Role) =>
+    roles.find((r) => r.id === roleId)?.name ?? roleLabel(fallback)
   const unitNames = (unitIds: string[] | null) =>
     unitIds === null
       ? 'Todas as unidades'
@@ -92,7 +102,11 @@ export function TeamMembers({
                 key={`invite:${invite.id}`}
                 as="li"
                 label={label}
-                description={[roleLabel(invite.role), inviteeName ? phone : null, validity]
+                description={[
+                  roleName(roleIdByInviteId[invite.id], invite.role),
+                  inviteeName ? phone : null,
+                  validity,
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               >
@@ -126,7 +140,7 @@ export function TeamMembers({
                   {birthDate && isBirthdayToday(birthDate) ? <BirthdayIndicator /> : null}
                 </>
               }
-              description={`${roleLabel(member.role)} · ${unitNames(member.accessUnitIds)}`}
+              description={`${roleName(roleIdByUserId[member.userId], member.role)} · ${unitNames(member.accessUnitIds)}`}
             >
               {isOwner || isSelf ? null : (
                 <Badge variant={STATUS_TONE[member.status]}>{STATUS_LABEL[member.status]}</Badge>
@@ -159,6 +173,8 @@ export function TeamMembers({
           }}
           member={editing}
           services={services}
+          roles={roles}
+          roleId={roleIdByUserId[editing.membership.userId] ?? null}
         />
       ) : null}
     </>

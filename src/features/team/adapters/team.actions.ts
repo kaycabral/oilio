@@ -2,23 +2,20 @@
 
 import {
   canInviteMembers,
-  defaultPermissionsForRole,
   INVITE_TTL_MS,
   type Membership,
   membershipDocId,
   type Role,
-  ROLES,
   type StoredInvite,
 } from '@/domain'
 import { generateInviteToken } from '@/features/invites/adapters/invite-token'
+import { getOrgRole } from '@/features/roles/adapters/org-roles-read'
+import { roleErrorMessage, roleKindOf } from '@/features/roles/core/org-role'
+import { validateServiceUnitIntersection } from '@/features/team/adapters/member-write-helpers'
 import {
-  resolveMemberOperatorRoleStep,
-  validateServiceUnitIntersection,
-} from '@/features/team/adapters/member-write-helpers'
-import {
+  assignMemberRole,
   deleteMemberOperationRow,
   insertInvite,
-  insertMemberOperation,
   patchMembership,
   revokePendingInvites,
   setMemberUnits,
@@ -55,6 +52,19 @@ import { revalidatePath } from 'next/cache'
 
 type Failure = { ok: false; error: string }
 
+async function attemptRole(write: () => Promise<unknown>): Promise<Failure | null> {
+  try {
+    await write()
+    return null
+  } catch (err) {
+    const known =
+      typeof err === 'object' && err !== null && 'message' in err && typeof err.message === 'string'
+        ? roleErrorMessage({ message: err.message })
+        : null
+    return { ok: false, error: known ?? messageForCategory(classifyError(err)) }
+  }
+}
+
 async function attempt(write: () => Promise<unknown>): Promise<Failure | null> {
   try {
     await write()
@@ -66,10 +76,6 @@ async function attempt(write: () => Promise<unknown>): Promise<Failure | null> {
 
 export type CreateInviteResult =
   { ok: true; inviteLink: string; whatsappHref: string } | { ok: false; error: string }
-
-function isRole(v: string): v is Role {
-  return (ROLES as readonly string[]).includes(v)
-}
 
 type InviteManager = { uid: string; orgId: string; membership: Membership }
 
@@ -93,6 +99,7 @@ async function issueInvite(
     mobile: string
     rawPhone: string
     role: Role
+    roleId: string | null
     name: string | null
     unitId: string | null
   },
@@ -123,7 +130,11 @@ async function issueInvite(
   const base = await resolveBaseUrl()
 
   const failed = await attempt(() =>
-    insertInvite(stored, invitee.mobile, invitee.name, invitee.unitId),
+    insertInvite(stored, invitee.mobile, {
+      inviteeName: invitee.name,
+      unitId: invitee.unitId,
+      roleId: invitee.roleId,
+    }),
   )
   if (failed) return failed
 
@@ -153,18 +164,25 @@ export async function createInvite(formData: FormData): Promise<CreateInviteResu
   if ('ok' in manager) return manager
 
   const rawPhone = formString(formData, 'mobile')
-  const role = formString(formData, 'role')
+  const roleId = formString(formData, 'roleId')
   const inviteeName = formString(formData, 'name').trim().replace(/\s+/g, ' ')
   if (inviteeName.length < 2) return { ok: false, error: 'Informe o nome do convidado' }
   if (inviteeName.length > 120) return { ok: false, error: 'Nome muito longo' }
 
   const mobile = normalizeBrazilMobile(rawPhone)
   if (!mobile) return { ok: false, error: 'Celular inválido' }
-  if (!isRole(role)) return { ok: false, error: 'Invalid role' }
-  if (role === 'owner') return { ok: false, error: 'Cannot invite as owner' }
+  const orgRole = roleId ? await getOrgRole(manager.orgId, roleId) : null
+  if (!orgRole) return { ok: false, error: 'Escolha um cargo' }
 
   const { activeUnitId } = await resolveActiveUnit(manager.membership)
-  return issueInvite(manager, { mobile, rawPhone, role, name: inviteeName, unitId: activeUnitId })
+  return issueInvite(manager, {
+    mobile,
+    rawPhone,
+    role: roleKindOf(orgRole.permissions),
+    roleId: orgRole.id,
+    name: inviteeName,
+    unitId: activeUnitId,
+  })
 }
 
 export async function resendInvite(inviteId: string): Promise<CreateInviteResult> {
@@ -174,11 +192,12 @@ export async function resendInvite(inviteId: string): Promise<CreateInviteResult
   const pending = await getPendingInviteRow(manager.orgId, inviteId)
   if (!pending) return { ok: false, error: 'Convite não encontrado ou já respondido' }
 
-  const { invite, inviteeName, unitId } = pending
+  const { invite, inviteeName, unitId, roleId } = pending
   return issueInvite(manager, {
     mobile: invite.mobile,
     rawPhone: invite.mobile,
     role: invite.role,
+    roleId: roleId ?? null,
     name: inviteeName,
     unitId,
   })
@@ -258,51 +277,6 @@ export async function deleteMemberOperation(
   return { ok: true }
 }
 
-export type ChangeRoleResult = { ok: true } | { ok: false; error: string }
-
-const ASSIGNABLE_ROLES: readonly Role[] = ['manager', 'member_operator', 'receptionist'] as const
-
-export async function changeMemberRole(
-  targetUserId: string,
-  newRole: Role,
-): Promise<ChangeRoleResult> {
-  const r = await requireManagerCtx()
-  if (!r.ok) return r
-  const { orgId } = r.ctx.membership
-
-  if (!ASSIGNABLE_ROLES.includes(newRole)) {
-    return { ok: false, error: 'Invalid target role' }
-  }
-  if (targetUserId === r.ctx.session.uid) {
-    return { ok: false, error: 'Cannot change your own role' }
-  }
-
-  const membershipId = membershipDocId(orgId, targetUserId)
-  const member = await getMembership(orgId, targetUserId)
-  if (!member) return { ok: false, error: 'Member not found' }
-  if (member.role === 'owner') return { ok: false, error: 'Cannot change the owner role' }
-  if (member.role === newRole) return { ok: true }
-
-  const willBeMemberOperator = newRole === 'member_operator'
-
-  const proStep = await resolveMemberOperatorRoleStep({
-    orgId,
-    targetUserId,
-    willBeMemberOperator,
-  })
-  const failed = await attempt(async () => {
-    await patchMembership(orgId, membershipId, {
-      role: newRole,
-      permissions: defaultPermissionsForRole(newRole),
-    })
-    if (proStep.kind === 'create') await insertMemberOperation(proStep.memberOperation)
-  })
-  if (failed) return failed
-  revalidatePath('/', 'layout')
-  revalidatePath(`/team/${targetUserId}`)
-  return { ok: true }
-}
-
 export type SetMemberStatusResult = { ok: true } | { ok: false; error: string }
 
 export async function setMemberStatus(
@@ -365,17 +339,16 @@ export async function saveMember(formData: FormData): Promise<SaveMemberResult> 
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
   const targetUserId = formString(formData, 'targetUserId')
-  const role = formString(formData, 'role')
-  if (!isRole(role) || role === 'owner') return { ok: false, error: 'Papel inválido' }
+  const roleId = formString(formData, 'roleId')
+  const orgRole = roleId ? await getOrgRole(orgId, roleId) : null
+  if (!orgRole) return { ok: false, error: 'Escolha um cargo' }
 
   const member = await getMembership(orgId, targetUserId)
   if (!member) return { ok: false, error: 'Membro não encontrado' }
   if (member.role === 'owner') return { ok: false, error: 'O dono acessa todas as unidades' }
 
-  if (role !== member.role) {
-    const roleResult = await changeMemberRole(targetUserId, role)
-    if (!roleResult.ok) return roleResult
-  }
+  const assigned = await attemptRole(() => assignMemberRole(orgId, member.id, orgRole.id))
+  if (assigned) return assigned
 
   const unitIds = parseUnitAccess(formData)
   if (unitIds !== null && unitIds.length === 0) {
@@ -384,7 +357,7 @@ export async function saveMember(formData: FormData): Promise<SaveMemberResult> 
   const failed = await attempt(() => setMemberUnits(orgId, member.id, unitIds))
   if (failed) return failed
 
-  if (role === 'member_operator') {
+  if (orgRole.permissions.canHaveAgenda) {
     const opResult = await saveMemberOperationFromForm(orgId, targetUserId, formData)
     if (!opResult.ok) return opResult
   }

@@ -8,6 +8,7 @@ import {
   type OrganizationsData,
 } from '@/features/company/adapters/load-organizations'
 import { listMessageTemplates } from '@/features/notifications/adapters/message-templates'
+import { loadRolesSnapshot, type RolesSnapshot } from '@/features/roles/adapters/load-roles'
 import { loadTeamSnapshot, type TeamSnapshot } from '@/features/team/adapters/load-team'
 import { getSessionUser } from '@/shared/auth/session'
 import type { InvoiceSummary, PaymentMethodSummary } from '@/shared/billing/billing-details'
@@ -58,6 +59,23 @@ export async function loadTeamSection(): Promise<SettingsLoadResult<TeamSectionD
 
   const { activeUnitId } = await resolveActiveUnit(auth.ctx.membership)
   const data = await loadTeamSnapshot(auth.ctx.membership.orgId, auth.session.uid, activeUnitId)
+  return { ok: true, data }
+}
+
+export type RolesSectionData = RolesSnapshot
+
+export async function loadRolesSection(): Promise<SettingsLoadResult<RolesSectionData>> {
+  const auth = await requireMemberContext()
+  if (!auth.ok) return auth
+  if (!canManageOrg(auth.ctx.membership.role)) return { ok: false, redirectTo: '/agenda' }
+
+  track('settings_section_viewed', {
+    org_id: auth.ctx.membership.orgId,
+    user_id: auth.session.uid,
+    section: 'roles',
+  })
+
+  const data = await loadRolesSnapshot(auth.ctx.membership.orgId, auth.session.uid)
   return { ok: true, data }
 }
 

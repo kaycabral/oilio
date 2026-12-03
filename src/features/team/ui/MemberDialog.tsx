@@ -1,6 +1,7 @@
 'use client'
 
-import { type CatalogServiceItem, type MemberOperation, type Membership, type Role } from '@/domain'
+import { type CatalogServiceItem, type MemberOperation, type Membership } from '@/domain'
+import { roleKindOf, type OrgRole } from '@/features/roles/core/org-role'
 import { saveMember } from '@/features/team/adapters/team.actions'
 import {
   computeEligibleServices,
@@ -29,11 +30,15 @@ export function MemberDialog({
   onOpenChange,
   member,
   services,
+  roles,
+  roleId: initialRoleId,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   member: MemberDialogMember
   services: CatalogServiceItem[]
+  roles: OrgRole[]
+  roleId: string | null
 }) {
   const router = useRouter()
   const { units, membership: viewer } = useOrg()
@@ -44,7 +49,10 @@ export function MemberDialog({
   const lockedAllUnits = !canGrantAll && access === null
   const hiddenUnitIds = (access ?? []).filter((id) => !viewerUnitIds.includes(id))
 
-  const [role, setRole] = useState<Role>(membership.role)
+  const [roleId, setRoleId] = useState(initialRoleId ?? '')
+  const selectedRole = roles.find((r) => r.id === roleId) ?? null
+  const role = selectedRole ? roleKindOf(selectedRole.permissions) : membership.role
+  const hasAgenda = selectedRole?.permissions.canHaveAgenda ?? membership.permissions.canHaveAgenda
   const [allUnits, setAllUnits] = useState(access === null)
   const [unitIds, setUnitIds] = useState(() => new Set(access ?? viewerUnitIds))
   const [catalogServiceIds, setCatalogServiceIds] = useState(
@@ -73,7 +81,7 @@ export function MemberDialog({
 
   function onSubmit(data: FormData): void {
     data.set('targetUserId', membership.userId)
-    data.set('role', role)
+    data.set('roleId', roleId)
     data.delete('allUnits')
     if (grantsAll) data.set('allUnits', 'on')
     data.delete('unitIds')
@@ -100,11 +108,11 @@ export function MemberDialog({
       title={member.displayName}
       description={member.mobile ? formatBrazilPhone(member.mobile) : 'Sem WhatsApp cadastrado'}
       onSubmit={onSubmit}
-      canSubmit={grantsAll || unitIds.size > 0}
+      canSubmit={selectedRole !== null && (grantsAll || unitIds.size > 0)}
       pending={pending}
       submitLabel="Salvar"
     >
-      <RolePicker value={role} onValueChange={setRole} />
+      <RolePicker roles={roles} value={roleId} onValueChange={setRoleId} />
 
       {lockedAllUnits ? (
         <FieldSet>
@@ -123,7 +131,7 @@ export function MemberDialog({
         />
       )}
 
-      {role === 'member_operator' ? (
+      {hasAgenda ? (
         <ProfessionalFields
           services={eligibleServices}
           selectedServices={catalogServiceIds}

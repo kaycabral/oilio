@@ -7,7 +7,6 @@ import { inviteToRow } from '@/shared/db/mappers/invite'
 import { toJsonOrNull, toJsonValue } from '@/shared/db/mappers/json'
 import {
   memberOperationServiceRows,
-  memberOperationToRow,
   memberOperationUnitRows,
 } from '@/shared/db/mappers/member-operation'
 import { must } from '@/shared/db/query'
@@ -38,13 +37,6 @@ async function replaceJunctions(memberOperation: StoredMemberOperation): Promise
   if (units.length > 0) must(await db.from('member_operation_units').insert(units))
   const services = memberOperationServiceRows(memberOperation)
   if (services.length > 0) must(await db.from('member_operation_services').insert(services))
-}
-
-/** @remarks Inserts a professional's operation row and its unit/service junctions. */
-export async function insertMemberOperation(memberOperation: StoredMemberOperation): Promise<void> {
-  const db = await sessionDb()
-  must(await db.from('member_operations').insert(memberOperationToRow(memberOperation)))
-  await replaceJunctions(memberOperation)
 }
 
 /** @remarks Updates a professional's operation (and junctions); `false` when not found. */
@@ -107,15 +99,16 @@ export async function patchMembership(
 export async function insertInvite(
   invite: StoredInvite,
   mobile: string,
-  inviteeName: string | null,
-  unitId: string | null,
+  extra: { inviteeName: string | null; unitId: string | null; roleId: string | null },
 ): Promise<void> {
+  const { inviteeName, unitId, roleId } = extra
   const db = await sessionDb()
   must(
     await db.from('invites').insert({
       ...inviteToRow(invite, mobile),
       invitee_name: inviteeName,
       unit_id: unitId,
+      role_id: roleId,
     }),
   )
 }
@@ -148,6 +141,22 @@ export async function setMemberUnits(
       p_org_id: orgId,
       p_membership_id: membershipId,
       p_unit_ids: unitIds,
+    }),
+  )
+}
+
+/** @remarks Moves a member to an org role through `assign_member_role` (flags and kind follow the role). */
+export async function assignMemberRole(
+  orgId: string,
+  membershipId: string,
+  roleId: string,
+): Promise<void> {
+  const db = await sessionDb()
+  must(
+    await db.rpc('assign_member_role', {
+      p_org_id: orgId,
+      p_membership_id: membershipId,
+      p_role_id: roleId,
     }),
   )
 }
