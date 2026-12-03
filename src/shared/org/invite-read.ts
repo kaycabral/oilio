@@ -11,6 +11,18 @@ export async function listInvitesForOrg(orgId: string): Promise<Invite[]> {
   return rows.map(inviteFromRow)
 }
 
+export async function listInvitesForUnit(orgId: string, unitId: string): Promise<Invite[]> {
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('invites')
+      .select('*')
+      .eq('org_id', orgId)
+      .or(`unit_id.eq.${unitId},unit_id.is.null`),
+  )
+  return rows.map(inviteFromRow)
+}
+
 export async function getInviteById(orgId: string, inviteId: string): Promise<Invite | null> {
   const db = await sessionDb()
   const row = must(

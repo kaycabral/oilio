@@ -1,4 +1,5 @@
 import {
+  canAccessUnit,
   isCatalogService,
   resolveSubjectName,
   ROLE_SUBJECT_NOUN,
@@ -10,7 +11,7 @@ import {
 import type { TeamEntry } from '@/features/team/core/team-view'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { getUsersByIds } from '@/shared/db/users'
-import { listInvitesForOrg } from '@/shared/org/invite-read'
+import { listInvitesForOrg, listInvitesForUnit } from '@/shared/org/invite-read'
 import { listMemberOperationsForOrg } from '@/shared/org/member-operation-read'
 import { listMembershipsForOrg } from '@/shared/org/membership'
 import { resolveBaseUrl } from '@/shared/site-url'
@@ -55,12 +56,13 @@ async function loadMemberIdentities(members: Membership[]): Promise<{
 export async function loadTeamSnapshot(
   orgId: string,
   currentUserId: string,
+  activeUnitId: string | null,
 ): Promise<TeamSnapshot> {
   const baseUrl = await resolveBaseUrl()
 
   const [allMemberships, invites, memberOperations, catalogItems] = await Promise.all([
     listMembershipsForOrg(orgId),
-    listInvitesForOrg(orgId),
+    activeUnitId ? listInvitesForUnit(orgId, activeUnitId) : listInvitesForOrg(orgId),
     listMemberOperationsForOrg(orgId),
     listCatalogItems(orgId),
   ])
@@ -74,7 +76,9 @@ export async function loadTeamSnapshot(
     if (pro.userId) memberOperationByUserId[pro.userId] = pro
   }
 
-  const members = allMemberships.filter((m) => m.status !== 'revoked')
+  const members = allMemberships.filter(
+    (m) => m.status !== 'revoked' && (activeUnitId === null || canAccessUnit(m, activeUnitId)),
+  )
   const pendingInvites = invites.filter((i) => i.status === 'pending')
 
   const { displayNameByUserId, mobileByUserId, birthDateByUserId } =
