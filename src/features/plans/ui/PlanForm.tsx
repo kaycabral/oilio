@@ -6,7 +6,6 @@ import {
   isCatalogService,
   type CatalogItem,
   type Category,
-  type StoredUnit,
   type SubscriptionPlan,
 } from '@/domain'
 import { createPlan, updatePlan } from '@/features/plans/adapters/plans.actions'
@@ -36,13 +35,11 @@ import { useId, useState, useTransition } from 'react'
 
 export function PlanForm({
   plan,
-  units,
   catalogItems,
   categories,
   formId,
 }: {
   plan?: SubscriptionPlan
-  units: StoredUnit[]
   catalogItems: CatalogItem[]
   categories: Category[]
   formId?: string
@@ -55,8 +52,6 @@ export function PlanForm({
   const initialScope = plan?.allowedTimeScope ?? undefined
   const initialLimits = plan?.bookingLimits ?? undefined
   const [limitKind, setLimitKind] = useState<LimitKind>(d.limitKind)
-  const [restrictUnits, setRestrictUnits] = useState<boolean>(d.restrictUnits)
-  const initialAllowlist = d.initialAllowlist
   const [restrictDays, setRestrictDays] = useState<boolean>(d.restrictDays)
   const [restrictHours, setRestrictHours] = useState<boolean>(d.restrictHours)
   const [restrictAdvance, setRestrictAdvance] = useState<boolean>(d.restrictAdvance)
@@ -241,51 +236,6 @@ export function PlanForm({
             />
           </div>
         ) : null}
-      </fieldset>
-
-      <fieldset className="border-border rounded-md border p-3">
-        <legend className="text-ui px-1 font-medium">Unidades cobertas</legend>
-        <div className="text-ui flex items-center gap-2 py-2">
-          <Checkbox
-            id={`${uid}-plan-restrictUnits`}
-            name="restrictUnits"
-            checked={restrictUnits}
-            onCheckedChange={(checked) => setRestrictUnits(checked === true)}
-          />
-          <Label htmlFor={`${uid}-plan-restrictUnits`} className="font-normal">
-            Restringir a unidades específicas
-          </Label>
-        </div>
-        {(() => {
-          if (!restrictUnits) {
-            return (
-              <p className="text-muted-foreground pt-1 text-xs">
-                Sem restrição — clientes podem agendar em qualquer unidade do org.
-              </p>
-            )
-          }
-          if (units.length === 0) {
-            return (
-              <p className="text-muted-foreground text-ui pt-1">
-                Nenhuma unidade cadastrada — cadastre antes de restringir o plano.
-              </p>
-            )
-          }
-          return (
-            <div className="flex flex-col gap-2 pt-1">
-              {units.map((u) => (
-                <label key={u.id} className="text-ui flex items-center gap-2">
-                  <Checkbox
-                    name="unitAllowlist"
-                    value={u.id}
-                    defaultChecked={initialAllowlist.has(u.id)}
-                  />
-                  {u.name}
-                </label>
-              ))}
-            </div>
-          )
-        })()}
       </fieldset>
 
       <PlanTimeScopeFieldset

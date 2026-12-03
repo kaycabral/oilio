@@ -37,6 +37,7 @@ import { isFeatureEnabled } from '@/shared/flags'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
+  PullToRefresh,
   SettingsDialog,
   SettingsGroup,
   SettingsItem,
@@ -95,8 +96,6 @@ const SECTION_ICONS: Record<SettingsSectionKey, SettingsDialogSection['icon']> =
   organizations: Building2,
   team: Users,
 }
-
-const PENDING_INVITES_REFRESH_MS = 20_000
 
 type LoadedSection =
   | { section: 'privacy'; data: PrivacySectionData }
@@ -221,14 +220,14 @@ export function SettingsModal() {
     void load(section)
   }, [section, load, orgContext])
 
-  const reload = useCallback(() => {
-    if (section && isLoadedSection(section)) void load(section)
+  const reload = useCallback(async () => {
+    if (section && isLoadedSection(section)) await load(section)
   }, [section, load])
 
   useEffect(() => {
     if (!section || !isLoadedSection(section)) return
     const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') reload()
+      if (document.visibilityState === 'visible') void reload()
     }
     document.addEventListener('visibilitychange', refreshWhenVisible)
     window.addEventListener('focus', refreshWhenVisible)
@@ -237,15 +236,6 @@ export function SettingsModal() {
       window.removeEventListener('focus', refreshWhenVisible)
     }
   }, [section, reload])
-
-  const awaitingInvitees = loaded?.section === 'team' && loaded.data.pendingCount > 0
-  useEffect(() => {
-    if (!awaitingInvitees) return
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') reload()
-    }, PENDING_INVITES_REFRESH_MS)
-    return () => clearInterval(timer)
-  }, [awaitingInvitees, reload])
 
   function onOpenChange(next: boolean) {
     if (!next) close()
@@ -362,12 +352,14 @@ function AppSection({
 }: {
   section: SettingsSectionKey
   loaded: LoadedSection | null
-  reload: () => void
+  reload: () => Promise<void>
 }) {
   if (loaded === null || loaded.section !== section) return <SectionSkeleton />
   return (
     <SettingsModalProvider value={{ reload }}>
-      <SectionPanel loaded={loaded} />
+      <PullToRefresh onRefresh={reload}>
+        <SectionPanel loaded={loaded} />
+      </PullToRefresh>
     </SettingsModalProvider>
   )
 }

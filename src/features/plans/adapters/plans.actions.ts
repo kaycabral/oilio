@@ -7,15 +7,21 @@ import {
   savePlan,
   setPlanArchivedAt,
 } from '@/features/plans/adapters/plan-write'
-import { findDanglingCoverageRef, parsePlanForm } from '@/features/plans/core/plan-form'
+import {
+  defaultPlanUnitAllowlist,
+  findDanglingCoverageRef,
+  parsePlanForm,
+} from '@/features/plans/core/plan-form'
 import { listCatalogItemIds } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listCategoriesForOrg } from '@/shared/org/category-read'
 import { canDeletePlan } from '@/shared/org/delete-guard'
 import { requireRecurringManagerCtx, requireRecurringOwnerCtx } from '@/shared/org/membership'
 import { getSubscriptionPlanById } from '@/shared/org/subscription-plan-read'
+import { listStoredUnitsForOrg } from '@/shared/org/unit-read'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -63,9 +69,16 @@ export async function createPlan(formData: FormData): Promise<PlanMutationResult
   )
   if (coverageError) return { ok: false, error: coverageError }
 
+  const [orgUnitIds, { activeUnitId }] = await Promise.all([
+    listStoredUnitsForOrg(r.ctx.membership.orgId).then((us) =>
+      us.filter((u) => !u.archivedAt).map((u) => u.id),
+    ),
+    resolveActiveUnit(r.ctx.membership),
+  ])
+  const unitAllowlist = defaultPlanUnitAllowlist(orgUnitIds, activeUnitId)
   const id = newId()
   const now = new Date().toISOString()
-  const { unitAllowlist, allowedTimeScope, bookingLimits, ...rest } = parsed
+  const { allowedTimeScope, bookingLimits, ...rest } = parsed
   const plan: SubscriptionPlan = {
     id,
     orgId: r.ctx.membership.orgId,
@@ -98,17 +111,11 @@ export async function updatePlan(planId: string, formData: FormData): Promise<Pl
 
   const existing = await getSubscriptionPlanById(r.ctx.membership.orgId, planId)
   if (!existing) return { ok: false, error: 'Plano não encontrado' }
-  const { unitAllowlist, allowedTimeScope, bookingLimits, ...rest } = parsed
-  const {
-    unitAllowlist: _unitAllowlist,
-    allowedTimeScope: _allowedTimeScope,
-    bookingLimits: _bookingLimits,
-    ...base
-  } = existing
+  const { allowedTimeScope, bookingLimits, ...rest } = parsed
+  const { allowedTimeScope: _allowedTimeScope, bookingLimits: _bookingLimits, ...base } = existing
   const next: SubscriptionPlan = {
     ...base,
     ...rest,
-    ...(unitAllowlist ? { unitAllowlist } : {}),
     ...(allowedTimeScope ? { allowedTimeScope } : {}),
     ...(bookingLimits ? { bookingLimits } : {}),
     updatedAt: new Date().toISOString(),

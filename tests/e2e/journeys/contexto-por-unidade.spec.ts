@@ -105,13 +105,10 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
 
       await authedPage.goto(`/catalog/${serviceId}`)
       await expect(authedPage.getByRole('heading', { name: 'Editar item' })).toBeVisible()
-      const offered = authedPage.getByRole('group', { name: 'Onde é oferecido', exact: true })
-      await expect(offered.getByText('Unidade 1')).toBeVisible()
-      await expect(offered.getByText('Unidade 2')).toBeVisible()
-      const unitChecks = offered.locator('input[name="unitIds"]')
-      await expect(unitChecks).toHaveCount(2)
-      await expect(offered.locator(`input[name="unitIds"][value="${unit1}"]`)).toBeChecked()
-      await expect(offered.locator(`input[name="unitIds"][value="${unit2}"]`)).toBeChecked()
+      await expect(authedPage.locator('input[name="unitIds"]')).toHaveCount(0)
+      await authedPage.getByRole('button', { name: /Exceções nesta unidade/ }).click()
+      await expect(authedPage.locator(`input[name="override_${unit1}__priceCents"]`)).toBeVisible()
+      await expect(authedPage.locator(`input[name="override_${unit2}__priceCents"]`)).toHaveCount(0)
 
       await authedPage.goto('/plans')
       await expect(authedPage.getByText('Nenhum plano cadastrado')).toBeVisible()

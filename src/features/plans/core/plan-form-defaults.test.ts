@@ -27,12 +27,10 @@ describe('derivePlanFormDefaults', () => {
     expect(d.limitKind).toBe('count')
     expect(d.initialPrice).toBe('')
     expect(d.initialQuantity).toBe('')
-    expect(d.restrictUnits).toBe(false)
     expect(d.restrictDays).toBe(false)
     expect(d.restrictHours).toBe(false)
     expect(d.restrictAdvance).toBe(false)
     expect(d.restrictBookingLimits).toBe(false)
-    expect(d.initialAllowlist.size).toBe(0)
     expect(d.initialDays.size).toBe(0)
   })
 
@@ -49,16 +47,6 @@ describe('derivePlanFormDefaults', () => {
     const d = derivePlanFormDefaults(plan({ usageLimit: { kind: 'unlimited' } }))
     expect(d.limitKind).toBe('unlimited')
     expect(d.initialQuantity).toBe('')
-  })
-
-  it('flags restrictUnits + seeds the allowlist when a non-empty allowlist exists', () => {
-    const d = derivePlanFormDefaults(plan({ unitAllowlist: ['u1', 'u2'] }))
-    expect(d.restrictUnits).toBe(true)
-    expect([...d.initialAllowlist]).toEqual(['u1', 'u2'])
-  })
-
-  it('does not flag restrictUnits for an empty allowlist', () => {
-    expect(derivePlanFormDefaults(plan({ unitAllowlist: [] })).restrictUnits).toBe(false)
   })
 
   it('derives each time-scope axis independently', () => {

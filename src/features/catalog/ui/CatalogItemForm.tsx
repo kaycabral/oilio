@@ -12,10 +12,10 @@ import {
   CategoryPicker,
   CommissionFieldset,
   KindToggleFieldset,
+  NoUnitsNotice,
   PriceAndKindFields,
   ProductNameSection,
   ResourcesOrSkuField,
-  UnitScopeFieldset,
   VisibilityFieldset,
 } from '@/features/catalog/ui/CatalogItemFields'
 import { UnitOverridesFieldset } from '@/features/catalog/ui/CatalogUnitOverrides'
@@ -78,7 +78,7 @@ export function useCatalogItemFormState(
     changeKind,
     professionals,
     setProfessionals,
-    canSubmit: scope.selectedUnitIds.size > 0,
+    canSubmit: item != null || units.length > 0,
   }
 }
 
@@ -137,16 +137,12 @@ export function CatalogItemFormFields({
 
       <CommissionFieldset commission={item?.commission ?? null} />
 
-      <UnitScopeFieldset
-        units={units}
-        selectedUnitIds={scope.selectedUnitIds}
-        toggleUnit={scope.toggleUnit}
-      />
+      {isEdit ? null : <NoUnitsNotice units={units} />}
 
-      {units.length > 1 && scope.selectedUnitIds.size > 0 ? (
+      {scope.overrideUnitIds.length > 0 ? (
         <UnitOverridesFieldset
           units={units}
-          selectedUnitIds={scope.selectedUnitIds}
+          overrideUnitIds={scope.overrideUnitIds}
           overrides={scope.overrides}
           setOverride={scope.setOverride}
           overridesOpen={scope.overridesOpen}
@@ -158,7 +154,7 @@ export function CatalogItemFormFields({
       {isService ? (
         <ServiceProfessionalsField
           memberOperations={memberOperations}
-          unitIds={scope.selectedUnitIds}
+          unitIds={scope.professionalUnitIds}
           selected={state.professionals}
           onChange={state.setProfessionals}
         />
