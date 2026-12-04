@@ -7,7 +7,7 @@ import {
 import type { OrderDetailProps } from '@/features/orders/ui/OrderDetail'
 import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
-import { getCustomerById, listActiveCustomersForOrg } from '@/shared/org/customer-read'
+import { getCustomerById, listActiveCustomersInUnit } from '@/shared/org/customer-read'
 import {
   getActiveOrgContext,
   hasMembershipCapability,
@@ -51,7 +51,7 @@ export async function loadOrderDetailPage(orderId: string): Promise<OrderDetailP
   const products = catalogItems.filter(isCatalogProduct)
 
   const customers = isOrderEditable(order)
-    ? await listActiveCustomersForOrg(ctx.membership.orgId)
+    ? await listActiveCustomersInUnit(ctx.membership.orgId, order.unitId)
     : []
   const canRegisterCustomer = hasMembershipCapability(ctx.membership, 'canManageCustomers')
 

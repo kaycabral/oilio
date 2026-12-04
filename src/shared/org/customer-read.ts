@@ -69,6 +69,19 @@ export async function listCustomerIdsInUnit(orgId: string, unitId: string): Prom
   return new Set(ids)
 }
 
+/** @remarks Active customers that belong to the unit (home unit, activity there, or no unit yet); a null unit falls back to the whole org. */
+export async function listActiveCustomersInUnit(
+  orgId: string,
+  unitId: string | null,
+): Promise<Customer[]> {
+  if (!unitId) return listActiveCustomersForOrg(orgId)
+  const [customers, ids] = await Promise.all([
+    listActiveCustomersForOrg(orgId),
+    listCustomerIdsInUnit(orgId, unitId),
+  ])
+  return customers.filter((c) => ids.has(c.id))
+}
+
 export async function claimCustomerHomeUnit(
   orgId: string,
   customerId: string,
