@@ -14,7 +14,16 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('./AgendaGrid', () => ({
-  AgendaGrid: () => <div role="grid" aria-label="agenda-grid" />,
+  AgendaGrid: (props: {
+    scrollToNowKey?: number
+    onNowAlignedChange?: (inView: boolean) => void
+  }) => (
+    <div role="grid" aria-label="agenda-grid" data-scroll-key={props.scrollToNowKey}>
+      <button type="button" onClick={() => props.onNowAlignedChange?.(false)}>
+        rolar para longe
+      </button>
+    </div>
+  ),
 }))
 
 vi.mock('./AppointmentDialog', () => ({
@@ -202,5 +211,30 @@ describe('AgendaView — show-cancelled toggle (#1312)', () => {
     render(<AgendaView {...baseProps} showCancelled hasBusinessHours canManage />)
     fireEvent.click(screen.getByRole('button', { name: '→' }))
     expect(mocks.routerPush).toHaveBeenCalledWith(expect.stringContaining('showCancelled=1'))
+  })
+})
+
+describe('AgendaView — Hoje', () => {
+  it('goes back to today from another day', () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-05-16T13:00:00.000Z'))
+    render(<AgendaView {...baseProps} hasBusinessHours canManage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Hoje' }))
+    expect(mocks.routerPush).toHaveBeenCalledWith(expect.stringContaining('date=2026-05-16'))
+    vi.useRealTimers()
+  })
+
+  it('scrolls back to the current time once the line leaves the view', () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-05-15T13:00:00.000Z'))
+    render(<AgendaView {...baseProps} hasBusinessHours canManage />)
+    const hoje = screen.getByRole('button', { name: 'Hoje' })
+    expect(hoje).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'rolar para longe' }))
+    expect(hoje).toBeEnabled()
+    fireEvent.click(hoje)
+    expect(mocks.routerPush).not.toHaveBeenCalled()
+    expect(screen.getByRole('grid').getAttribute('data-scroll-key')).toBe('1')
+    vi.useRealTimers()
   })
 })

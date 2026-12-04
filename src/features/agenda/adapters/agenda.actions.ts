@@ -25,6 +25,7 @@ import { revalidatePath } from 'next/cache'
 
 import { resolveAppointmentUserIds } from '@/features/booking/adapters/appointment-user-ids'
 import { newId } from '@/shared/db/new-id'
+import { formString } from '@/shared/form-data'
 
 import { getAppointmentById } from '@/shared/org/appointment-read'
 import { canActOnOwnedResource, requireOrgCtx } from '@/shared/org/membership'
@@ -179,7 +180,17 @@ export async function updateAppointment(
     loadApprovedMemberOperation(r.ctx.membership.orgId, parsed.memberOperationId),
   ])
   if (typeof item === 'string') return { ok: false, error: item }
+  {
+    const denied = resolveBookableError(r.ctx.membership, memberOperation)
+    if (denied) return denied
+  }
   if (typeof memberOperation === 'string') return { ok: false, error: memberOperation }
+  const reassigned =
+    parsed.memberOperationId !== previous.memberOperationId ||
+    parsed.serviceId !== previous.serviceId
+  if (reassigned && !memberOperation.catalogServiceIds.includes(parsed.serviceId)) {
+    return { ok: false, error: `${memberOperation.name} não faz este serviço` }
+  }
 
   const resolved = resolveCatalogItemForUnit(item, parsed.unitId)
   const { serviceOrUnitChanged, effectiveDurationMinutes } = decideSnapshotRefresh({
@@ -343,5 +354,33 @@ export async function unmarkAppointmentNoShowFormAction(
   const id = readAppointmentId(formData)
   if (!id) return { ok: false, error: 'Agendamento não informado' }
   const res = await unmarkAppointmentNoShow(id)
+  return res.ok ? { ok: true } : { ok: false, error: res.error }
+}
+
+export async function rescheduleAppointmentFormAction(
+  _prev: AppointmentFormActionState,
+  formData: FormData,
+): Promise<AppointmentFormActionState> {
+  const id = readAppointmentId(formData)
+  if (!id) return { ok: false, error: 'Agendamento não informado' }
+  const r = await requireOrgCtx()
+  if (!r.ok) return { ok: false, error: r.error }
+  const existing = await getAppointmentById(r.ctx.membership.orgId, id)
+  if (!existing) return { ok: false, error: 'Agendamento não encontrado' }
+  if (existing.status !== 'scheduled' || existing.startAt <= new Date().toISOString()) {
+    return { ok: false, error: 'Só dá para mover agendamentos que ainda não começaram' }
+  }
+  const update = new FormData()
+  update.set('unitId', existing.unitId)
+  update.set(
+    'memberOperationId',
+    formString(formData, 'memberOperationId') || existing.memberOperationId,
+  )
+  update.set('serviceId', existing.serviceId)
+  update.set('customerMode', 'existing')
+  update.set('customerId', existing.customerId)
+  update.set('date', formString(formData, 'date'))
+  update.set('startTime', formString(formData, 'startTime'))
+  const res = await updateAppointment(id, update)
   return res.ok ? { ok: true } : { ok: false, error: res.error }
 }

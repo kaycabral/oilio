@@ -19,6 +19,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { AgendaGrid, type AgendaSlot } from './AgendaGrid'
 import { AppointmentDialog } from './AppointmentDialog'
+import { useMoveAppointment } from './use-move-appointment'
 
 function isoToLocalDate(iso: string): Date {
   const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number)
@@ -96,7 +97,22 @@ export function AgendaView({
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
   const [selectedSlot, setSelectedSlot] = useState<AgendaSlot | null>(null)
+  const [slotDuration, setSlotDuration] = useState<number | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
+  const moving = useMoveAppointment(
+    appointments,
+    date,
+    timezone,
+    (id) => memberOperations.find((p) => p.id === id)?.name ?? '',
+  )
+  const [nowAligned, setNowAligned] = useState(true)
+  const [scrollToNowKey, setScrollToNowKey] = useState(0)
+  const atNow = date === today && nowAligned
+
+  function goToNow() {
+    if (date === today) setScrollToNowKey((k) => k + 1)
+    else navigate({ date: today })
+  }
 
   const appointmentGrid = useMemo(() => {
     const active = units.find((u) => u.id === activeUnitId)
@@ -164,11 +180,7 @@ export function AgendaView({
             >
               ←
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => navigate({ date: today })}
-              disabled={date === today}
-            >
+            <Button variant="ghost" onClick={goToNow} disabled={atNow}>
               Hoje
             </Button>
             <Button
@@ -250,7 +262,7 @@ export function AgendaView({
         return (
           <AgendaGrid
             memberOperations={memberOperations}
-            appointments={appointments}
+            appointments={moving.appointments}
             customersById={customersById}
             servicesById={servicesById}
             date={date}
@@ -261,7 +273,11 @@ export function AgendaView({
             blockSegments={blockSegments}
             onSelectAppointment={canCreate ? openEditDialog : undefined}
             onSelectSlot={canCreate && date >= today ? openSlotDialog : undefined}
+            onMoveAppointment={canCreate && date >= today ? moving.move : undefined}
             selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
+            selectedDurationMinutes={slotDuration}
+            scrollToNowKey={scrollToNowKey}
+            onNowAlignedChange={setNowAligned}
           />
         )
       })()}
@@ -282,6 +298,7 @@ export function AgendaView({
           defaultMemberOperationId={selectedSlot?.memberOperationId}
           defaultStartTime={selectedSlot?.startTime || undefined}
           blockSegments={blockSegments}
+          onDurationChange={setSlotDuration}
           businessName={businessName}
           confirmationTemplate={confirmationTemplate}
           selfMemberOperationId={selfMemberOperationId}

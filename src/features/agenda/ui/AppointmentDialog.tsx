@@ -76,6 +76,7 @@ export function AppointmentDialog({
   selfMemberOperationId = null,
   canRegisterCustomer = true,
   blockSegments = NO_BLOCKS,
+  onDurationChange,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -95,6 +96,7 @@ export function AppointmentDialog({
   selfMemberOperationId?: string | null
   canRegisterCustomer?: boolean
   blockSegments?: readonly BlockSegment[]
+  onDurationChange?: (minutes: number) => void
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -171,6 +173,9 @@ export function AppointmentDialog({
     const svc = activeServices.find((s) => s.id === selectedServiceId)
     return svc ? resolveCatalogItemForUnit(svc, unitId).durationMinutes : 0
   }, [activeServices, selectedServiceId, unitId])
+  useEffect(() => {
+    if (open && selectedDuration > 0) onDurationChange?.(selectedDuration)
+  }, [open, selectedDuration, onDurationChange])
 
   const { options: startTimeOptions, defaultValue: startTimeDefault } = useMemo(() => {
     if (!appointmentGrid) return { options: [] as string[], defaultValue: undefined }

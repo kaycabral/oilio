@@ -2,6 +2,13 @@ import { type BlockSegment, type HoursRange, hhmmToMinutes } from '@/domain'
 
 export type GridWindow = { startHour: number; endHour: number; minutePx: number }
 
+const DEFAULT_PREVIEW_MINUTES = 30
+
+/** @remarks Size of the new-appointment preview before a service is picked: the typical 30-minute service, never smaller than one slot. */
+export function previewMinutes(slotMinutes: number): number {
+  return Math.max(slotMinutes, DEFAULT_PREVIEW_MINUTES)
+}
+
 /** @remarks The slot (minutes from midnight) under a point `offsetPx` from the grid top, snapped down to the slot size. */
 export function slotAtOffset(offsetPx: number, slotMinutes: number, grid: GridWindow): number {
   const startMin = grid.startHour * 60

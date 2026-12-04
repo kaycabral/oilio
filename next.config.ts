@@ -13,7 +13,7 @@ const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
   : 'https://*.supabase.co'
 
-const buildSha = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA
+const buildSha = [process.env.VERCEL_GIT_COMMIT_SHA, process.env.GITHUB_SHA].find(Boolean)
 const appVersion = buildSha
   ? createHash('sha256').update(`oilio:${buildSha}`).digest('hex').slice(0, 16)
   : undefined
