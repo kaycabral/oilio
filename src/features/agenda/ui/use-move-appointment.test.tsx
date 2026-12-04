@@ -1,4 +1,4 @@
-import type { Appointment } from '@/domain'
+import { buildAppointment } from '@/shared/fixtures/domain-builders'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMoveAppointment } from './use-move-appointment'
@@ -9,12 +9,11 @@ vi.mock('@/features/agenda/adapters/agenda.actions', () => ({
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
-const appointment = {
-  id: 'a1',
+const appointment = buildAppointment('a1', 'org', '2026-12-04T17:00:00.000Z', {
   memberOperationId: 'm1',
   startAt: '2026-12-04T17:00:00.000Z',
   endAt: '2026-12-04T17:30:00.000Z',
-} as Appointment
+})
 
 const names: Record<string, string> = { m1: 'João', m2: 'Pedro' }
 
