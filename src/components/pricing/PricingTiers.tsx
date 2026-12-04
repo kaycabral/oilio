@@ -47,7 +47,7 @@ const BUSINESS_TIERS: readonly Tier[] = [
       'Página do negócio com agendamento e auto atendimento',
       '1 unidade e equipe de até 2 (você + 1)',
     ],
-    comingSoon: ['Marketplace de fornecedores', 'Integração com o Google Meu Negócio'],
+    comingSoon: ['Marketplace de fornecedores'],
   },
   {
     tier: 'advanced',
@@ -82,6 +82,7 @@ const BUSINESS_TIERS: readonly Tier[] = [
       'Emissão de nota fiscal',
       'Loja online na página do negócio',
       'Pesquisa de satisfação (NPS)',
+      'Integração com o Google Meu Negócio',
     ],
   },
   {

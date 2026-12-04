@@ -26,7 +26,7 @@ const GROUPS: readonly Group[] = [
         label: 'Página do negócio com agendamento e auto atendimento',
         cells: [true, true, true, true],
       },
-      { label: 'Integração com o Google Meu Negócio', cells: ['soon', 'soon', 'soon', 'soon'] },
+      { label: 'Integração com o Google Meu Negócio', cells: [false, 'soon', 'soon', 'soon'] },
       { label: 'Pesquisa de satisfação (NPS)', cells: [false, 'soon', 'soon', 'soon'] },
     ],
   },
