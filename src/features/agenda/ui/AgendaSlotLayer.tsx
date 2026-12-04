@@ -10,6 +10,7 @@ const LONG_PRESS_MS = 400
 const CLICK_OPEN_DELAY_MS = 300
 const TOUCH_OPEN_DELAY_MS = 450
 const MOVE_TOLERANCE_PX = 8
+const TOUCH_LIFT_PX = 40
 
 type Press = { x: number; y: number; timer: number; active: boolean }
 type Pressed = { min: number; memberOperationId: string; dx: number }
@@ -82,7 +83,7 @@ export function AgendaSlotLayer({
   }
 
   const follow = (clientX: number, clientY: number, target: Element) => {
-    const min = slotAt(clientY, target)
+    const min = slotAt(clientY - TOUCH_LIFT_PX, target)
     const column = columnAtPoint(target, clientX)
     const current = pressedRef.current
     const id = column?.id ?? current?.memberOperationId ?? memberOperationId
@@ -114,7 +115,7 @@ export function AgendaSlotLayer({
           lastPointer.current = event.pointerType
           if (event.pointerType === 'mouse') return
           endPress()
-          const min = slotAt(event.clientY, event.currentTarget)
+          const min = slotAt(event.clientY - TOUCH_LIFT_PX, event.currentTarget)
           if (!bookable(min)) return
           const timer = window.setTimeout(() => {
             if (!press.current) return

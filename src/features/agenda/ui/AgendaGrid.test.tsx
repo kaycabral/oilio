@@ -181,6 +181,7 @@ describe('AgendaGrid — tap a free slot to book', () => {
     )
   }
   const yOf = (minutesFromSix: number) => (minutesFromSix * 16) / 15 + 2
+  const fingerAt = (minutesFromSix: number) => yOf(minutesFromSix) + 40
   const column = () => screen.getByRole('button', { name: 'Novo agendamento com Ana' })
 
   it('previews a 30-minute block on the clicked slot, then opens it', async () => {
@@ -198,13 +199,21 @@ describe('AgendaGrid — tap a free slot to book', () => {
   it('books on touch only after a long press, showing the preview first', async () => {
     const onSelectSlot = vi.fn()
     renderSlots(onSelectSlot)
-    fireEvent.pointerDown(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(5 * 60) })
+    fireEvent.pointerDown(column(), {
+      pointerType: 'touch',
+      clientX: 50,
+      clientY: fingerAt(5 * 60),
+    })
     fireEvent.pointerUp(column(), { pointerType: 'touch' })
-    fireEvent.click(column(), { detail: 1, clientY: yOf(5 * 60) })
+    fireEvent.click(column(), { detail: 1, clientY: fingerAt(5 * 60) })
     await new Promise((r) => setTimeout(r, 800))
     expect(onSelectSlot).not.toHaveBeenCalled()
 
-    fireEvent.pointerDown(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(5 * 60) })
+    fireEvent.pointerDown(column(), {
+      pointerType: 'touch',
+      clientX: 50,
+      clientY: fingerAt(5 * 60),
+    })
     expect(await screen.findByText('11:00–11:30')).toBeInTheDocument()
     await new Promise((r) => setTimeout(r, 600))
     expect(onSelectSlot).not.toHaveBeenCalled()
@@ -217,14 +226,22 @@ describe('AgendaGrid — tap a free slot to book', () => {
   it('moves the touch preview while dragging and books where the finger lifts', async () => {
     const onSelectSlot = vi.fn()
     renderSlots(onSelectSlot)
-    fireEvent.pointerDown(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(5 * 60) })
+    fireEvent.pointerDown(column(), {
+      pointerType: 'touch',
+      clientX: 50,
+      clientY: fingerAt(5 * 60),
+    })
     expect(await screen.findByText('11:00–11:30')).toBeInTheDocument()
-    fireEvent.pointerMove(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(4 * 60) })
+    fireEvent.pointerMove(column(), {
+      pointerType: 'touch',
+      clientX: 50,
+      clientY: fingerAt(4 * 60),
+    })
     expect(screen.getByText('10:00–10:30')).toBeInTheDocument()
     fireEvent.pointerMove(column(), {
       pointerType: 'touch',
       clientX: 50,
-      clientY: yOf(6 * 60 + 15),
+      clientY: fingerAt(6 * 60 + 15),
     })
     expect(screen.getByText('10:00–10:30')).toBeInTheDocument()
     fireEvent.pointerUp(column(), { pointerType: 'touch' })
@@ -236,11 +253,15 @@ describe('AgendaGrid — tap a free slot to book', () => {
   it('cancels the long press when the finger moves to scroll', async () => {
     const onSelectSlot = vi.fn()
     renderSlots(onSelectSlot)
-    fireEvent.pointerDown(column(), { pointerType: 'touch', clientX: 50, clientY: yOf(5 * 60) })
+    fireEvent.pointerDown(column(), {
+      pointerType: 'touch',
+      clientX: 50,
+      clientY: fingerAt(5 * 60),
+    })
     fireEvent.pointerMove(column(), {
       pointerType: 'touch',
       clientX: 50,
-      clientY: yOf(5 * 60) + 40,
+      clientY: fingerAt(5 * 60) + 40,
     })
     await new Promise((r) => setTimeout(r, 800))
     expect(onSelectSlot).not.toHaveBeenCalled()
