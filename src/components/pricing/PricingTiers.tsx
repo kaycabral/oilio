@@ -80,12 +80,12 @@ const BUSINESS_TIERS: readonly Tier[] = [
     name: 'Max',
     pricing: {
       monthly: {
-        priceLabel: 'R$ 299',
+        priceLabel: 'R$ 249',
         priceSuffix: '/mês por unidade',
         priceNote: 'Preço cheio por unidade',
       },
       annual: {
-        priceLabel: 'R$ 249',
+        priceLabel: 'R$ 207',
         priceSuffix: '/mês por unidade',
         priceNote: 'Cobrado anualmente · preço cheio por unidade',
       },
