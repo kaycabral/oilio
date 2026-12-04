@@ -1,6 +1,6 @@
-import type { HoursRange, MemberOperation } from '@/domain'
+import type { BlockSegment, HoursRange, MemberOperation } from '@/domain'
 import { buildAppointment } from '@/shared/fixtures/domain-builders'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AgendaGrid } from './AgendaGrid'
 
@@ -319,6 +319,108 @@ describe('AgendaGrid — click and drag a range to book', () => {
       startTime: '',
       endTime: undefined,
     })
+  })
+})
+
+describe('AgendaGrid — book or block the released range', () => {
+  const yOf = (minutesFromSix: number) => (minutesFromSix * 16) / 15 + 2
+  const mouse = (minutesFromSix: number) => ({
+    pointerType: 'mouse',
+    button: 0,
+    clientY: yOf(minutesFromSix),
+  })
+  function renderMenu(blockSegments: BlockSegment[] = []) {
+    const onSelectSlot = vi.fn()
+    const onBlockRange = vi.fn(() => Promise.resolve(true))
+    const onSelectBlock = vi.fn()
+    render(
+      <AgendaGrid
+        memberOperations={[PRO]}
+        appointments={[]}
+        customersById={{}}
+        servicesById={{}}
+        date={DAY}
+        timezone={TZ}
+        slotMinutes={15}
+        dayHours={[{ open: '09:00', close: '18:00' }] as HoursRange[]}
+        hasBusinessHours
+        blockSegments={blockSegments}
+        onSelectSlot={onSelectSlot}
+        onBlockRange={onBlockRange}
+        onSelectBlock={onSelectBlock}
+      />,
+    )
+    const column = screen.getByRole('button', { name: 'Novo agendamento com Ana' })
+    fireEvent.pointerDown(column, mouse(4 * 60))
+    fireEvent.pointerMove(column, mouse(5 * 60 + 15))
+    fireEvent.pointerUp(column, mouse(5 * 60 + 15))
+    return { onSelectSlot, onBlockRange, onSelectBlock }
+  }
+
+  it('asks what to do with the range once released', () => {
+    const { onSelectSlot } = renderMenu()
+    expect(screen.getByRole('menu', { name: /o que fazer/i })).toBeInTheDocument()
+    expect(screen.getByText('10:00–11:30')).toBeInTheDocument()
+    expect(onSelectSlot).not.toHaveBeenCalled()
+  })
+
+  it('"Agendar" opens the booking with the range', () => {
+    const { onSelectSlot } = renderMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: /agendar/i }))
+    expect(onSelectSlot).toHaveBeenCalledWith({
+      memberOperationId: 'pro-1',
+      startTime: '10:00',
+      endTime: '11:30',
+    })
+  })
+
+  it('"Bloquear" blocks the range in one tap and closes the menu', async () => {
+    const { onBlockRange, onSelectSlot } = renderMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: /bloquear/i }))
+    expect(onBlockRange).toHaveBeenCalledWith({
+      memberOperationId: 'pro-1',
+      startTime: '10:00',
+      endTime: '11:30',
+    })
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    expect(onSelectSlot).not.toHaveBeenCalled()
+  })
+
+  it('Escape dismisses the menu', () => {
+    renderMenu()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('opens the actions of a one-off block of the professional, not of a recurring one', () => {
+    const { onSelectBlock } = renderMenu([
+      {
+        blockId: 'q1',
+        kind: 'one_off',
+        memberOperationId: 'pro-1',
+        reason: '',
+        startMin: 15 * 60,
+        endMin: 15 * 60 + 45,
+      },
+      {
+        blockId: 'r1',
+        kind: 'recurring',
+        memberOperationId: 'pro-1',
+        reason: 'Almoço',
+        startMin: 12 * 60,
+        endMin: 13 * 60,
+      },
+    ])
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Bloqueio: Bloqueado' }))
+    expect(onSelectBlock).toHaveBeenCalledWith({
+      blockId: 'q1',
+      memberOperationId: 'pro-1',
+      reason: '',
+      startTime: '15:00',
+      endTime: '15:45',
+    })
+    expect(screen.queryByRole('button', { name: 'Bloqueio: Almoço' })).not.toBeInTheDocument()
   })
 })
 

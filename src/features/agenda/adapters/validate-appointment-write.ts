@@ -24,6 +24,7 @@ export async function validateAppointmentWrite(args: {
   customerId: string
   serviceCategoryId?: string | null
   excludeAppointmentId?: string
+  excludeBlockId?: string
 }): Promise<AppointmentWriteValidation> {
   const durationMinutes = Math.round(
     (new Date(args.endAt).getTime() - new Date(args.startAt).getTime()) / 60_000,
@@ -45,6 +46,7 @@ export async function validateAppointmentWrite(args: {
     startAt: args.startAt,
     endAt: args.endAt,
     excludeAppointmentId: args.excludeAppointmentId,
+    excludeBlockId: args.excludeBlockId,
   })
   if (conflict) return { ok: false, error: conflict.error, conflicts: conflict.conflicts }
 

@@ -10,13 +10,16 @@ import {
   type SlotMinutes,
   getTodayInOrgTz,
   hhmmToMinutes,
+  minutesToHHmm,
   toOrgTime,
 } from '@/domain'
 import { type AgendaRules, agendaRules } from '@/features/agenda/core/agenda-rules'
 import { isDraggableAppointment } from '@/features/agenda/core/appointment-drag'
+import { computeSlotLanes } from '@/features/agenda/core/slot-lanes'
 import { useEffect, useMemo, useRef } from 'react'
 import { COLUMN_ATTR } from './agenda-columns'
 import { AgendaAppointmentCard } from './AgendaAppointmentCard'
+import { AgendaBlockOverlay } from './AgendaBlockOverlay'
 import { minutesNowInTz, NowLine, nowScrollTop, useNowMinutes, useNowScroll } from './AgendaNowLine'
 import { AgendaSlotLayer } from './AgendaSlotLayer'
 
@@ -29,6 +32,8 @@ const GRID_WINDOW = { startHour: GRID_START_HOUR, endHour: GRID_END_HOUR, minute
 const COLUMN_MIN_WIDTH = 'clamp(8.5rem, 40vw, 10rem)'
 
 export type AgendaSlot = { memberOperationId: string; startTime: string; endTime?: string }
+export type AgendaRange = { memberOperationId: string; startTime: string; endTime: string }
+export type AgendaBlockPick = AgendaRange & { blockId: string; reason: string }
 
 function minutesFromGridStart(iso: string, dayISO: string, tz: string): number {
   const { dateISO, hour, minute } = toOrgTime(iso, tz)
@@ -79,37 +84,6 @@ function computeOffHoursBands(dayHours: readonly HoursRange[], hasBusinessHours:
   return bands
 }
 
-type SlotLane = { lane: number; lanes: number }
-
-function computeSlotLanes(
-  appts: { id: string; startMin: number; endMin: number }[],
-): Map<string, SlotLane> {
-  const result = new Map<string, SlotLane>()
-  const ordered = [...appts].sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin)
-
-  let cluster: { id: string; startMin: number; endMin: number; lane: number }[] = []
-  let clusterEnd = -1
-
-  const flush = () => {
-    if (cluster.length === 0) return
-    const lanes = Math.max(...cluster.map((c) => c.lane)) + 1
-    for (const c of cluster) result.set(c.id, { lane: c.lane, lanes })
-    cluster = []
-    clusterEnd = -1
-  }
-
-  for (const a of ordered) {
-    if (a.startMin >= clusterEnd && cluster.length > 0) flush()
-    const taken = new Set(cluster.filter((c) => c.endMin > a.startMin).map((c) => c.lane))
-    let lane = 0
-    while (taken.has(lane)) lane++
-    cluster.push({ ...a, lane })
-    clusterEnd = Math.max(clusterEnd, a.endMin)
-  }
-  flush()
-  return result
-}
-
 const STATUS_STYLES: Record<Appointment['status'], string> = {
   scheduled: 'bg-info-muted border-info/40 border-l-4 border-l-info text-info-muted-foreground',
   completed:
@@ -132,6 +106,8 @@ export function AgendaGrid({
   blockSegments,
   onSelectAppointment,
   onSelectSlot,
+  onBlockRange,
+  onSelectBlock,
   onMoveAppointment,
   selectedSlot = null,
   selectedDurationMinutes = null,
@@ -150,6 +126,8 @@ export function AgendaGrid({
   blockSegments: readonly BlockSegment[]
   onSelectAppointment?: (appointment: Appointment) => void
   onSelectSlot?: (slot: AgendaSlot) => void
+  onBlockRange?: (range: AgendaRange) => Promise<boolean>
+  onSelectBlock?: (block: AgendaBlockPick) => void
   onMoveAppointment?: (
     appointment: Appointment,
     memberOperationId: string,
@@ -298,6 +276,13 @@ export function AgendaGrid({
             )}
             onSelectAppointment={onSelectAppointment}
             onMoveAppointment={onMoveAppointment}
+            onBlockRange={
+              onBlockRange
+                ? (memberOperationId, startTime, endTime) =>
+                    onBlockRange({ memberOperationId, startTime, endTime })
+                : undefined
+            }
+            onSelectBlock={onSelectBlock}
           />
         ))}
       </div>
@@ -325,6 +310,8 @@ function MemberOperationColumn({
   blockSegments,
   onSelectAppointment,
   onMoveAppointment,
+  onBlockRange,
+  onSelectBlock,
 }: {
   memberOperationId: string
   memberOperationName: string
@@ -349,6 +336,8 @@ function MemberOperationColumn({
     memberOperationId: string,
     startMin: number,
   ) => void
+  onBlockRange?: (memberOperationId: string, startTime: string, endTime: string) => Promise<boolean>
+  onSelectBlock?: (block: AgendaBlockPick) => void
 }) {
   const slotTickTops: number[] = []
   if (slotMinutes < 60) {
@@ -382,15 +371,12 @@ function MemberOperationColumn({
       const endMin = Math.min(gridEndMin, b.endMin)
       if (endMin <= startMin) return null
       return {
-        blockId: b.blockId,
-        reason: b.reason,
+        segment: b,
         top: (startMin - gridStartMin) * MINUTE_PX,
         height: (endMin - startMin) * MINUTE_PX,
       }
     })
-    .filter(
-      (b): b is { blockId: string; reason: string; top: number; height: number } => b !== null,
-    )
+    .filter((b) => b !== null)
 
   return (
     <div
@@ -406,6 +392,7 @@ function MemberOperationColumn({
           slotMinutes={slotMinutes}
           bookableAt={rules.bookableAt}
           onSelectSlot={onSelectSlot}
+          onBlockRange={onBlockRange}
           selectedStartTime={selectedStartTime}
           selectedDurationMinutes={selectedDurationMinutes}
         />
@@ -441,20 +428,25 @@ function MemberOperationColumn({
         </div>
       ) : null}
 
-      {visibleBlocks.map((b) => (
-        <div
-          key={`block-${b.blockId}`}
-          className="bg-muted-foreground/15 border-muted-foreground/30 text-muted-foreground absolute right-0 left-0 overflow-hidden border-y px-2 text-xs font-medium tracking-wide uppercase"
-          style={{
-            top: b.top,
-            height: b.height,
-            backgroundImage:
-              'repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,0.04) 6px 12px)',
-          }}
-          title={b.reason}
-        >
-          <span className="block truncate pt-0.5">{b.reason}</span>
-        </div>
+      {visibleBlocks.map(({ segment, top, height }) => (
+        <AgendaBlockOverlay
+          key={`block-${segment.blockId}`}
+          reason={segment.reason}
+          top={top}
+          height={height}
+          onSelect={
+            onSelectBlock && segment.kind === 'one_off' && segment.memberOperationId !== null
+              ? () =>
+                  onSelectBlock({
+                    blockId: segment.blockId,
+                    memberOperationId,
+                    reason: segment.reason,
+                    startTime: minutesToHHmm(segment.startMin),
+                    endTime: minutesToHHmm(segment.endMin),
+                  })
+              : undefined
+          }
+        />
       ))}
 
       {placed.map(({ a, startMin, endMin }) => {

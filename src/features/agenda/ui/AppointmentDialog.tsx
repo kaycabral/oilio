@@ -15,6 +15,7 @@ import {
   type SlotMinutes,
 } from '@/domain'
 import { createAppointment, updateAppointment } from '@/features/agenda/adapters/agenda.actions'
+import { createQuickBlock } from '@/features/agenda/adapters/quick-block.actions'
 import {
   buildAppointmentWhatsappLink,
   endTimeOptions,
@@ -28,22 +29,17 @@ import {
 import { filterGridByBlocks } from '@/features/agenda/core/grid-slot'
 import { useFormValidity } from '@/hooks/use-form-validity'
 import { formatBrazilPhone } from '@cbrl/br/phone'
-import {
-  Button,
-  Dialog,
-  DialogFooter,
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  SheetDialogContent,
-} from '@cbrl/design'
+import { Button, Dialog, DialogFooter, Input, Label, SheetDialogContent } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState, useTransition } from 'react'
-import { AppointmentStatusActions, CancelConfirmForm } from './AppointmentStatusActions'
+import {
+  BlockReasonField,
+  CancelAppointmentAction,
+  DialogModeSwitch,
+  MemberOperationField,
+  type DialogMode,
+} from './AppointmentDialogParts'
+import { AppointmentStatusActions } from './AppointmentStatusActions'
 import { AppointmentTimeFields } from './AppointmentTimeFields'
 import { CustomerField } from './CustomerField'
 
@@ -55,16 +51,29 @@ function addMinutes(time: string | undefined, minutes: number): string | undefin
   return minutesToHHmm(Math.min(hhmmToMinutes(time) + minutes, 23 * 60 + 59))
 }
 
+function dialogVariant(editMode: boolean, blocking: boolean): keyof typeof SHEET_COPY {
+  if (editMode) return 'edit'
+  return blocking ? 'block' : 'create'
+}
+
 const SHEET_COPY = {
   edit: {
     title: 'Editar agendamento',
     description: 'Altere os campos para reagendar, ou cancele este agendamento.',
     submit: 'Salvar',
+    pending: 'Salvando…',
   },
   create: {
     title: 'Novo agendamento',
     description: 'Preencha cliente, serviço, profissional e horário.',
     submit: 'Agendar',
+    pending: 'Criando…',
+  },
+  block: {
+    title: 'Bloquear horário',
+    description: 'Reserve o tempo na agenda para ninguém marcar por cima.',
+    submit: 'Bloquear',
+    pending: 'Bloqueando…',
   },
 }
 
@@ -82,6 +91,7 @@ export function AppointmentDialog({
   defaultMemberOperationId,
   defaultStartTime,
   defaultEndTime,
+  replacesBlockId = null,
   appointment,
   businessName,
   confirmationTemplate,
@@ -103,6 +113,7 @@ export function AppointmentDialog({
   defaultMemberOperationId?: string
   defaultStartTime?: string
   defaultEndTime?: string
+  replacesBlockId?: string | null
   appointment?: Appointment | null
   businessName: string
   confirmationTemplate: string
@@ -115,19 +126,24 @@ export function AppointmentDialog({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
+  const [mode, setMode] = useState<DialogMode>('appointment')
   const [customerId, setCustomerId] = useState(appointment?.customerId ?? '')
   const [pickedStartTime, setPickedStartTime] = useState<string | null>(null)
   const [rangeMinutes, setRangeMinutes] = useState<number | null>(null)
   const [freeStart, setFreeStart] = useState('')
   const { formRef, isValid, refresh } = useFormValidity()
+  useEffect(refresh, [mode, refresh])
 
   const editMode = appointment !== undefined && appointment !== null
+  const canBlock = !editMode && replacesBlockId === null
+  const blocking = canBlock && mode === 'block'
 
   useEffect(() => {
     if (!open) {
       setError(null)
       setConfirmingCancel(false)
       setPickedStartTime(null)
+      setMode('appointment')
     }
   }, [open])
 
@@ -298,13 +314,16 @@ export function AppointmentDialog({
     ],
   )
 
+  function submitFor(formData: FormData) {
+    if (editMode) return updateAppointment(appointment.id, formData)
+    return blocking ? createQuickBlock(formData) : createAppointment(formData)
+  }
+
   function onSubmit(formData: FormData) {
     if (pending) return
     setError(null)
     startTransition(async () => {
-      const res = editMode
-        ? await updateAppointment(appointment.id, formData)
-        : await createAppointment(formData)
+      const res = await submitFor(formData)
       if (!res.ok) {
         setError(res.error)
         return
@@ -320,7 +339,7 @@ export function AppointmentDialog({
     new Date(appointment.startAt).getTime() <= Date.now()
 
   const handleClose = () => onOpenChange(false)
-  const copy = SHEET_COPY[editMode ? 'edit' : 'create']
+  const copy = SHEET_COPY[dialogVariant(editMode, blocking)]
   const submitLabel = copy.submit
 
   return (
@@ -340,55 +359,45 @@ export function AppointmentDialog({
         >
           <input type="hidden" name="unitId" value={unitId} />
 
-          <CustomerField
-            options={customerOptions}
-            value={customerId}
-            onValueChange={setCustomerId}
-            allowCreate={!editMode && canRegisterCustomer}
+          {canBlock ? <DialogModeSwitch mode={mode} onModeChange={setMode} /> : null}
+          {replacesBlockId ? (
+            <input type="hidden" name="replacesBlockId" value={replacesBlockId} />
+          ) : null}
+
+          {blocking ? null : (
+            <>
+              <CustomerField
+                options={customerOptions}
+                value={customerId}
+                onValueChange={setCustomerId}
+                allowCreate={!editMode && canRegisterCustomer}
+              />
+
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="appointment-service" className="text-ui font-medium">
+                  Serviço
+                </Label>
+                <SearchCombobox
+                  id="appointment-service"
+                  name="serviceId"
+                  required
+                  options={serviceOptions}
+                  value={selectedServiceId}
+                  onValueChange={setSelectedServiceId}
+                  placeholder="Selecione…"
+                  searchPlaceholder="Buscar serviço"
+                  emptyLabel="Nenhum serviço encontrado."
+                />
+              </div>
+            </>
+          )}
+
+          <MemberOperationField
+            memberOperations={memberOperations}
+            selfMemberOperationId={selfMemberOperationId}
+            value={selectedMemberOperationId}
+            onValueChange={setSelectedMemberOperationId}
           />
-
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="appointment-service" className="text-ui font-medium">
-              Serviço
-            </Label>
-            <SearchCombobox
-              id="appointment-service"
-              name="serviceId"
-              required
-              options={serviceOptions}
-              value={selectedServiceId}
-              onValueChange={setSelectedServiceId}
-              placeholder="Selecione…"
-              searchPlaceholder="Buscar serviço"
-              emptyLabel="Nenhum serviço encontrado."
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="appointment-memberOperation" className="text-ui font-medium">
-              Profissional
-            </Label>
-            <Select
-              name="memberOperationId"
-              required
-              value={selectedMemberOperationId || undefined}
-              onValueChange={setSelectedMemberOperationId}
-            >
-              <SelectTrigger id="appointment-memberOperation">
-                <SelectValue placeholder="Selecione…" />
-              </SelectTrigger>
-              <SelectContent>
-                {(selfMemberOperationId
-                  ? memberOperations.filter((p) => p.id === selfMemberOperationId)
-                  : memberOperations
-                ).map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
 
           <div className="flex flex-col gap-1">
             <Label htmlFor="appointment-date" className="text-ui font-medium">
@@ -427,6 +436,8 @@ export function AppointmentDialog({
             }
           />
 
+          {blocking ? <BlockReasonField /> : null}
+
           {error ? <p className="text-destructive text-ui">{error}</p> : null}
         </form>
 
@@ -440,29 +451,15 @@ export function AppointmentDialog({
         ) : null}
 
         <DialogFooter>
-          {(() => {
-            if (!editMode || appointment?.status !== 'scheduled') return null
-            if (confirmingCancel) {
-              return (
-                <CancelConfirmForm
-                  appointmentId={appointment.id}
-                  onCancel={() => setConfirmingCancel(false)}
-                  onSuccess={handleClose}
-                />
-              )
-            }
-            return (
-              <Button
-                type="button"
-                variant="outline"
-                className="mr-auto"
-                onClick={() => setConfirmingCancel(true)}
-                disabled={pending}
-              >
-                Cancelar agendamento
-              </Button>
-            )
-          })()}
+          {editMode ? (
+            <CancelAppointmentAction
+              appointment={appointment}
+              confirming={confirmingCancel}
+              onConfirmingChange={setConfirmingCancel}
+              onCancelled={handleClose}
+              disabled={pending}
+            />
+          ) : null}
           <Button
             type="button"
             variant="ghost"
@@ -478,7 +475,7 @@ export function AppointmentDialog({
             className="max-md:hidden"
             disabled={!isValid}
             pending={pending}
-            pendingLabel={editMode ? 'Salvando…' : 'Criando…'}
+            pendingLabel={copy.pending}
           >
             {submitLabel}
           </Button>

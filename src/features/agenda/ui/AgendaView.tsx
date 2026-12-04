@@ -1,6 +1,8 @@
 'use client'
 
 import {
+  getTodayInOrgTz,
+  shiftDateInOrgTz,
   type Appointment,
   type BlockSegment,
   type CatalogServiceItem,
@@ -9,9 +11,8 @@ import {
   type MemberOperation,
   type SlotMinutes,
   type Unit,
-  getTodayInOrgTz,
-  shiftDateInOrgTz,
 } from '@/domain'
+import { createQuickBlock } from '@/features/agenda/adapters/quick-block.actions'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,7 +31,9 @@ import { CalendarDays, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
-import { AgendaGrid, type AgendaSlot } from './AgendaGrid'
+import { toast } from 'sonner'
+import { AgendaBlockActions } from './AgendaBlockActions'
+import { AgendaGrid, type AgendaBlockPick, type AgendaRange, type AgendaSlot } from './AgendaGrid'
 import { AppointmentDialog } from './AppointmentDialog'
 import { useMoveAppointment } from './use-move-appointment'
 
@@ -111,6 +114,8 @@ export function AgendaView({
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
   const [selectedSlot, setSelectedSlot] = useState<AgendaSlot | null>(null)
   const [slotDuration, setSlotDuration] = useState<number | null>(null)
+  const [selectedBlock, setSelectedBlock] = useState<AgendaBlockPick | null>(null)
+  const [convertingBlockId, setConvertingBlockId] = useState<string | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
   const moving = useMoveAppointment(
     appointments,
@@ -136,11 +141,43 @@ export function AgendaView({
   function openCreateDialog() {
     setSelectedAppointment(null)
     setSelectedSlot(null)
+    setConvertingBlockId(null)
+    setDialogOpen(true)
+  }
+
+  async function blockRange(range: AgendaRange): Promise<boolean> {
+    if (!activeUnitId) return false
+    const formData = new FormData()
+    formData.set('unitId', activeUnitId)
+    formData.set('memberOperationId', range.memberOperationId)
+    formData.set('date', date)
+    formData.set('startTime', range.startTime)
+    formData.set('endTime', range.endTime)
+    const res = await createQuickBlock(formData)
+    if (!res.ok) {
+      toast.error(res.error)
+      return false
+    }
+    toast.success(`Bloqueado das ${range.startTime} às ${range.endTime}`)
+    router.refresh()
+    return true
+  }
+
+  function convertBlock(block: AgendaBlockPick) {
+    setSelectedBlock(null)
+    setSelectedAppointment(null)
+    setSelectedSlot({
+      memberOperationId: block.memberOperationId,
+      startTime: block.startTime,
+      endTime: block.endTime,
+    })
+    setConvertingBlockId(block.blockId)
     setDialogOpen(true)
   }
 
   function openSlotDialog(slot: AgendaSlot) {
     setSelectedAppointment(null)
+    setConvertingBlockId(null)
     setSelectedSlot(slot)
     setDialogOpen(true)
   }
@@ -156,6 +193,7 @@ export function AgendaView({
     if (!open) {
       setSelectedAppointment(null)
       setSelectedSlot(null)
+      setConvertingBlockId(null)
     }
   }
 
@@ -286,6 +324,8 @@ export function AgendaView({
             blockSegments={blockSegments}
             onSelectAppointment={canCreate ? openEditDialog : undefined}
             onSelectSlot={canCreate && date >= today ? openSlotDialog : undefined}
+            onBlockRange={canCreate && date >= today ? blockRange : undefined}
+            onSelectBlock={canCreate ? setSelectedBlock : undefined}
             onMoveAppointment={canCreate && date >= today ? moving.move : undefined}
             selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
             selectedDurationMinutes={slotDuration}
@@ -311,6 +351,7 @@ export function AgendaView({
           defaultMemberOperationId={selectedSlot?.memberOperationId}
           defaultStartTime={selectedSlot?.startTime || undefined}
           defaultEndTime={selectedSlot?.endTime}
+          replacesBlockId={convertingBlockId}
           blockSegments={blockSegments}
           onDurationChange={setSlotDuration}
           businessName={businessName}
@@ -319,6 +360,14 @@ export function AgendaView({
           canRegisterCustomer={canManageCustomers}
         />
       ) : null}
+      <AgendaBlockActions
+        block={selectedBlock}
+        professionalName={
+          memberOperations.find((p) => p.id === selectedBlock?.memberOperationId)?.name ?? ''
+        }
+        onClose={() => setSelectedBlock(null)}
+        onConvert={convertBlock}
+      />
       <AlertDialog
         open={moving.pending !== null}
         onOpenChange={(open) => {

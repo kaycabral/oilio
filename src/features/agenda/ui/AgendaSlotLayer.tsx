@@ -9,13 +9,15 @@ import {
   slotAtOffset,
 } from '@/features/agenda/core/grid-slot'
 import { cn } from '@cbrl/design'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AgendaRangeMenu } from './AgendaRangeMenu'
 
 const HOLD_MS = 250
 const MOVE_TOLERANCE_PX = 8
 const TOUCH_LIFT_PX = 24
 
 type Drag = { anchorMin: number; currentMin: number; moved: boolean }
+type Range = { startMin: number; endMin: number }
 type TouchHold = { x: number; y: number; timer: number; active: boolean; anchorMin: number }
 
 export function AgendaSlotLayer({
@@ -25,6 +27,7 @@ export function AgendaSlotLayer({
   slotMinutes,
   bookableAt,
   onSelectSlot,
+  onBlockRange,
   selectedStartTime,
   selectedDurationMinutes,
 }: {
@@ -34,11 +37,14 @@ export function AgendaSlotLayer({
   slotMinutes: number
   bookableAt: (memberOperationId: string, startMin: number) => boolean
   onSelectSlot: (memberOperationId: string, startTime: string, endTime: string) => void
+  onBlockRange?: (memberOperationId: string, startTime: string, endTime: string) => Promise<boolean>
   selectedStartTime: string | null
   selectedDurationMinutes: number | null
 }) {
   const [hoverMin, setHoverMin] = useState<number | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
+  const [chosen, setChosen] = useState<Range | null>(null)
+  const [blocking, setBlocking] = useState(false)
   const dragRef = useRef<Drag | null>(null)
   const hold = useRef<TouchHold | null>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -76,9 +82,31 @@ export function AgendaSlotLayer({
     const current = dragRef.current
     showDrag(null)
     if (!current) return
-    const { startMin, endMin } = dragRange({ ...current, slotMinutes, bookable })
-    onSelectSlot(memberOperationId, minutesToHHmm(startMin), minutesToHHmm(endMin))
+    const range = dragRange({ ...current, slotMinutes, bookable })
+    if (onBlockRange) setChosen(range)
+    else book(range)
   }
+
+  function book(range: Range) {
+    setChosen(null)
+    onSelectSlot(memberOperationId, minutesToHHmm(range.startMin), minutesToHHmm(range.endMin))
+  }
+
+  async function block(range: Range) {
+    if (!onBlockRange) return
+    setBlocking(true)
+    const done = await onBlockRange(
+      memberOperationId,
+      minutesToHHmm(range.startMin),
+      minutesToHHmm(range.endMin),
+    )
+    setBlocking(false)
+    if (done) setChosen(null)
+  }
+
+  const dismiss = useCallback(() => {
+    if (!blocking) setChosen(null)
+  }, [blocking])
 
   function endHold() {
     if (hold.current) window.clearTimeout(hold.current.timer)
@@ -88,6 +116,7 @@ export function AgendaSlotLayer({
   const selectedMin = selectedStartTime ? hhmmToMinutes(selectedStartTime) : null
   const ghost = (() => {
     if (drag) return dragRange({ ...drag, slotMinutes, bookable })
+    if (chosen) return chosen
     if (selectedMin !== null) {
       return {
         startMin: selectedMin,
@@ -97,7 +126,8 @@ export function AgendaSlotLayer({
     if (hoverMin !== null) return { startMin: hoverMin, endMin: hoverMin + slotMinutes }
     return null
   })()
-  const solid = drag !== null || selectedMin !== null
+  const solid = drag !== null || chosen !== null || selectedMin !== null
+  const toPx = (min: number) => (min - grid.startHour * 60) * grid.minutePx
 
   return (
     <>
@@ -173,7 +203,7 @@ export function AgendaSlotLayer({
             solid ? 'bg-interactive/20 border-solid shadow-sm' : 'bg-interactive/5 border-dashed',
           )}
           style={{
-            top: (ghost.startMin - grid.startHour * 60) * grid.minutePx,
+            top: toPx(ghost.startMin),
             height: (ghost.endMin - ghost.startMin) * grid.minutePx,
           }}
         >
@@ -181,6 +211,15 @@ export function AgendaSlotLayer({
             {minutesToHHmm(ghost.startMin)}–{minutesToHHmm(ghost.endMin)}
           </span>
         </div>
+      ) : null}
+      {chosen ? (
+        <AgendaRangeMenu
+          top={toPx(chosen.endMin) + 4}
+          pending={blocking}
+          onBook={() => book(chosen)}
+          onBlock={() => void block(chosen)}
+          onDismiss={dismiss}
+        />
       ) : null}
     </>
   )
