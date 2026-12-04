@@ -12,6 +12,7 @@ import {
   getTodayInOrgTz,
   shiftDateInOrgTz,
 } from '@/domain'
+import type { CustomerPlanSummary } from '@/features/agenda/core/customer-plan'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -73,6 +74,7 @@ export type AgendaViewProps = {
   blockSegments: readonly BlockSegment[]
   services: CatalogServiceItem[]
   customers: Customer[]
+  customerPlans: Record<string, CustomerPlanSummary>
   businessName: string
   confirmationTemplate: string
   canManage: boolean
@@ -98,6 +100,7 @@ export function AgendaView({
   blockSegments,
   services,
   customers,
+  customerPlans,
   businessName,
   confirmationTemplate,
   canManage,
@@ -304,6 +307,7 @@ export function AgendaView({
           busyByMemberOperation={busyByMemberOperation}
           services={services}
           customers={customers}
+          customerPlans={customerPlans}
           date={date}
           timezone={timezone}
           appointmentGrid={appointmentGrid}

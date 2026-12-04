@@ -20,11 +20,18 @@ import {
   resolveInitialDateTime,
   resolveStartTimePicker,
 } from '@/features/agenda/core/appointment-dialog'
+import {
+  appointmentPlanHints,
+  serviceOptionDetail,
+  servicePlanFit,
+  type CustomerPlanSummary,
+} from '@/features/agenda/core/customer-plan'
 import { filterGridByBlocks } from '@/features/agenda/core/grid-slot'
 import { useFormValidity } from '@/hooks/use-form-validity'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import {
   Button,
+  cn,
   Dialog,
   DialogFooter,
   Input,
@@ -43,6 +50,7 @@ import { CustomerField } from './CustomerField'
 
 const MAIN_FORM_ID = 'appointment-dialog-main-form'
 const NO_BLOCKS: readonly BlockSegment[] = []
+const NO_PLANS: Record<string, CustomerPlanSummary> = {}
 
 const SHEET_COPY = {
   edit: {
@@ -57,6 +65,23 @@ const SHEET_COPY = {
   },
 }
 
+function PlanHint({
+  slot,
+  text,
+  className,
+}: {
+  slot: string
+  text: string | null
+  className?: string
+}) {
+  if (!text) return null
+  return (
+    <p data-slot={slot} className={cn('text-muted-foreground text-xs', className)}>
+      {text}
+    </p>
+  )
+}
+
 export function AppointmentDialog({
   open,
   onOpenChange,
@@ -65,6 +90,7 @@ export function AppointmentDialog({
   busyByMemberOperation = {},
   services,
   customers,
+  customerPlans = NO_PLANS,
   date,
   timezone,
   appointmentGrid,
@@ -85,6 +111,7 @@ export function AppointmentDialog({
   busyByMemberOperation?: Record<string, Appointment[]>
   services: CatalogServiceItem[]
   customers: Customer[]
+  customerPlans?: Record<string, CustomerPlanSummary>
   date: string
   timezone: string
   appointmentGrid: { slotMinutes: SlotMinutes; businessHours: BusinessHours } | null
@@ -129,14 +156,18 @@ export function AppointmentDialog({
         })),
     [customers],
   )
+  const customerPlan = customerPlans[customerId]
   const serviceOptions = useMemo<SearchComboboxOption[]>(
     () =>
       activeServices.map((s) => ({
         value: s.id,
         label: s.name,
-        detail: `${resolveCatalogItemForUnit(s, unitId).durationMinutes} min`,
+        detail: serviceOptionDetail(
+          resolveCatalogItemForUnit(s, unitId).priceCents,
+          servicePlanFit(customerPlan, s),
+        ),
       })),
-    [activeServices, unitId],
+    [activeServices, unitId, customerPlan],
   )
 
   const { date: initialDate, startTime: initialStartTime } = useMemo(
@@ -168,6 +199,11 @@ export function AppointmentDialog({
     activeServices,
     initialMemberOperationId,
   ])
+
+  const planHints = appointmentPlanHints(
+    customerPlan,
+    activeServices.find((s) => s.id === selectedServiceId),
+  )
 
   const selectedDuration = useMemo(() => {
     const svc = activeServices.find((s) => s.id === selectedServiceId)
@@ -296,6 +332,7 @@ export function AppointmentDialog({
             onValueChange={setCustomerId}
             allowCreate={!editMode && canRegisterCustomer}
           />
+          <PlanHint slot="customer-plan" className="-mt-1" text={planHints.customerLine} />
 
           <div className="flex flex-col gap-1">
             <Label htmlFor="appointment-service" className="text-ui font-medium">
@@ -312,6 +349,7 @@ export function AppointmentDialog({
               searchPlaceholder="Buscar serviço"
               emptyLabel="Nenhum serviço encontrado."
             />
+            <PlanHint slot="service-plan-note" text={planHints.serviceNote} />
           </div>
 
           <div className="flex flex-col gap-1">
