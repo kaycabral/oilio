@@ -863,6 +863,26 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"unit_billing_holds": {
+                  Row: {
+                    "created_at": string,"org_id": string,"reason": string | null,"unit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"org_id": string,"reason"?: string | null,"unit_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"org_id"?: string,"reason"?: string | null,"unit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "unit_billing_holds_unit_fk"
+      columns: ["org_id", "unit_id"]
+isOneToOne: true
+      referencedRelation: "units"
+      referencedColumns: ["org_id", "id"]
+    }
+                  ]
                 },"units": {
                   Row: {
                     "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at": string | null,"created_at": string,"email": string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"id": string,"mobile": string | null,"name": string,"org_id": string,"public_visible": boolean | null,"slug": string,"tax_identity": Json | null,"timezone": string,"updated_at": string
