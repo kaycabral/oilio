@@ -80,6 +80,7 @@ const baseProps = {
   blockSegments: [] as const,
   services: [],
   customers: [],
+  customerPlans: {},
   businessName: 'Test Co',
   confirmationTemplate: '',
   selfMemberOperationId: null,
