@@ -67,7 +67,7 @@ test.describe('Consumidores no item unificado (#1004)', () => {
     expect(appt?.commissionSnapshot?.kind).toBe('percentage')
   })
 
-  test('AC-06 — category-restricted plan blocks a service outside its coverage', async ({
+  test('AC-06 — the front desk books a service outside a category-restricted plan', async ({
     org,
     authedPage,
   }) => {
@@ -100,7 +100,8 @@ test.describe('Consumidores no item unificado (#1004)', () => {
     await chooseOption(dialog, 'Início', '10:00')
     await dialog.getByRole('button', { name: /^Agendar$/ }).click()
 
-    await expect(dialog.getByText(/fora das categorias cobertas pelo plano/i)).toBeVisible()
+    await expect(dialog).toBeHidden()
+    expect(await listAppointmentIds(org.orgId)).toHaveLength(1)
   })
 
   test('AC-07 — closing a comanda with service + product resolves both kinds', async ({
