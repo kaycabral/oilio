@@ -71,6 +71,7 @@ export function BillingPanelSection({ data }: { data: BillingSectionData }) {
       billingCycle={data.billingCycle}
       unitQuantity={data.unitQuantity}
       unitCount={data.unitCount}
+      billableUnitCount={data.billableUnitCount}
       orgName={data.orgName}
       currentPeriodEnd={data.currentPeriodEnd}
       cancelAtPeriodEnd={data.cancelAtPeriodEnd}

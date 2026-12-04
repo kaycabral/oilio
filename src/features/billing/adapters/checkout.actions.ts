@@ -7,7 +7,7 @@ import { stripePriceId } from '@/shared/billing/stripe-prices'
 import { formString } from '@/shared/form-data'
 import { getOrgBilling, isBillingEnabled } from '@/shared/org/billing-read'
 import { guardCapability } from '@/shared/org/membership'
-import { listUnitsForOrg } from '@/shared/org/unit-read'
+import { countBillableUnits } from '@/shared/org/unit-read'
 import { toRoute } from '@/shared/routes'
 import { requireEnv } from '@cbrl/env'
 import { logger } from '@cbrl/log'
@@ -68,7 +68,7 @@ export async function startCheckout(formData: FormData): Promise<CheckoutResult>
   let checkoutUrl: string
   try {
     const customerId = await resolveStripeCustomer(orgId, r.ctx.session.email)
-    const quantity = Math.max(1, (await listUnitsForOrg(orgId)).length)
+    const quantity = Math.max(1, await countBillableUnits(orgId))
 
     const stripe = getStripe()
     const session = await stripe.checkout.sessions.create({

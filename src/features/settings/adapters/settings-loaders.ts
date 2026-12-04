@@ -20,7 +20,7 @@ import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getOrgBilling, isBillingEnabled } from '@/shared/org/billing-read'
 import { getActiveOrgContext, hasMembershipCapability } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
-import { listUnitsForOrg } from '@/shared/org/unit-read'
+import { countBillableUnits, listUnitsForOrg } from '@/shared/org/unit-read'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 
 export type SettingsLoadResult<T> = { ok: true; data: T } | { ok: false; redirectTo: string }
@@ -136,6 +136,7 @@ export type BillingSectionData = {
   billingCycle: BillingCycle | null
   unitQuantity: number
   unitCount: number
+  billableUnitCount: number
   orgName: string | null
   currentPeriodEnd: string | null
   cancelAtPeriodEnd: boolean
@@ -160,9 +161,10 @@ export async function loadBillingSection(): Promise<SettingsLoadResult<BillingSe
     section: 'billing',
   })
 
-  const [billing, units, org] = await Promise.all([
+  const [billing, units, billableUnitCount, org] = await Promise.all([
     getOrgBilling(ctx.membership.orgId),
     listUnitsForOrg(ctx.membership.orgId),
+    countBillableUnits(ctx.membership.orgId),
     getOrg(ctx.membership.orgId),
   ])
 
@@ -181,6 +183,7 @@ export async function loadBillingSection(): Promise<SettingsLoadResult<BillingSe
       billingCycle: billing.billingCycle,
       unitQuantity: billing.unitQuantity,
       unitCount: units.length,
+      billableUnitCount,
       orgName: org?.name ?? null,
       currentPeriodEnd: billing.currentPeriodEnd,
       cancelAtPeriodEnd: billing.cancelAtPeriodEnd,

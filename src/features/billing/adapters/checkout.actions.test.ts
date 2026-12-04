@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   guardCapability: vi.fn(),
   getOrgBilling: vi.fn(),
-  listUnitsForOrg: vi.fn(),
+  countBillableUnits: vi.fn(),
   stripePriceId: vi.fn(),
   customersCreate:
     vi.fn<
@@ -23,7 +23,7 @@ vi.mock('@/shared/org/billing-read', () => ({
   getOrgBilling: mocks.getOrgBilling,
   isBillingEnabled: () => process.env.BILLING_ENABLED !== 'false',
 }))
-vi.mock('@/shared/org/unit-read', () => ({ listUnitsForOrg: mocks.listUnitsForOrg }))
+vi.mock('@/shared/org/unit-read', () => ({ countBillableUnits: mocks.countBillableUnits }))
 vi.mock('@/shared/billing/stripe-prices', () => ({ stripePriceId: mocks.stripePriceId }))
 vi.mock('@cbrl/env', () => ({ requireEnv: mocks.requireEnv }))
 vi.mock('@/shared/routes', () => ({ toRoute: (u: string) => u }))
@@ -100,7 +100,7 @@ describe('startCheckout', () => {
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: null }))
     mocks.customersCreate.mockResolvedValue({ id: 'cus_new' })
-    mocks.listUnitsForOrg.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }])
+    mocks.countBillableUnits.mockResolvedValue(2)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/x' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -119,7 +119,7 @@ describe('startCheckout', () => {
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: null }))
     mocks.customersSearch.mockResolvedValue({ data: [{ id: 'cus_from_stripe' }] })
-    mocks.listUnitsForOrg.mockResolvedValue([{ id: 'u1' }])
+    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/reuse' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -140,7 +140,7 @@ describe('startCheckout', () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: null }))
     mocks.customersSearch.mockResolvedValue({ data: [] })
     mocks.customersCreate.mockResolvedValue({ id: 'cus_new' })
-    mocks.listUnitsForOrg.mockResolvedValue([{ id: 'u1' }])
+    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/new' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -157,7 +157,7 @@ describe('startCheckout', () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: null }))
     mocks.customersSearch.mockResolvedValue({ data: [] })
     mocks.customersCreate.mockResolvedValue({ id: 'cus_new' })
-    mocks.listUnitsForOrg.mockResolvedValue([{ id: 'u1' }])
+    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/order' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -173,7 +173,7 @@ describe('startCheckout', () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_existing' }))
-    mocks.listUnitsForOrg.mockResolvedValue([{ id: 'u1' }])
+    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/y' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -188,7 +188,7 @@ describe('startCheckout', () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_annual')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
-    mocks.listUnitsForOrg.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }])
+    mocks.countBillableUnits.mockResolvedValue(3)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/z' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'annual' }))).rejects.toThrow(
@@ -214,7 +214,7 @@ describe('startCheckout', () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
-    mocks.listUnitsForOrg.mockResolvedValue([])
+    mocks.countBillableUnits.mockResolvedValue(0)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/q' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -230,7 +230,7 @@ describe('startCheckout', () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
-    mocks.listUnitsForOrg.mockResolvedValue([{ id: 'u1' }])
+    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: null })
 
     const res = await startCheckout(form({ tier: 'pro', cycle: 'monthly' }))
