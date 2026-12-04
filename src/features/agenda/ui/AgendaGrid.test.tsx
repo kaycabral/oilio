@@ -181,7 +181,7 @@ describe('AgendaGrid — tap a free slot to book', () => {
     )
   }
   const yOf = (minutesFromSix: number) => (minutesFromSix * 16) / 15 + 2
-  const fingerAt = (minutesFromSix: number) => yOf(minutesFromSix) + 40
+  const fingerAt = (minutesFromSix: number) => yOf(minutesFromSix) + 24
   const column = () => screen.getByRole('button', { name: 'Novo agendamento com Ana' })
 
   it('previews a 30-minute block on the clicked slot, then opens it', async () => {

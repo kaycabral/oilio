@@ -10,7 +10,7 @@ const LONG_PRESS_MS = 400
 const CLICK_OPEN_DELAY_MS = 300
 const TOUCH_OPEN_DELAY_MS = 450
 const MOVE_TOLERANCE_PX = 8
-const TOUCH_LIFT_PX = 40
+const TOUCH_LIFT_PX = 24
 
 type Press = { x: number; y: number; timer: number; active: boolean }
 type Pressed = { min: number; memberOperationId: string; dx: number }

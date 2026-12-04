@@ -97,7 +97,7 @@ describe('AgendaGrid — drag across professionals', () => {
     const onSelectSlot = vi.fn()
     renderColumns({ onSelectSlot })
     const column = screen.getByRole('button', { name: 'Novo agendamento com Ana' })
-    const y = ((11 * 60 - 6 * 60) * 16) / 15 + 2 + 40
+    const y = ((11 * 60 - 6 * 60) * 16) / 15 + 2 + 24
     fireEvent.pointerDown(column, { pointerType: 'touch', clientX: 50, clientY: y })
     expect(await screen.findByText('11:00–11:30')).toBeInTheDocument()
     fireEvent.pointerMove(column, { pointerType: 'touch', clientX: 250, clientY: y })
