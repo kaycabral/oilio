@@ -1,16 +1,11 @@
 import { expect, test } from '../fixtures'
 import { expectNotFound } from '../helpers/not-found'
 
-const GATED_ROUTES = [
-  '/plans',
-  '/plans/new',
-  '/subscriptions',
-  '/subscriptions/new',
-  '/copilot',
-  '/reports',
-] as const
+const GATED_ROUTES = ['/copilot', '/reports'] as const
 
-const GATED_NAV_LABELS = ['Planos', 'Assinaturas', 'Relatórios', 'Copiloto'] as const
+const GATED_NAV_LABELS = ['Relatórios', 'Copiloto'] as const
+
+const FREE_QUOTA_NAV_LABELS = ['Planos', 'Assinaturas'] as const
 
 test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () => {
   test.describe('Free Negócio — off-plan surfaces hidden + 404', () => {
@@ -30,6 +25,15 @@ test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () =
       }
       await expect(authedPage.getByRole('link', { name: 'Vendas' })).toBeVisible()
       await expect(authedPage.getByRole('link', { name: 'Clientes' })).toBeVisible()
+    })
+
+    test('planos e assinaturas ficam abertos no Grátis, dentro da cota', async ({ authedPage }) => {
+      await authedPage.goto('/agenda')
+      for (const label of FREE_QUOTA_NAV_LABELS) {
+        await expect(authedPage.getByRole('link', { name: label }).first()).toBeVisible()
+      }
+      const plansRes = await authedPage.goto('/plans')
+      expect(plansRes?.status()).toBe(200)
     })
 
     test('billing surface segue acessível (não é gated) e oferece o upgrade', async ({

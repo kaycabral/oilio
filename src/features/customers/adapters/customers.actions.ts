@@ -2,6 +2,7 @@
 
 import { isUnitPubliclyLive, parseBirthDate } from '@/domain'
 import { generateInviteToken } from '@/features/invites/adapters/invite-token'
+import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { sessionDb } from '@/shared/db/client'
 import {
   CUSTOMERS_ORG_MOBILE_UNIQUE,
@@ -73,6 +74,9 @@ export async function registerWalkInCustomer(
   const parsed = parseCustomerForm(input)
   if ('error' in parsed) return { ok: false, error: parsed.error }
 
+  const quotaError = await assertFreeQuota(r.ctx.membership.orgId, 'customers')
+  if (quotaError) return { ok: false, error: quotaError }
+
   const result = await upsertCustomerWithUser({
     orgId: r.ctx.membership.orgId,
     name: parsed.name,
@@ -143,6 +147,9 @@ export async function issueCustomerInvite(input: {
 
   const parsed = parseInviteForm(input.customer)
   if ('error' in parsed) return { ok: false, error: parsed.error }
+
+  const quotaError = await assertFreeQuota(orgId, 'customers')
+  if (quotaError) return { ok: false, error: quotaError }
 
   const units = await listUnitsForOrg(orgId)
   const unit = units.find((u) => u.slug === unitSlug)

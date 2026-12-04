@@ -73,8 +73,6 @@ describe('getNavSections', () => {
   describe('billing/tier axis', () => {
     it('hides plan-gated surfaces from a Free owner', () => {
       const free = labels('owner', withAgenda, 'free')
-      expect(free).not.toContain('Planos')
-      expect(free).not.toContain('Assinaturas')
       expect(free).not.toContain('Relatórios')
       expect(free).not.toContain('Copiloto')
     })
@@ -91,10 +89,10 @@ describe('getNavSections', () => {
       )
     })
 
-    it('drops the Cadastros section entry for Planos on Free but keeps the section', () => {
+    it('keeps Planos in Cadastros on Free (one plan is included, capped by quota)', () => {
       const sections = sectionsFor('owner', withAgenda, 'free')
       const cadastros = sections.find((s) => s.label === 'Cadastros')
-      expect(cadastros?.items.map((i) => i.label)).toEqual(['Clientes', 'Catálogo'])
+      expect(cadastros?.items.map((i) => i.label)).toEqual(['Clientes', 'Catálogo', 'Planos'])
     })
   })
 

@@ -38,7 +38,7 @@ export async function seedZeSegundoNegocio(): Promise<void> {
   await seedOrgBilling({
     orgId: ORG_ID,
     orgName: 'Zé Tattoo Studio',
-    tier: 'advanced',
+    tier: 'pro',
     billingCycle: 'monthly',
     unitQuantity: 2,
     actorId: OWNER.uid,

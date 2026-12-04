@@ -2,7 +2,6 @@ import { TIERS as BILLING_TIERS, type Tier as BillingTier } from '@/domain/billi
 import { Badge, Button, Card, Typography, cn } from '@cbrl/design'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { Check, Clock } from 'lucide-react'
-import { PricingAudienceTabs } from './PricingAudienceTabs'
 import { PricingCycleToggle, type BillingCycle } from './PricingCycleToggle'
 
 type TierPrice = {
@@ -20,7 +19,7 @@ type Tier = {
   highlighted?: boolean
   features: readonly string[]
   comingSoon?: readonly string[]
-  contactHref?: string
+  comingSoonCta?: boolean
 }
 
 const FREE_PRICE: TierPrice = {
@@ -28,10 +27,6 @@ const FREE_PRICE: TierPrice = {
   priceSuffix: '/mês',
   priceNote: 'Grátis para sempre, 1 unidade.',
 }
-
-const CONTACT_PRICE: TierPrice = { priceLabel: 'Sob medida' }
-
-const SALES_WHATSAPP = '5592984896424'
 
 const BUSINESS_TIERS: readonly Tier[] = [
   {
@@ -52,7 +47,7 @@ const BUSINESS_TIERS: readonly Tier[] = [
     comingSoon: ['Marketplace de fornecedores'],
   },
   {
-    tier: 'advanced',
+    tier: 'pro',
     name: 'Pro',
     pricing: {
       monthly: {
@@ -89,6 +84,7 @@ const BUSINESS_TIERS: readonly Tier[] = [
   },
   {
     name: 'Max',
+    comingSoonCta: true,
     pricing: {
       monthly: {
         priceLabel: 'R$ 249',
@@ -102,7 +98,7 @@ const BUSINESS_TIERS: readonly Tier[] = [
       },
     },
     description: 'Para quem quer IA atendendo, vendendo e cuidando do caixa no automático.',
-    cta: 'Assinar o Max',
+    cta: 'Em breve',
     features: ['Tudo do Pro, e mais:', 'Atendimento com prioridade máxima'],
     comingSoon: [
       'IA que atende e agenda pelo WhatsApp, Telegram e chat',
@@ -114,57 +110,17 @@ const BUSINESS_TIERS: readonly Tier[] = [
   },
 ] as const
 
-const SCALE_TIERS: readonly Tier[] = [
-  {
-    name: 'Escala',
-    pricing: {
-      monthly: {
-        priceLabel: 'R$ 299',
-        priceSuffix: '/mês por unidade',
-        priceNote: 'A partir de 3 unidades · preço cheio por unidade',
-      },
-      annual: {
-        priceLabel: 'R$ 249',
-        priceSuffix: '/mês por unidade',
-        priceNote: 'Cobrado anualmente · a partir de 3 unidades',
-      },
-    },
-    description: 'Para redes e franquias com várias unidades sob a mesma gestão.',
-    cta: 'Falar com a gente',
-    highlighted: true,
-    contactHref: `https://wa.me/${SALES_WHATSAPP}`,
-    features: [
-      'Tudo do Max, e mais:',
-      'Unidades ilimitadas na mesma conta',
-      'Gestão central de equipe, serviços e preços',
-      'Implantação e treinamento da equipe',
-    ],
-    comingSoon: ['Relatórios consolidados de várias unidades', 'Permissões por unidade e gerente'],
-  },
-  {
-    name: 'Sob medida',
-    pricing: { monthly: CONTACT_PRICE, annual: CONTACT_PRICE },
-    description: 'Muitas unidades ou precisa de algo específico? Montamos com você.',
-    cta: 'Falar com a gente',
-    contactHref: `https://wa.me/${SALES_WHATSAPP}`,
-    features: [
-      'Tudo do Escala, e mais:',
-      'Gerente de conta dedicado',
-      'Integrações e relatórios sob medida',
-      'Condições comerciais negociadas',
-    ],
-  },
-] as const
-
-const TIERS: readonly Tier[] = [...BUSINESS_TIERS, ...SCALE_TIERS]
+const TIERS: readonly Tier[] = BUSINESS_TIERS
 
 export const CHARGEABLE_TIER_SLUGS: readonly BillingTier[] = TIERS.flatMap((t) =>
   t.tier ? [t.tier] : [],
 )
 
+const SOLD_LATER: readonly BillingTier[] = ['max']
+
 export function tiersMatchDomain(): boolean {
   const fromUi = [...CHARGEABLE_TIER_SLUGS].sort()
-  const fromDomain = [...BILLING_TIERS].sort()
+  const fromDomain = BILLING_TIERS.filter((t) => !SOLD_LATER.includes(t)).sort()
   return fromUi.length === fromDomain.length && fromUi.every((slug, i) => slug === fromDomain[i])
 }
 
@@ -214,12 +170,7 @@ function ctaHref(tier?: BillingTier): string {
 export function PricingTiers() {
   return (
     <PricingCycleToggle>
-      <PricingAudienceTabs
-        business={<TierGrid tiers={BUSINESS_TIERS} label="Planos" className="lg:grid-cols-3" />}
-        scale={
-          <TierGrid tiers={SCALE_TIERS} label="Planos para redes" className="mx-auto max-w-4xl" />
-        }
-      />
+      <TierGrid tiers={BUSINESS_TIERS} label="Planos" className="lg:grid-cols-3" />
     </PricingCycleToggle>
   )
 }
@@ -269,11 +220,9 @@ function TierGrid({
               </div>
 
               <div className="px-6 pt-4">
-                {tier.contactHref ? (
-                  <Button asChild variant="outline" className="w-full">
-                    <a href={tier.contactHref} target="_blank" rel="noreferrer">
-                      {tier.cta}
-                    </a>
+                {tier.comingSoonCta ? (
+                  <Button variant="outline" className="w-full" disabled>
+                    {tier.cta}
                   </Button>
                 ) : (
                   authEnabled && (
@@ -282,7 +231,7 @@ function TierGrid({
                       variant={tier.highlighted ? 'default' : 'outline'}
                       className="w-full"
                     >
-                      <a href={ctaHref(tier.tier ?? 'advanced')}>{tier.cta}</a>
+                      <a href={ctaHref(tier.tier)}>{tier.cta}</a>
                     </Button>
                   )
                 )}

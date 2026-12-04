@@ -2,7 +2,7 @@ import type { Order, OrderItem } from '@/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  getOrgTier: vi.fn<() => Promise<'free' | 'pro' | 'advanced'>>(),
+  getOrgTier: vi.fn<() => Promise<'free' | 'pro' | 'max'>>(),
   loadActiveSubscriptionForCustomer: vi.fn(),
   listOrgMembers: vi.fn<() => Promise<Array<{ userId: string; name: string; role?: string }>>>(),
 }))
@@ -59,16 +59,12 @@ describe('order close — conditional tier gate (brief 0088 AC-02)', () => {
     mocks.listOrgMembers.mockResolvedValue([])
   })
 
-  it('Free: efeito de consumo suprimido — não consome nem materializa a assinatura', async () => {
+  it('Free: passa do gate (1 plano incluso) e resolve a assinatura ativa do cliente', async () => {
     mocks.getOrgTier.mockResolvedValue('free')
 
-    const plan = await resolveSubscriptionConsumption('org-1', orderWith([coveredItem()]), false)
+    await resolveSubscriptionConsumption('org-1', orderWith([coveredItem()]), false)
 
-    expect(typeof plan).not.toBe('string')
-    if (typeof plan !== 'string') {
-      expect(plan.subscriptionToConsume).toBeNull()
-    }
-    expect(mocks.loadActiveSubscriptionForCustomer).not.toHaveBeenCalled()
+    expect(mocks.loadActiveSubscriptionForCustomer).toHaveBeenCalledWith('org-1', 'cust-1')
   })
 
   it('Pro: passa do gate e resolve a assinatura ativa do cliente (fluxo completo no integration)', async () => {

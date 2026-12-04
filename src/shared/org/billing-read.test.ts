@@ -87,7 +87,7 @@ describe('getOrgBilling', () => {
   it('decodes a canceled, cancel-at-period-end annual row faithfully', async () => {
     mocks.readRows.mockResolvedValue([
       billingRow({
-        tier: 'advanced',
+        tier: 'max',
         status: 'canceled',
         billing_cycle: 'annual',
         cancel_at_period_end: true,
@@ -96,7 +96,7 @@ describe('getOrgBilling', () => {
 
     const billing = await getOrgBilling('org-1')
 
-    expect(billing.tier).toBe('advanced')
+    expect(billing.tier).toBe('max')
     expect(billing.status).toBe('canceled')
     expect(billing.billingCycle).toBe('annual')
     expect(billing.cancelAtPeriodEnd).toBe(true)
@@ -105,8 +105,8 @@ describe('getOrgBilling', () => {
 
 describe('getOrgTier', () => {
   it('returns just the tier from the row', async () => {
-    mocks.readRows.mockResolvedValue([billingRow({ tier: 'advanced' })])
-    expect(await getOrgTier('org-1')).toBe('advanced')
+    mocks.readRows.mockResolvedValue([billingRow({ tier: 'max' })])
+    expect(await getOrgTier('org-1')).toBe('max')
   })
 
   it('returns free when no row exists', async () => {
@@ -116,16 +116,16 @@ describe('getOrgTier', () => {
 })
 
 describe('BILLING_ENABLED=false (billing paused)', () => {
-  it('grants every org the complimentary Advanced tier without touching the DB', async () => {
+  it('grants every org the complimentary Pro tier without touching the DB', async () => {
     vi.stubEnv('BILLING_ENABLED', 'false')
     try {
       const billing = await getOrgBilling('org-1')
       expect(billing).toMatchObject({
-        tier: 'advanced',
+        tier: 'pro',
         stripeCustomerId: null,
         stripeSubscriptionId: null,
       })
-      expect(await getOrgTier('org-1')).toBe('advanced')
+      expect(await getOrgTier('org-1')).toBe('pro')
       expect(mocks.readRows).not.toHaveBeenCalled()
     } finally {
       vi.unstubAllEnvs()

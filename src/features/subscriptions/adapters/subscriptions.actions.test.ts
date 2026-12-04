@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   readRows: vi.fn<() => Record<string, unknown>[]>(() => []),
   queries: [] as FakeQuery[],
   getSubscriptionPlanById: vi.fn(),
-  getOrgTier: vi.fn<() => Promise<'free' | 'pro' | 'advanced'>>(() => Promise.resolve('advanced')),
+  getOrgTier: vi.fn<() => Promise<'free' | 'pro' | 'max'>>(() => Promise.resolve('max')),
 }))
 
 vi.mock('@/shared/org/membership', () => ({

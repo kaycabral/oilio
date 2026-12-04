@@ -71,7 +71,7 @@ export async function seedCbrl(): Promise<void> {
   await seedOrgBilling({
     orgId: ORG_ID,
     orgName: 'cbrl',
-    tier: 'advanced',
+    tier: 'pro',
     billingCycle: 'monthly',
     unitQuantity: 1,
     actorId: OWNER.uid,

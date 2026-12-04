@@ -27,7 +27,7 @@ export function isBillingEnabled(): boolean {
 }
 
 export function complimentaryOrgBilling(orgId: string): StoredOrgBilling {
-  return { ...freeOrgBilling(orgId), tier: 'advanced' }
+  return { ...freeOrgBilling(orgId), tier: 'pro' }
 }
 
 export async function getOrgBilling(orgId: string): Promise<StoredOrgBilling> {

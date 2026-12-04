@@ -18,13 +18,13 @@ import Stripe from 'stripe'
 // The env var holding each chargeable tier+cycle's Stripe Price id. Mirrors
 // `PRICE_ENV` in shared/billing/stripe-prices.ts — kept inline because that
 // module is `server-only` and can't be imported from the seed (a tsx script).
-const PRICE_ENV: Record<Exclude<Tier, 'free'>, Record<BillingCycle, string>> = {
+const PRICE_ENV: Partial<Record<Exclude<Tier, 'free'>, Record<BillingCycle, string>>> = {
   pro: { monthly: 'STRIPE_PRICE_PRO_MONTHLY', annual: 'STRIPE_PRICE_PRO_ANNUAL' },
-  advanced: { monthly: 'STRIPE_PRICE_ADVANCED_MONTHLY', annual: 'STRIPE_PRICE_ADVANCED_ANNUAL' },
 }
 
 function seedPriceId(tier: Exclude<Tier, 'free'>, cycle: BillingCycle): string | null {
-  return process.env[PRICE_ENV[tier][cycle]] ?? null
+  const envVar = PRICE_ENV[tier]?.[cycle]
+  return envVar ? (process.env[envVar] ?? null) : null
 }
 
 // Stripe's canonical test card (Visa 4242) as a ready-made PaymentMethod token —

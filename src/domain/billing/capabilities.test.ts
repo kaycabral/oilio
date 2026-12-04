@@ -4,11 +4,11 @@ import { CAPABILITIES, type Capability, TIER_CAPABILITIES, hasCapability } from 
 import { TIERS, type Tier } from './tiers'
 
 describe('billing capabilities', () => {
-  it('Free has no gated capabilities (ungated baseline)', () => {
-    expect(TIER_CAPABILITIES.free.size).toBe(0)
+  it('Free only has recurring plans (capped by the free quota)', () => {
+    expect([...TIER_CAPABILITIES.free]).toEqual(['plans.recurring'])
   })
 
-  it('Pro unlocks the six paid capabilities', () => {
+  it('Pro unlocks every paid capability', () => {
     expect([...TIER_CAPABILITIES.pro].sort()).toEqual(
       [
         'commissions',
@@ -17,17 +17,13 @@ describe('billing capabilities', () => {
         'reports.sales',
         'units.unlimited',
         'team.unlimited',
+        'support.priority',
       ].sort(),
     )
   })
 
-  it('Avançado is a strict superset of Pro (adds support.priority)', () => {
-    for (const cap of TIER_CAPABILITIES.pro) {
-      expect(TIER_CAPABILITIES.advanced.has(cap)).toBe(true)
-    }
-    expect(TIER_CAPABILITIES.advanced.has('support.priority')).toBe(true)
-    expect(TIER_CAPABILITIES.pro.has('support.priority')).toBe(false)
-    expect(TIER_CAPABILITIES.advanced.size).toBe(TIER_CAPABILITIES.pro.size + 1)
+  it('Max has the same capabilities as Pro until its own features ship', () => {
+    expect([...TIER_CAPABILITIES.max].sort()).toEqual([...TIER_CAPABILITIES.pro].sort())
   })
 
   it('does NOT expose "Em breve" roadmap items as capabilities (AC-04)', () => {
@@ -40,7 +36,7 @@ describe('billing capabilities', () => {
   describe('hasCapability — full 3 tiers × 6 capabilities matrix', () => {
     const expected: Record<Tier, Record<Capability, boolean>> = {
       free: {
-        'plans.recurring': false,
+        'plans.recurring': true,
         commissions: false,
         'copilot.profit_goal': false,
         'reports.sales': false,
@@ -55,9 +51,9 @@ describe('billing capabilities', () => {
         'reports.sales': true,
         'units.unlimited': true,
         'team.unlimited': true,
-        'support.priority': false,
+        'support.priority': true,
       },
-      advanced: {
+      max: {
         'plans.recurring': true,
         commissions: true,
         'copilot.profit_goal': true,

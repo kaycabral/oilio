@@ -34,8 +34,8 @@ const UPGRADE_COPY: Record<Capability, { title: string; description: string }> =
     description: 'O plano Grátis permite você + 1 membro. Faça upgrade para adicionar mais.',
   },
   'support.priority': {
-    title: 'Suporte prioritário é um recurso do Avançado',
-    description: 'Faça upgrade para o plano Avançado e tenha atendimento prioritário.',
+    title: 'Suporte prioritário é um recurso do Pro',
+    description: 'Faça upgrade para o plano Pro e tenha atendimento prioritário.',
   },
 }
 

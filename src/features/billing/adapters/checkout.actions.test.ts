@@ -186,12 +186,12 @@ describe('startCheckout', () => {
 
   it('creates a subscription Checkout Session with quantity = active units', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
-    mocks.stripePriceId.mockReturnValue('price_advanced_annual')
+    mocks.stripePriceId.mockReturnValue('price_pro_annual')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
     mocks.listUnitsForOrg.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }])
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/z' })
 
-    await expect(startCheckout(form({ tier: 'advanced', cycle: 'annual' }))).rejects.toThrow(
+    await expect(startCheckout(form({ tier: 'pro', cycle: 'annual' }))).rejects.toThrow(
       'NEXT_REDIRECT',
     )
 
@@ -200,7 +200,7 @@ describe('startCheckout', () => {
     expect(arg).toMatchObject({
       mode: 'subscription',
       customer: 'cus_1',
-      line_items: [{ price: 'price_advanced_annual', quantity: 3 }],
+      line_items: [{ price: 'price_pro_annual', quantity: 3 }],
       allow_promotion_codes: true,
       client_reference_id: 'org-1',
       subscription_data: { metadata: { orgId: 'org-1' } },

@@ -21,12 +21,13 @@ const PRO_CAPABILITIES: readonly Capability[] = [
   'reports.sales',
   'units.unlimited',
   'team.unlimited',
+  'support.priority',
 ]
 
 export const TIER_CAPABILITIES: Record<Tier, ReadonlySet<Capability>> = {
-  free: new Set<Capability>(),
+  free: new Set<Capability>(['plans.recurring']),
   pro: new Set<Capability>(PRO_CAPABILITIES),
-  advanced: new Set<Capability>([...PRO_CAPABILITIES, 'support.priority']),
+  max: new Set<Capability>(PRO_CAPABILITIES),
 }
 
 export function hasCapability(tier: Tier, capability: Capability): boolean {

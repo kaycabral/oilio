@@ -108,7 +108,7 @@ export async function seedPlan(plan: SubscriptionPlan, _actorId: string): Promis
 export async function seedOrgBilling(args: {
   orgId: string
   orgName: string
-  tier: 'pro' | 'advanced'
+  tier: 'pro'
   billingCycle: BillingCycle
   unitQuantity: number
   actorId: string

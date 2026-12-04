@@ -23,6 +23,7 @@ import {
   parseCommissionFromForm,
   parseUnitOverrides,
 } from '@/features/catalog/core/catalog-item-form'
+import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { isForeignKeyViolation } from '@/shared/db/errors'
 import { newId } from '@/shared/db/new-id'
@@ -184,6 +185,8 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
   const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
+  const quotaError = await assertFreeQuota(orgId, 'catalogItems')
+  if (quotaError) return { ok: false, error: quotaError }
   const unitScope = await createUnitScope(r.ctx.membership)
   if (typeof unitScope === 'string') return { ok: false, error: unitScope }
   const parsed = await parseCatalogItemForm(orgId, formData, {

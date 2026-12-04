@@ -133,7 +133,7 @@ export async function seedBarbearia(): Promise<void> {
   await seedOrgBilling({
     orgId: ORG_ID,
     orgName: 'Barbearia do Zé',
-    tier: 'advanced',
+    tier: 'pro',
     billingCycle: 'monthly',
     unitQuantity: 3,
     actorId: OWNER.uid,

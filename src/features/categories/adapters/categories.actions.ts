@@ -2,6 +2,7 @@
 
 import { type Category } from '@/domain'
 import { parseCategoryForm } from '@/features/categories/core/category-form'
+import { assertFreeQuota } from '@/shared/billing/free-quota'
 import {
   countActiveCatalogItemsInCategory,
   countCatalogItemsInCategory,
@@ -51,6 +52,8 @@ export async function createCategory(formData: FormData): Promise<CategoryMutati
   const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
+  const quotaError = await assertFreeQuota(orgId, 'categories')
+  if (quotaError) return { ok: false, error: quotaError }
   const parsed = parseCategoryForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 

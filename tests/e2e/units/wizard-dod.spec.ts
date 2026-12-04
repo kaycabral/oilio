@@ -79,7 +79,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
   })
 
   test.describe('Cenário 2 — org paga cria 2ª unidade: custo transparente com aceite', () => {
-    test.use({ orgInput: { unitCount: 1, tier: 'advanced' } })
+    test.use({ orgInput: { unitCount: 1, tier: 'pro' } })
 
     test('bloco de custo + CTA travado até o aceite', async ({ authedPage }) => {
       await mockCep(authedPage)

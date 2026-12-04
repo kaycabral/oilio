@@ -1,4 +1,4 @@
-// Idempotent sync of the Stripe catalog (Products + graduated Prices) for the
+// Idempotent sync of the Stripe catalog (Products + per-unit Prices) for the
 // Assinatura Oilio (SaaS billing, lojista → Oilio). ONE declarative source of
 // truth → upsert into whatever account STRIPE_SECRET_KEY points at (test OR
 // live — the script is environment-agnostic by design). This is how the test
@@ -6,9 +6,8 @@
 // dashboard, so test and prod never drift.
 //
 // Canonical prices: docs/stripe-setup.md (derived from the Wiki PRD
-// `Produto/PRD-Monetizacao-SaaS` §5). Graduated per-unit: 1st unit base price,
-// each extra unit at the marginal price; Stripe computes the total from the
-// checkout `quantity`.
+// `Produto/PRD-Monetizacao-SaaS` §5). Full price per unit, no extra-unit
+// discount; Stripe computes the total from the checkout `quantity`.
 //
 // Idempotency contract: every managed object carries `metadata.managed_by =
 // 'oilio-sync'` plus `tier`/`cycle`. The sync matches on that metadata (NOT on
@@ -35,15 +34,14 @@ type Cycle = 'monthly' | 'annual'
 type PriceSpec = {
   cycle: Cycle
   interval: Stripe.PriceCreateParams.Recurring.Interval
-  // Graduated tiers in CENTS (BRL). up_to:1 = base (1st unit), then the marginal.
-  baseUnitAmount: number
-  extraUnitAmount: number
+  // Per-unit amount in CENTS (BRL); Stripe multiplies by the checkout quantity.
+  unitAmount: number
   // The env var this price id feeds, printed after --apply for convenience.
   envVar: string
 }
 
 type ProductSpec = {
-  tier: 'pro' | 'advanced'
+  tier: 'pro'
   name: string
   description: string
   prices: PriceSpec[]
@@ -56,47 +54,21 @@ const CATALOG: ProductSpec[] = [
     tier: 'pro',
     name: 'Oilio Pro',
     description:
-      'Assinatura Oilio — plano Pro (cobrança por unidade): profissionais ilimitados, assinaturas recorrentes, comissões, relatórios de vendas e copiloto de meta de lucro.',
+      'Plano Pro do Oilio, cobrado por unidade (loja). Inclui equipe, clientes e catálogo ilimitados, planos de assinatura para seus clientes, comissões da equipe, relatórios de vendas, copiloto de meta de lucro e suporte prioritário.',
     prices: [
       {
         cycle: 'monthly',
         interval: 'month',
-        // R$ 89 base, R$ 59 extra.
-        baseUnitAmount: 8900,
-        extraUnitAmount: 5900,
+        // R$ 149 per unit, no extra-unit discount.
+        unitAmount: 14900,
         envVar: 'STRIPE_PRICE_PRO_MONTHLY',
       },
       {
         cycle: 'annual',
         interval: 'year',
-        // R$ 890/ano base (R$ 74/mês × 10), R$ 590/ano extra (R$ 49/mês × 10).
-        baseUnitAmount: 89000,
-        extraUnitAmount: 59000,
+        // R$ 1.490/ano per unit (R$ 149 × 10 — 2 months free).
+        unitAmount: 149000,
         envVar: 'STRIPE_PRICE_PRO_ANNUAL',
-      },
-    ],
-  },
-  {
-    tier: 'advanced',
-    name: 'Oilio Avançado',
-    description:
-      'Assinatura Oilio — plano Avançado (cobrança por unidade): tudo do Pro mais suporte prioritário.',
-    prices: [
-      {
-        cycle: 'monthly',
-        interval: 'month',
-        // R$ 149 base, R$ 99 extra.
-        baseUnitAmount: 14900,
-        extraUnitAmount: 9900,
-        envVar: 'STRIPE_PRICE_ADVANCED_MONTHLY',
-      },
-      {
-        cycle: 'annual',
-        interval: 'year',
-        // R$ 1.490/ano base (R$ 124/mês × 10), R$ 990/ano extra (R$ 82/mês × 10).
-        baseUnitAmount: 149000,
-        extraUnitAmount: 99000,
-        envVar: 'STRIPE_PRICE_ADVANCED_ANNUAL',
       },
     ],
   },
@@ -130,11 +102,7 @@ async function findManagedPrice(
   })
   const hit = res.data[0]
   if (!hit) return null
-  // `prices.search` (and list) omit graduated `tiers` — they only come back on a
-  // retrieve with an explicit expand. Without this, priceMatches() compares
-  // against undefined tiers and reports a false MISMATCH, so --apply would
-  // duplicate every Price. Re-fetch with the tiers expanded.
-  return stripe.prices.retrieve(hit.id, { expand: ['tiers'] })
+  return hit
 }
 
 // Does an existing Price already match the spec's amounts/interval? Prices are
@@ -142,12 +110,7 @@ async function findManagedPrice(
 function priceMatches(price: Stripe.Price, spec: PriceSpec): boolean {
   if (price.currency !== 'brl') return false
   if (price.recurring?.interval !== spec.interval) return false
-  if (price.billing_scheme !== 'tiered' || price.tiers_mode !== 'graduated') return false
-  const tiers = price.tiers ?? []
-  const base = tiers.find((t) => t.up_to === 1)?.unit_amount
-  // Stripe returns the `up_to: 'inf'` tier as `up_to: null`.
-  const extra = tiers.find((t) => t.up_to === null)?.unit_amount
-  return base === spec.baseUnitAmount && extra === spec.extraUnitAmount
+  return price.billing_scheme === 'per_unit' && price.unit_amount === spec.unitAmount
 }
 
 async function ensureProduct(stripe: Stripe, spec: ProductSpec): Promise<string> {
@@ -192,21 +155,16 @@ async function ensurePrice(
   }
   if (!apply) {
     log(
-      `  price [${tier}/${spec.cycle}] WOULD CREATE graduated ${spec.baseUnitAmount}/${spec.extraUnitAmount} BRL ${spec.interval}`,
+      `  price [${tier}/${spec.cycle}] WOULD CREATE per-unit ${spec.unitAmount} BRL ${spec.interval}`,
     )
     return [spec.envVar, `(dry-run:${tier}/${spec.cycle})`]
   }
   const created = await stripe.prices.create({
     product: productId,
     currency: 'brl',
-    nickname: `${tier} ${spec.cycle} (por unidade, graduated)`,
+    nickname: `${tier} ${spec.cycle} (por unidade, sem desconto por unidade)`,
     recurring: { interval: spec.interval },
-    billing_scheme: 'tiered',
-    tiers_mode: 'graduated',
-    tiers: [
-      { up_to: 1, unit_amount: spec.baseUnitAmount },
-      { up_to: 'inf', unit_amount: spec.extraUnitAmount },
-    ],
+    unit_amount: spec.unitAmount,
     metadata: { managed_by: MANAGED_BY, tier, cycle: spec.cycle },
   })
   log(`  price [${tier}/${spec.cycle}] CREATED ${created.id}`)
