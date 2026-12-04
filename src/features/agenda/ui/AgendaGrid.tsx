@@ -25,6 +25,7 @@ const TOTAL_MINUTES = (GRID_END_HOUR - GRID_START_HOUR) * 60
 const MINUTE_PX = 16 / 15
 const TOTAL_HEIGHT_PX = TOTAL_MINUTES * MINUTE_PX
 const GRID_WINDOW = { startHour: GRID_START_HOUR, endHour: GRID_END_HOUR, minutePx: MINUTE_PX }
+const NOW_HEADER_PX = 40
 const COLUMN_MIN_WIDTH = 'clamp(8.5rem, 40vw, 10rem)'
 
 export type AgendaSlot = { memberOperationId: string; startTime: string }
@@ -166,6 +167,8 @@ export function AgendaGrid({
   onMoveAppointment,
   selectedSlot = null,
   selectedDurationMinutes = null,
+  scrollToNowKey = 0,
+  onNowInViewChange,
 }: {
   memberOperations: MemberOperation[]
   appointments: Appointment[]
@@ -182,6 +185,8 @@ export function AgendaGrid({
   onMoveAppointment?: (appointment: Appointment, startMin: number) => void
   selectedSlot?: AgendaSlot | null
   selectedDurationMinutes?: number | null
+  scrollToNowKey?: number
+  onNowInViewChange?: (inView: boolean) => void
 }) {
   const nowMin = useNowMinutes(date === getTodayInOrgTz(timezone) ? timezone : null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -195,6 +200,35 @@ export function AgendaGrid({
     const anchorMin = nowMin ?? firstOpen ?? 8 * 60
     el.scrollTop = Math.max(0, (anchorMin - GRID_START_HOUR * 60 - 30) * MINUTE_PX)
   }, [date, timezone, dayHours])
+
+  const handledScrollKey = useRef(scrollToNowKey)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || handledScrollKey.current === scrollToNowKey || nowMin === null) return
+    handledScrollKey.current = scrollToNowKey
+    el.scrollTo({
+      top: Math.max(0, (nowMin - GRID_START_HOUR * 60 - 30) * MINUTE_PX),
+      behavior: 'smooth',
+    })
+  }, [scrollToNowKey, nowMin])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || !onNowInViewChange) return
+    const report = () => {
+      const line = el.querySelector('[role="separator"]')
+      if (!line) {
+        onNowInViewChange(false)
+        return
+      }
+      const box = el.getBoundingClientRect()
+      const at = line.getBoundingClientRect()
+      onNowInViewChange(at.top >= box.top + NOW_HEADER_PX && at.bottom <= box.bottom)
+    }
+    report()
+    el.addEventListener('scroll', report, { passive: true })
+    return () => el.removeEventListener('scroll', report)
+  }, [nowMin, onNowInViewChange])
 
   const apptsByMemberOperation = useMemo(() => {
     const map = new Map<string, Appointment[]>()

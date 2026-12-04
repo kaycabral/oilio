@@ -100,6 +100,14 @@ export function AgendaView({
   const [slotDuration, setSlotDuration] = useState<number | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
   const moving = useMoveAppointment(appointments, date, timezone)
+  const [nowInView, setNowInView] = useState(true)
+  const [scrollToNowKey, setScrollToNowKey] = useState(0)
+  const atNow = date === today && nowInView
+
+  function goToNow() {
+    if (date === today) setScrollToNowKey((k) => k + 1)
+    else navigate({ date: today })
+  }
 
   const appointmentGrid = useMemo(() => {
     const active = units.find((u) => u.id === activeUnitId)
@@ -167,11 +175,7 @@ export function AgendaView({
             >
               ←
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => navigate({ date: today })}
-              disabled={date === today}
-            >
+            <Button variant="ghost" onClick={goToNow} disabled={atNow}>
               Hoje
             </Button>
             <Button
@@ -267,6 +271,8 @@ export function AgendaView({
             onMoveAppointment={canCreate && date >= today ? moving.move : undefined}
             selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
             selectedDurationMinutes={slotDuration}
+            scrollToNowKey={scrollToNowKey}
+            onNowInViewChange={setNowInView}
           />
         )
       })()}
