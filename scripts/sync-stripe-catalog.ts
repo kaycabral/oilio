@@ -53,8 +53,7 @@ const CATALOG: ProductSpec[] = [
   {
     tier: 'pro',
     name: 'Oilio Pro',
-    description:
-      'Plano Pro do Oilio, cobrado por unidade (loja). Inclui equipe, clientes e catálogo ilimitados, planos de assinatura para seus clientes, comissões da equipe, relatórios de vendas, copiloto de meta de lucro e suporte prioritário.',
+    description: 'Cobrado por unidade (loja).',
     prices: [
       {
         cycle: 'monthly',
