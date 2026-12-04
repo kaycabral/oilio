@@ -184,16 +184,13 @@ describe('AgendaGrid — tap a free slot to book', () => {
   const fingerAt = (minutesFromSix: number) => yOf(minutesFromSix) + 24
   const column = () => screen.getByRole('button', { name: 'Novo agendamento com Ana' })
 
-  it('previews a 30-minute block on the clicked slot, then opens it', async () => {
+  it('opens the clicked slot immediately with the mouse', () => {
     const onSelectSlot = vi.fn()
     renderSlots(onSelectSlot)
     fireEvent.pointerDown(column(), { pointerType: 'mouse', clientY: yOf(4 * 60 + 20) })
     fireEvent.click(column(), { detail: 1, clientY: yOf(4 * 60 + 20) })
     expect(screen.getByText('10:15–10:45')).toBeInTheDocument()
-    expect(onSelectSlot).not.toHaveBeenCalled()
-    await waitFor(() =>
-      expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '10:15' }),
-    )
+    expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '10:15' })
   })
 
   it('books on touch only after a long press, showing the preview first', async () => {
