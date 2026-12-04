@@ -426,7 +426,7 @@ export function AppointmentDialog({
         {editMode ? (
           <AppointmentStatusActions
             appointment={appointment}
-            whatsappLink={Date.parse(appointment.startAt) < Date.now() ? null : whatsappLink}
+            whatsappLink={whatsappLink}
             canMarkNoShow={canMarkNoShow}
             onClose={handleClose}
           />
