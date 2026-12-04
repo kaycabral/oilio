@@ -378,6 +378,7 @@ export type {
 export {
   isItemCoveredBySubscription,
   isItemCoveredWithBalance,
+  isUnitCoveredBySubscription,
   type SubscriptionCoverageEntry,
 } from './utils/subscription-coverage'
 
