@@ -4,6 +4,7 @@ import { hhmmToMinutes, minutesToHHmm } from '@/domain'
 import { type GridWindow, previewMinutes, slotAtOffset } from '@/features/agenda/core/grid-slot'
 import { cn } from '@cbrl/design'
 import { useEffect, useRef, useState } from 'react'
+import { columnAtPoint } from './agenda-columns'
 
 const LONG_PRESS_MS = 400
 const CLICK_OPEN_DELAY_MS = 300
@@ -11,27 +12,32 @@ const TOUCH_OPEN_DELAY_MS = 450
 const MOVE_TOLERANCE_PX = 8
 
 type Press = { x: number; y: number; timer: number; active: boolean }
+type Pressed = { min: number; memberOperationId: string; dx: number }
 
 export function AgendaSlotLayer({
   grid,
+  memberOperationId,
   memberOperationName,
   slotMinutes,
-  bookable,
+  bookableAt,
   onSelectSlot,
+  nameOf,
   selectedStartTime,
   selectedDurationMinutes,
 }: {
   grid: GridWindow
+  memberOperationId: string
   memberOperationName: string
   slotMinutes: number
-  bookable: (startMin: number) => boolean
-  onSelectSlot: (startTime: string) => void
+  bookableAt: (memberOperationId: string, startMin: number) => boolean
+  onSelectSlot: (memberOperationId: string, startTime: string) => void
+  nameOf: (memberOperationId: string) => string
   selectedStartTime: string | null
   selectedDurationMinutes: number | null
 }) {
   const [hoverMin, setHoverMin] = useState<number | null>(null)
-  const [pressedMin, setPressedMin] = useState<number | null>(null)
-  const pressedRef = useRef<number | null>(null)
+  const [pressed, setPressed] = useState<Pressed | null>(null)
+  const pressedRef = useRef<Pressed | null>(null)
   const press = useRef<Press | null>(null)
   const lastPointer = useRef<string>('mouse')
   const openTimer = useRef<number | null>(null)
@@ -53,30 +59,48 @@ export function AgendaSlotLayer({
     if (selectedStartTime === null) showPressed(null)
   }, [selectedStartTime])
 
-  function showPressed(min: number | null) {
-    pressedRef.current = min
-    setPressedMin(min)
+  function showPressed(next: Pressed | null) {
+    pressedRef.current = next
+    setPressed(next)
   }
 
+  const bookable = (min: number) => bookableAt(memberOperationId, min)
   const slotAt = (clientY: number, target: Element) =>
     slotAtOffset(clientY - target.getBoundingClientRect().top, slotMinutes, grid)
+  const here = (min: number): Pressed => ({ min, memberOperationId, dx: 0 })
 
   const endPress = () => {
     if (press.current) window.clearTimeout(press.current.timer)
     press.current = null
   }
 
-  const openAfter = (min: number, delayMs: number) => {
-    openTimer.current = window.setTimeout(() => onSelectSlot(minutesToHHmm(min)), delayMs)
+  const openAfter = (target: Pressed, delayMs: number) => {
+    openTimer.current = window.setTimeout(() => {
+      onSelectSlot(target.memberOperationId, minutesToHHmm(target.min))
+      if (target.memberOperationId !== memberOperationId) showPressed(null)
+    }, delayMs)
+  }
+
+  const follow = (clientX: number, clientY: number, target: Element) => {
+    const min = slotAt(clientY, target)
+    const column = columnAtPoint(target, clientX)
+    const current = pressedRef.current
+    const id = column?.id ?? current?.memberOperationId ?? memberOperationId
+    const dx = column?.dx ?? current?.dx ?? 0
+    if (current && current.min === min && current.memberOperationId === id) return
+    if (bookableAt(id, min)) showPressed({ min, memberOperationId: id, dx })
   }
 
   const selectedMin = selectedStartTime ? hhmmToMinutes(selectedStartTime) : null
-  const ghostMin = selectedMin ?? pressedMin ?? hoverMin
-  const solid = selectedMin !== null || pressedMin !== null
+  const ghostMin = selectedMin ?? pressed?.min ?? hoverMin
+  const ghostDx = selectedMin === null ? (pressed?.dx ?? 0) : 0
+  const solid = selectedMin !== null || pressed !== null
   const ghostDuration =
     selectedMin !== null && selectedDurationMinutes
       ? selectedDurationMinutes
       : previewMinutes(slotMinutes)
+  const elsewhere =
+    selectedMin === null && pressed && pressed.memberOperationId !== memberOperationId
 
   return (
     <>
@@ -95,7 +119,7 @@ export function AgendaSlotLayer({
           const timer = window.setTimeout(() => {
             if (!press.current) return
             press.current.active = true
-            showPressed(min)
+            showPressed(here(min))
             if (typeof navigator.vibrate === 'function') navigator.vibrate(10)
           }, LONG_PRESS_MS)
           press.current = { x: event.clientX, y: event.clientY, timer, active: false }
@@ -109,8 +133,7 @@ export function AgendaSlotLayer({
           const p = press.current
           if (!p) return
           if (p.active) {
-            const min = slotAt(event.clientY, event.currentTarget)
-            if (bookable(min) && min !== pressedRef.current) showPressed(min)
+            follow(event.clientX, event.clientY, event.currentTarget)
             return
           }
           if (Math.hypot(event.clientX - p.x, event.clientY - p.y) > MOVE_TOLERANCE_PX) endPress()
@@ -118,8 +141,8 @@ export function AgendaSlotLayer({
         onPointerUp={() => {
           const wasActive = press.current?.active === true
           endPress()
-          const min = pressedRef.current
-          if (wasActive && min !== null) openAfter(min, TOUCH_OPEN_DELAY_MS)
+          const target = pressedRef.current
+          if (wasActive && target) openAfter(target, TOUCH_OPEN_DELAY_MS)
         }}
         onPointerCancel={() => {
           const wasActive = press.current?.active === true
@@ -131,14 +154,14 @@ export function AgendaSlotLayer({
         }}
         onClick={(event) => {
           if (event.detail === 0) {
-            onSelectSlot('')
+            onSelectSlot(memberOperationId, '')
             return
           }
           if (lastPointer.current !== 'mouse') return
           const min = slotAt(event.clientY, event.currentTarget)
           if (!bookable(min)) return
-          showPressed(min)
-          openAfter(min, CLICK_OPEN_DELAY_MS)
+          showPressed(here(min))
+          openAfter(here(min), CLICK_OPEN_DELAY_MS)
         }}
       />
       {ghostMin !== null ? (
@@ -146,7 +169,7 @@ export function AgendaSlotLayer({
           data-slot="agenda-slot-preview"
           aria-hidden="true"
           className={cn(
-            'border-interactive text-interactive motion-safe:animate-in motion-safe:fade-in-0 pointer-events-none absolute right-1 left-1 z-[3] flex items-start rounded-md border px-2 pt-1 text-xs leading-none font-medium tabular-nums transition-[height,background-color] duration-150',
+            'border-interactive text-interactive motion-safe:animate-in motion-safe:fade-in-0 pointer-events-none absolute right-1 left-1 z-[3] flex items-start rounded-md border px-2 pt-1 text-xs leading-none font-medium tabular-nums transition-[height,background-color,transform] duration-150',
             solid
               ? 'bg-interactive/20 motion-safe:zoom-in-95 border-solid shadow-sm'
               : 'bg-interactive/5 border-dashed',
@@ -154,9 +177,13 @@ export function AgendaSlotLayer({
           style={{
             top: (ghostMin - grid.startHour * 60) * grid.minutePx,
             height: ghostDuration * grid.minutePx,
+            transform: ghostDx ? `translateX(${ghostDx}px)` : undefined,
           }}
         >
-          {minutesToHHmm(ghostMin)}–{minutesToHHmm(ghostMin + ghostDuration)}
+          <span className="truncate">
+            {minutesToHHmm(ghostMin)}–{minutesToHHmm(ghostMin + ghostDuration)}
+            {elsewhere ? ` · ${nameOf(pressed.memberOperationId)}` : null}
+          </span>
         </div>
       ) : null}
     </>

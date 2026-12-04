@@ -319,7 +319,7 @@ describe('AgendaGrid — drag an appointment to reschedule', () => {
     expect(screen.getByText('11:00–11:30')).toBeInTheDocument()
     fireEvent.pointerUp(card(), { pointerType: 'mouse' })
     fireEvent.click(card())
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 11 * 60)
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'pro-1', 11 * 60)
     expect(onOpen).not.toHaveBeenCalled()
   })
 
@@ -330,7 +330,7 @@ describe('AgendaGrid — drag an appointment to reschedule', () => {
     fireEvent.pointerMove(card(), { pointerType: 'mouse', clientY: 100 + 2 * HOUR_PX })
     fireEvent.pointerMove(card(), { pointerType: 'mouse', clientY: 100 - 2 * HOUR_PX })
     fireEvent.pointerUp(card(), { pointerType: 'mouse' })
-    expect(onMove).toHaveBeenCalledWith(expect.anything(), 11 * 60)
+    expect(onMove).toHaveBeenCalledWith(expect.anything(), 'pro-1', 11 * 60)
   })
 
   it('opens the dialog on a plain click', () => {
@@ -353,7 +353,7 @@ describe('AgendaGrid — drag an appointment to reschedule', () => {
     await new Promise((r) => setTimeout(r, 450))
     fireEvent.pointerMove(card(), { pointerType: 'touch', clientX: 10, clientY: 100 - HOUR_PX })
     fireEvent.pointerUp(card(), { pointerType: 'touch' })
-    expect(onMove).toHaveBeenCalledWith(expect.anything(), 9 * 60)
+    expect(onMove).toHaveBeenCalledWith(expect.anything(), 'pro-1', 9 * 60)
   })
 
   it('does not drag a finished appointment', () => {

@@ -180,7 +180,17 @@ export async function updateAppointment(
     loadApprovedMemberOperation(r.ctx.membership.orgId, parsed.memberOperationId),
   ])
   if (typeof item === 'string') return { ok: false, error: item }
+  {
+    const denied = resolveBookableError(r.ctx.membership, memberOperation)
+    if (denied) return denied
+  }
   if (typeof memberOperation === 'string') return { ok: false, error: memberOperation }
+  const reassigned =
+    parsed.memberOperationId !== previous.memberOperationId ||
+    parsed.serviceId !== previous.serviceId
+  if (reassigned && !memberOperation.catalogServiceIds.includes(parsed.serviceId)) {
+    return { ok: false, error: `${memberOperation.name} não faz este serviço` }
+  }
 
   const resolved = resolveCatalogItemForUnit(item, parsed.unitId)
   const { serviceOrUnitChanged, effectiveDurationMinutes } = decideSnapshotRefresh({
@@ -362,7 +372,10 @@ export async function rescheduleAppointmentFormAction(
   }
   const update = new FormData()
   update.set('unitId', existing.unitId)
-  update.set('memberOperationId', existing.memberOperationId)
+  update.set(
+    'memberOperationId',
+    formString(formData, 'memberOperationId') || existing.memberOperationId,
+  )
   update.set('serviceId', existing.serviceId)
   update.set('customerMode', 'existing')
   update.set('customerId', existing.customerId)

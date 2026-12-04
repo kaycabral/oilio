@@ -5,6 +5,7 @@ import { dragTargetMin } from '@/features/agenda/core/appointment-drag'
 import type { GridWindow } from '@/features/agenda/core/grid-slot'
 import { cn } from '@cbrl/design'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { columnAtPoint } from './agenda-columns'
 
 const LONG_PRESS_MS = 400
 const TOUCH_TOLERANCE_PX = 8
@@ -19,9 +20,14 @@ type Press = {
   active: boolean
 }
 
+type Target = { min: number; memberOperationId: string; dx: number; refused?: boolean }
+
 export type AppointmentDrag = {
-  canDrop: (startMin: number) => boolean
-  onDrop: (startMin: number) => void
+  memberOperationId: string
+  canDrop: (memberOperationId: string, startMin: number) => boolean
+  onDrop: (memberOperationId: string, startMin: number) => void
+  serves: (memberOperationId: string) => boolean
+  nameOf: (memberOperationId: string) => string
 }
 
 export function AgendaAppointmentCard({
@@ -47,8 +53,8 @@ export function AgendaAppointmentCard({
   onOpen?: () => void
   drag: AppointmentDrag | null
 }) {
-  const [dragMin, setDragMin] = useState<number | null>(null)
-  const dragRef = useRef<number | null>(null)
+  const [target, setTarget] = useState<Target | null>(null)
+  const targetRef = useRef<Target | null>(null)
   const press = useRef<Press | null>(null)
   const suppressClick = useRef(false)
   const cardRef = useRef<HTMLButtonElement>(null)
@@ -65,38 +71,60 @@ export function AgendaAppointmentCard({
     }
   }, [])
 
-  const showDrag = (min: number | null) => {
-    dragRef.current = min
-    setDragMin(min)
+  const show = (next: Target | null) => {
+    targetRef.current = next
+    setTarget(next)
   }
 
   const reset = () => {
     if (press.current?.timer) window.clearTimeout(press.current.timer)
     press.current = null
-    showDrag(null)
+    show(null)
   }
 
   const activate = () => {
     const p = press.current
-    if (!p) return
+    if (!p || !drag) return
     p.active = true
     p.timer = null
     if (cardRef.current?.hasPointerCapture?.(p.pointerId) === false) {
       cardRef.current.setPointerCapture(p.pointerId)
     }
-    showDrag(startMin)
+    show({ min: startMin, memberOperationId: drag.memberOperationId, dx: 0 })
     if (p.touch && typeof navigator.vibrate === 'function') navigator.vibrate(10)
   }
 
+  const follow = (clientX: number, clientY: number, p: Press, d: AppointmentDrag) => {
+    const min = dragTargetMin({
+      originMin: startMin,
+      deltaPx: clientY - p.y,
+      slotMinutes,
+      minutePx: grid.minutePx,
+    })
+    const column = cardRef.current ? columnAtPoint(cardRef.current, clientX) : null
+    const memberOperationId = column?.id ?? targetRef.current?.memberOperationId
+    if (!memberOperationId) return
+    const dx = column?.dx ?? targetRef.current?.dx ?? 0
+    const current = targetRef.current
+    if (current && current.min === min && current.memberOperationId === memberOperationId) return
+    if (!d.serves(memberOperationId)) {
+      show({ min, memberOperationId, dx, refused: true })
+      return
+    }
+    const home = min === startMin && memberOperationId === d.memberOperationId
+    if (home || d.canDrop(memberOperationId, min)) show({ min, memberOperationId, dx })
+  }
+
   const gridStartMin = grid.startHour * 60
-  const shownMin = dragMin ?? startMin
+  const shownMin = target?.min ?? startMin
   const duration = endMin - startMin
   const box = (min: number) => ({
     top: (min - gridStartMin) * grid.minutePx,
     height: duration * grid.minutePx,
     ...positioning,
   })
-  const dragging = dragMin !== null
+  const dragging = target !== null
+  const refused = target?.refused === true
 
   if (!onOpen) {
     return (
@@ -156,23 +184,18 @@ export function AgendaAppointmentCard({
             if (!p.touch && moved > MOUSE_DRAG_THRESHOLD_PX) activate()
             if (!press.current?.active) return
           }
-          const target = dragTargetMin({
-            originMin: startMin,
-            deltaPx: event.clientY - p.y,
-            slotMinutes,
-            minutePx: grid.minutePx,
-          })
-          if (target !== dragRef.current && (target === startMin || drag.canDrop(target))) {
-            showDrag(target)
-          }
+          follow(event.clientX, event.clientY, p, drag)
         }}
         onPointerUp={() => {
           const p = press.current
-          const target = dragRef.current
+          const landed = targetRef.current
           reset()
-          if (!p?.active) return
+          if (!p?.active || !drag) return
           suppressClick.current = true
-          if (target !== null && target !== startMin) drag?.onDrop(target)
+          if (!landed || landed.refused) return
+          if (landed.min !== startMin || landed.memberOperationId !== drag.memberOperationId) {
+            drag.onDrop(landed.memberOperationId, landed.min)
+          }
         }}
         onPointerCancel={reset}
         className={cn(
@@ -181,21 +204,48 @@ export function AgendaAppointmentCard({
             ? 'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]'
             : 'cursor-pointer',
           dragging
-            ? 'ring-interactive z-20 cursor-grabbing shadow-lg ring-2 transition-[top] duration-75'
+            ? 'z-20 shadow-lg ring-2 transition-[top,transform] duration-75'
             : 'transition hover:brightness-95',
           className,
+          dragging &&
+            (refused
+              ? 'ring-destructive cursor-not-allowed opacity-80'
+              : 'ring-interactive cursor-grabbing'),
         )}
-        style={box(shownMin)}
+        style={{
+          ...box(shownMin),
+          transform: target?.dx ? `translateX(${target.dx}px)` : undefined,
+        }}
         title={title}
         aria-roledescription={drag ? 'agendamento arrastável' : undefined}
       >
-        {dragging ? (
-          <span className="bg-interactive text-interactive-foreground float-right ml-1 rounded px-1 text-xs leading-4 font-medium tabular-nums">
-            {minutesToHHmm(shownMin)}–{minutesToHHmm(shownMin + duration)}
-          </span>
+        {target && drag ? (
+          <DragBadge refused={refused} label={dragLabel(target, drag, duration)} />
         ) : null}
         {children}
       </button>
     </>
   )
+}
+
+function DragBadge({ refused, label }: { refused: boolean; label: string }) {
+  return (
+    <span
+      className={cn(
+        'float-right ml-1 max-w-full truncate rounded px-1 text-xs leading-4 font-medium tabular-nums',
+        refused
+          ? 'bg-destructive text-destructive-foreground'
+          : 'bg-interactive text-interactive-foreground',
+      )}
+    >
+      {label}
+    </span>
+  )
+}
+
+function dragLabel(target: Target, drag: AppointmentDrag, duration: number): string {
+  const name = drag.nameOf(target.memberOperationId)
+  if (target.refused) return `${name} não faz este serviço`
+  const range = `${minutesToHHmm(target.min)}–${minutesToHHmm(target.min + duration)}`
+  return target.memberOperationId === drag.memberOperationId ? range : `${range} · ${name}`
 }

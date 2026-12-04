@@ -10,13 +10,14 @@ import {
   type SlotMinutes,
   getTodayInOrgTz,
   hhmmToMinutes,
-  minutesToHHmm,
   toOrgTime,
 } from '@/domain'
-import { canDropAppointment, isDraggableAppointment } from '@/features/agenda/core/appointment-drag'
-import { isBookableSlot } from '@/features/agenda/core/grid-slot'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type AgendaRules, agendaRules } from '@/features/agenda/core/agenda-rules'
+import { isDraggableAppointment } from '@/features/agenda/core/appointment-drag'
+import { useEffect, useMemo, useRef } from 'react'
+import { COLUMN_ATTR } from './agenda-columns'
 import { AgendaAppointmentCard } from './AgendaAppointmentCard'
+import { minutesNowInTz, NowLine, nowScrollTop, useNowMinutes, useNowScroll } from './AgendaNowLine'
 import { AgendaSlotLayer } from './AgendaSlotLayer'
 
 const GRID_START_HOUR = 6
@@ -25,46 +26,9 @@ const TOTAL_MINUTES = (GRID_END_HOUR - GRID_START_HOUR) * 60
 const MINUTE_PX = 16 / 15
 const TOTAL_HEIGHT_PX = TOTAL_MINUTES * MINUTE_PX
 const GRID_WINDOW = { startHour: GRID_START_HOUR, endHour: GRID_END_HOUR, minutePx: MINUTE_PX }
-const NOW_ALIGN_TOLERANCE_PX = 8
 const COLUMN_MIN_WIDTH = 'clamp(8.5rem, 40vw, 10rem)'
 
 export type AgendaSlot = { memberOperationId: string; startTime: string }
-
-function minutesNowInTz(tz: string): number {
-  const { hour, minute } = toOrgTime(new Date().toISOString(), tz)
-  return hour * 60 + minute
-}
-
-function nowScrollTop(nowMin: number): number {
-  return Math.max(0, (nowMin - GRID_START_HOUR * 60 - 30) * MINUTE_PX)
-}
-
-function NowLine({ nowMin }: { nowMin: number | null }) {
-  if (nowMin === null || nowMin < GRID_START_HOUR * 60 || nowMin >= GRID_END_HOUR * 60) return null
-  return (
-    <div
-      role="separator"
-      aria-label={`Agora, ${minutesToHHmm(nowMin)}`}
-      className="bg-destructive before:bg-destructive pointer-events-none absolute right-0 left-0 z-[2] h-0.5 before:absolute before:top-1/2 before:-left-1 before:size-2 before:-translate-y-1/2 before:rounded-full"
-      style={{ top: (nowMin - GRID_START_HOUR * 60) * MINUTE_PX - 1 }}
-    />
-  )
-}
-
-function useNowMinutes(timezone: string | null): number | null {
-  const [now, setNow] = useState<number | null>(null)
-  useEffect(() => {
-    if (!timezone) {
-      setNow(null)
-      return
-    }
-    const tick = () => setNow(minutesNowInTz(timezone))
-    tick()
-    const id = window.setInterval(tick, 30_000)
-    return () => window.clearInterval(id)
-  }, [timezone])
-  return now
-}
 
 function minutesFromGridStart(iso: string, dayISO: string, tz: string): number {
   const { dateISO, hour, minute } = toOrgTime(iso, tz)
@@ -186,7 +150,11 @@ export function AgendaGrid({
   blockSegments: readonly BlockSegment[]
   onSelectAppointment?: (appointment: Appointment) => void
   onSelectSlot?: (slot: AgendaSlot) => void
-  onMoveAppointment?: (appointment: Appointment, startMin: number) => void
+  onMoveAppointment?: (
+    appointment: Appointment,
+    memberOperationId: string,
+    startMin: number,
+  ) => void
   selectedSlot?: AgendaSlot | null
   selectedDurationMinutes?: number | null
   scrollToNowKey?: number
@@ -202,33 +170,9 @@ export function AgendaGrid({
     const firstOpen = dayHours.map((r) => hhmmToMinutes(r.open)).sort((a, b) => a - b)[0]
     const nowMin = date === getTodayInOrgTz(timezone) ? minutesNowInTz(timezone) : null
     const anchorMin = nowMin ?? firstOpen ?? 8 * 60
-    el.scrollTop = Math.max(0, (anchorMin - GRID_START_HOUR * 60 - 30) * MINUTE_PX)
+    el.scrollTop = nowScrollTop(anchorMin, GRID_WINDOW)
   }, [date, timezone, dayHours])
-
-  const handledScrollKey = useRef(scrollToNowKey)
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el || handledScrollKey.current === scrollToNowKey || nowMin === null) return
-    handledScrollKey.current = scrollToNowKey
-    el.scrollTo({ top: nowScrollTop(nowMin), behavior: 'smooth' })
-  }, [scrollToNowKey, nowMin])
-
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el || !onNowAlignedChange) return
-    const report = () => {
-      if (nowMin === null) {
-        onNowAlignedChange(false)
-        return
-      }
-      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight)
-      const anchor = Math.min(maxScroll, nowScrollTop(nowMin))
-      onNowAlignedChange(Math.abs(el.scrollTop - anchor) <= NOW_ALIGN_TOLERANCE_PX)
-    }
-    report()
-    el.addEventListener('scroll', report, { passive: true })
-    return () => el.removeEventListener('scroll', report)
-  }, [nowMin, onNowAlignedChange])
+  useNowScroll({ scrollRef, nowMin, grid: GRID_WINDOW, scrollToNowKey, onNowAlignedChange })
 
   const apptsByMemberOperation = useMemo(() => {
     const map = new Map<string, Appointment[]>()
@@ -239,6 +183,38 @@ export function AgendaGrid({
     }
     return map
   }, [appointments])
+
+  const rules = useMemo(
+    () =>
+      agendaRules({
+        appointments: appointments.map((a) => ({
+          id: a.id,
+          memberOperationId: a.memberOperationId,
+          status: a.status,
+          startMin: minutesFromGridStart(a.startAt, date, timezone) + GRID_START_HOUR * 60,
+          endMin: minutesFromGridStart(a.endAt, date, timezone) + GRID_START_HOUR * 60,
+        })),
+        memberOperations,
+        blockSegments,
+        nowMin,
+        slotMinutes,
+        dayHours,
+        hasBusinessHours,
+        window: { startMin: GRID_START_HOUR * 60, endMin: GRID_END_HOUR * 60 },
+      }),
+    [
+      appointments,
+      memberOperations,
+      blockSegments,
+      nowMin,
+      slotMinutes,
+      dayHours,
+      hasBusinessHours,
+      date,
+      timezone,
+    ],
+  )
+  const nameOf = (id: string) => memberOperations.find((p) => p.id === id)?.name ?? ''
 
   const hourLabels = useMemo(() => {
     const labels: { top: number; label: string }[] = []
@@ -294,10 +270,13 @@ export function AgendaGrid({
         {memberOperations.map((p) => (
           <MemberOperationColumn
             key={p.id}
+            memberOperationId={p.id}
             memberOperationName={p.name}
+            rules={rules}
+            nameOf={nameOf}
             onSelectSlot={
               onSelectSlot
-                ? (startTime) => onSelectSlot({ memberOperationId: p.id, startTime })
+                ? (memberOperationId, startTime) => onSelectSlot({ memberOperationId, startTime })
                 : undefined
             }
             nowMin={nowMin}
@@ -326,7 +305,10 @@ export function AgendaGrid({
 }
 
 function MemberOperationColumn({
+  memberOperationId,
   memberOperationName,
+  rules,
+  nameOf,
   onSelectSlot,
   selectedStartTime,
   selectedDurationMinutes,
@@ -343,8 +325,11 @@ function MemberOperationColumn({
   onSelectAppointment,
   onMoveAppointment,
 }: {
+  memberOperationId: string
   memberOperationName: string
-  onSelectSlot?: (startTime: string) => void
+  rules: AgendaRules
+  nameOf: (memberOperationId: string) => string
+  onSelectSlot?: (memberOperationId: string, startTime: string) => void
   selectedStartTime: string | null
   selectedDurationMinutes: number | null
   nowMin: number | null
@@ -358,7 +343,11 @@ function MemberOperationColumn({
   hasBusinessHours: boolean
   blockSegments: readonly BlockSegment[]
   onSelectAppointment?: (appointment: Appointment) => void
-  onMoveAppointment?: (appointment: Appointment, startMin: number) => void
+  onMoveAppointment?: (
+    appointment: Appointment,
+    memberOperationId: string,
+    startMin: number,
+  ) => void
 }) {
   const slotTickTops: number[] = []
   if (slotMinutes < 60) {
@@ -402,27 +391,26 @@ function MemberOperationColumn({
       (b): b is { blockId: string; reason: string; top: number; height: number } => b !== null,
     )
 
-  const bookable = (startMin: number) =>
-    (nowMin === null || startMin >= nowMin) &&
-    isBookableSlot({ startMin, slotMinutes, dayHours, hasBusinessHours, blockSegments })
-
   return (
     <div
+      {...{ [COLUMN_ATTR]: memberOperationId }}
       className="border-border relative border-r last:border-r-0"
       style={{ height: TOTAL_HEIGHT_PX }}
     >
       {onSelectSlot ? (
         <AgendaSlotLayer
           grid={GRID_WINDOW}
+          memberOperationId={memberOperationId}
           memberOperationName={memberOperationName}
           slotMinutes={slotMinutes}
-          bookable={bookable}
+          bookableAt={rules.bookableAt}
           onSelectSlot={onSelectSlot}
+          nameOf={nameOf}
           selectedStartTime={selectedStartTime}
           selectedDurationMinutes={selectedDurationMinutes}
         />
       ) : null}
-      <NowLine nowMin={nowMin} />
+      <NowLine nowMin={nowMin} grid={GRID_WINDOW} />
       {offHoursBands.map((b, i) => (
         <div
           key={`off-${i}`}
@@ -498,23 +486,17 @@ function MemberOperationColumn({
             drag={
               onMoveAppointment && isDraggableAppointment(a, absStart, nowMin)
                 ? {
-                    canDrop: (target) =>
-                      canDropAppointment({
-                        startMin: target,
-                        durationMinutes: absEnd - absStart,
-                        nowMin,
-                        window: { startMin: gridStartMin, endMin: gridEndMin },
-                        dayHours,
-                        hasBusinessHours,
-                        blockSegments,
-                        others: placed
-                          .filter((o) => o.a.id !== a.id && o.a.status === 'scheduled')
-                          .map((o) => ({
-                            startMin: o.startMin + gridStartMin,
-                            endMin: o.endMin + gridStartMin,
-                          })),
-                      }),
-                    onDrop: (target) => onMoveAppointment(a, target),
+                    memberOperationId,
+                    canDrop: (memberId, target) =>
+                      rules.canDropAt(
+                        { id: a.id, durationMinutes: absEnd - absStart },
+                        memberId,
+                        target,
+                      ),
+                    onDrop: (memberId, target) => onMoveAppointment(a, memberId, target),
+                    serves: (memberId) =>
+                      memberId === memberOperationId || rules.serves(memberId, a.serviceId),
+                    nameOf,
                   }
                 : null
             }

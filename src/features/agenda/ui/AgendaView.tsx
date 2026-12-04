@@ -99,7 +99,12 @@ export function AgendaView({
   const [selectedSlot, setSelectedSlot] = useState<AgendaSlot | null>(null)
   const [slotDuration, setSlotDuration] = useState<number | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
-  const moving = useMoveAppointment(appointments, date, timezone)
+  const moving = useMoveAppointment(
+    appointments,
+    date,
+    timezone,
+    (id) => memberOperations.find((p) => p.id === id)?.name ?? '',
+  )
   const [nowAligned, setNowAligned] = useState(true)
   const [scrollToNowKey, setScrollToNowKey] = useState(0)
   const atNow = date === today && nowAligned
