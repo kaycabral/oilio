@@ -4,6 +4,7 @@ import {
   coveredItemQuantity,
   isItemCoveredBySubscription,
   isOperational,
+  isUnitCoveredBySubscription,
   type Membership,
   type Order,
   type OrderItem,
@@ -116,6 +117,9 @@ export async function resolveItemCoverageSubscription(
   if (!order.customerId) return { covered: false, reason: 'no_customer' }
   const sub = await loadActiveSubscriptionForCustomer(orgId, order.customerId)
   if (!sub) return { covered: false, reason: 'no_subscription' }
+  if (!isUnitCoveredBySubscription(sub.plan, order.unitId)) {
+    return { covered: false, reason: 'not_in_unit' }
+  }
 
   const catalogItem = catalogHint ?? (await getCatalogItemById(orgId, target.refId))
   if (!catalogItem) return { covered: false, reason: 'not_in_catalog' }

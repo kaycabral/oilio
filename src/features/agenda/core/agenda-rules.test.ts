@@ -44,4 +44,19 @@ describe('agendaRules', () => {
     expect(rules.canDropAt(a1, 'ana', 600)).toBe(true)
     expect(rules.canDropAt(a1, 'bia', 840)).toBe(false)
   })
+
+  it('keeps past slots closed unless the unit allows retroactive bookings', () => {
+    const base = {
+      appointments: [],
+      memberOperations: [{ id: 'ana', catalogServiceIds: ['corte'] }],
+      blockSegments: [],
+      nowMin: 900,
+      slotMinutes: 15,
+      dayHours: [{ open: '09:00', close: '18:00' }],
+      hasBusinessHours: true,
+      window: { startMin: 360, endMin: 1320 },
+    }
+    expect(agendaRules(base).bookableAt('ana', 600)).toBe(false)
+    expect(agendaRules({ ...base, allowPast: true }).bookableAt('ana', 600)).toBe(true)
+  })
 })

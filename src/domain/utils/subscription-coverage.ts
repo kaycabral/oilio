@@ -12,6 +12,15 @@ export function isItemCoveredBySubscription(
   return item.categoryId !== null && snapshot.includedCategoryIds.includes(item.categoryId)
 }
 
+/** @remarks An empty or missing allowlist means the plan is valid in every unit. */
+export function isUnitCoveredBySubscription(
+  snapshot: Pick<SubscriptionPlanSnapshot, 'unitAllowlist'>,
+  unitId: string,
+): boolean {
+  if (!snapshot.unitAllowlist || snapshot.unitAllowlist.length === 0) return true
+  return snapshot.unitAllowlist.includes(unitId)
+}
+
 export type SubscriptionCoverageEntry = Pick<
   SubscriptionPlanSnapshot,
   'includedItemIds' | 'includedCategoryIds'
