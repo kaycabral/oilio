@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react'
 import { columnAtPoint } from './agenda-columns'
 
 const LONG_PRESS_MS = 400
-const CLICK_OPEN_DELAY_MS = 300
 const TOUCH_OPEN_DELAY_MS = 450
 const MOVE_TOLERANCE_PX = 8
 const TOUCH_LIFT_PX = 24
@@ -162,7 +161,7 @@ export function AgendaSlotLayer({
           const min = slotAt(event.clientY, event.currentTarget)
           if (!bookable(min)) return
           showPressed(here(min))
-          openAfter(here(min), CLICK_OPEN_DELAY_MS)
+          onSelectSlot(memberOperationId, minutesToHHmm(min))
         }}
       />
       {ghostMin !== null ? (
