@@ -7,7 +7,7 @@ describe('PricingComparison', () => {
     render(<PricingComparison />)
     const headers = screen.getAllByRole('columnheader')
     const planNames = headers.slice(1, 5).map((h) => h.textContent)
-    expect(planNames).toEqual(['Grátis', 'Pro', 'Avançado', 'Escala'])
+    expect(planNames).toEqual(['Grátis', 'Pro', 'Max', 'Escala'])
   })
 
   it('groups features by category', () => {

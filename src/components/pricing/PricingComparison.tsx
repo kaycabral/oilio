@@ -1,7 +1,7 @@
 import { Badge, Typography } from '@cbrl/design'
 import { Check, Minus } from 'lucide-react'
 
-const COLUMNS = ['Grátis', 'Pro', 'Avançado', 'Escala'] as const
+const COLUMNS = ['Grátis', 'Pro', 'Max', 'Escala'] as const
 
 type Cell = boolean | 'soon' | { text: string }
 
@@ -39,7 +39,7 @@ const GROUPS: readonly Group[] = [
       { label: 'Relatórios de vendas e comissões', cells: [false, true, true, true] },
       {
         label: 'Relatórios consolidados de várias unidades',
-        cells: [false, false, 'soon', 'soon'],
+        cells: [false, false, false, 'soon'],
       },
     ],
   },
@@ -82,9 +82,9 @@ const GROUPS: readonly Group[] = [
         label: 'Suporte',
         cells: [
           { text: 'Padrão' },
-          { text: 'Padrão' },
           { text: 'Prioritário' },
-          { text: 'Prioritário' },
+          { text: 'Máxima' },
+          { text: 'Dedicado' },
         ],
       },
       { label: 'Implantação com apoio dedicado', cells: [false, false, false, true] },

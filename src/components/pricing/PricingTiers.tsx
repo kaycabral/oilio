@@ -2,6 +2,7 @@ import { TIERS as BILLING_TIERS, type Tier as BillingTier } from '@/domain/billi
 import { Badge, Button, Card, Typography, cn } from '@cbrl/design'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { Check, Clock } from 'lucide-react'
+import { PricingAudienceTabs } from './PricingAudienceTabs'
 import { PricingCycleToggle, type BillingCycle } from './PricingCycleToggle'
 
 type TierPrice = {
@@ -32,7 +33,7 @@ const CONTACT_PRICE: TierPrice = { priceLabel: 'Sob medida' }
 
 const SALES_WHATSAPP = '5592984896424'
 
-const TIERS: readonly Tier[] = [
+const BUSINESS_TIERS: readonly Tier[] = [
   {
     tier: 'free',
     name: 'Grátis',
@@ -48,18 +49,18 @@ const TIERS: readonly Tier[] = [
     ],
   },
   {
-    tier: 'pro',
+    tier: 'advanced',
     name: 'Pro',
     pricing: {
       monthly: {
-        priceLabel: 'R$ 89',
+        priceLabel: 'R$ 149',
         priceSuffix: '/mês por unidade',
-        priceNote: 'Unidade extra a partir de R$ 59/mês',
+        priceNote: 'Preço cheio por unidade',
       },
       annual: {
-        priceLabel: 'R$ 74',
+        priceLabel: 'R$ 124',
         priceSuffix: '/mês por unidade',
-        priceNote: 'Cobrado anualmente · unidade extra a partir de R$ 49/mês',
+        priceNote: 'Cobrado anualmente · preço cheio por unidade',
       },
     },
     description: 'Para quem quer transformar clientes em receita recorrente.',
@@ -71,47 +72,78 @@ const TIERS: readonly Tier[] = [
       'Comissão por membro da equipe e repasse',
       'Copiloto: meta mensal de lucro',
       'Relatórios de vendas e comissões',
-      'Unidades e equipe ilimitadas',
+      'Equipe ilimitada',
+      'Suporte prioritário',
     ],
   },
   {
-    tier: 'advanced',
-    name: 'Avançado',
+    name: 'Max',
     pricing: {
       monthly: {
-        priceLabel: 'R$ 149',
+        priceLabel: 'R$ 299',
         priceSuffix: '/mês por unidade',
-        priceNote: 'Unidade extra a partir de R$ 99/mês',
+        priceNote: 'Preço cheio por unidade',
       },
       annual: {
-        priceLabel: 'R$ 124',
+        priceLabel: 'R$ 249',
         priceSuffix: '/mês por unidade',
-        priceNote: 'Cobrado anualmente · unidade extra a partir de R$ 82/mês',
+        priceNote: 'Cobrado anualmente · preço cheio por unidade',
       },
     },
-    description: 'Para quem quer cobrança e repasse no automático e suporte na frente.',
-    cta: 'Assinar o Avançado',
-    features: ['Tudo do Pro, e mais:', 'Suporte prioritário'],
+    description: 'Para quem quer cobrança, repasse e caixa no automático.',
+    cta: 'Assinar o Max',
+    features: ['Tudo do Pro, e mais:', 'Atendimento com prioridade máxima'],
     comingSoon: [
       'Cobrança recorrente automática',
       'Divisão automática do pagamento',
       'Conciliação de caixa e recebimentos',
-      'Relatórios consolidados de várias unidades',
     ],
   },
+] as const
+
+const SCALE_TIERS: readonly Tier[] = [
   {
     name: 'Escala',
+    pricing: {
+      monthly: {
+        priceLabel: 'R$ 299',
+        priceSuffix: '/mês por unidade',
+        priceNote: 'A partir de 3 unidades · preço cheio por unidade',
+      },
+      annual: {
+        priceLabel: 'R$ 249',
+        priceSuffix: '/mês por unidade',
+        priceNote: 'Cobrado anualmente · a partir de 3 unidades',
+      },
+    },
+    description: 'Para redes e franquias com várias unidades sob a mesma gestão.',
+    cta: 'Falar com a gente',
+    highlighted: true,
+    contactHref: `https://wa.me/${SALES_WHATSAPP}`,
+    features: [
+      'Tudo do Max, e mais:',
+      'Unidades ilimitadas na mesma conta',
+      'Gestão central de equipe, serviços e preços',
+      'Implantação e treinamento da equipe',
+    ],
+    comingSoon: ['Relatórios consolidados de várias unidades', 'Permissões por unidade e gerente'],
+  },
+  {
+    name: 'Sob medida',
     pricing: { monthly: CONTACT_PRICE, annual: CONTACT_PRICE },
-    description: 'Mais de 5 unidades ou precisa de algo sob medida? Vamos conversar.',
+    description: 'Muitas unidades ou precisa de algo específico? Montamos com você.',
     cta: 'Falar com a gente',
     contactHref: `https://wa.me/${SALES_WHATSAPP}`,
     features: [
-      'Atendimento e implantação dedicados',
-      'Preço sob medida por volume',
+      'Tudo do Escala, e mais:',
+      'Gerente de conta dedicado',
+      'Integrações e relatórios sob medida',
       'Condições comerciais negociadas',
     ],
   },
 ] as const
+
+const TIERS: readonly Tier[] = [...BUSINESS_TIERS, ...SCALE_TIERS]
 
 export const CHARGEABLE_TIER_SLUGS: readonly BillingTier[] = TIERS.flatMap((t) =>
   t.tier ? [t.tier] : [],
@@ -167,16 +199,37 @@ function ctaHref(tier?: BillingTier): string {
 }
 
 export function PricingTiers() {
+  return (
+    <PricingCycleToggle>
+      <PricingAudienceTabs
+        business={<TierGrid tiers={BUSINESS_TIERS} label="Planos" className="lg:grid-cols-3" />}
+        scale={
+          <TierGrid tiers={SCALE_TIERS} label="Planos para redes" className="mx-auto max-w-4xl" />
+        }
+      />
+    </PricingCycleToggle>
+  )
+}
+
+function TierGrid({
+  tiers,
+  label,
+  className,
+}: {
+  tiers: readonly Tier[]
+  label: string
+  className?: string
+}) {
   const authEnabled = isSupabaseConfigured()
 
   return (
-    <PricingCycleToggle>
+    <>
       <div
         role="list"
-        aria-label="Planos"
-        className="grid gap-6 md:grid-cols-2 md:grid-rows-[auto_auto_auto_1fr] lg:grid-cols-4"
+        aria-label={label}
+        className={cn('grid gap-6 md:grid-cols-2 md:grid-rows-[auto_auto_auto_1fr]', className)}
       >
-        {TIERS.map((tier) => {
+        {tiers.map((tier) => {
           return (
             <Card
               key={tier.name}
@@ -216,7 +269,7 @@ export function PricingTiers() {
                       variant={tier.highlighted ? 'default' : 'outline'}
                       className="w-full"
                     >
-                      <a href={ctaHref(tier.tier)}>{tier.cta}</a>
+                      <a href={ctaHref(tier.tier ?? 'advanced')}>{tier.cta}</a>
                     </Button>
                   )
                 )}
@@ -257,6 +310,6 @@ export function PricingTiers() {
           )
         })}
       </div>
-    </PricingCycleToggle>
+    </>
   )
 }
