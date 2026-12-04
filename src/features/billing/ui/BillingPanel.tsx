@@ -64,6 +64,7 @@ type BillingPanelProps = {
   billingCycle: BillingCycle | null
   unitQuantity: number
   unitCount: number
+  billableUnitCount: number
   orgName: string | null
   currentPeriodEnd: string | null
   cancelAtPeriodEnd: boolean
@@ -95,12 +96,19 @@ function formatAmount(amount: number, currency: string): string {
   }).format(amount / 100)
 }
 
+function unitsLabel(unitCount: number, billableUnitCount: number): string {
+  const total = `${unitCount} ${unitCount === 1 ? 'unidade' : 'unidades'}`
+  if (billableUnitCount >= unitCount) return total
+  return `${total} (${billableUnitCount} ${billableUnitCount === 1 ? 'cobrada' : 'cobradas'})`
+}
+
 export function BillingPanel({
   tier,
   status,
   billingCycle,
   unitQuantity,
   unitCount,
+  billableUnitCount,
   orgName,
   currentPeriodEnd,
   cancelAtPeriodEnd,
@@ -158,7 +166,7 @@ export function BillingPanel({
 
   const contextLine = [
     orgName,
-    `${unitCount} ${unitCount === 1 ? 'unidade' : 'unidades'}`,
+    unitsLabel(unitCount, billableUnitCount),
     periodEnd ? `${cancelAtPeriodEnd ? 'acesso até' : 'renova em'} ${periodEnd}` : null,
   ]
     .filter(Boolean)
@@ -172,7 +180,7 @@ export function BillingPanel({
           description={
             <>
               {contextLine}
-              {unitQuantity !== unitCount ? (
+              {unitQuantity !== Math.max(1, billableUnitCount) ? (
                 <>
                   <br />
                   Stripe cobra {unitQuantity} {unitQuantity === 1 ? 'unidade' : 'unidades'} — ajusta

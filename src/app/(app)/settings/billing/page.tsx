@@ -5,7 +5,7 @@ import { track } from '@/shared/lib/track'
 import { getOrgBilling, isBillingEnabled } from '@/shared/org/billing-read'
 import { hasMembershipCapability, requireCapabilityPage } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
-import { listUnitsForOrg } from '@/shared/org/unit-read'
+import { countBillableUnits, listUnitsForOrg } from '@/shared/org/unit-read'
 import { SettingsSection } from '@cbrl/design'
 import { connection } from 'next/server'
 
@@ -19,9 +19,10 @@ export default async function BillingPage() {
     section: 'billing',
   })
 
-  const [billing, units, org] = await Promise.all([
+  const [billing, units, billableUnitCount, org] = await Promise.all([
     getOrgBilling(ctx.membership.orgId),
     listUnitsForOrg(ctx.membership.orgId),
+    countBillableUnits(ctx.membership.orgId),
     getOrg(ctx.membership.orgId),
   ])
 
@@ -41,6 +42,7 @@ export default async function BillingPage() {
         billingCycle={billing.billingCycle}
         unitQuantity={billing.unitQuantity}
         unitCount={units.length}
+        billableUnitCount={billableUnitCount}
         orgName={org?.name ?? null}
         currentPeriodEnd={billing.currentPeriodEnd}
         cancelAtPeriodEnd={billing.cancelAtPeriodEnd}

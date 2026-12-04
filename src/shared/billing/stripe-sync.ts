@@ -1,6 +1,6 @@
 import { getStripe } from '@/shared/billing/stripe-client'
 import { getOrgBilling } from '@/shared/org/billing-read'
-import { listUnitsForOrg } from '@/shared/org/unit-read'
+import { countBillableUnits } from '@/shared/org/unit-read'
 import { logger } from '@cbrl/log'
 import 'server-only'
 
@@ -9,7 +9,7 @@ export async function syncStripeSubscriptionQuantity(orgId: string): Promise<voi
     const billing = await getOrgBilling(orgId)
     if (!billing.stripeSubscriptionId) return
 
-    const quantity = Math.max(1, (await listUnitsForOrg(orgId)).length)
+    const quantity = Math.max(1, await countBillableUnits(orgId))
     if (quantity === billing.unitQuantity) return
 
     const stripe = getStripe()

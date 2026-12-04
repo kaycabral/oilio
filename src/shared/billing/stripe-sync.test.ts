@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   getOrgBilling: vi.fn(),
-  listUnitsForOrg: vi.fn(),
+  countBillableUnits: vi.fn(),
   retrieve: vi.fn(),
   update: vi.fn(),
   logError: vi.fn<Log.Logger['error']>(),
@@ -15,7 +15,7 @@ vi.mock('@/shared/billing/stripe-client', () => ({
   }),
 }))
 vi.mock('@/shared/org/billing-read', () => ({ getOrgBilling: mocks.getOrgBilling }))
-vi.mock('@/shared/org/unit-read', () => ({ listUnitsForOrg: mocks.listUnitsForOrg }))
+vi.mock('@/shared/org/unit-read', () => ({ countBillableUnits: mocks.countBillableUnits }))
 vi.mock('@cbrl/log', async (importOriginal) => ({
   ...(await importOriginal<typeof Log>()),
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: mocks.logError },
@@ -41,10 +41,6 @@ function billing(over: Record<string, unknown> = {}): Record<string, unknown> {
   }
 }
 
-function units(n: number): unknown[] {
-  return Array.from({ length: n }, (_, i) => ({ id: `unit-${i}` }))
-}
-
 function subscriptionWithItem(itemId: string): unknown {
   return { id: 'sub_1', items: { data: [{ id: itemId }] } }
 }
@@ -59,14 +55,14 @@ describe('syncStripeSubscriptionQuantity', () => {
 
     await syncStripeSubscriptionQuantity('org-1')
 
-    expect(mocks.listUnitsForOrg).not.toHaveBeenCalled()
+    expect(mocks.countBillableUnits).not.toHaveBeenCalled()
     expect(mocks.retrieve).not.toHaveBeenCalled()
     expect(mocks.update).not.toHaveBeenCalled()
   })
 
   it('no-ops when the unit count already matches the billed quantity', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 3 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(3))
+    mocks.countBillableUnits.mockResolvedValue(3)
 
     await syncStripeSubscriptionQuantity('org-1')
 
@@ -76,7 +72,7 @@ describe('syncStripeSubscriptionQuantity', () => {
 
   it('updates the subscription quantity with prorations when the count drifts up', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(4))
+    mocks.countBillableUnits.mockResolvedValue(4)
     mocks.retrieve.mockResolvedValue(subscriptionWithItem('si_abc'))
     mocks.update.mockResolvedValue({})
 
@@ -91,7 +87,7 @@ describe('syncStripeSubscriptionQuantity', () => {
 
   it('updates downward too (unit archived → fewer billed units)', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 5 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(2))
+    mocks.countBillableUnits.mockResolvedValue(2)
     mocks.retrieve.mockResolvedValue(subscriptionWithItem('si_abc'))
     mocks.update.mockResolvedValue({})
 
@@ -105,7 +101,7 @@ describe('syncStripeSubscriptionQuantity', () => {
 
   it('floors quantity at 1 even when the org has zero units', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 3 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(0))
+    mocks.countBillableUnits.mockResolvedValue(0)
     mocks.retrieve.mockResolvedValue(subscriptionWithItem('si_abc'))
     mocks.update.mockResolvedValue({})
 
@@ -119,7 +115,7 @@ describe('syncStripeSubscriptionQuantity', () => {
 
   it('does not throw when Stripe fails (swallowed — cron is the safety net)', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(3))
+    mocks.countBillableUnits.mockResolvedValue(3)
     mocks.retrieve.mockRejectedValue(new Error('stripe down'))
     const errSpy = mocks.logError
 
@@ -134,7 +130,7 @@ describe('syncStripeSubscriptionQuantity', () => {
 
   it('does not throw when the subscription has no items', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(3))
+    mocks.countBillableUnits.mockResolvedValue(3)
     mocks.retrieve.mockResolvedValue({ id: 'sub_1', items: { data: [] } })
 
     await syncStripeSubscriptionQuantity('org-1')

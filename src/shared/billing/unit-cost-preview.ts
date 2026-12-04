@@ -1,7 +1,7 @@
 import { getStripe } from '@/shared/billing/stripe-client'
 import { stripePriceId } from '@/shared/billing/stripe-prices'
 import { getOrgBilling } from '@/shared/org/billing-read'
-import { listUnitsForOrg } from '@/shared/org/unit-read'
+import { countBillableUnits } from '@/shared/org/unit-read'
 import { logger } from '@cbrl/log'
 import 'server-only'
 import type Stripe from 'stripe'
@@ -30,7 +30,7 @@ export async function getUnitAdditionCost(orgId: string): Promise<UnitAdditionCo
   const billing = await getOrgBilling(orgId)
   if (!billing.stripeSubscriptionId) return { charged: false }
 
-  const nextQuantity = (await listUnitsForOrg(orgId)).length + 1
+  const nextQuantity = (await countBillableUnits(orgId)) + 1
   const projectedCharged = nextQuantity > billing.unitQuantity
 
   try {
