@@ -168,6 +168,46 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe('AppointmentDialog — customer plan', () => {
+  const plan = {
+    planName: 'Mensal Max',
+    status: 'active' as const,
+    includedItemIds: ['outro'],
+    includedCategoryIds: [],
+    usage: { used: 3, limit: 4 },
+  }
+
+  it('shows the customer plan and notes a service charged apart', () => {
+    render(
+      <AppointmentDialog
+        {...makeBaseProps()}
+        appointment={buildAppointment()}
+        customerPlans={{ c1: plan }}
+      />,
+    )
+    expect(screen.getByText('Mensal Max · 3 de 4 usos no período')).toBeInTheDocument()
+    expect(screen.getByText('Fora do plano · cobrado à parte')).toBeInTheDocument()
+  })
+
+  it('shows the price beside the service and no plan line without a plan', () => {
+    render(<AppointmentDialog {...makeBaseProps()} appointment={buildAppointment()} />)
+    expect(screen.getByDisplayValue(/Corte · R\$\s?40,00/)).toBeInTheDocument()
+    expect(screen.queryByText(/usos no período/)).not.toBeInTheDocument()
+  })
+
+  it('reads "Incluso no plano" when the plan covers the service', () => {
+    render(
+      <AppointmentDialog
+        {...makeBaseProps()}
+        appointment={buildAppointment()}
+        customerPlans={{ c1: { ...plan, includedItemIds: ['s1'] } }}
+      />,
+    )
+    expect(screen.getByDisplayValue('Corte · Incluso no plano')).toBeInTheDocument()
+    expect(screen.queryByText(/cobrado à parte/)).not.toBeInTheDocument()
+  })
+})
+
 describe('AppointmentDialog — cancel flow (#639)', () => {
   it('shows the cancel-confirmation step before calling the cancel action', () => {
     const baseProps = makeBaseProps()
