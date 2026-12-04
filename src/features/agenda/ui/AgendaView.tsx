@@ -12,6 +12,7 @@ import {
   getTodayInOrgTz,
   shiftDateInOrgTz,
 } from '@/domain'
+import type { CustomerPlanSummary } from '@/features/agenda/core/customer-plan'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +33,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { AgendaGrid, type AgendaSlot } from './AgendaGrid'
 import { AppointmentDialog } from './AppointmentDialog'
+import { useAgendaLiveUpdates } from './use-agenda-live-updates'
 import { useMoveAppointment } from './use-move-appointment'
 
 function isoToLocalDate(iso: string): Date {
@@ -73,6 +75,7 @@ export type AgendaViewProps = {
   blockSegments: readonly BlockSegment[]
   services: CatalogServiceItem[]
   customers: Customer[]
+  customerPlans: Record<string, CustomerPlanSummary>
   businessName: string
   confirmationTemplate: string
   canManage: boolean
@@ -98,6 +101,7 @@ export function AgendaView({
   blockSegments,
   services,
   customers,
+  customerPlans,
   businessName,
   confirmationTemplate,
   canManage,
@@ -112,6 +116,7 @@ export function AgendaView({
   const [selectedSlot, setSelectedSlot] = useState<AgendaSlot | null>(null)
   const [slotDuration, setSlotDuration] = useState<number | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
+  useAgendaLiveUpdates(activeUnitId)
   const moving = useMoveAppointment(
     appointments,
     date,
@@ -130,7 +135,11 @@ export function AgendaView({
   const appointmentGrid = useMemo(() => {
     const active = units.find((u) => u.id === activeUnitId)
     if (!active || active.agenda.mode !== 'appointment') return null
-    return { slotMinutes: active.agenda.slotMinutes, businessHours: active.agenda.businessHours }
+    return {
+      slotMinutes: active.agenda.slotMinutes,
+      businessHours: active.agenda.businessHours,
+      allowPast: active.agenda.allowRetroactiveAppointments === true,
+    }
   }, [units, activeUnitId])
 
   function openCreateDialog() {
@@ -285,7 +294,12 @@ export function AgendaView({
             hasBusinessHours={hasBusinessHours}
             blockSegments={blockSegments}
             onSelectAppointment={canCreate ? openEditDialog : undefined}
-            onSelectSlot={canCreate && date >= today ? openSlotDialog : undefined}
+            onSelectSlot={
+              canCreate && (date >= today || appointmentGrid?.allowPast)
+                ? openSlotDialog
+                : undefined
+            }
+            allowPast={appointmentGrid?.allowPast ?? false}
             onMoveAppointment={canCreate && date >= today ? moving.move : undefined}
             selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
             selectedDurationMinutes={slotDuration}
@@ -304,6 +318,7 @@ export function AgendaView({
           busyByMemberOperation={busyByMemberOperation}
           services={services}
           customers={customers}
+          customerPlans={customerPlans}
           date={date}
           timezone={timezone}
           appointmentGrid={appointmentGrid}

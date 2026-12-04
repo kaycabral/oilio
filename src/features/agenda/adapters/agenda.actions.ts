@@ -2,6 +2,7 @@
 
 import {
   resolveCatalogItemForUnit,
+  unitAllowsRetroactiveAppointments,
   unitCancellationPolicySnapshot,
   type Appointment,
   type Membership,
@@ -277,6 +278,7 @@ export async function createAppointment(formData: FormData): Promise<Appointment
     endAt,
     customerId,
     serviceCategoryId: item.categoryId,
+    allowPast: unitAllowsRetroactiveAppointments(unit.agenda),
   })
   if (!validation.ok) {
     return { ok: false, error: validation.error, conflicts: validation.conflicts }

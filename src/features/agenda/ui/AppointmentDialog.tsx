@@ -2,6 +2,7 @@
 
 import { SearchCombobox, type SearchComboboxOption } from '@/components/search-combobox'
 import {
+  fromOrgTime,
   getBusinessHoursForDay,
   hhmmToMinutes,
   minutesToHHmm,
@@ -25,11 +26,19 @@ import {
   resolveInitialDateTime,
   resolveStartTimePicker,
 } from '@/features/agenda/core/appointment-dialog'
+import {
+  appointmentPlanHints,
+  serviceOptionDetail,
+  servicePlanFit,
+  type CustomerPlanSummary,
+} from '@/features/agenda/core/customer-plan'
 import { filterGridByBlocks } from '@/features/agenda/core/grid-slot'
+import { startAttendance } from '@/features/orders/adapters/orders.actions'
 import { useFormValidity } from '@/hooks/use-form-validity'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import {
   Button,
+  cn,
   Dialog,
   DialogFooter,
   Input,
@@ -49,6 +58,7 @@ import { CustomerField } from './CustomerField'
 
 const MAIN_FORM_ID = 'appointment-dialog-main-form'
 const NO_BLOCKS: readonly BlockSegment[] = []
+const NO_PLANS: Record<string, CustomerPlanSummary> = {}
 
 function addMinutes(time: string | undefined, minutes: number): string | undefined {
   if (!time || minutes <= 0) return undefined
@@ -68,6 +78,23 @@ const SHEET_COPY = {
   },
 }
 
+function PlanHint({
+  slot,
+  text,
+  className,
+}: {
+  slot: string
+  text: string | null
+  className?: string
+}) {
+  if (!text) return null
+  return (
+    <p data-slot={slot} className={cn('text-muted-foreground text-xs', className)}>
+      {text}
+    </p>
+  )
+}
+
 export function AppointmentDialog({
   open,
   onOpenChange,
@@ -76,6 +103,7 @@ export function AppointmentDialog({
   busyByMemberOperation = {},
   services,
   customers,
+  customerPlans = NO_PLANS,
   date,
   timezone,
   appointmentGrid,
@@ -97,9 +125,14 @@ export function AppointmentDialog({
   busyByMemberOperation?: Record<string, Appointment[]>
   services: CatalogServiceItem[]
   customers: Customer[]
+  customerPlans?: Record<string, CustomerPlanSummary>
   date: string
   timezone: string
-  appointmentGrid: { slotMinutes: SlotMinutes; businessHours: BusinessHours } | null
+  appointmentGrid: {
+    slotMinutes: SlotMinutes
+    businessHours: BusinessHours
+    allowPast?: boolean
+  } | null
   defaultMemberOperationId?: string
   defaultStartTime?: string
   defaultEndTime?: string
@@ -144,14 +177,18 @@ export function AppointmentDialog({
         })),
     [customers],
   )
+  const customerPlan = customerPlans[customerId]
   const serviceOptions = useMemo<SearchComboboxOption[]>(
     () =>
       activeServices.map((s) => ({
         value: s.id,
         label: s.name,
-        detail: `${resolveCatalogItemForUnit(s, unitId).durationMinutes} min`,
+        detail: serviceOptionDetail(
+          resolveCatalogItemForUnit(s, unitId).priceCents,
+          servicePlanFit(customerPlan, s),
+        ),
       })),
-    [activeServices, unitId],
+    [activeServices, unitId, customerPlan],
   )
 
   const { date: initialDate, startTime: initialStartTime } = useMemo(
@@ -190,6 +227,11 @@ export function AppointmentDialog({
     initialMemberOperationId,
   ])
 
+  const planHints = appointmentPlanHints(
+    customerPlan,
+    activeServices.find((s) => s.id === selectedServiceId),
+  )
+
   const serviceDuration = useMemo(() => {
     const svc = activeServices.find((s) => s.id === selectedServiceId)
     return svc ? resolveCatalogItemForUnit(svc, unitId).durationMinutes : 0
@@ -202,11 +244,12 @@ export function AppointmentDialog({
   const { options: startTimeOptions, defaultValue: startTimeDefault } = useMemo(() => {
     if (!appointmentGrid) return { options: [] as string[], defaultValue: undefined }
     const dayHours = getBusinessHoursForDay(appointmentGrid.businessHours, selectedDate, timezone)
-    const grid = gridTimeOptions(dayHours, appointmentGrid.slotMinutes, selectedDuration, {
-      date: selectedDate,
-      timezone,
-      nowMs: Date.now(),
-    })
+    const grid = gridTimeOptions(
+      dayHours,
+      appointmentGrid.slotMinutes,
+      selectedDuration,
+      appointmentGrid.allowPast ? undefined : { date: selectedDate, timezone, nowMs: Date.now() },
+    )
     const available = filterGridByBusy(
       grid,
       busyByMemberOperation[selectedMemberOperationId] ?? [],
@@ -310,8 +353,26 @@ export function AppointmentDialog({
         return
       }
       onOpenChange(false)
+      if (!editMode && 'appointmentId' in res && isRetroactive()) {
+        const order = await startAttendance(res.appointmentId)
+        if (order.ok) {
+          router.push(`/orders/${order.orderId}`)
+          return
+        }
+      }
       router.refresh()
     })
+  }
+
+  /** @remarks A booking logged after the fact goes straight to its comanda so payment and commission are recorded. */
+  function isRetroactive(): boolean {
+    if (!startTime) return false
+    const min = hhmmToMinutes(startTime)
+    const startAt = fromOrgTime(
+      { date: selectedDate, hour: Math.floor(min / 60), minute: min % 60 },
+      timezone,
+    )
+    return Date.parse(startAt) < Date.now()
   }
 
   const canMarkNoShow =
@@ -346,6 +407,7 @@ export function AppointmentDialog({
             onValueChange={setCustomerId}
             allowCreate={!editMode && canRegisterCustomer}
           />
+          <PlanHint slot="customer-plan" className="-mt-1" text={planHints.customerLine} />
 
           <div className="flex flex-col gap-1">
             <Label htmlFor="appointment-service" className="text-ui font-medium">
@@ -362,6 +424,7 @@ export function AppointmentDialog({
               searchPlaceholder="Buscar serviço"
               emptyLabel="Nenhum serviço encontrado."
             />
+            <PlanHint slot="service-plan-note" text={planHints.serviceNote} />
           </div>
 
           <div className="flex flex-col gap-1">

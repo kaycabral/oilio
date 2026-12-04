@@ -137,6 +137,7 @@ export function AgendaGrid({
   selectedDurationMinutes = null,
   scrollToNowKey = 0,
   onNowAlignedChange,
+  allowPast = false,
 }: {
   memberOperations: MemberOperation[]
   appointments: Appointment[]
@@ -159,6 +160,7 @@ export function AgendaGrid({
   selectedDurationMinutes?: number | null
   scrollToNowKey?: number
   onNowAlignedChange?: (inView: boolean) => void
+  allowPast?: boolean
 }) {
   const nowMin = useNowMinutes(date === getTodayInOrgTz(timezone) ? timezone : null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -197,6 +199,7 @@ export function AgendaGrid({
         memberOperations,
         blockSegments,
         nowMin,
+        allowPast,
         slotMinutes,
         dayHours,
         hasBusinessHours,
@@ -207,6 +210,7 @@ export function AgendaGrid({
       memberOperations,
       blockSegments,
       nowMin,
+      allowPast,
       slotMinutes,
       dayHours,
       hasBusinessHours,

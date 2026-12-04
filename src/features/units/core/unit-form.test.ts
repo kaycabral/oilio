@@ -260,6 +260,14 @@ describe('assembleAgenda', () => {
 })
 
 describe('parseAppointmentConfig', () => {
+  it('reads the retroactive bookings switch, off when absent', () => {
+    expect(parseAppointmentConfig(fd({})).allowRetroactiveAppointments).toBe(false)
+    expect(
+      parseAppointmentConfig(fd({ allowRetroactiveAppointments: 'on' }))
+        .allowRetroactiveAppointments,
+    ).toBe(true)
+  })
+
   it('parses slot, cancellation policy (enabled) and templates from the form', () => {
     const config = parseAppointmentConfig(
       fd({

@@ -23,6 +23,7 @@ import { redirect } from 'next/navigation'
 
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getAppointmentById } from '@/shared/org/appointment-read'
+import { listCustomerIdsInUnit } from '@/shared/org/customer-read'
 import { getMemberOperationById } from '@/shared/org/member-operation-read'
 import { canActOnOwnedResource, requireCan, requireOrgCtx } from '@/shared/org/membership'
 
@@ -410,6 +411,13 @@ export async function assignCustomerToOrder(
   const resolvedId = await resolveAssignedCustomerId(orgId, r.ctx.membership, parsed)
   if ('error' in resolvedId) return { ok: false, error: resolvedId.error }
   const customerId = resolvedId.customerId
+  if (
+    parsed.mode === 'existing' &&
+    customerId &&
+    !(await listCustomerIdsInUnit(orgId, loaded.order.unitId)).has(customerId)
+  ) {
+    return { ok: false, error: 'Cliente não encontrado nesta unidade' }
+  }
 
   const reevaluated = await reevaluateCoverageForItems(orgId, { ...loaded.order, customerId })
   const assignError = await patchOpenOrder(orgId, orderId, {

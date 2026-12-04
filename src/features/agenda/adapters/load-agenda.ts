@@ -16,9 +16,16 @@ import {
   unitSlotMinutes,
   unitUsesAgenda,
 } from '@/domain'
+import {
+  type CustomerPlanSummary,
+  summarizeCustomerPlans,
+} from '@/features/agenda/core/customer-plan'
 import type { AgendaViewProps } from '@/features/agenda/ui/AgendaView'
 import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
+import { sessionDb } from '@/shared/db/client'
+import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
+import { must } from '@/shared/db/query'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listAgendaBlocksForUnit } from '@/shared/org/agenda-block-read'
 import {
@@ -37,6 +44,18 @@ import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import 'server-only'
 
+async function loadCustomerPlans(orgId: string): Promise<Record<string, CustomerPlanSummary>> {
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('subscriptions')
+      .select('*')
+      .eq('org_id', orgId)
+      .in('status', ['active', 'past_due']),
+  )
+  return summarizeCustomerPlans(rows.map(subscriptionFromRow))
+}
+
 function isValidDateISO(s: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(s)
 }
@@ -49,6 +68,7 @@ type AgendaDayData = {
   allCustomers: Customer[]
   servicesById: Map<string, CatalogServiceItem>
   customersById: Map<string, Customer>
+  customerPlans: Record<string, CustomerPlanSummary>
 }
 
 const EMPTY_AGENDA_DAY_DATA: AgendaDayData = {
@@ -59,6 +79,7 @@ const EMPTY_AGENDA_DAY_DATA: AgendaDayData = {
   allCustomers: [],
   servicesById: new Map(),
   customersById: new Map(),
+  customerPlans: {},
 }
 
 type AgendaScope = {
@@ -103,6 +124,7 @@ async function loadAgendaDayData(args: {
     catalogItems,
     enrichedCustomers,
     unitCustomerIds,
+    customerPlans,
   ] = await Promise.all([
     listUnitAppointmentsInRange(
       orgId,
@@ -125,6 +147,7 @@ async function loadAgendaDayData(args: {
     listCatalogItems(orgId),
     listCustomersForOrg(orgId),
     listCustomerIdsInUnit(orgId, activeUnitId),
+    loadCustomerPlans(orgId),
   ])
   const blockSegments = getBlockSegmentsForDay(blocks, date, timezone)
   const allServices = catalogItems
@@ -144,6 +167,7 @@ async function loadAgendaDayData(args: {
     allCustomers,
     servicesById: new Map(allServices.map((s) => [s.id, s])),
     customersById: new Map(sortedCustomers.map((c) => [c.id, c])),
+    customerPlans,
   }
 }
 
@@ -236,6 +260,7 @@ export async function loadAgendaPage(searchParams: {
     blockSegments: dayData.blockSegments,
     services: dayData.allServices,
     customers: dayData.allCustomers,
+    customerPlans: dayData.customerPlans,
     businessName: org.name,
     confirmationTemplate,
     canManage,
