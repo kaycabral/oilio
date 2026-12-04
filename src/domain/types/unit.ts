@@ -124,6 +124,7 @@ export const UnitAgendaAppointment = z.object({
   slotMinutes: SlotMinutes,
   cancellationPolicy: CancellationPolicy,
   confirmationTemplates: ConfirmationTemplates,
+  allowRetroactiveAppointments: z.boolean().optional(),
 })
 export type UnitAgendaAppointment = z.infer<typeof UnitAgendaAppointment>
 
@@ -153,6 +154,10 @@ export function unitBusinessHours(agenda: UnitAgendaConfig): BusinessHours | nul
 
 export function appointmentAgenda(agenda: UnitAgendaConfig): UnitAgendaAppointment | null {
   return agenda.mode === 'appointment' ? agenda : null
+}
+
+export function unitAllowsRetroactiveAppointments(agenda: UnitAgendaConfig): boolean {
+  return agenda.mode === 'appointment' && agenda.allowRetroactiveAppointments === true
 }
 
 export function unitSlotMinutes(agenda: UnitAgendaConfig): SlotMinutes {

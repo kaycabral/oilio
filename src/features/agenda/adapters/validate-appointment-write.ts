@@ -24,6 +24,7 @@ export async function validateAppointmentWrite(args: {
   customerId: string
   serviceCategoryId?: string | null
   excludeAppointmentId?: string
+  allowPast?: boolean
 }): Promise<AppointmentWriteValidation> {
   const durationMinutes = Math.round(
     (new Date(args.endAt).getTime() - new Date(args.startAt).getTime()) / 60_000,
@@ -35,6 +36,7 @@ export async function validateAppointmentWrite(args: {
     surface: args.surface,
     orgId: args.orgId,
     userId: args.userId,
+    allowPast: args.allowPast,
   })
   if (!grid.ok) return { ok: false, error: grid.error }
 

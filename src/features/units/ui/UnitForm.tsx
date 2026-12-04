@@ -74,6 +74,7 @@ export function UnitForm({ unit, defaults }: { unit?: Unit; defaults?: UnitFormD
               slotMinutes={priorAppointment?.slotMinutes}
               cancellationPolicy={priorAppointment?.cancellationPolicy}
               confirmationTemplates={priorAppointment?.confirmationTemplates}
+              allowRetroactiveAppointments={priorAppointment?.allowRetroactiveAppointments}
             />
           </>
         ) : null}
