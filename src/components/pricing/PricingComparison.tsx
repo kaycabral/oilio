@@ -33,7 +33,10 @@ const GROUPS: readonly Group[] = [
   {
     title: 'Vendas e recorrência',
     features: [
-      { label: 'Planos e assinaturas (recorrência)', cells: [false, true, true, true] },
+      {
+        label: 'Planos e assinaturas (recorrência)',
+        cells: [{ text: '1 plano, até 5 assinantes' }, true, true, true],
+      },
       { label: 'Copiloto: meta mensal de lucro', cells: [false, true, true, true] },
       { label: 'Clube de vantagens com parceiros', cells: [false, 'soon', 'soon', 'soon'] },
       { label: 'Loja online na página do negócio', cells: [false, 'soon', 'soon', 'soon'] },

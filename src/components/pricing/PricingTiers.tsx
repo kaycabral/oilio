@@ -47,6 +47,7 @@ const BUSINESS_TIERS: readonly Tier[] = [
       'Página do negócio com agendamento e auto atendimento',
       '1 unidade e equipe de até 2 (você + 1)',
       'Até 100 clientes, 20 serviços e produtos e 5 categorias',
+      '1 plano de assinatura com até 5 assinantes',
     ],
     comingSoon: ['Marketplace de fornecedores'],
   },
@@ -70,7 +71,7 @@ const BUSINESS_TIERS: readonly Tier[] = [
     highlighted: true,
     features: [
       'Tudo do Grátis, e mais:',
-      'Planos e assinaturas (recorrência)',
+      'Planos e assinaturas ilimitados',
       'Comissão por membro da equipe e repasse',
       'Copiloto: meta mensal de lucro',
       'Relatórios de vendas e comissões',
