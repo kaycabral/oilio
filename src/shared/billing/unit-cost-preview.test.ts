@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   getOrgBilling: vi.fn(),
-  listUnitsForOrg: vi.fn(),
+  countBillableUnits: vi.fn(),
   retrieve: vi.fn(),
   createPreview: vi.fn(),
 }))
@@ -14,7 +14,7 @@ vi.mock('@/shared/billing/stripe-client', () => ({
   }),
 }))
 vi.mock('@/shared/org/billing-read', () => ({ getOrgBilling: mocks.getOrgBilling }))
-vi.mock('@/shared/org/unit-read', () => ({ listUnitsForOrg: mocks.listUnitsForOrg }))
+vi.mock('@/shared/org/unit-read', () => ({ countBillableUnits: mocks.countBillableUnits }))
 vi.mock('@/shared/billing/stripe-prices', () => ({
   stripePriceId: vi.fn(() => 'price_units'),
 }))
@@ -32,10 +32,6 @@ function billing(over: Record<string, unknown> = {}): Record<string, unknown> {
   }
 }
 
-function units(n: number): unknown[] {
-  return Array.from({ length: n }, (_, i) => ({ id: `unit-${i}` }))
-}
-
 function prorationLine(amount: number): Record<string, unknown> {
   return { amount, parent: { subscription_item_details: { proration: true } } }
 }
@@ -51,14 +47,14 @@ beforeEach(() => {
 describe('getUnitAdditionCost', () => {
   it('is not charged for an org without a Stripe subscription (free tier)', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeSubscriptionId: null }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(0))
+    mocks.countBillableUnits.mockResolvedValue(0)
     await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: false })
     expect(mocks.createPreview).not.toHaveBeenCalled()
   })
 
   it('is not charged when the next unit is covered by the LIVE Stripe quantity', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(0))
+    mocks.countBillableUnits.mockResolvedValue(0)
     mocks.retrieve.mockResolvedValue({
       id: 'sub_1',
       items: { data: [{ id: 'si_1', price: { id: 'price_units' }, quantity: 1 }] },
@@ -69,7 +65,7 @@ describe('getUnitAdditionCost', () => {
 
   it('charges when Stripe quantity is behind the local billing row (stale webhook)', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 2 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(1))
+    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.retrieve.mockResolvedValue({
       id: 'sub_1',
       items: { data: [{ id: 'si_1', price: { id: 'price_units' }, quantity: 1 }] },
@@ -86,7 +82,7 @@ describe('getUnitAdditionCost', () => {
 
   it('targets the units subscription item by price id, not items[0]', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(1))
+    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.retrieve.mockResolvedValue({
       id: 'sub_1',
       items: {
@@ -114,7 +110,7 @@ describe('getUnitAdditionCost', () => {
 
   it('previews delta-proration, monthly delta and new total for an additional unit', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(1))
+    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.retrieve.mockResolvedValue({
       id: 'sub_1',
       items: { data: [{ id: 'si_1', price: { id: 'price_units' }, quantity: 1 }] },
@@ -149,7 +145,7 @@ describe('getUnitAdditionCost', () => {
 
   it('degrades to a null preview when Stripe is unavailable and the local row says charged (AC-17)', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(1))
+    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.retrieve.mockRejectedValue(new Error('stripe down'))
 
     await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: true, preview: null })
@@ -157,7 +153,7 @@ describe('getUnitAdditionCost', () => {
 
   it('stays uncharged on Stripe failure when the local row says covered', async () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.listUnitsForOrg.mockResolvedValue(units(0))
+    mocks.countBillableUnits.mockResolvedValue(0)
     mocks.retrieve.mockRejectedValue(new Error('stripe down'))
 
     await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: false })

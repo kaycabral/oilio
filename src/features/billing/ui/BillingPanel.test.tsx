@@ -36,6 +36,7 @@ function props(over: Partial<Props> = {}): Props {
     billingCycle: 'monthly',
     unitQuantity: 3,
     unitCount: 3,
+    billableUnitCount: 3,
     orgName: 'Barbearia do Zé',
     currentPeriodEnd: '2026-08-01T00:00:00.000Z',
     cancelAtPeriodEnd: false,
@@ -73,7 +74,7 @@ describe('BillingPanel — plan card', () => {
   })
 
   it('renders the context line with org name, units and renewal date', () => {
-    render(<BillingPanel {...props({ unitCount: 2 })} />)
+    render(<BillingPanel {...props({ unitCount: 2, billableUnitCount: 2 })} />)
     expect(
       screen.getByText(/Barbearia do Zé · 2 unidades · renova em/, { exact: false }),
     ).toBeInTheDocument()
@@ -85,9 +86,15 @@ describe('BillingPanel — plan card', () => {
     expect(screen.getByText(/acesso até/, { exact: false })).toBeInTheDocument()
   })
 
-  it('notes the billed quantity when it differs from the live unit count', () => {
-    render(<BillingPanel {...props({ unitCount: 5, unitQuantity: 4 })} />)
+  it('notes the billed quantity when it differs from the billable unit count', () => {
+    render(<BillingPanel {...props({ unitCount: 5, billableUnitCount: 5, unitQuantity: 4 })} />)
     expect(screen.getByText(/Stripe cobra 4 unidades/, { exact: false })).toBeInTheDocument()
+  })
+
+  it('shows units on a billing hold as not yet billed, without a quantity note', () => {
+    render(<BillingPanel {...props({ unitCount: 2, billableUnitCount: 1, unitQuantity: 1 })} />)
+    expect(screen.getByText(/2 unidades \(1 cobrada\)/, { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText(/Stripe cobra/, { exact: false })).not.toBeInTheDocument()
   })
 })
 
