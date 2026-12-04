@@ -224,9 +224,32 @@ describe('AppointmentDialog — reschedule (#639)', () => {
     const [id, fd] = mocks.updateAppointment.mock.calls[0]!
     expect(id).toBe('a1')
     expect(fd.get('startTime')).toBe('11:00')
+    expect(fd.get('endTime')).toBe('11:30')
     expect(fd.get('serviceId')).toBe('s1')
     expect(fd.get('memberOperationId')).toBe('p1')
     expect(mocks.createAppointment).not.toHaveBeenCalled()
+  })
+
+  it('lets the operator stretch the end past the service duration', async () => {
+    mocks.updateAppointment.mockResolvedValue({ ok: true, appointmentId: 'a1' })
+    render(<AppointmentDialog {...makeBaseProps()} appointment={buildAppointment()} />)
+
+    fireEvent.click(screen.getByRole('combobox', { name: /fim/i }))
+    fireEvent.click(screen.getByRole('option', { name: '11:30' }))
+
+    fireEvent.click(screen.getByRole('button', { name: /^salvar$/i }))
+    await waitFor(() => expect(mocks.updateAppointment).toHaveBeenCalledTimes(1))
+    const [, fd] = mocks.updateAppointment.mock.calls[0]!
+    expect(fd.get('startTime')).toBe('10:00')
+    expect(fd.get('endTime')).toBe('11:30')
+  })
+
+  it('opens a new booking with the range dragged on the grid', () => {
+    render(
+      <AppointmentDialog {...makeBaseProps()} defaultStartTime="09:30" defaultEndTime="11:00" />,
+    )
+    expect(screen.getByRole('combobox', { name: /início/i })).toHaveTextContent('09:30')
+    expect(screen.getByRole('combobox', { name: /fim/i })).toHaveTextContent('11:00')
   })
 
   it('surfaces the server error when updateAppointment fails (conflict)', async () => {

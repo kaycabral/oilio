@@ -1,6 +1,7 @@
 import {
   type Appointment,
   type AppointmentForOverlap,
+  type BlockSegment,
   type CatalogServiceItem,
   type Customer,
   type HoursRange,
@@ -134,4 +135,61 @@ export function resolveStartTimePicker(args: {
   }
   const defaultValue = editMode ? initialStartTime || undefined : grid[0]
   return { options: [...grid], defaultValue }
+}
+
+const LAST_END_MIN = 23 * 60 + 55
+
+/** @remarks End times for a booking starting at `startTime`: every slot step up to the close of that business range, stopping at the professional's next appointment or block. */
+export function endTimeOptions(args: {
+  startTime: string
+  slotMinutes: number
+  dayHours: readonly HoursRange[]
+  busy: readonly AppointmentForOverlap[]
+  blockSegments: readonly BlockSegment[]
+  memberOperationId: string
+  date: string
+  timezone: string
+  excludeAppointmentId?: string | null
+}): string[] {
+  if (!args.startTime || args.slotMinutes <= 0) return []
+  const startMin = hhmmToMinutes(args.startTime)
+  const range = args.dayHours.find(
+    (r) => hhmmToMinutes(r.open) <= startMin && startMin < hhmmToMinutes(r.close),
+  )
+  const busyStarts = args.busy
+    .filter((b) => b.status !== 'cancelled' && b.id !== args.excludeAppointmentId)
+    .map((b) => toOrgTime(b.startAt, args.timezone))
+    .filter((t) => t.dateISO === args.date)
+    .map((t) => t.hour * 60 + t.minute)
+  const blockStarts = args.blockSegments
+    .filter((b) => b.memberOperationId === null || b.memberOperationId === args.memberOperationId)
+    .map((b) => b.startMin)
+  const limit = Math.min(
+    range ? hhmmToMinutes(range.close) : LAST_END_MIN,
+    ...[...busyStarts, ...blockStarts].filter((m) => m > startMin),
+  )
+  const options: string[] = []
+  for (let m = startMin + args.slotMinutes; m <= limit; m += args.slotMinutes) {
+    options.push(minutesToHHmm(m))
+  }
+  return options
+}
+
+/** @remarks Minutes between two HH:mm times on the same day; 0 when either is missing. */
+export function minutesBetween(start: string | undefined, end: string | undefined): number {
+  if (!start || !end) return 0
+  return hhmmToMinutes(end) - hhmmToMinutes(start)
+}
+
+/** @remarks The length the dialog opens with: the appointment's own when editing, the dragged range when booking from the grid, else null so the service duration applies. */
+export function initialRangeMinutes(
+  appointment: Pick<Appointment, 'startAt' | 'endAt'> | null | undefined,
+  defaultStartTime: string | undefined,
+  defaultEndTime: string | undefined,
+): number | null {
+  if (appointment) {
+    return Math.round((Date.parse(appointment.endAt) - Date.parse(appointment.startAt)) / 60_000)
+  }
+  const dragged = minutesBetween(defaultStartTime, defaultEndTime)
+  return dragged > 0 ? dragged : null
 }

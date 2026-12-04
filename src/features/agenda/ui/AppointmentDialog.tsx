@@ -3,6 +3,8 @@
 import { SearchCombobox, type SearchComboboxOption } from '@/components/search-combobox'
 import {
   getBusinessHoursForDay,
+  hhmmToMinutes,
+  minutesToHHmm,
   resolveCatalogItemForUnit,
   type Appointment,
   type BlockSegment,
@@ -15,8 +17,11 @@ import {
 import { createAppointment, updateAppointment } from '@/features/agenda/adapters/agenda.actions'
 import {
   buildAppointmentWhatsappLink,
+  endTimeOptions,
   filterGridByBusy,
   gridTimeOptions,
+  initialRangeMinutes,
+  minutesBetween,
   resolveInitialDateTime,
   resolveStartTimePicker,
 } from '@/features/agenda/core/appointment-dialog'
@@ -39,10 +44,16 @@ import {
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import { AppointmentStatusActions, CancelConfirmForm } from './AppointmentStatusActions'
+import { AppointmentTimeFields } from './AppointmentTimeFields'
 import { CustomerField } from './CustomerField'
 
 const MAIN_FORM_ID = 'appointment-dialog-main-form'
 const NO_BLOCKS: readonly BlockSegment[] = []
+
+function addMinutes(time: string | undefined, minutes: number): string | undefined {
+  if (!time || minutes <= 0) return undefined
+  return minutesToHHmm(Math.min(hhmmToMinutes(time) + minutes, 23 * 60 + 59))
+}
 
 const SHEET_COPY = {
   edit: {
@@ -70,6 +81,7 @@ export function AppointmentDialog({
   appointmentGrid,
   defaultMemberOperationId,
   defaultStartTime,
+  defaultEndTime,
   appointment,
   businessName,
   confirmationTemplate,
@@ -90,6 +102,7 @@ export function AppointmentDialog({
   appointmentGrid: { slotMinutes: SlotMinutes; businessHours: BusinessHours } | null
   defaultMemberOperationId?: string
   defaultStartTime?: string
+  defaultEndTime?: string
   appointment?: Appointment | null
   businessName: string
   confirmationTemplate: string
@@ -104,6 +117,8 @@ export function AppointmentDialog({
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [customerId, setCustomerId] = useState(appointment?.customerId ?? '')
   const [pickedStartTime, setPickedStartTime] = useState<string | null>(null)
+  const [rangeMinutes, setRangeMinutes] = useState<number | null>(null)
+  const [freeStart, setFreeStart] = useState('')
   const { formRef, isValid, refresh } = useFormValidity()
 
   const editMode = appointment !== undefined && appointment !== null
@@ -159,8 +174,14 @@ export function AppointmentDialog({
       setSelectedServiceId(appointment?.serviceId ?? activeServices[0]?.id ?? '')
       setSelectedMemberOperationId(initialMemberOperationId)
       setCustomerId(appointment?.customerId ?? '')
+      setRangeMinutes(initialRangeMinutes(appointment, defaultStartTime, defaultEndTime))
+      setFreeStart(initialStartTime)
     }
   }, [
+    initialStartTime,
+    defaultStartTime,
+    defaultEndTime,
+    appointment,
     open,
     initialDate,
     appointment?.serviceId,
@@ -169,10 +190,11 @@ export function AppointmentDialog({
     initialMemberOperationId,
   ])
 
-  const selectedDuration = useMemo(() => {
+  const serviceDuration = useMemo(() => {
     const svc = activeServices.find((s) => s.id === selectedServiceId)
     return svc ? resolveCatalogItemForUnit(svc, unitId).durationMinutes : 0
   }, [activeServices, selectedServiceId, unitId])
+  const selectedDuration = rangeMinutes ?? serviceDuration
   useEffect(() => {
     if (open && selectedDuration > 0) onDurationChange?.(selectedDuration)
   }, [open, selectedDuration, onDurationChange])
@@ -225,6 +247,34 @@ export function AppointmentDialog({
     pickedStartTime && startTimeOptions.includes(pickedStartTime)
       ? pickedStartTime
       : startTimeDefault
+  const endTime = addMinutes(startTime, selectedDuration)
+  const freeEnd = addMinutes(freeStart, selectedDuration) ?? ''
+  const endOptions = useMemo(() => {
+    if (!appointmentGrid || !startTime) return []
+    const options = endTimeOptions({
+      startTime,
+      slotMinutes: appointmentGrid.slotMinutes,
+      dayHours: getBusinessHoursForDay(appointmentGrid.businessHours, selectedDate, timezone),
+      busy: busyByMemberOperation[selectedMemberOperationId] ?? [],
+      blockSegments: selectedDate === date ? blockSegments : NO_BLOCKS,
+      memberOperationId: selectedMemberOperationId,
+      date: selectedDate,
+      timezone,
+      excludeAppointmentId: appointment?.id ?? null,
+    })
+    return endTime && !options.includes(endTime) ? [...options, endTime] : options
+  }, [
+    appointmentGrid,
+    startTime,
+    endTime,
+    selectedDate,
+    timezone,
+    busyByMemberOperation,
+    selectedMemberOperationId,
+    date,
+    blockSegments,
+    appointment?.id,
+  ])
 
   const whatsappLink = useMemo(
     () =>
@@ -340,59 +390,42 @@ export function AppointmentDialog({
             </Select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="appointment-date" className="text-ui font-medium">
-                Data
-              </Label>
-              <Input
-                id="appointment-date"
-                type="date"
-                name="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="appointment-startTime" className="text-ui font-medium">
-                Início
-              </Label>
-              {appointmentGrid ? (
-                <Select
-                  name="startTime"
-                  required
-                  value={startTime}
-                  onValueChange={setPickedStartTime}
-                >
-                  <SelectTrigger id="appointment-startTime">
-                    <SelectValue placeholder="Selecione…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {startTimeOptions.length === 0 ? (
-                      <SelectItem value={initialStartTime || '09:00'} disabled>
-                        Sem horários na grade
-                      </SelectItem>
-                    ) : (
-                      startTimeOptions.map((t) => (
-                        <SelectItem key={t} value={t}>
-                          {t}
-                        </SelectItem>
-                      ))
-                    )}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Input
-                  id="appointment-startTime"
-                  type="time"
-                  name="startTime"
-                  defaultValue={initialStartTime}
-                  required
-                />
-              )}
-            </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="appointment-date" className="text-ui font-medium">
+              Data
+            </Label>
+            <Input
+              id="appointment-date"
+              type="date"
+              name="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              required
+            />
           </div>
+
+          <AppointmentTimeFields
+            start={
+              appointmentGrid
+                ? { value: startTime, options: startTimeOptions, onChange: setPickedStartTime }
+                : { value: freeStart, options: null, onChange: setFreeStart }
+            }
+            end={
+              appointmentGrid
+                ? {
+                    value: endTime,
+                    options: endOptions,
+                    disabled: !startTime,
+                    onChange: (t) => setRangeMinutes(minutesBetween(startTime, t)),
+                  }
+                : {
+                    value: freeEnd,
+                    options: null,
+                    min: freeStart,
+                    onChange: (t) => setRangeMinutes(minutesBetween(freeStart, t)),
+                  }
+            }
+          />
 
           {error ? <p className="text-destructive text-ui">{error}</p> : null}
         </form>

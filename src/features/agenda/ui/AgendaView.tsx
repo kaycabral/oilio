@@ -310,6 +310,7 @@ export function AgendaView({
           appointment={selectedAppointment}
           defaultMemberOperationId={selectedSlot?.memberOperationId}
           defaultStartTime={selectedSlot?.startTime || undefined}
+          defaultEndTime={selectedSlot?.endTime}
           blockSegments={blockSegments}
           onDurationChange={setSlotDuration}
           businessName={businessName}

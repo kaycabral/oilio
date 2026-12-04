@@ -2,8 +2,10 @@ import { fromOrgTime } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import {
   buildAppointmentWhatsappLink,
+  endTimeOptions,
   filterGridByBusy,
   gridTimeOptions,
+  initialRangeMinutes,
   resolveInitialDateTime,
   resolveStartTimePicker,
 } from './appointment-dialog'
@@ -290,5 +292,78 @@ describe('filterGridByBusy (#1318 — omit slots the professional is already bus
   it('returns a copy, never the same reference', () => {
     const out = filterGridByBusy(GRID, [], { date: DATE, timezone: TZ, durationMinutes: 30 })
     expect(out).not.toBe(GRID)
+  })
+})
+
+describe('endTimeOptions', () => {
+  const base = {
+    slotMinutes: 15,
+    dayHours: [{ open: '09:00', close: '12:00' }],
+    busy: [],
+    blockSegments: [],
+    memberOperationId: 'p1',
+    date: '2026-06-15',
+    timezone: TZ,
+  }
+
+  it('lists every slot step after the start up to closing', () => {
+    expect(endTimeOptions({ ...base, startTime: '11:00' })).toEqual([
+      '11:15',
+      '11:30',
+      '11:45',
+      '12:00',
+    ])
+  })
+
+  it('stops at the next appointment of the professional', () => {
+    const options = endTimeOptions({
+      ...base,
+      startTime: '10:00',
+      busy: [
+        {
+          id: 'a1',
+          memberOperationId: 'p1',
+          status: 'scheduled',
+          startAt: fromOrgTime({ date: '2026-06-15', hour: 10, minute: 45 }, TZ),
+          endAt: fromOrgTime({ date: '2026-06-15', hour: 11, minute: 15 }, TZ),
+        },
+      ],
+    })
+    expect(options).toEqual(['10:15', '10:30', '10:45'])
+  })
+
+  it('stops at a block of the professional or the unit, ignoring other professionals', () => {
+    const block = { blockId: 'b', reason: '', startMin: 10 * 60 + 30, endMin: 11 * 60 }
+    expect(
+      endTimeOptions({
+        ...base,
+        startTime: '10:00',
+        blockSegments: [{ ...block, memberOperationId: null }],
+      }),
+    ).toEqual(['10:15', '10:30'])
+    expect(
+      endTimeOptions({
+        ...base,
+        startTime: '11:30',
+        blockSegments: [{ ...block, memberOperationId: 'p2' }],
+      }),
+    ).toEqual(['11:45', '12:00'])
+  })
+})
+
+describe('initialRangeMinutes', () => {
+  it('keeps the appointment length when editing', () => {
+    expect(
+      initialRangeMinutes(
+        { startAt: '2026-06-15T13:00:00.000Z', endAt: '2026-06-15T14:10:00.000Z' },
+        undefined,
+        undefined,
+      ),
+    ).toBe(70)
+  })
+
+  it('uses the dragged range, else defers to the service', () => {
+    expect(initialRangeMinutes(null, '10:00', '11:30')).toBe(90)
+    expect(initialRangeMinutes(null, '10:00', undefined)).toBeNull()
   })
 })

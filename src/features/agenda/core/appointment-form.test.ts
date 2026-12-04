@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   parseAppointmentForm,
   readAppointmentId,
+  resolveAppointmentDuration,
   resolveStartEnd,
   type ParsedAppointment,
   type SlotInput,
@@ -38,6 +39,7 @@ describe('parseAppointmentForm', () => {
       newCustomer: null,
       date: '2026-06-15',
       startTime: '10:00',
+      endTime: null,
     })
   })
 
@@ -97,6 +99,33 @@ describe('resolveStartEnd', () => {
     expect(
       resolveStartEnd({ timezone: 'America/Sao_Paulo' }, { ...slot, startTime: '10' }, 30),
     ).toBe('Horário inválido')
+  })
+})
+
+describe('resolveAppointmentDuration', () => {
+  it('uses the operator-chosen end over the service duration', () => {
+    const parsed = asParsed(
+      parseAppointmentForm(form({ ...BASE, customerId: 'c1', endTime: '11:15' })),
+    )
+    expect(resolveAppointmentDuration(parsed, 30)).toBe(75)
+  })
+
+  it('falls back to the service duration without an end', () => {
+    const parsed = asParsed(parseAppointmentForm(form({ ...BASE, customerId: 'c1' })))
+    expect(parsed.endTime).toBeNull()
+    expect(resolveAppointmentDuration(parsed, 30)).toBe(30)
+  })
+
+  it('rejects an end at or before the start', () => {
+    expect(resolveAppointmentDuration({ startTime: '10:00', endTime: '10:00' }, 30)).toBe(
+      'O término precisa ser depois do início',
+    )
+  })
+
+  it('rejects a malformed end', () => {
+    expect(parseAppointmentForm(form({ ...BASE, customerId: 'c1', endTime: '11' }))).toBe(
+      'Horário de término inválido',
+    )
   })
 })
 

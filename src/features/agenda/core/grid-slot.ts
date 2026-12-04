@@ -54,3 +54,43 @@ export function filterGridByBlocks(
     return !relevant.some((b) => b.startMin < end && start < b.endMin)
   })
 }
+
+/** @remarks Walks from `anchorMin` toward `targetMin` one slot at a time and returns the farthest slot reachable without crossing an unbookable one. */
+export function extendRange(
+  anchorMin: number,
+  targetMin: number,
+  slotMinutes: number,
+  bookable: (min: number) => boolean,
+): number {
+  const step = targetMin >= anchorMin ? slotMinutes : -slotMinutes
+  let reached = anchorMin
+  for (let m = anchorMin + step; step > 0 ? m <= targetMin : m >= targetMin; m += step) {
+    if (!bookable(m)) break
+    reached = m
+  }
+  return reached
+}
+
+/** @remarks The `[start, end)` minutes a drag between two slots covers; a press that never moved covers the default preview length, cut short at the first unbookable slot. */
+export function dragRange(args: {
+  anchorMin: number
+  currentMin: number
+  moved: boolean
+  slotMinutes: number
+  bookable: (min: number) => boolean
+}): { startMin: number; endMin: number } {
+  const { anchorMin, currentMin, moved, slotMinutes, bookable } = args
+  if (!moved) {
+    const last = extendRange(
+      anchorMin,
+      anchorMin + previewMinutes(slotMinutes) - slotMinutes,
+      slotMinutes,
+      bookable,
+    )
+    return { startMin: anchorMin, endMin: last + slotMinutes }
+  }
+  return {
+    startMin: Math.min(anchorMin, currentMin),
+    endMin: Math.max(anchorMin, currentMin) + slotMinutes,
+  }
+}

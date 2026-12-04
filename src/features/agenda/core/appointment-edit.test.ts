@@ -27,17 +27,18 @@ describe('decideSnapshotRefresh', () => {
   const previous = {
     serviceId: 'svc_1',
     unitId: 'unit_1',
-    serviceDurationMinutesSnapshot: 30,
+    startAt: '2026-07-06T13:00:00.000Z',
+    endAt: '2026-07-06T13:50:00.000Z',
   }
 
-  it('keeps the commit-time snapshot when only date/time moved', () => {
+  it('keeps the booked length when only date/time moved', () => {
     expect(
       decideSnapshotRefresh({
         parsed: { serviceId: 'svc_1', unitId: 'unit_1' },
         previous,
         resolvedDurationMinutes: 45,
       }),
-    ).toEqual({ serviceOrUnitChanged: false, effectiveDurationMinutes: 30 })
+    ).toEqual({ serviceOrUnitChanged: false, effectiveDurationMinutes: 50 })
   })
 
   it('re-snapshots when the service changed', () => {

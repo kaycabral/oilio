@@ -13,6 +13,7 @@ import {
 import {
   parseAppointmentForm,
   readAppointmentId,
+  resolveAppointmentDuration,
   resolveStartEnd,
 } from '@/features/agenda/core/appointment-form'
 import {
@@ -199,7 +200,9 @@ export async function updateAppointment(
     resolvedDurationMinutes: resolved.durationMinutes,
   })
 
-  const times = resolveStartEnd({ timezone: unit.timezone }, parsed, effectiveDurationMinutes)
+  const duration = resolveAppointmentDuration(parsed, effectiveDurationMinutes)
+  if (typeof duration === 'string') return { ok: false, error: duration }
+  const times = resolveStartEnd({ timezone: unit.timezone }, parsed, duration)
   if (typeof times === 'string') return { ok: false, error: times }
   const { startAt, endAt } = times
 
@@ -251,7 +254,9 @@ export async function createAppointment(formData: FormData): Promise<Appointment
 
   const resolved = resolveCatalogItemForUnit(item, parsed.unitId)
 
-  const times = resolveStartEnd({ timezone: unit.timezone }, parsed, resolved.durationMinutes)
+  const duration = resolveAppointmentDuration(parsed, resolved.durationMinutes)
+  if (typeof duration === 'string') return { ok: false, error: duration }
+  const times = resolveStartEnd({ timezone: unit.timezone }, parsed, duration)
   if (typeof times === 'string') return { ok: false, error: times }
   const { startAt, endAt } = times
 

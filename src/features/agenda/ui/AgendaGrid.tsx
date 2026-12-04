@@ -28,7 +28,7 @@ const TOTAL_HEIGHT_PX = TOTAL_MINUTES * MINUTE_PX
 const GRID_WINDOW = { startHour: GRID_START_HOUR, endHour: GRID_END_HOUR, minutePx: MINUTE_PX }
 const COLUMN_MIN_WIDTH = 'clamp(8.5rem, 40vw, 10rem)'
 
-export type AgendaSlot = { memberOperationId: string; startTime: string }
+export type AgendaSlot = { memberOperationId: string; startTime: string; endTime?: string }
 
 function minutesFromGridStart(iso: string, dayISO: string, tz: string): number {
   const { dateISO, hour, minute } = toOrgTime(iso, tz)
@@ -276,7 +276,8 @@ export function AgendaGrid({
             nameOf={nameOf}
             onSelectSlot={
               onSelectSlot
-                ? (memberOperationId, startTime) => onSelectSlot({ memberOperationId, startTime })
+                ? (memberOperationId, startTime, endTime) =>
+                    onSelectSlot({ memberOperationId, startTime, endTime: endTime || undefined })
                 : undefined
             }
             nowMin={nowMin}
@@ -329,7 +330,7 @@ function MemberOperationColumn({
   memberOperationName: string
   rules: AgendaRules
   nameOf: (memberOperationId: string) => string
-  onSelectSlot?: (memberOperationId: string, startTime: string) => void
+  onSelectSlot?: (memberOperationId: string, startTime: string, endTime: string) => void
   selectedStartTime: string | null
   selectedDurationMinutes: number | null
   nowMin: number | null
@@ -405,7 +406,6 @@ function MemberOperationColumn({
           slotMinutes={slotMinutes}
           bookableAt={rules.bookableAt}
           onSelectSlot={onSelectSlot}
-          nameOf={nameOf}
           selectedStartTime={selectedStartTime}
           selectedDurationMinutes={selectedDurationMinutes}
         />
