@@ -25,7 +25,10 @@ function buildItem(coverage: OrderItem['coverage']): OrderItem {
   }
 }
 
-function renderRow(item: OrderItem): void {
+function renderRow(
+  item: OrderItem,
+  subscriptionCoverage: { remaining: number | null } | null = null,
+): void {
   render(
     <OrderItemRow
       item={item}
@@ -33,7 +36,7 @@ function renderRow(item: OrderItem): void {
       memberByUserId={{ u1: member }}
       editable={false}
       pending={false}
-      subscriptionCoverage={null}
+      subscriptionCoverage={subscriptionCoverage}
       onRemove={vi.fn()}
       onChangeAttribution={vi.fn()}
       onChangeCoverage={vi.fn()}
@@ -51,5 +54,17 @@ describe('OrderItemRow — commission visibility vs coverage (#1328)', () => {
     renderRow(buildItem('subscription'))
     expect(screen.queryByText(/comissão/i)).not.toBeInTheDocument()
     expect(screen.getByText(/consumo do plano/i)).toBeInTheDocument()
+  })
+})
+
+describe('OrderItemRow — service charged apart from the plan', () => {
+  it('notes a subscriber service sold outside the plan', () => {
+    renderRow(buildItem('sale'), { remaining: 2 })
+    expect(screen.getByText(/cobrado à parte do plano/i)).toBeInTheDocument()
+  })
+
+  it('says nothing for customers without a plan', () => {
+    renderRow(buildItem('sale'))
+    expect(screen.queryByText(/cobrado à parte/i)).not.toBeInTheDocument()
   })
 })

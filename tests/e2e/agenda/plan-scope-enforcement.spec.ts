@@ -39,43 +39,40 @@ async function seedScopeFixture(org: SeededOrg): Promise<{ customerName: string 
   return { customerName }
 }
 
-test.describe(
-  'Agenda — recepção respeita regras de plano (sem bypass)',
-  { tag: '@critical' },
-  () => {
-    test.use({
-      orgInput: {
-        unitCount: 1,
-        memberOperationCount: 1,
-        memberOperationOperationalStatus: 'operational',
-        hasBusinessHours: true,
-        slotMinutes: 30,
-      },
-    })
+test.describe('Agenda — recepção agenda fora das regras do plano', { tag: '@critical' }, () => {
+  test.use({
+    orgInput: {
+      unitCount: 1,
+      memberOperationCount: 1,
+      memberOperationOperationalStatus: 'operational',
+      hasBusinessHours: true,
+      slotMinutes: 30,
+    },
+  })
 
-    test('criar 2º agendamento no mesmo dia para cliente com maxPerDay=1 é bloqueado', async ({
-      org,
-      authedPage,
-    }) => {
-      const { customerName } = await seedScopeFixture(org)
-      const agenda = new AgendaPage(authedPage)
-      await agenda.goto(DAY)
+  test('2º agendamento no mesmo dia para cliente com maxPerDay=1 é criado pela recepção', async ({
+    org,
+    authedPage,
+  }) => {
+    const { customerName } = await seedScopeFixture(org)
+    const agenda = new AgendaPage(authedPage)
+    await agenda.goto(DAY)
 
-      const dialog = await agenda.openNewAppointmentDialog()
-      await expect(dialog).toBeVisible()
+    const dialog = await agenda.openNewAppointmentDialog()
+    await expect(dialog).toBeVisible()
 
-      await chooseOption(dialog, 'Serviço', /Corte/)
-      await chooseOptionByIndex(dialog, 'Profissional', 0)
-      await chooseOption(dialog, 'Cliente', new RegExp(customerName))
+    await chooseOption(dialog, 'Serviço', /Corte/)
+    await chooseOptionByIndex(dialog, 'Profissional', 0)
+    await chooseOption(dialog, 'Cliente', new RegExp(customerName))
 
-      await dialog.locator('input[name="date"]').fill(DAY)
-      await chooseOption(dialog, 'Início', '15:00')
+    await dialog.locator('input[name="date"]').fill(DAY)
+    await chooseOption(dialog, 'Início', '15:00')
 
-      await dialog.getByRole('button', { name: /^Agendar$/ }).click()
+    await dialog.getByRole('button', { name: /^Agendar$/ }).click()
 
-      await expect(
-        dialog.getByText(/limite de \d+ agendamento\(s\) no dia pelo plano/i),
-      ).toBeVisible()
-    })
-  },
-)
+    await expect(dialog).toBeHidden()
+    await expect(
+      authedPage.getByText(/limite de \d+ agendamento\(s\) no dia pelo plano/i),
+    ).toHaveCount(0)
+  })
+})

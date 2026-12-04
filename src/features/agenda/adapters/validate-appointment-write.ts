@@ -13,6 +13,7 @@ export type AppointmentWriteInvalid = {
 }
 export type AppointmentWriteValidation = AppointmentWriteValid | AppointmentWriteInvalid
 
+/** @remarks Plan rules gate only the customer's own booking; staff may book outside the plan and settle the charge at checkout. */
 export async function validateAppointmentWrite(args: {
   orgId: string
   unit: Pick<Unit, 'id' | 'timezone' | 'agenda'>
@@ -49,6 +50,8 @@ export async function validateAppointmentWrite(args: {
     excludeAppointmentId: args.excludeAppointmentId,
   })
   if (conflict) return { ok: false, error: conflict.error, conflicts: conflict.conflicts }
+
+  if (args.surface === 'reception') return { ok: true }
 
   const scope = await enforceSubscriptionScope({
     orgId: args.orgId,
