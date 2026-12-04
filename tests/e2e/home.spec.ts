@@ -23,16 +23,20 @@ test.describe('Landing pública', () => {
     ).toBeVisible()
   })
 
-  test('a página de preços mostra os três planos e converte pro login', async ({ page }) => {
+  test('a página de preços mostra os planos e converte pro login', async ({ page }) => {
     await page.goto('/pricing')
     const tiers = page.getByRole('list', { name: 'Planos' })
     await expect(tiers.getByText('Grátis', { exact: true })).toBeVisible()
     await expect(tiers.getByText('Pro', { exact: true })).toBeVisible()
-    await expect(tiers.getByText('Avançado', { exact: true })).toBeVisible()
-    await expect(tiers.getByText('Escala', { exact: true })).toBeVisible()
+    await expect(tiers.getByText('Max', { exact: true })).toBeVisible()
+    await page.getByRole('tab', { name: 'Escala' }).click()
+    await expect(
+      page.getByRole('list', { name: 'Planos para redes' }).getByText('Escala', { exact: true }),
+    ).toBeVisible()
+    await page.getByRole('tab', { name: 'Negócio' }).click()
     await expect(page.getByRole('link', { name: 'Assinar o Pro' })).toHaveAttribute(
       'href',
-      '/signup/business?intent=pro',
+      '/signup/business?intent=advanced',
     )
   })
 })

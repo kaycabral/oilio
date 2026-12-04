@@ -1,7 +1,7 @@
 'use client'
 
 import { AccountProfile } from '@/features/settings/ui/AccountProfile'
-import { signOutClient } from '@/shared/auth/sign-out'
+import { signOutToLogin } from '@/shared/auth/sign-out'
 import {
   SettingsDialog,
   SettingsGroup,
@@ -11,7 +11,6 @@ import {
   type SettingsDialogSection,
 } from '@cbrl/design'
 import { CircleUser, Palette } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 
 export type MeSettingsKey = 'account' | 'appearance'
 
@@ -46,7 +45,6 @@ export type MeSettingsUser = {
 }
 
 export function MeSettingsModal({ user }: { user: MeSettingsUser }) {
-  const router = useRouter()
   const { section, open, close } = useHashSection<MeSettingsKey>(ME_SETTINGS_PREFIX, KEYS)
   if (!section) return null
   return (
@@ -68,10 +66,7 @@ export function MeSettingsModal({ user }: { user: MeSettingsUser }) {
       }}
       signOut={{
         onSelect: () => {
-          void signOutClient().then(() => {
-            router.replace('/login')
-            router.refresh()
-          })
+          void signOutToLogin()
         },
       }}
     >

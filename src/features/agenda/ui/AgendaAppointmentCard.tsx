@@ -164,6 +164,7 @@ export function AgendaAppointmentCard({
           if (drag) event.preventDefault()
         }}
         onPointerDown={(event) => {
+          suppressClick.current = false
           if (!drag || event.button !== 0) return
           const touch = event.pointerType !== 'mouse'
           press.current = {

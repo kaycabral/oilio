@@ -7,17 +7,18 @@ describe('PricingComparison', () => {
     render(<PricingComparison />)
     const headers = screen.getAllByRole('columnheader')
     const planNames = headers.slice(1, 5).map((h) => h.textContent)
-    expect(planNames).toEqual(['Grátis', 'Pro', 'Avançado', 'Escala'])
+    expect(planNames).toEqual(['Grátis', 'Pro', 'Max', 'Escala'])
   })
 
   it('groups features by category', () => {
     render(<PricingComparison />)
     for (const group of [
       'Agenda e atendimento',
-      'Recorrência e receita',
+      'Vendas e recorrência',
+      'Inteligência artificial',
       'Comissão e relatórios',
       'Unidades e equipe',
-      'Automação financeira',
+      'Financeiro',
       'Suporte e atendimento',
     ]) {
       expect(screen.getByText(group)).toBeInTheDocument()
@@ -27,7 +28,7 @@ describe('PricingComparison', () => {
   it('marks roadmap cells as "Em breve" (packaging honesty, brief 0070 AC-04)', () => {
     render(<PricingComparison />)
     const row = screen.getByRole('row', { name: /Cobrança recorrente automática/ })
-    expect(within(row).getAllByText('Em breve')).toHaveLength(2)
+    expect(within(row).getAllByText('Em breve')).toHaveLength(3)
   })
 
   it('shows literal text cells (e.g. unit/member limits) instead of a bare check', () => {

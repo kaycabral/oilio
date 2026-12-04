@@ -1,7 +1,7 @@
 import { Badge, Typography } from '@cbrl/design'
 import { Check, Minus } from 'lucide-react'
 
-const COLUMNS = ['Grátis', 'Pro', 'Avançado', 'Escala'] as const
+const COLUMNS = ['Grátis', 'Pro', 'Max', 'Escala'] as const
 
 type Cell = boolean | 'soon' | { text: string }
 
@@ -22,14 +22,35 @@ const GROUPS: readonly Group[] = [
       { label: 'Agenda, bloqueios e atendimentos', cells: [true, true, true, true] },
       { label: 'Comanda e fechamento de venda', cells: [true, true, true, true] },
       { label: 'Caixa e cadastros (clientes, serviços, equipe)', cells: [true, true, true, true] },
-      { label: 'Agendamento online pelo cliente', cells: [true, true, true, true] },
+      {
+        label: 'Página do negócio com agendamento e auto atendimento',
+        cells: [true, true, true, true],
+      },
+      { label: 'Integração com o Google Meu Negócio', cells: [false, 'soon', 'soon', 'soon'] },
+      { label: 'Pesquisa de satisfação (NPS)', cells: [false, 'soon', 'soon', 'soon'] },
     ],
   },
   {
-    title: 'Recorrência e receita',
+    title: 'Vendas e recorrência',
     features: [
-      { label: 'Planos e assinaturas (recorrência)', cells: [false, true, true, true] },
+      {
+        label: 'Planos e assinaturas (recorrência)',
+        cells: [{ text: '1 plano, até 5 assinantes' }, true, true, true],
+      },
       { label: 'Copiloto: meta mensal de lucro', cells: [false, true, true, true] },
+      { label: 'Clube de vantagens com parceiros', cells: [false, 'soon', 'soon', 'soon'] },
+      { label: 'Loja online na página do negócio', cells: [false, 'soon', 'soon', 'soon'] },
+      { label: 'Marketplace de fornecedores', cells: ['soon', 'soon', 'soon', 'soon'] },
+    ],
+  },
+  {
+    title: 'Inteligência artificial',
+    features: [
+      {
+        label: 'IA que atende e agenda pelo WhatsApp, Telegram e chat',
+        cells: [false, false, 'soon', 'soon'],
+      },
+      { label: 'Sugestões de venda durante o atendimento', cells: [false, false, 'soon', 'soon'] },
     ],
   },
   {
@@ -39,7 +60,7 @@ const GROUPS: readonly Group[] = [
       { label: 'Relatórios de vendas e comissões', cells: [false, true, true, true] },
       {
         label: 'Relatórios consolidados de várias unidades',
-        cells: [false, false, 'soon', 'soon'],
+        cells: [false, false, false, 'soon'],
       },
     ],
   },
@@ -64,13 +85,42 @@ const GROUPS: readonly Group[] = [
           { text: 'Ilimitados' },
         ],
       },
+      {
+        label: 'Clientes',
+        cells: [
+          { text: 'Até 100' },
+          { text: 'Ilimitados' },
+          { text: 'Ilimitados' },
+          { text: 'Ilimitados' },
+        ],
+      },
+      {
+        label: 'Serviços e produtos no catálogo',
+        cells: [
+          { text: 'Até 20' },
+          { text: 'Ilimitados' },
+          { text: 'Ilimitados' },
+          { text: 'Ilimitados' },
+        ],
+      },
+      {
+        label: 'Categorias',
+        cells: [
+          { text: 'Até 5' },
+          { text: 'Ilimitadas' },
+          { text: 'Ilimitadas' },
+          { text: 'Ilimitadas' },
+        ],
+      },
       { label: 'Vários negócios num login', cells: [true, true, true, true] },
     ],
   },
   {
-    title: 'Automação financeira',
+    title: 'Financeiro',
     features: [
-      { label: 'Cobrança recorrente automática', cells: [false, false, 'soon', 'soon'] },
+      { label: 'Cobrança recorrente automática', cells: [false, 'soon', 'soon', 'soon'] },
+      { label: 'Emissão de nota fiscal', cells: [false, 'soon', 'soon', 'soon'] },
+      { label: 'Conta do banco conectada (open finance)', cells: [false, false, 'soon', 'soon'] },
       { label: 'Divisão automática do pagamento', cells: [false, false, 'soon', 'soon'] },
       { label: 'Conciliação de caixa e recebimentos', cells: [false, false, 'soon', 'soon'] },
     ],
@@ -82,9 +132,9 @@ const GROUPS: readonly Group[] = [
         label: 'Suporte',
         cells: [
           { text: 'Padrão' },
-          { text: 'Padrão' },
           { text: 'Prioritário' },
-          { text: 'Prioritário' },
+          { text: 'Máxima' },
+          { text: 'Dedicado' },
         ],
       },
       { label: 'Implantação com apoio dedicado', cells: [false, false, false, true] },

@@ -1,3 +1,4 @@
+import { HydrationMarker } from '@/components/hydration-marker'
 import { metadataBase } from '@/shared/metadata-base'
 import { ThemeProvider, Toaster } from '@cbrl/design'
 import { WebAnalytics } from '@cbrl/next/analytics'
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <Toaster />
         </ThemeProvider>
+        <HydrationMarker />
         {process.env.VERCEL_ENV === 'production' ? (
           <WebAnalytics redactRoutes={ANALYTICS_REDACTED_ROUTES} />
         ) : null}

@@ -35,7 +35,7 @@ import {
 } from '@/features/settings/ui/section-panels'
 import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-context'
 import { UnitsSettings } from '@/features/units/ui/UnitsSettings'
-import { signOutClient } from '@/shared/auth/sign-out'
+import { signOutToLogin } from '@/shared/auth/sign-out'
 import { isFeatureEnabled } from '@/shared/flags'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
@@ -282,10 +282,7 @@ export function SettingsModal() {
       }}
       signOut={{
         onSelect: () => {
-          void signOutClient().then(() => {
-            router.replace('/login')
-            router.refresh()
-          })
+          void signOutToLogin()
         },
       }}
     >

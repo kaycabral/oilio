@@ -1,6 +1,6 @@
 'use client'
 
-import { signOutClient } from '@/shared/auth/sign-out'
+import { signOutToLogin } from '@/shared/auth/sign-out'
 import { toRoute } from '@/shared/routes'
 import {
   DropdownMenuItem,
@@ -11,7 +11,6 @@ import {
 } from '@cbrl/design'
 import { CircleHelp, LogOut, type LucideIcon, Settings } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -47,16 +46,13 @@ export function UserMenu({
   trigger?: React.ReactNode
   align?: 'start' | 'center' | 'end'
 }) {
-  const router = useRouter()
   const [loading, setLoading] = useState(false)
 
   async function handleLogout() {
     if (loading) return
     setLoading(true)
     try {
-      await signOutClient()
-      router.replace('/login')
-      router.refresh()
+      await signOutToLogin()
     } catch {
       toast.error('Não foi possível sair. Tente novamente.')
       setLoading(false)
