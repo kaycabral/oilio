@@ -12,7 +12,20 @@ import {
   getTodayInOrgTz,
   shiftDateInOrgTz,
 } from '@/domain'
-import { Button, DatePickerButton, EmptyState, PageHeader } from '@cbrl/design'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  DatePickerButton,
+  EmptyState,
+  PageHeader,
+} from '@cbrl/design'
 import { CalendarDays, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -314,6 +327,25 @@ export function AgendaView({
           canRegisterCustomer={canManageCustomers}
         />
       ) : null}
+      <AlertDialog
+        open={moving.pending !== null}
+        onOpenChange={(open) => {
+          if (!open) moving.cancel()
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mover agendamento?</AlertDialogTitle>
+            <AlertDialogDescription>
+              De {moving.pending?.fromLabel} para {moving.pending?.toLabel}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={moving.confirm}>Mover</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
