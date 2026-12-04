@@ -132,7 +132,11 @@ export function AgendaView({
   const appointmentGrid = useMemo(() => {
     const active = units.find((u) => u.id === activeUnitId)
     if (!active || active.agenda.mode !== 'appointment') return null
-    return { slotMinutes: active.agenda.slotMinutes, businessHours: active.agenda.businessHours }
+    return {
+      slotMinutes: active.agenda.slotMinutes,
+      businessHours: active.agenda.businessHours,
+      allowPast: active.agenda.allowRetroactiveAppointments === true,
+    }
   }, [units, activeUnitId])
 
   function openCreateDialog() {
@@ -287,7 +291,12 @@ export function AgendaView({
             hasBusinessHours={hasBusinessHours}
             blockSegments={blockSegments}
             onSelectAppointment={canCreate ? openEditDialog : undefined}
-            onSelectSlot={canCreate && date >= today ? openSlotDialog : undefined}
+            onSelectSlot={
+              canCreate && (date >= today || appointmentGrid?.allowPast)
+                ? openSlotDialog
+                : undefined
+            }
+            allowPast={appointmentGrid?.allowPast ?? false}
             onMoveAppointment={canCreate && date >= today ? moving.move : undefined}
             selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
             selectedDurationMinutes={slotDuration}

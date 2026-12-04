@@ -26,6 +26,7 @@ export type AppointmentConfigInput = {
   slotMinutes: SlotMinutes
   cancellationPolicy: CancellationPolicy
   confirmationTemplates: ConfirmationTemplates
+  allowRetroactiveAppointments?: boolean
 }
 
 export function assembleAgenda(
@@ -53,6 +54,8 @@ export function assembleAgenda(
         slotMinutes,
         cancellationPolicy,
         confirmationTemplates,
+        allowRetroactiveAppointments:
+          appointment?.allowRetroactiveAppointments ?? prior?.allowRetroactiveAppointments ?? false,
       }
     }
   }
@@ -75,7 +78,9 @@ export function parseAppointmentConfig(formData: FormData): AppointmentConfigInp
     cancellation: formString(formData, 'templateCancellation'),
   })
 
-  return { slotMinutes, cancellationPolicy, confirmationTemplates }
+  const allowRetroactiveAppointments = formData.get('allowRetroactiveAppointments') !== null
+
+  return { slotMinutes, cancellationPolicy, confirmationTemplates, allowRetroactiveAppointments }
 }
 
 export type ParsedUnit = {

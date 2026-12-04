@@ -26,6 +26,7 @@ export function agendaRules(args: {
   memberOperations: readonly { id: string; catalogServiceIds: readonly string[] }[]
   blockSegments: readonly BlockSegment[]
   nowMin: number | null
+  allowPast?: boolean
   slotMinutes: number
   dayHours: readonly HoursRange[]
   hasBusinessHours: boolean
@@ -42,7 +43,7 @@ export function agendaRules(args: {
         (m) => m.id === memberOperationId && m.catalogServiceIds.includes(serviceId),
       ),
     bookableAt: (memberOperationId, startMin) =>
-      (nowMin === null || startMin >= nowMin) &&
+      (args.allowPast === true || nowMin === null || startMin >= nowMin) &&
       isBookableSlot({
         startMin,
         slotMinutes,
