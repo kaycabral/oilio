@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const TIERS = ['free', 'pro', 'advanced'] as const
+export const TIERS = ['free', 'pro', 'max'] as const
 export const Tier = z.literal(TIERS)
 export type Tier = z.infer<typeof Tier>
 

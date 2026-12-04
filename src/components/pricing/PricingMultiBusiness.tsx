@@ -15,7 +15,7 @@ export function PricingMultiBusiness() {
       </Typography>
       <Typography variant="muted" className="max-w-prose text-base">
         Uma barbearia e um lava-rápido na mesma conta, cada um com o seu plano — um pode ser Grátis
-        e o outro Max. Você alterna num clique, sem outra assinatura.
+        e o outro Pro. Você alterna num clique, sem outra assinatura.
       </Typography>
     </section>
   )

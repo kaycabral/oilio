@@ -9,9 +9,9 @@ vi.mock('@cbrl/supabase', () => ({
 }))
 
 describe('PricingTiers', () => {
-  it.skip('the UI cards match the domain tier catalog (no packaging↔enforcement drift)', () => {
+  it('the UI cards match the domain tier catalog (no packaging↔enforcement drift)', () => {
     expect(tiersMatchDomain()).toBe(true)
-    expect([...CHARGEABLE_TIER_SLUGS].sort()).toEqual(['advanced', 'free', 'pro'])
+    expect([...CHARGEABLE_TIER_SLUGS].sort()).toEqual(['free', 'pro'])
   })
 
   it('renders the three tiers with paid CTAs to the owner signup, carrying the plan intent', () => {
@@ -23,26 +23,9 @@ describe('PricingTiers', () => {
     expect(screen.getByText('Recomendado')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Assinar o Pro' })).toHaveAttribute(
       'href',
-      '/signup/business?intent=advanced',
+      '/signup/business?intent=pro',
     )
-  })
-
-  it('shows the contact tier with a WhatsApp CTA', async () => {
-    vi.mocked(isSupabaseConfigured).mockReturnValue(true)
-    render(<PricingTiers />)
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Escala' }))
-    expect(screen.getByRole('tab', { name: 'Escala' })).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: 'Falar com a gente' })[0]).toHaveAttribute(
-      'href',
-      'https://wa.me/5592984896424',
-    )
-  })
-
-  it('keeps the contact tier CTA even when auth is not configured', async () => {
-    vi.mocked(isSupabaseConfigured).mockReturnValue(false)
-    render(<PricingTiers />)
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'Escala' }))
-    expect(screen.getAllByRole('link', { name: 'Falar com a gente' }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Em breve' })).toBeDisabled()
   })
 
   it('defaults to the annual price and switches to monthly via the toggle', async () => {

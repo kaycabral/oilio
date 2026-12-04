@@ -15,7 +15,7 @@ export type SeedOrgInput = {
   memberOperationOperationalStatus?: 'incomplete' | 'operational'
   vertical?: 'barbershop' | 'auto_wash' | 'auto_detailing' | 'other'
   cancellationPolicy?: { enabled: boolean; minNoticeMinutes: number }
-  tier?: 'free' | 'pro' | 'advanced'
+  tier?: 'free' | 'pro'
 }
 
 export type SeededOrg = {
@@ -147,7 +147,7 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
     memberOperationOperationalStatus = 'operational',
     vertical = 'barbershop',
     cancellationPolicy,
-    tier = 'advanced',
+    tier = 'pro',
   } = input
 
   const password = 'E2E12345!'
@@ -872,7 +872,7 @@ export async function seedOrgLink(userId: string, orgId: string): Promise<void> 
 export async function seedOrgBilling(
   orgId: string,
   opts: {
-    tier: 'pro' | 'advanced'
+    tier: 'pro'
     billingCycle?: 'monthly' | 'annual'
     unitQuantity?: number
   },

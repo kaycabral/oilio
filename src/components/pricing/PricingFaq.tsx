@@ -4,7 +4,7 @@ const FAQ = [
   {
     question: 'Como funciona a cobrança por unidade?',
     answer:
-      'Você paga por unidade (loja) ativa. A primeira unidade tem o preço do plano e cada unidade extra entra com desconto. Nos planos pagos, a equipe é ilimitada. O plano Grátis cobre uma unidade para sempre.',
+      'Você paga o preço do plano por unidade (loja) ativa. Nos planos pagos, a equipe é ilimitada. O plano Grátis cobre uma unidade para sempre.',
   },
   {
     question: 'Tenho mais de um negócio. Dá para gerenciar tudo junto?',

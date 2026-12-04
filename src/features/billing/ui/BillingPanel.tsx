@@ -27,7 +27,7 @@ import { toast } from 'sonner'
 const TIER_LABEL: Record<Tier, string> = {
   free: 'Grátis',
   pro: 'Pro',
-  advanced: 'Avançado',
+  max: 'Max',
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -313,16 +313,6 @@ function SubscribeCard({
           <SettingsItem label="Pro">
             <Button size="sm" onClick={() => onSubscribe('pro')} disabled={pending}>
               {pending ? 'Redirecionando…' : 'Assinar o Pro'}
-            </Button>
-          </SettingsItem>
-          <SettingsItem label="Avançado">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => onSubscribe('advanced')}
-              disabled={pending}
-            >
-              {pending ? 'Redirecionando…' : 'Assinar o Avançado'}
             </Button>
           </SettingsItem>
         </>

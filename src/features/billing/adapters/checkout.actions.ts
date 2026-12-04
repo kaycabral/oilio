@@ -16,7 +16,7 @@ import { redirect } from 'next/navigation'
 export type CheckoutResult = { ok: false; error: string }
 
 function parseTier(raw: string): Tier | null {
-  return raw === 'pro' || raw === 'advanced' ? raw : null
+  return raw === 'pro' ? raw : null
 }
 function parseCycle(raw: string): BillingCycle | null {
   return raw === 'monthly' || raw === 'annual' ? raw : null

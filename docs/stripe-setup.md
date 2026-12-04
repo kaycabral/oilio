@@ -7,62 +7,40 @@ aqui mora só o passo-a-passo operacional.
 
 ## Modelo de cobrança
 
-A cobrança é **por unidade, graduated** (escalonada): a 1ª unidade de cada Negócio
-custa o preço-base e cada unidade extra entra com desconto de escala, sem teto. O
-Stripe calcula o total a partir do `quantity` (= número de unidades ativas no
-Negócio); o app nunca soma preço manualmente — só envia o `quantity` e deixa o
-Price graduated resolver o valor.
+A cobrança é **por unidade, preço cheio**: cada unidade ativa do Negócio paga o
+preço do plano, sem desconto por unidade extra. O Stripe calcula o total a partir
+do `quantity` (= número de unidades ativas); o app nunca soma preço manualmente.
 
-São quatro Prices, um por tier cobrável × ciclo:
+| Plano | Ciclo  | Por unidade               | Env var                    |
+| ----- | ------ | ------------------------- | -------------------------- |
+| Pro   | mensal | R$ 149/mês                | `STRIPE_PRICE_PRO_MONTHLY` |
+| Pro   | anual  | R$ 1.490/ano (R$ 124/mês) | `STRIPE_PRICE_PRO_ANNUAL`  |
 
-| Tier     | Ciclo  | 1ª unidade  | Unidade extra | Env var                         |
-| -------- | ------ | ----------- | ------------- | ------------------------------- |
-| Pro      | mensal | R$ 89/mês   | R$ 59/mês     | `STRIPE_PRICE_PRO_MONTHLY`      |
-| Pro      | anual  | R$ 74/mês¹  | R$ 49/mês¹    | `STRIPE_PRICE_PRO_ANNUAL`       |
-| Avançado | mensal | R$ 149/mês  | R$ 99/mês     | `STRIPE_PRICE_ADVANCED_MONTHLY` |
-| Avançado | anual  | R$ 124/mês¹ | R$ 82/mês¹    | `STRIPE_PRICE_ADVANCED_ANNUAL`  |
+O anual é "2 meses grátis" (mensal × 10).
 
-¹ O ciclo anual é "2 meses grátis" (~17% off). No Stripe, o Price anual é cobrado
-de uma vez por ano; os valores acima são a visão **por mês** que a `/pricing`
-exibe. Ao criar o Price anual, multiplique por 10 (12 meses − 2 grátis) para o
-valor anual de fato.
+- **Grátis** não tem Price nem objeto no Stripe (1 unidade, sem checkout).
+- **Max** existe no domínio, mas aparece em `/pricing` como "Em breve" e ainda não
+  tem Price.
+- **Escala** está fora da página por enquanto.
 
-O tier **Free** não tem Price nem objeto no Stripe (1 unidade grátis, sem
-checkout). O tier **Rede** é contato comercial (WhatsApp), também fora do Stripe.
+## Criar os Products e Prices
 
-## Criar os Products e Prices graduated
-
-Cada Price graduated tem dois tiers de quantidade: o 1º range (`up_to: 1`) com o
-preço-base e o 2º range (`up_to: inf`) com o preço da unidade extra, ambos no
-modo `graduated`.
-
-Pela Stripe CLI (exemplo do Pro mensal — repita para os outros três, ajustando
-nome, valores e intervalo):
+O caminho canônico é o `scripts/sync-stripe-catalog.ts` (dry-run por padrão,
+`--apply` para escrever). Pela CLI, o equivalente manual do Pro mensal:
 
 ```sh
-# 1) Product
-stripe products create \
-  --name "Oilio Pro" \
-  --description "Assinatura Oilio — plano Pro (cobrança por unidade)"
-
-# 2) Price graduated mensal (valores em centavos: R$89 = 8900, R$59 = 5900)
 stripe prices create \
   --product prod_XXXX \
   --currency brl \
+  --unit-amount 14900 \
   --recurring.interval month \
-  --billing-scheme tiered \
-  --tiers-mode graduated \
-  -d "tiers[0][up_to]=1" \
-  -d "tiers[0][unit_amount]=8900" \
-  -d "tiers[1][up_to]=inf" \
-  -d "tiers[1][unit_amount]=5900"
+  -d "metadata[managed_by]=oilio-sync" \
+  -d "metadata[tier]=pro" \
+  -d "metadata[cycle]=monthly"
 ```
 
-Para o ciclo anual, use `--recurring.interval year` e o valor anual (mensal × 10).
-
-O dashboard (Product catalog → Add product → Recurring → Tiered / Graduated)
-faz o mesmo de forma visual; o resultado é idêntico — o que importa é capturar o
-`price_...` de cada um.
+Para o anual, use `--recurring.interval year`, `--unit-amount 149000` e
+`metadata[cycle]=annual`. A metadata é o que o sync usa para reconhecer o Price.
 
 ## Conectar ao app
 
@@ -75,8 +53,6 @@ STRIPE_SECRET_KEY=rk_test_...          # prefira uma restricted API key (rk_) à
 STRIPE_WEBHOOK_SECRET=whsec_...        # ver "Webhook local" abaixo
 STRIPE_PRICE_PRO_MONTHLY=price_...
 STRIPE_PRICE_PRO_ANNUAL=price_...
-STRIPE_PRICE_ADVANCED_MONTHLY=price_...
-STRIPE_PRICE_ADVANCED_ANNUAL=price_...
 ```
 
 > Não tem conta? `stripe sandbox create` gera chaves de teste funcionais sem
@@ -124,8 +100,8 @@ em [`docs/e2e-conventions.md`](e2e-conventions.md) § Setup. A env
 2. Em um Negócio Free, abra **Plano e cobrança** (`/settings/billing`) e assine o
    Pro. No checkout, use o cartão de teste `4242 4242 4242 4242`.
 3. Confirme que o webhook ativou a assinatura: o painel passa a mostrar Pro,
-   ciclo e próxima cobrança, e as features gated (planos, comissões, copiloto,
-   relatórios) destravam.
+   ciclo e próxima cobrança, e as features gated (comissões, copiloto,
+   relatórios, limites do Grátis) destravam.
 4. Crie uma 2ª unidade e confirme que o `quantity` da subscription sobe (cobrança
    proporcional no meio do ciclo, `proration_behavior: create_prorations`).
 5. Cancele pelo portal e confirme que o acesso permanece até o fim do ciclo

@@ -1,5 +1,6 @@
 'use server'
 
+import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { revalidatePath } from 'next/cache'
 
 import {
@@ -73,6 +74,8 @@ export async function createSubscription(formData: FormData): Promise<Subscripti
   const unitTimezone = units.find((u) => u.id === activeUnitId)?.timezone ?? DEFAULT_UNIT_TIMEZONE
 
   const orgId = r.ctx.membership.orgId
+  const quotaError = await assertFreeQuota(orgId, 'subscriptions')
+  if (quotaError) return { ok: false, error: quotaError }
 
   const [customerUserId, plan] = await Promise.all([
     getCustomerUserId(orgId, parsed.customerId),

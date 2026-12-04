@@ -66,15 +66,15 @@ describe('requireCapability', () => {
     signedIn()
     mocks.getOrgTier.mockResolvedValue('free')
 
-    const res = await requireCapability('plans.recurring')
+    const res = await requireCapability('commissions')
 
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error).toContain('upgrade')
   })
 
-  it('denies a Pro org a capability only Avançado has (support.priority)', async () => {
+  it('denies a Free org priority support (Pro and up)', async () => {
     signedIn()
-    mocks.getOrgTier.mockResolvedValue('pro')
+    mocks.getOrgTier.mockResolvedValue('free')
 
     const res = await requireCapability('support.priority')
 
@@ -92,7 +92,7 @@ describe('requireCapability', () => {
 
   it('keeps access for a paid tier irrespective of subscription status (tier-driven, status-agnostic)', async () => {
     signedIn()
-    mocks.getOrgTier.mockResolvedValue('advanced')
+    mocks.getOrgTier.mockResolvedValue('max')
 
     for (const cap of [
       'plans.recurring',
@@ -119,18 +119,14 @@ describe('requireRecurringCan', () => {
     expect(mocks.track).not.toHaveBeenCalled()
   })
 
-  it('denies a Free manager and emits capability_denied', async () => {
+  it('allows a Free manager (one plan is included; the count is enforced by the free quota)', async () => {
     signedIn()
     mocks.getOrgTier.mockResolvedValue('free')
 
     const res = await requireRecurringCan('canManagePlans')
 
-    expect(res.ok).toBe(false)
-    if (!res.ok) expect(res.error).toContain('Pro')
-    expect(mocks.track).toHaveBeenCalledWith(
-      'capability_denied',
-      expect.objectContaining({ capability: 'plans.recurring', surface: 'action' }),
-    )
+    expect(res.ok).toBe(true)
+    expect(mocks.track).not.toHaveBeenCalled()
   })
 
   it('denies on RBAC BEFORE reading the tier (a non-manager never reaches the wall)', async () => {

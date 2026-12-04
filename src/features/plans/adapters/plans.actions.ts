@@ -12,6 +12,7 @@ import {
   findDanglingCoverageRef,
   parsePlanForm,
 } from '@/features/plans/core/plan-form'
+import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { listCatalogItemIds } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
@@ -59,6 +60,8 @@ async function validateCoverageRefs(
 export async function createPlan(formData: FormData): Promise<PlanMutationResult> {
   const r = await requireRecurringCan('canManagePlans')
   if (!r.ok) return r
+  const quotaError = await assertFreeQuota(r.ctx.membership.orgId, 'plans')
+  if (quotaError) return { ok: false, error: quotaError }
   const parsed = parsePlanForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 

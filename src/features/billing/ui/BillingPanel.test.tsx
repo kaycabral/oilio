@@ -31,7 +31,7 @@ type Props = React.ComponentProps<typeof BillingPanel>
 
 function props(over: Partial<Props> = {}): Props {
   return {
-    tier: 'advanced',
+    tier: 'max',
     status: 'active',
     billingCycle: 'monthly',
     unitQuantity: 3,
