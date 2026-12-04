@@ -30,7 +30,9 @@ export function UnitAgendaConfigFields({
   slotMinutes,
   cancellationPolicy,
   confirmationTemplates,
+  allowRetroactiveAppointments = false,
 }: {
+  allowRetroactiveAppointments?: boolean
   slotMinutes?: SlotMinutes
   cancellationPolicy?: CancellationPolicy
   confirmationTemplates?: ConfirmationTemplates
@@ -60,6 +62,23 @@ export function UnitAgendaConfigFields({
           </SelectContent>
         </Select>
         <FieldDescription>Intervalo entre os horários oferecidos ao cliente.</FieldDescription>
+      </Field>
+
+      <Field orientation="horizontal" className="items-center justify-between">
+        <div className="flex flex-col gap-1">
+          <FieldLabel htmlFor={`${uid}-allowRetroactiveAppointments`}>
+            Lançar agendamentos retroativos
+          </FieldLabel>
+          <FieldDescription>
+            Permite que a equipe registre atendimentos em horários que já passaram. A comanda abre
+            em seguida para registrar o pagamento.
+          </FieldDescription>
+        </div>
+        <Switch
+          id={`${uid}-allowRetroactiveAppointments`}
+          name="allowRetroactiveAppointments"
+          defaultChecked={allowRetroactiveAppointments}
+        />
       </Field>
 
       <Field orientation="horizontal" className="items-center justify-between">

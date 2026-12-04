@@ -2,7 +2,9 @@
 
 import { SearchCombobox, type SearchComboboxOption } from '@/components/search-combobox'
 import {
+  fromOrgTime,
   getBusinessHoursForDay,
+  hhmmToMinutes,
   resolveCatalogItemForUnit,
   type Appointment,
   type BlockSegment,
@@ -21,6 +23,7 @@ import {
   resolveStartTimePicker,
 } from '@/features/agenda/core/appointment-dialog'
 import { filterGridByBlocks } from '@/features/agenda/core/grid-slot'
+import { startAttendance } from '@/features/orders/adapters/orders.actions'
 import { useFormValidity } from '@/hooks/use-form-validity'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import {
@@ -87,7 +90,11 @@ export function AppointmentDialog({
   customers: Customer[]
   date: string
   timezone: string
-  appointmentGrid: { slotMinutes: SlotMinutes; businessHours: BusinessHours } | null
+  appointmentGrid: {
+    slotMinutes: SlotMinutes
+    businessHours: BusinessHours
+    allowPast?: boolean
+  } | null
   defaultMemberOperationId?: string
   defaultStartTime?: string
   appointment?: Appointment | null
@@ -180,11 +187,12 @@ export function AppointmentDialog({
   const { options: startTimeOptions, defaultValue: startTimeDefault } = useMemo(() => {
     if (!appointmentGrid) return { options: [] as string[], defaultValue: undefined }
     const dayHours = getBusinessHoursForDay(appointmentGrid.businessHours, selectedDate, timezone)
-    const grid = gridTimeOptions(dayHours, appointmentGrid.slotMinutes, selectedDuration, {
-      date: selectedDate,
-      timezone,
-      nowMs: Date.now(),
-    })
+    const grid = gridTimeOptions(
+      dayHours,
+      appointmentGrid.slotMinutes,
+      selectedDuration,
+      appointmentGrid.allowPast ? undefined : { date: selectedDate, timezone, nowMs: Date.now() },
+    )
     const available = filterGridByBusy(
       grid,
       busyByMemberOperation[selectedMemberOperationId] ?? [],
@@ -260,8 +268,26 @@ export function AppointmentDialog({
         return
       }
       onOpenChange(false)
+      if (!editMode && 'appointmentId' in res && isRetroactive()) {
+        const order = await startAttendance(res.appointmentId)
+        if (order.ok) {
+          router.push(`/orders/${order.orderId}`)
+          return
+        }
+      }
       router.refresh()
     })
+  }
+
+  /** @remarks A booking logged after the fact goes straight to its comanda so payment and commission are recorded. */
+  function isRetroactive(): boolean {
+    if (!startTime) return false
+    const min = hhmmToMinutes(startTime)
+    const startAt = fromOrgTime(
+      { date: selectedDate, hour: Math.floor(min / 60), minute: min % 60 },
+      timezone,
+    )
+    return Date.parse(startAt) < Date.now()
   }
 
   const canMarkNoShow =

@@ -154,6 +154,7 @@ export {
   isValidUnitSlug,
   normalizeCancellationPolicy,
   slugifyUnitName,
+  unitAllowsRetroactiveAppointments,
   unitBusinessHours,
   unitCancellationPolicySnapshot,
   unitSlotMinutes,
