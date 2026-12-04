@@ -277,3 +277,91 @@ describe('AgendaGrid — tap a free slot to book', () => {
     expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'pro-1', startTime: '' })
   })
 })
+
+describe('AgendaGrid — drag an appointment to reschedule', () => {
+  const HOUR_PX = 64
+  function renderDrag(status: 'scheduled' | 'completed' = 'scheduled') {
+    const onMove = vi.fn()
+    const onOpen = vi.fn()
+    render(
+      <AgendaGrid
+        memberOperations={[PRO]}
+        appointments={[
+          buildAppointment('a1', 't1', at('13:00'), {
+            memberOperationId: 'pro-1',
+            startAt: at('13:00'),
+            endAt: at('13:30'),
+            status,
+          }),
+        ]}
+        customersById={{}}
+        servicesById={{}}
+        date={DAY}
+        timezone={TZ}
+        slotMinutes={15}
+        dayHours={[{ open: '09:00', close: '18:00' }] as HoursRange[]}
+        hasBusinessHours
+        blockSegments={[
+          { blockId: 'b1', memberOperationId: null, reason: 'Almoço', startMin: 720, endMin: 780 },
+        ]}
+        onSelectAppointment={onOpen}
+        onMoveAppointment={onMove}
+      />,
+    )
+    return { onMove, onOpen, card: () => screen.getByTitle(/^10:00–10:30/) }
+  }
+
+  it('moves with the mouse and does not open the dialog on release', () => {
+    const { onMove, onOpen, card } = renderDrag()
+    expect(card().className).toContain('cursor-grab')
+    fireEvent.pointerDown(card(), { pointerType: 'mouse', button: 0, clientY: 100 })
+    fireEvent.pointerMove(card(), { pointerType: 'mouse', clientY: 100 + HOUR_PX })
+    expect(screen.getByText('11:00–11:30')).toBeInTheDocument()
+    fireEvent.pointerUp(card(), { pointerType: 'mouse' })
+    fireEvent.click(card())
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 11 * 60)
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('keeps the card off blocks and closed hours', () => {
+    const { onMove, card } = renderDrag()
+    fireEvent.pointerDown(card(), { pointerType: 'mouse', button: 0, clientY: 100 })
+    fireEvent.pointerMove(card(), { pointerType: 'mouse', clientY: 100 + HOUR_PX })
+    fireEvent.pointerMove(card(), { pointerType: 'mouse', clientY: 100 + 2 * HOUR_PX })
+    fireEvent.pointerMove(card(), { pointerType: 'mouse', clientY: 100 - 2 * HOUR_PX })
+    fireEvent.pointerUp(card(), { pointerType: 'mouse' })
+    expect(onMove).toHaveBeenCalledWith(expect.anything(), 11 * 60)
+  })
+
+  it('opens the dialog on a plain click', () => {
+    const { onMove, onOpen, card } = renderDrag()
+    fireEvent.pointerDown(card(), { pointerType: 'mouse', button: 0, clientY: 100 })
+    fireEvent.pointerUp(card(), { pointerType: 'mouse' })
+    fireEvent.click(card())
+    expect(onOpen).toHaveBeenCalled()
+    expect(onMove).not.toHaveBeenCalled()
+  })
+
+  it('needs a long press before dragging on touch', async () => {
+    const { onMove, card } = renderDrag()
+    fireEvent.pointerDown(card(), { pointerType: 'touch', button: 0, clientX: 10, clientY: 100 })
+    fireEvent.pointerMove(card(), { pointerType: 'touch', clientX: 10, clientY: 100 + HOUR_PX })
+    fireEvent.pointerUp(card(), { pointerType: 'touch' })
+    expect(onMove).not.toHaveBeenCalled()
+
+    fireEvent.pointerDown(card(), { pointerType: 'touch', button: 0, clientX: 10, clientY: 100 })
+    await new Promise((r) => setTimeout(r, 450))
+    fireEvent.pointerMove(card(), { pointerType: 'touch', clientX: 10, clientY: 100 - HOUR_PX })
+    fireEvent.pointerUp(card(), { pointerType: 'touch' })
+    expect(onMove).toHaveBeenCalledWith(expect.anything(), 9 * 60)
+  })
+
+  it('does not drag a finished appointment', () => {
+    const { onMove, card } = renderDrag('completed')
+    expect(card().className).not.toContain('cursor-grab')
+    fireEvent.pointerDown(card(), { pointerType: 'mouse', button: 0, clientY: 100 })
+    fireEvent.pointerMove(card(), { pointerType: 'mouse', clientY: 100 + HOUR_PX })
+    fireEvent.pointerUp(card(), { pointerType: 'mouse' })
+    expect(onMove).not.toHaveBeenCalled()
+  })
+})

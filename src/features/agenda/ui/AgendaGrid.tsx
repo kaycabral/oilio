@@ -13,9 +13,10 @@ import {
   minutesToHHmm,
   toOrgTime,
 } from '@/domain'
+import { canDropAppointment, isDraggableAppointment } from '@/features/agenda/core/appointment-drag'
 import { isBookableSlot } from '@/features/agenda/core/grid-slot'
-import { cn } from '@cbrl/design'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AgendaAppointmentCard } from './AgendaAppointmentCard'
 import { AgendaSlotLayer } from './AgendaSlotLayer'
 
 const GRID_START_HOUR = 6
@@ -162,6 +163,7 @@ export function AgendaGrid({
   blockSegments,
   onSelectAppointment,
   onSelectSlot,
+  onMoveAppointment,
   selectedSlot = null,
   selectedDurationMinutes = null,
 }: {
@@ -177,6 +179,7 @@ export function AgendaGrid({
   blockSegments: readonly BlockSegment[]
   onSelectAppointment?: (appointment: Appointment) => void
   onSelectSlot?: (slot: AgendaSlot) => void
+  onMoveAppointment?: (appointment: Appointment, startMin: number) => void
   selectedSlot?: AgendaSlot | null
   selectedDurationMinutes?: number | null
 }) {
@@ -280,6 +283,7 @@ export function AgendaGrid({
               (b) => b.memberOperationId === null || b.memberOperationId === p.id,
             )}
             onSelectAppointment={onSelectAppointment}
+            onMoveAppointment={onMoveAppointment}
           />
         ))}
       </div>
@@ -303,6 +307,7 @@ function MemberOperationColumn({
   hasBusinessHours,
   blockSegments,
   onSelectAppointment,
+  onMoveAppointment,
 }: {
   memberOperationName: string
   onSelectSlot?: (startTime: string) => void
@@ -319,6 +324,7 @@ function MemberOperationColumn({
   hasBusinessHours: boolean
   blockSegments: readonly BlockSegment[]
   onSelectAppointment?: (appointment: Appointment) => void
+  onMoveAppointment?: (appointment: Appointment, startMin: number) => void
 }) {
   const slotTickTops: number[] = []
   if (slotMinutes < 60) {
@@ -430,8 +436,6 @@ function MemberOperationColumn({
       ))}
 
       {placed.map(({ a, startMin, endMin }) => {
-        const top = startMin * MINUTE_PX
-        const height = (endMin - startMin) * MINUTE_PX
         const { lane, lanes: laneCount } = lanes.get(a.id) ?? { lane: 0, lanes: 1 }
         const widthPct = 100 / laneCount
         const positioning =
@@ -444,43 +448,48 @@ function MemberOperationColumn({
         const customer = customersById[a.customerId]
         const service = servicesById[a.serviceId]
         const title = `${formatHHmm(a.startAt, timezone)}–${formatHHmm(a.endAt, timezone)} · ${customer?.name ?? 'Cliente'} · ${service?.name ?? 'Serviço'}`
-        const content = (
-          <>
+        const absStart = startMin + gridStartMin
+        const absEnd = endMin + gridStartMin
+        return (
+          <AgendaAppointmentCard
+            key={a.id}
+            startMin={absStart}
+            endMin={absEnd}
+            grid={GRID_WINDOW}
+            slotMinutes={slotMinutes}
+            positioning={positioning}
+            className={STATUS_STYLES[a.status]}
+            title={title}
+            onOpen={onSelectAppointment ? () => onSelectAppointment(a) : undefined}
+            drag={
+              onMoveAppointment && isDraggableAppointment(a, absStart, nowMin)
+                ? {
+                    canDrop: (target) =>
+                      canDropAppointment({
+                        startMin: target,
+                        durationMinutes: absEnd - absStart,
+                        nowMin,
+                        window: { startMin: gridStartMin, endMin: gridEndMin },
+                        dayHours,
+                        hasBusinessHours,
+                        blockSegments,
+                        others: placed
+                          .filter((o) => o.a.id !== a.id && o.a.status === 'scheduled')
+                          .map((o) => ({
+                            startMin: o.startMin + gridStartMin,
+                            endMin: o.endMin + gridStartMin,
+                          })),
+                      }),
+                    onDrop: (target) => onMoveAppointment(a, target),
+                  }
+                : null
+            }
+          >
             <p className="truncate font-medium">
               {formatHHmm(a.startAt, timezone)} {customer?.name ?? 'Cliente'}
             </p>
             <p className="text-muted-foreground truncate">{service?.name ?? 'Serviço'}</p>
-          </>
-        )
-        if (onSelectAppointment) {
-          return (
-            <button
-              key={a.id}
-              type="button"
-              onClick={() => onSelectAppointment(a)}
-              className={cn(
-                'focus-visible:ring-ring absolute scroll-mt-12 scroll-ml-16 overflow-hidden rounded border px-2 py-1 text-left text-xs transition hover:brightness-95 focus:outline-none focus-visible:ring-2',
-                STATUS_STYLES[a.status],
-              )}
-              style={{ top, height, ...positioning }}
-              title={title}
-            >
-              {content}
-            </button>
-          )
-        }
-        return (
-          <div
-            key={a.id}
-            className={cn(
-              'absolute overflow-hidden rounded border px-2 py-1 text-xs',
-              STATUS_STYLES[a.status],
-            )}
-            style={{ top, height, ...positioning }}
-            title={title}
-          >
-            {content}
-          </div>
+          </AgendaAppointmentCard>
         )
       })}
     </div>
