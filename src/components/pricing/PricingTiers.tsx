@@ -46,6 +46,7 @@ const BUSINESS_TIERS: readonly Tier[] = [
       'Caixa e cadastros (clientes, serviços, equipe)',
       'Página do negócio com agendamento e auto atendimento',
       '1 unidade e equipe de até 2 (você + 1)',
+      'Até 100 clientes, 20 serviços e produtos e 5 categorias',
     ],
     comingSoon: ['Marketplace de fornecedores'],
   },
@@ -73,7 +74,7 @@ const BUSINESS_TIERS: readonly Tier[] = [
       'Comissão por membro da equipe e repasse',
       'Copiloto: meta mensal de lucro',
       'Relatórios de vendas e comissões',
-      'Equipe ilimitada',
+      'Equipe, clientes, catálogo e categorias ilimitados',
       'Suporte prioritário',
     ],
     comingSoon: [

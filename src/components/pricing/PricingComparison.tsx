@@ -82,6 +82,33 @@ const GROUPS: readonly Group[] = [
           { text: 'Ilimitados' },
         ],
       },
+      {
+        label: 'Clientes',
+        cells: [
+          { text: 'Até 100' },
+          { text: 'Ilimitados' },
+          { text: 'Ilimitados' },
+          { text: 'Ilimitados' },
+        ],
+      },
+      {
+        label: 'Serviços e produtos no catálogo',
+        cells: [
+          { text: 'Até 20' },
+          { text: 'Ilimitados' },
+          { text: 'Ilimitados' },
+          { text: 'Ilimitados' },
+        ],
+      },
+      {
+        label: 'Categorias',
+        cells: [
+          { text: 'Até 5' },
+          { text: 'Ilimitadas' },
+          { text: 'Ilimitadas' },
+          { text: 'Ilimitadas' },
+        ],
+      },
       { label: 'Vários negócios num login', cells: [true, true, true, true] },
     ],
   },
