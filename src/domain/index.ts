@@ -154,6 +154,7 @@ export {
   isValidUnitSlug,
   normalizeCancellationPolicy,
   slugifyUnitName,
+  unitAllowsRetroactiveAppointments,
   unitBusinessHours,
   unitCancellationPolicySnapshot,
   unitSlotMinutes,
@@ -378,6 +379,7 @@ export type {
 export {
   isItemCoveredBySubscription,
   isItemCoveredWithBalance,
+  isUnitCoveredBySubscription,
   type SubscriptionCoverageEntry,
 } from './utils/subscription-coverage'
 

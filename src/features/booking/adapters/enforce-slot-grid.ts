@@ -20,6 +20,7 @@ export function enforceSlotGrid(args: {
   orgId: string
   userId: string
   nowMs?: number
+  allowPast?: boolean
 }): SlotGridResult {
   if (args.unit.agenda.mode !== 'appointment') return { ok: true }
 
@@ -29,7 +30,7 @@ export function enforceSlotGrid(args: {
     durationMinutes: args.durationMinutes,
     businessHours: unitBusinessHours(args.unit.agenda),
     timezone: args.unit.timezone,
-    nowMs: args.nowMs ?? Date.now(),
+    nowMs: args.allowPast ? undefined : (args.nowMs ?? Date.now()),
   })
   if (onGrid) return { ok: true }
 

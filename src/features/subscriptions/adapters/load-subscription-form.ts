@@ -1,5 +1,5 @@
 import { type BillingCycle } from '@/domain'
-import { listActiveCustomersForOrg } from '@/shared/org/customer-read'
+import { listActiveCustomersInUnit } from '@/shared/org/customer-read'
 import { listSubscriptionPlansForOrg } from '@/shared/org/subscription-plan-read'
 import 'server-only'
 
@@ -25,7 +25,7 @@ export async function loadCustomersAndPlans(
   unitId: string | null,
 ): Promise<{ customers: CustomerLite[]; plans: PlanLite[] }> {
   const [customers, plans] = await Promise.all([
-    listActiveCustomersForOrg(orgId),
+    listActiveCustomersInUnit(orgId, unitId),
     listSubscriptionPlansForOrg(orgId),
   ])
   return {
