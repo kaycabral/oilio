@@ -125,7 +125,14 @@ export function SubscriptionsList({
         title: 'Nenhuma assinatura cadastrada',
         description: 'Crie a primeira assinatura para cobrar um cliente de forma recorrente.',
         ...(canManage
-          ? { actionSlot: <Link href={toRoute('/subscriptions/new')}>Nova assinatura</Link> }
+          ? {
+              actionSlot: (
+                <Link href={toRoute('/subscriptions/new')}>
+                  <Plus />
+                  Nova assinatura
+                </Link>
+              ),
+            }
           : {}),
       }}
       filteredEmpty={{

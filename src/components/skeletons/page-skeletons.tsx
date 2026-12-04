@@ -1,32 +1,60 @@
-import { Card, CardContent, ListSkeleton, Main, Skeleton, cn } from '@cbrl/design'
+'use client'
+
+import { AppBarActions, Card, CardContent, ListSkeleton, Main, Skeleton, cn } from '@cbrl/design'
 
 type HeaderShape = {
   titleWidth?: string
   search?: boolean
   tools?: number
-  primary?: boolean
+  primary?: string
+  filter?: boolean
 }
 
-/** @remarks Mirrors `PageHeader` with a toolbar: title row, then the end-aligned toolbar row 16px below; on mobile only the search pill stays in the page. */
+/** @remarks The phone's create pill (`FloatingAction`): same box and label width, the text kept invisible. */
+export function FabShape({ label }: { label: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="bg-muted fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+1rem)] z-40 inline-flex h-11 animate-pulse items-center gap-2 rounded-full px-4 text-base font-medium md:hidden"
+    >
+      <span className="size-5 shrink-0" />
+      <span className="invisible">{label}</span>
+    </div>
+  )
+}
+
+/** @remarks The round filter button the page puts in the phone app bar. */
+export function AppBarFilterShape() {
+  return (
+    <AppBarActions>
+      <Skeleton className="size-11 rounded-full" />
+    </AppBarActions>
+  )
+}
+
+/** @remarks Mirrors `PageHeader` with a toolbar: title row, then the end-aligned toolbar row 16px below; on mobile only the search pill stays in the page, the filter moves to the app bar and the create action floats. */
 export function PageHeaderShape({
   titleWidth = 'w-32',
   search = false,
   tools = 0,
-  primary = false,
+  primary,
+  filter = false,
 }: HeaderShape) {
-  const hasToolbar = search || tools > 0 || primary
+  const hasToolbar = search || tools > 0 || primary !== undefined
   return (
     <div
       data-slot="page-header-skeleton"
       className="flex flex-wrap items-center justify-between gap-2 max-md:contents"
     >
+      {filter ? <AppBarFilterShape /> : null}
+      {primary ? <FabShape label={primary} /> : null}
       <div className="flex h-8 min-w-0 flex-1 items-center max-md:hidden">
         <Skeleton className={cn('h-6', titleWidth)} />
       </div>
       {hasToolbar ? (
         <div
           className={cn(
-            'flex basis-full items-center justify-end gap-1 md:mt-4',
+            'flex basis-full items-center justify-end gap-1 max-md:basis-auto md:mt-4',
             !search && 'max-md:hidden',
           )}
         >
@@ -95,7 +123,7 @@ export function DashboardSkeleton() {
   return (
     <Main width="default" aria-busy="true">
       <div className="flex flex-col gap-4">
-        <PageHeaderShape titleWidth="w-20" tools={1} />
+        <PageHeaderShape titleWidth="w-20" tools={1} filter />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <StatCardSkeleton key={i} withTrend={i >= 3} />
@@ -126,11 +154,12 @@ export function AgendaSkeleton() {
   return (
     <Main width="default" aria-busy="true">
       <div className="flex flex-col gap-4 max-md:flex-1">
+        <FabShape label="Novo agendamento" />
         <div className="flex flex-wrap items-center justify-between gap-2 max-md:contents">
           <div className="flex h-8 min-w-0 flex-1 items-center max-md:hidden">
             <Skeleton className="h-6 w-24" />
           </div>
-          <div className="flex basis-full flex-wrap items-center justify-end gap-2 max-md:justify-start md:mt-4">
+          <div className="flex basis-full flex-wrap items-center justify-end gap-2 max-md:basis-auto max-md:justify-start md:mt-4">
             <Skeleton className="h-8 w-37" />
             <Skeleton className="h-8 w-9" />
             <Skeleton className="h-8 w-13" />
@@ -185,15 +214,15 @@ export function RouteSkeleton({ pathname }: { pathname: string }) {
     case 'agenda':
       return <AgendaSkeleton />
     case 'customers':
-      return <ListPageSkeleton titleWidth="w-24" search primary />
+      return <ListPageSkeleton titleWidth="w-24" search primary="Novo cliente" />
     case 'orders':
-      return <ListPageSkeleton titleWidth="w-20" search tools={1} primary />
+      return <ListPageSkeleton titleWidth="w-20" search tools={1} filter primary="Nova venda" />
     case 'catalog':
-      return <ListPageSkeleton titleWidth="w-24" search tools={1} primary />
+      return <ListPageSkeleton titleWidth="w-24" search tools={1} filter primary="Novo item" />
     case 'subscriptions':
-      return <ListPageSkeleton titleWidth="w-32" search primary />
+      return <ListPageSkeleton titleWidth="w-32" search filter primary="Nova assinatura" />
     case 'plans':
-      return <ListPageSkeleton titleWidth="w-20" search tools={1} primary />
+      return <ListPageSkeleton titleWidth="w-20" search tools={1} filter primary="Novo plano" />
     default:
       return <ListPageSkeleton titleWidth="w-32" />
   }
