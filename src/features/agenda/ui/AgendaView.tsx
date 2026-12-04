@@ -32,6 +32,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { AgendaGrid, type AgendaSlot } from './AgendaGrid'
 import { AppointmentDialog } from './AppointmentDialog'
+import { useAgendaLiveUpdates } from './use-agenda-live-updates'
 import { useMoveAppointment } from './use-move-appointment'
 
 function isoToLocalDate(iso: string): Date {
@@ -112,6 +113,7 @@ export function AgendaView({
   const [selectedSlot, setSelectedSlot] = useState<AgendaSlot | null>(null)
   const [slotDuration, setSlotDuration] = useState<number | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
+  useAgendaLiveUpdates(activeUnitId)
   const moving = useMoveAppointment(
     appointments,
     date,
