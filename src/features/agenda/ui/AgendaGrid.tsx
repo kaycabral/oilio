@@ -25,7 +25,7 @@ const TOTAL_MINUTES = (GRID_END_HOUR - GRID_START_HOUR) * 60
 const MINUTE_PX = 16 / 15
 const TOTAL_HEIGHT_PX = TOTAL_MINUTES * MINUTE_PX
 const GRID_WINDOW = { startHour: GRID_START_HOUR, endHour: GRID_END_HOUR, minutePx: MINUTE_PX }
-const NOW_HEADER_PX = 40
+const NOW_ALIGN_TOLERANCE_PX = 8
 const COLUMN_MIN_WIDTH = 'clamp(8.5rem, 40vw, 10rem)'
 
 export type AgendaSlot = { memberOperationId: string; startTime: string }
@@ -33,6 +33,10 @@ export type AgendaSlot = { memberOperationId: string; startTime: string }
 function minutesNowInTz(tz: string): number {
   const { hour, minute } = toOrgTime(new Date().toISOString(), tz)
   return hour * 60 + minute
+}
+
+function nowScrollTop(nowMin: number): number {
+  return Math.max(0, (nowMin - GRID_START_HOUR * 60 - 30) * MINUTE_PX)
 }
 
 function NowLine({ nowMin }: { nowMin: number | null }) {
@@ -168,7 +172,7 @@ export function AgendaGrid({
   selectedSlot = null,
   selectedDurationMinutes = null,
   scrollToNowKey = 0,
-  onNowInViewChange,
+  onNowAlignedChange,
 }: {
   memberOperations: MemberOperation[]
   appointments: Appointment[]
@@ -186,7 +190,7 @@ export function AgendaGrid({
   selectedSlot?: AgendaSlot | null
   selectedDurationMinutes?: number | null
   scrollToNowKey?: number
-  onNowInViewChange?: (inView: boolean) => void
+  onNowAlignedChange?: (inView: boolean) => void
 }) {
   const nowMin = useNowMinutes(date === getTodayInOrgTz(timezone) ? timezone : null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -206,29 +210,25 @@ export function AgendaGrid({
     const el = scrollRef.current
     if (!el || handledScrollKey.current === scrollToNowKey || nowMin === null) return
     handledScrollKey.current = scrollToNowKey
-    el.scrollTo({
-      top: Math.max(0, (nowMin - GRID_START_HOUR * 60 - 30) * MINUTE_PX),
-      behavior: 'smooth',
-    })
+    el.scrollTo({ top: nowScrollTop(nowMin), behavior: 'smooth' })
   }, [scrollToNowKey, nowMin])
 
   useEffect(() => {
     const el = scrollRef.current
-    if (!el || !onNowInViewChange) return
+    if (!el || !onNowAlignedChange) return
     const report = () => {
-      const line = el.querySelector('[role="separator"]')
-      if (!line) {
-        onNowInViewChange(false)
+      if (nowMin === null) {
+        onNowAlignedChange(false)
         return
       }
-      const box = el.getBoundingClientRect()
-      const at = line.getBoundingClientRect()
-      onNowInViewChange(at.top >= box.top + NOW_HEADER_PX && at.bottom <= box.bottom)
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight)
+      const anchor = Math.min(maxScroll, nowScrollTop(nowMin))
+      onNowAlignedChange(Math.abs(el.scrollTop - anchor) <= NOW_ALIGN_TOLERANCE_PX)
     }
     report()
     el.addEventListener('scroll', report, { passive: true })
     return () => el.removeEventListener('scroll', report)
-  }, [nowMin, onNowInViewChange])
+  }, [nowMin, onNowAlignedChange])
 
   const apptsByMemberOperation = useMemo(() => {
     const map = new Map<string, Appointment[]>()

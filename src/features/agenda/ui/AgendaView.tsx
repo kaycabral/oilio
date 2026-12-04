@@ -100,9 +100,9 @@ export function AgendaView({
   const [slotDuration, setSlotDuration] = useState<number | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
   const moving = useMoveAppointment(appointments, date, timezone)
-  const [nowInView, setNowInView] = useState(true)
+  const [nowAligned, setNowAligned] = useState(true)
   const [scrollToNowKey, setScrollToNowKey] = useState(0)
-  const atNow = date === today && nowInView
+  const atNow = date === today && nowAligned
 
   function goToNow() {
     if (date === today) setScrollToNowKey((k) => k + 1)
@@ -272,7 +272,7 @@ export function AgendaView({
             selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
             selectedDurationMinutes={slotDuration}
             scrollToNowKey={scrollToNowKey}
-            onNowInViewChange={setNowInView}
+            onNowAlignedChange={setNowAligned}
           />
         )
       })()}

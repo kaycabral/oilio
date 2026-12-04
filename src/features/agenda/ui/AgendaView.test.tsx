@@ -16,10 +16,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('./AgendaGrid', () => ({
   AgendaGrid: (props: {
     scrollToNowKey?: number
-    onNowInViewChange?: (inView: boolean) => void
+    onNowAlignedChange?: (inView: boolean) => void
   }) => (
     <div role="grid" aria-label="agenda-grid" data-scroll-key={props.scrollToNowKey}>
-      <button type="button" onClick={() => props.onNowInViewChange?.(false)}>
+      <button type="button" onClick={() => props.onNowAlignedChange?.(false)}>
         rolar para longe
       </button>
     </div>
