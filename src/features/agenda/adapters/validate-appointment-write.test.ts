@@ -60,6 +60,10 @@ function callArgs(): WriteArgs {
   }
 }
 
+function selfBook(): WriteArgs {
+  return { ...callArgs(), surface: 'self_book' }
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.enforceSlotGrid.mockReturnValue({ ok: true })
@@ -69,7 +73,7 @@ beforeEach(() => {
 
 describe('validateAppointmentWrite', () => {
   it('passes when all three checks pass', async () => {
-    const result = await validateAppointmentWrite(callArgs())
+    const result = await validateAppointmentWrite(selfBook())
     expect(result.ok).toBe(true)
     expect(mocks.enforceSlotGrid).toHaveBeenCalledTimes(1)
     expect(mocks.checkSlotConflicts).toHaveBeenCalledTimes(1)
@@ -100,12 +104,19 @@ describe('validateAppointmentWrite', () => {
 
   it('rejects on subscription scope last', async () => {
     mocks.enforceSubscriptionScope.mockResolvedValue({ ok: false, error: 'fora do plano' })
-    const result = await validateAppointmentWrite(callArgs())
+    const result = await validateAppointmentWrite(selfBook())
     expect(result).toEqual({ ok: false, error: 'fora do plano' })
   })
 
+  it('lets staff book outside the plan — scope never runs at the reception', async () => {
+    mocks.enforceSubscriptionScope.mockResolvedValue({ ok: false, error: 'fora do plano' })
+    const result = await validateAppointmentWrite(callArgs())
+    expect(result).toEqual({ ok: true })
+    expect(mocks.enforceSubscriptionScope).not.toHaveBeenCalled()
+  })
+
   it('forwards excludeAppointmentId to overlap + scope on an edit', async () => {
-    await validateAppointmentWrite({ ...callArgs(), excludeAppointmentId: 'a1' })
+    await validateAppointmentWrite({ ...selfBook(), excludeAppointmentId: 'a1' })
     expect(mocks.checkSlotConflicts).toHaveBeenCalledWith(
       expect.objectContaining({ excludeAppointmentId: 'a1' }),
     )
