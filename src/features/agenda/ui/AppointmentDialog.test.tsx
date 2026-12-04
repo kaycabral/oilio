@@ -11,6 +11,7 @@ type FormAction = (prevState: unknown, formData: FormData) => Promise<ActionResu
 const mocks = vi.hoisted(() => ({
   createAppointment: vi.fn<CreateAction>(),
   updateAppointment: vi.fn<UpdateAction>(),
+  createQuickBlock: vi.fn<CreateAction>(),
   cancelAppointmentFormAction: vi.fn<FormAction>(),
   markAppointmentNoShowFormAction: vi.fn<FormAction>(),
   unmarkAppointmentNoShowFormAction: vi.fn<FormAction>(),
@@ -25,6 +26,10 @@ vi.mock('@/features/agenda/adapters/agenda.actions', () => ({
   cancelAppointmentFormAction: mocks.cancelAppointmentFormAction,
   markAppointmentNoShowFormAction: mocks.markAppointmentNoShowFormAction,
   unmarkAppointmentNoShowFormAction: mocks.unmarkAppointmentNoShowFormAction,
+}))
+
+vi.mock('@/features/agenda/adapters/quick-block.actions', () => ({
+  createQuickBlock: mocks.createQuickBlock,
 }))
 
 vi.mock('@/features/orders/adapters/orders.actions', () => ({
@@ -250,6 +255,44 @@ describe('AppointmentDialog — cancel flow (#639)', () => {
   })
 })
 
+describe('AppointmentDialog — block mode', () => {
+  it('blocks a range without customer or service, reason optional', async () => {
+    mocks.createQuickBlock.mockResolvedValue({ ok: true })
+    render(
+      <AppointmentDialog
+        {...makeBaseProps()}
+        defaultMemberOperationId="p1"
+        defaultStartTime="09:30"
+        defaultEndTime="11:00"
+      />,
+    )
+    fireEvent.mouseDown(screen.getByRole('radio', { name: 'Bloqueio' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Bloqueio' }))
+    expect(screen.queryByText('Serviço')).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/motivo/i)).not.toBeRequired()
+
+    const submit = screen.getByRole('button', { name: /^bloquear$/i })
+    await waitFor(() => expect(submit).toBeEnabled())
+    fireEvent.click(submit)
+    await waitFor(() => expect(mocks.createQuickBlock).toHaveBeenCalledTimes(1))
+    const [fd] = mocks.createQuickBlock.mock.calls[0]!
+    expect(fd.get('startTime')).toBe('09:30')
+    expect(fd.get('endTime')).toBe('11:00')
+    expect(fd.get('memberOperationId')).toBe('p1')
+    expect(mocks.createAppointment).not.toHaveBeenCalled()
+  })
+
+  it('hides the switch when editing or turning a block into an appointment', () => {
+    const { unmount } = render(
+      <AppointmentDialog {...makeBaseProps()} appointment={buildAppointment()} />,
+    )
+    expect(screen.queryByRole('radio', { name: 'Bloqueio' })).not.toBeInTheDocument()
+    unmount()
+    render(<AppointmentDialog {...makeBaseProps()} replacesBlockId="b1" />)
+    expect(screen.queryByRole('radio', { name: 'Bloqueio' })).not.toBeInTheDocument()
+  })
+})
+
 describe('AppointmentDialog — reschedule (#639)', () => {
   it('calls updateAppointment with the appointment id on submit (edit mode)', async () => {
     mocks.updateAppointment.mockResolvedValue({ ok: true, appointmentId: 'a1' })
@@ -264,9 +307,32 @@ describe('AppointmentDialog — reschedule (#639)', () => {
     const [id, fd] = mocks.updateAppointment.mock.calls[0]!
     expect(id).toBe('a1')
     expect(fd.get('startTime')).toBe('11:00')
+    expect(fd.get('endTime')).toBe('11:30')
     expect(fd.get('serviceId')).toBe('s1')
     expect(fd.get('memberOperationId')).toBe('p1')
     expect(mocks.createAppointment).not.toHaveBeenCalled()
+  })
+
+  it('lets the operator stretch the end past the service duration', async () => {
+    mocks.updateAppointment.mockResolvedValue({ ok: true, appointmentId: 'a1' })
+    render(<AppointmentDialog {...makeBaseProps()} appointment={buildAppointment()} />)
+
+    fireEvent.click(screen.getByRole('combobox', { name: /fim/i }))
+    fireEvent.click(screen.getByRole('option', { name: '11:30' }))
+
+    fireEvent.click(screen.getByRole('button', { name: /^salvar$/i }))
+    await waitFor(() => expect(mocks.updateAppointment).toHaveBeenCalledTimes(1))
+    const [, fd] = mocks.updateAppointment.mock.calls[0]!
+    expect(fd.get('startTime')).toBe('10:00')
+    expect(fd.get('endTime')).toBe('11:30')
+  })
+
+  it('opens a new booking with the range dragged on the grid', () => {
+    render(
+      <AppointmentDialog {...makeBaseProps()} defaultStartTime="09:30" defaultEndTime="11:00" />,
+    )
+    expect(screen.getByRole('combobox', { name: /início/i })).toHaveTextContent('09:30')
+    expect(screen.getByRole('combobox', { name: /fim/i })).toHaveTextContent('11:00')
   })
 
   it('surfaces the server error when updateAppointment fails (conflict)', async () => {

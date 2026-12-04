@@ -1,4 +1,4 @@
-import { fromOrgTime } from '@/domain'
+import { fromOrgTime, hhmmToMinutes } from '@/domain'
 import { formString } from '@/shared/form-data'
 
 export type ParsedNewCustomer = {
@@ -14,6 +14,7 @@ export type ParsedAppointment = {
   newCustomer: ParsedNewCustomer | null
   date: string
   startTime: string
+  endTime: string | null
 }
 
 export type SlotInput = {
@@ -50,8 +51,20 @@ export function parseAppointmentForm(formData: FormData): ParsedAppointment | st
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Data inválida'
   const startTime = formString(formData, 'startTime')
   if (!/^\d{2}:\d{2}$/.test(startTime)) return 'Horário inválido'
+  const endTime = formString(formData, 'endTime') || null
+  if (endTime !== null && !/^\d{2}:\d{2}$/.test(endTime)) return 'Horário de término inválido'
 
-  return { unitId, memberOperationId, serviceId, customerId, newCustomer, date, startTime }
+  return { unitId, memberOperationId, serviceId, customerId, newCustomer, date, startTime, endTime }
+}
+
+/** @remarks The operator's chosen length (start to end) when an end was sent, else `fallbackMinutes`. */
+export function resolveAppointmentDuration(
+  parsed: Pick<ParsedAppointment, 'startTime' | 'endTime'>,
+  fallbackMinutes: number,
+): number | string {
+  if (parsed.endTime === null) return fallbackMinutes
+  const minutes = hhmmToMinutes(parsed.endTime) - hhmmToMinutes(parsed.startTime)
+  return minutes > 0 ? minutes : 'O término precisa ser depois do início'
 }
 
 export function resolveStartEnd(

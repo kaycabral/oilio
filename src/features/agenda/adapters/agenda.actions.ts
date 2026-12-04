@@ -14,6 +14,7 @@ import {
 import {
   parseAppointmentForm,
   readAppointmentId,
+  resolveAppointmentDuration,
   resolveStartEnd,
 } from '@/features/agenda/core/appointment-form'
 import {
@@ -32,12 +33,14 @@ import { getAppointmentById } from '@/shared/org/appointment-read'
 import { canActOnOwnedResource, requireOrgCtx } from '@/shared/org/membership'
 import { getUnitById } from '@/shared/org/unit-read'
 import {
+  convertibleBlockId,
   DOUBLE_BOOK_MESSAGE,
   guardCustomerNotBlocked,
   loadActiveCatalogService,
   loadApprovedMemberOperation,
   memberIdOf,
   persistAppointmentUpdate,
+  releaseConvertedBlock,
   resolveAppointmentCustomerId,
   writeAppointment,
   type AppointmentMutationResult,
@@ -200,7 +203,9 @@ export async function updateAppointment(
     resolvedDurationMinutes: resolved.durationMinutes,
   })
 
-  const times = resolveStartEnd({ timezone: unit.timezone }, parsed, effectiveDurationMinutes)
+  const duration = resolveAppointmentDuration(parsed, effectiveDurationMinutes)
+  if (typeof duration === 'string') return { ok: false, error: duration }
+  const times = resolveStartEnd({ timezone: unit.timezone }, parsed, duration)
   if (typeof times === 'string') return { ok: false, error: times }
   const { startAt, endAt } = times
 
@@ -252,7 +257,9 @@ export async function createAppointment(formData: FormData): Promise<Appointment
 
   const resolved = resolveCatalogItemForUnit(item, parsed.unitId)
 
-  const times = resolveStartEnd({ timezone: unit.timezone }, parsed, resolved.durationMinutes)
+  const duration = resolveAppointmentDuration(parsed, resolved.durationMinutes)
+  if (typeof duration === 'string') return { ok: false, error: duration }
+  const times = resolveStartEnd({ timezone: unit.timezone }, parsed, duration)
   if (typeof times === 'string') return { ok: false, error: times }
   const { startAt, endAt } = times
 
@@ -262,6 +269,12 @@ export async function createAppointment(formData: FormData): Promise<Appointment
 
   const createGuard = await guardCustomerNotBlocked(r.ctx.membership.orgId, customerId)
   if (createGuard) return createGuard
+
+  const replacesBlockId = await convertibleBlockId(
+    r.ctx.membership.orgId,
+    formString(formData, 'replacesBlockId'),
+    parsed.memberOperationId,
+  )
 
   const validation = await validateAppointmentWrite({
     orgId: r.ctx.membership.orgId,
@@ -274,6 +287,7 @@ export async function createAppointment(formData: FormData): Promise<Appointment
     customerId,
     serviceCategoryId: item.categoryId,
     allowPast: unitAllowsRetroactiveAppointments(unit.agenda),
+    excludeBlockId: replacesBlockId,
   })
   if (!validation.ok) {
     return { ok: false, error: validation.error, conflicts: validation.conflicts }
@@ -322,6 +336,7 @@ export async function createAppointment(formData: FormData): Promise<Appointment
       conflicts: ['agendamento existente'],
     }
   }
+  if (replacesBlockId) await releaseConvertedBlock(r.ctx.membership.orgId, replacesBlockId)
 
   revalidatePath('/agenda')
   return { ok: true, appointmentId }

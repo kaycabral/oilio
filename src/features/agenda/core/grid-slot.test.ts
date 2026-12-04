@@ -1,6 +1,53 @@
 import type { BlockSegment } from '@/domain'
 import { describe, expect, it } from 'vitest'
-import { filterGridByBlocks, isBookableSlot, slotAtOffset } from './grid-slot'
+import {
+  dragRange,
+  extendRange,
+  filterGridByBlocks,
+  isBookableSlot,
+  slotAtOffset,
+} from './grid-slot'
+
+describe('extendRange', () => {
+  const freeUntil11 = (min: number) => min < 11 * 60
+
+  it('reaches the target through free slots, both directions', () => {
+    expect(extendRange(600, 630, 15, () => true)).toBe(630)
+    expect(extendRange(600, 570, 15, () => true)).toBe(570)
+  })
+
+  it('stops before the first busy slot', () => {
+    expect(extendRange(10 * 60, 12 * 60, 15, freeUntil11)).toBe(10 * 60 + 45)
+  })
+})
+
+describe('dragRange', () => {
+  const free = () => true
+
+  it('covers anchor to pointer, whichever way the drag went', () => {
+    expect(
+      dragRange({ anchorMin: 600, currentMin: 645, moved: true, slotMinutes: 15, bookable: free }),
+    ).toEqual({ startMin: 600, endMin: 660 })
+    expect(
+      dragRange({ anchorMin: 600, currentMin: 570, moved: true, slotMinutes: 15, bookable: free }),
+    ).toEqual({ startMin: 570, endMin: 615 })
+  })
+
+  it('a plain press covers the default preview, cut at a busy slot', () => {
+    expect(
+      dragRange({ anchorMin: 600, currentMin: 600, moved: false, slotMinutes: 15, bookable: free }),
+    ).toEqual({ startMin: 600, endMin: 630 })
+    expect(
+      dragRange({
+        anchorMin: 600,
+        currentMin: 600,
+        moved: false,
+        slotMinutes: 15,
+        bookable: (m) => m < 615,
+      }),
+    ).toEqual({ startMin: 600, endMin: 615 })
+  })
+})
 
 const GRID = { startHour: 6, endHour: 22, minutePx: 1 }
 

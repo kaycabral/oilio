@@ -93,18 +93,21 @@ describe('AgendaGrid — drag across professionals', () => {
     expect(onMove).not.toHaveBeenCalled()
   })
 
-  it('opens a new booking for the professional where the touch preview is released', async () => {
+  it('keeps a touch range in the column where it started', async () => {
     const onSelectSlot = vi.fn()
     renderColumns({ onSelectSlot })
     const column = screen.getByRole('button', { name: 'Novo agendamento com Ana' })
     const y = ((11 * 60 - 6 * 60) * 16) / 15 + 2 + 24
     fireEvent.pointerDown(column, { pointerType: 'touch', clientX: 50, clientY: y })
     expect(await screen.findByText('11:00–11:30')).toBeInTheDocument()
-    fireEvent.pointerMove(column, { pointerType: 'touch', clientX: 250, clientY: y })
-    expect(screen.getByText('11:00–11:30 · Caio')).toBeInTheDocument()
+    fireEvent.pointerMove(column, { pointerType: 'touch', clientX: 250, clientY: y + 32 })
     fireEvent.pointerUp(column, { pointerType: 'touch' })
     await waitFor(() =>
-      expect(onSelectSlot).toHaveBeenCalledWith({ memberOperationId: 'caio', startTime: '11:00' }),
+      expect(onSelectSlot).toHaveBeenCalledWith({
+        memberOperationId: 'ana',
+        startTime: '11:00',
+        endTime: '11:45',
+      }),
     )
   })
 })

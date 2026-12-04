@@ -17,7 +17,7 @@ export function validateEditableCustomer(
 
 export function decideSnapshotRefresh(args: {
   parsed: Pick<ParsedAppointment, 'serviceId' | 'unitId'>
-  previous: Pick<Appointment, 'serviceId' | 'unitId' | 'serviceDurationMinutesSnapshot'>
+  previous: Pick<Appointment, 'serviceId' | 'unitId' | 'startAt' | 'endAt'>
   resolvedDurationMinutes: number
 }): { serviceOrUnitChanged: boolean; effectiveDurationMinutes: number } {
   const serviceOrUnitChanged =
@@ -26,6 +26,6 @@ export function decideSnapshotRefresh(args: {
     serviceOrUnitChanged,
     effectiveDurationMinutes: serviceOrUnitChanged
       ? args.resolvedDurationMinutes
-      : args.previous.serviceDurationMinutesSnapshot,
+      : Math.round((Date.parse(args.previous.endAt) - Date.parse(args.previous.startAt)) / 60_000),
   }
 }
