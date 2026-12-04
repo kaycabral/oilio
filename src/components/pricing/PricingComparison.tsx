@@ -22,14 +22,32 @@ const GROUPS: readonly Group[] = [
       { label: 'Agenda, bloqueios e atendimentos', cells: [true, true, true, true] },
       { label: 'Comanda e fechamento de venda', cells: [true, true, true, true] },
       { label: 'Caixa e cadastros (clientes, serviços, equipe)', cells: [true, true, true, true] },
-      { label: 'Agendamento online pelo cliente', cells: [true, true, true, true] },
+      {
+        label: 'Página do negócio com agendamento e auto atendimento',
+        cells: [true, true, true, true],
+      },
+      { label: 'Integração com o Google Meu Negócio', cells: ['soon', 'soon', 'soon', 'soon'] },
+      { label: 'Pesquisa de satisfação (NPS)', cells: [false, 'soon', 'soon', 'soon'] },
     ],
   },
   {
-    title: 'Recorrência e receita',
+    title: 'Vendas e recorrência',
     features: [
       { label: 'Planos e assinaturas (recorrência)', cells: [false, true, true, true] },
       { label: 'Copiloto: meta mensal de lucro', cells: [false, true, true, true] },
+      { label: 'Clube de vantagens com parceiros', cells: [false, 'soon', 'soon', 'soon'] },
+      { label: 'Loja online na página do negócio', cells: [false, 'soon', 'soon', 'soon'] },
+      { label: 'Marketplace de fornecedores', cells: ['soon', 'soon', 'soon', 'soon'] },
+    ],
+  },
+  {
+    title: 'Inteligência artificial',
+    features: [
+      {
+        label: 'IA que atende e agenda pelo WhatsApp, Telegram e chat',
+        cells: [false, false, 'soon', 'soon'],
+      },
+      { label: 'Sugestões de venda durante o atendimento', cells: [false, false, 'soon', 'soon'] },
     ],
   },
   {
@@ -68,9 +86,11 @@ const GROUPS: readonly Group[] = [
     ],
   },
   {
-    title: 'Automação financeira',
+    title: 'Financeiro',
     features: [
-      { label: 'Cobrança recorrente automática', cells: [false, false, 'soon', 'soon'] },
+      { label: 'Cobrança recorrente automática', cells: [false, 'soon', 'soon', 'soon'] },
+      { label: 'Emissão de nota fiscal', cells: [false, 'soon', 'soon', 'soon'] },
+      { label: 'Conta do banco conectada (open finance)', cells: [false, false, 'soon', 'soon'] },
       { label: 'Divisão automática do pagamento', cells: [false, false, 'soon', 'soon'] },
       { label: 'Conciliação de caixa e recebimentos', cells: [false, false, 'soon', 'soon'] },
     ],
