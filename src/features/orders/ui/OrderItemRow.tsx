@@ -14,6 +14,20 @@ import {
   SelectValue,
 } from '@cbrl/design'
 
+function CoverageTag({ covered, chargedApart }: { covered: boolean; chargedApart: boolean }) {
+  if (covered) {
+    return (
+      <span className="bg-success-muted text-success-muted-foreground rounded px-1.5 py-0.5 text-xs">
+        Consumo do plano
+      </span>
+    )
+  }
+  if (chargedApart) {
+    return <span className="text-muted-foreground text-xs">· cobrado à parte do plano</span>
+  }
+  return null
+}
+
 export function OrderItemRow({
   item,
   members,
@@ -42,6 +56,7 @@ export function OrderItemRow({
     subscriptionCoverage !== null &&
     (subscriptionCoverage.remaining === null || subscriptionCoverage.remaining > 0 || covered)
   const showCoverage = editable && subscriptionCoverage !== null
+  const chargedApart = subscriptionCoverage !== null && item.kind === 'service' && !covered
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1">
@@ -50,11 +65,7 @@ export function OrderItemRow({
           <span className="text-muted-foreground text-xs uppercase">
             {item.kind === 'service' ? 'serviço' : 'produto'}
           </span>
-          {covered ? (
-            <span className="bg-success-muted text-success-muted-foreground rounded px-1.5 py-0.5 text-xs">
-              Consumo do plano
-            </span>
-          ) : null}
+          <CoverageTag covered={covered} chargedApart={chargedApart} />
         </div>
         <div className="text-muted-foreground mt-0.5 text-xs">
           {item.quantity} × {formatBRLFromCents(item.unitPriceCents)}
