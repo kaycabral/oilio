@@ -7,7 +7,7 @@ import {
 import { sessionDb } from '@/shared/db/client'
 import { orderFromRow } from '@/shared/db/mappers/order'
 import { must } from '@/shared/db/query'
-import { listCustomersForOrg } from '@/shared/org/customer-read'
+import { listActiveCustomersInUnit } from '@/shared/org/customer-read'
 import 'server-only'
 
 async function loadOpenOrders(orgId: string, unitId: string | null): Promise<Order[]> {
@@ -24,7 +24,7 @@ export async function loadDashboardPendencies(
 ): Promise<DashboardPendencies> {
   const [orders, enrichedCustomers] = await Promise.all([
     loadOpenOrders(orgId, unitId),
-    listCustomersForOrg(orgId),
+    listActiveCustomersInUnit(orgId, unitId),
   ])
   const sortedCustomers = enrichedCustomers
     .slice()

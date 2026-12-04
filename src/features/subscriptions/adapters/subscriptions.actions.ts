@@ -32,9 +32,10 @@ import {
   resolveVigenciaStart,
 } from '@/features/subscriptions/core/subscription-form'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
-import { getCustomerUserId } from '@/shared/org/customer-read'
+import { getCustomerUserId, listCustomerIdsInUnit } from '@/shared/org/customer-read'
 import { requireCan, requireRecurringCan } from '@/shared/org/membership'
 import { getSubscriptionPlanById } from '@/shared/org/subscription-plan-read'
+import { planAvailableInUnit } from './load-subscription-form'
 
 import type {
   ChargeMutationResult,
@@ -77,16 +78,22 @@ export async function createSubscription(formData: FormData): Promise<Subscripti
   const quotaError = await assertFreeQuota(orgId, 'subscriptions')
   if (quotaError) return { ok: false, error: quotaError }
 
-  const [customerUserId, plan] = await Promise.all([
+  const [customerUserId, plan, unitCustomerIds] = await Promise.all([
     getCustomerUserId(orgId, parsed.customerId),
     getSubscriptionPlanById(orgId, parsed.planId),
+    listCustomerIdsInUnit(orgId, activeUnitId),
   ])
-  if (!customerUserId) return { ok: false, error: 'Cliente não encontrado' }
+  if (!customerUserId || !unitCustomerIds.has(parsed.customerId)) {
+    return { ok: false, error: 'Cliente não encontrado nesta unidade' }
+  }
   if (!plan) return { ok: false, error: 'Plano não encontrado' }
 
   if (!plan.active) return { ok: false, error: 'Plano está inativo' }
   if (plan.archivedAt) {
     return { ok: false, error: 'Plano foi descontinuado e não aceita novas adesões' }
+  }
+  if (!planAvailableInUnit(plan, activeUnitId)) {
+    return { ok: false, error: 'Plano não está disponível nesta unidade' }
   }
 
   if (await customerHasActiveSubscription(orgId, parsed.customerId)) {
@@ -208,7 +215,12 @@ export async function changeSubscriptionPlan(
     return { ok: false, error: 'Assinatura já está nesse plano' }
   }
   if (!plan) return { ok: false, error: 'Plano de destino não encontrado' }
-  if (!plan.active) return { ok: false, error: 'Plano de destino está inativo' }
+  if (!plan.active || plan.archivedAt) {
+    return { ok: false, error: 'Plano de destino está inativo' }
+  }
+  if (!planAvailableInUnit(plan, sub.unitId)) {
+    return { ok: false, error: 'Plano de destino não está disponível nesta unidade' }
+  }
 
   const planSnapshot = buildPlanSnapshot(plan, { billingCycle: sub.plan.billingCycle })
 
