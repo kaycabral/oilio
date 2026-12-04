@@ -877,10 +877,10 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "unit_billing_holds_unit_fk"
-      columns: ["org_id", "unit_id"]
+      columns: ["org_id","unit_id"]
 isOneToOne: true
       referencedRelation: "units"
-      referencedColumns: ["org_id", "id"]
+      referencedColumns: ["org_id","id"]
     }
                   ]
                 },"units": {
