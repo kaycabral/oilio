@@ -33,12 +33,14 @@ import { getAppointmentById } from '@/shared/org/appointment-read'
 import { canActOnOwnedResource, requireOrgCtx } from '@/shared/org/membership'
 import { getUnitById } from '@/shared/org/unit-read'
 import {
+  convertibleBlockId,
   DOUBLE_BOOK_MESSAGE,
   guardCustomerNotBlocked,
   loadActiveCatalogService,
   loadApprovedMemberOperation,
   memberIdOf,
   persistAppointmentUpdate,
+  releaseConvertedBlock,
   resolveAppointmentCustomerId,
   writeAppointment,
   type AppointmentMutationResult,
@@ -268,6 +270,12 @@ export async function createAppointment(formData: FormData): Promise<Appointment
   const createGuard = await guardCustomerNotBlocked(r.ctx.membership.orgId, customerId)
   if (createGuard) return createGuard
 
+  const replacesBlockId = await convertibleBlockId(
+    r.ctx.membership.orgId,
+    formString(formData, 'replacesBlockId'),
+    parsed.memberOperationId,
+  )
+
   const validation = await validateAppointmentWrite({
     orgId: r.ctx.membership.orgId,
     unit,
@@ -279,6 +287,7 @@ export async function createAppointment(formData: FormData): Promise<Appointment
     customerId,
     serviceCategoryId: item.categoryId,
     allowPast: unitAllowsRetroactiveAppointments(unit.agenda),
+    excludeBlockId: replacesBlockId,
   })
   if (!validation.ok) {
     return { ok: false, error: validation.error, conflicts: validation.conflicts }
@@ -327,6 +336,7 @@ export async function createAppointment(formData: FormData): Promise<Appointment
       conflicts: ['agendamento existente'],
     }
   }
+  if (replacesBlockId) await releaseConvertedBlock(r.ctx.membership.orgId, replacesBlockId)
 
   revalidatePath('/agenda')
   return { ok: true, appointmentId }

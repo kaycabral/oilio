@@ -8,11 +8,13 @@ export type BlockSegment = {
   reason: string
   startMin: number
   endMin: number
+  kind?: AgendaBlock['kind']
 }
 
 function segmentOf(b: AgendaBlock, startMin: number, endMin: number): BlockSegment {
   return {
     blockId: b.id,
+    kind: b.kind,
     memberOperationId: b.memberOperationId,
     reason: b.reason,
     startMin,

@@ -13,6 +13,7 @@ import {
 } from '@/domain'
 
 import { type SlotInput } from '@/features/agenda/core/appointment-form'
+import { blockLabel } from '@/features/agenda/core/quick-block'
 
 import { resolveAppointmentUserIds } from '@/features/booking/adapters/appointment-user-ids'
 import { isSlotTaken, logDoubleBookBlocked } from '@/features/booking/adapters/commit-appointment'
@@ -83,8 +84,9 @@ export async function checkSlotConflicts(args: {
   startAt: string
   endAt: string
   excludeAppointmentId?: string
+  excludeBlockId?: string
 }): Promise<{ error: string; conflicts: string[] } | null> {
-  const { orgId, org, parsed, startAt, endAt, excludeAppointmentId } = args
+  const { orgId, org, parsed, startAt, endAt, excludeAppointmentId, excludeBlockId } = args
   const { startUtc: dayStart, endUtc: dayEnd } = getOrgDayBoundsUtc(parsed.date, org.timezone)
   const [existing, blocks] = await Promise.all([
     listMemberOperationAppointmentsInRange(orgId, parsed.memberOperationId, {
@@ -93,7 +95,11 @@ export async function checkSlotConflicts(args: {
     }),
     listAgendaBlocksForUnit(orgId, parsed.unitId),
   ])
-  const blockSegments = getBlockSegmentsForDay(blocks, parsed.date, org.timezone)
+  const blockSegments = getBlockSegmentsForDay(
+    blocks.filter((b) => b.id !== excludeBlockId),
+    parsed.date,
+    org.timezone,
+  )
   const conflicts = findAppointmentConflicts({
     proposed: { startAt, endAt },
     memberOperationId: parsed.memberOperationId,
@@ -105,7 +111,7 @@ export async function checkSlotConflicts(args: {
   })
   if (conflicts.length === 0) return null
   const labels = conflicts.map((c) =>
-    c.kind === 'appointment' ? 'agendamento existente' : `bloqueio "${c.reason}"`,
+    c.kind === 'appointment' ? 'agendamento existente' : `bloqueio "${blockLabel(c.reason)}"`,
   )
   return { error: `Conflito com ${labels.join(', ')}`, conflicts: labels }
 }
@@ -141,6 +147,33 @@ export async function writeAppointment(
   }
   if (data.length === 0) return { ok: false, error: 'Agendamento não encontrado' }
   return { ok: true }
+}
+
+/** @remarks The block a booking may take over: a one-off block of that same professional; any other id is ignored so it keeps guarding its time. */
+export async function convertibleBlockId(
+  orgId: string,
+  blockId: string,
+  memberOperationId: string,
+): Promise<string | undefined> {
+  if (!blockId) return undefined
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('agenda_blocks')
+      .select('id, kind, member_operation_id')
+      .eq('org_id', orgId)
+      .eq('id', blockId)
+      .maybeSingle(),
+  )
+  return row?.kind === 'one_off' && row.member_operation_id === memberOperationId
+    ? row.id
+    : undefined
+}
+
+/** @remarks Drops the block a booking just took over; the booking stands even if this fails. */
+export async function releaseConvertedBlock(orgId: string, blockId: string): Promise<void> {
+  const db = await sessionDb()
+  await db.from('agenda_blocks').delete().eq('org_id', orgId).eq('id', blockId)
 }
 
 /** @remarks The membership id behind a professional (`member_operations.member_id`). */
