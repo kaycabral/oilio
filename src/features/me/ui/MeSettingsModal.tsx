@@ -1,7 +1,7 @@
 'use client'
 
 import { AccountProfile } from '@/features/settings/ui/AccountProfile'
-import { signOutClient } from '@/shared/auth/sign-out'
+import { signOutToLogin } from '@/shared/auth/sign-out'
 import {
   SettingsDialog,
   SettingsGroup,
@@ -66,9 +66,7 @@ export function MeSettingsModal({ user }: { user: MeSettingsUser }) {
       }}
       signOut={{
         onSelect: () => {
-          void signOutClient().then(() => {
-            window.location.replace('/login')
-          })
+          void signOutToLogin()
         },
       }}
     >
