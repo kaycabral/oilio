@@ -9,17 +9,18 @@ vi.mock('@/shared/auth/session', () => ({ getSessionUser: mocks.getSessionUser }
 vi.mock('@/shared/identity/post-auth-destination', () => ({
   resolvePostAuthDestination: mocks.resolvePostAuthDestination,
 }))
+vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }))
 vi.mock('next/navigation', () => ({
   redirect: (path: string) => {
     throw new Error(`__REDIRECT__:${path}`)
   },
 }))
 
-import StartPage from './page'
+import { StartRedirect } from './page'
 
 async function destination(): Promise<string> {
   try {
-    await StartPage()
+    await StartRedirect()
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     if (msg.startsWith('__REDIRECT__:')) return msg.slice('__REDIRECT__:'.length)
