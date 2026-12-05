@@ -26,7 +26,7 @@ async function devSignIn(next: string): Promise<boolean> {
     body: JSON.stringify({ email: DEV_USER.email, password: DEV_USER.password }),
   })
   if (!res.ok) return false
-  window.location.assign(next)
+  window.location.replace(next)
   return true
 }
 
