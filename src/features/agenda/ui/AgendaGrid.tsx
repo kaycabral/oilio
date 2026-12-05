@@ -280,6 +280,7 @@ export function AgendaGrid({
             )}
             onSelectAppointment={onSelectAppointment}
             onMoveAppointment={onMoveAppointment}
+            allowPast={allowPast}
             onBlockRange={
               onBlockRange
                 ? (memberOperationId, startTime, endTime) =>
@@ -302,6 +303,7 @@ function MemberOperationColumn({
   onSelectSlot,
   selectedStartTime,
   selectedDurationMinutes,
+  allowPast,
   nowMin,
   appointments,
   customersById,
@@ -324,6 +326,7 @@ function MemberOperationColumn({
   onSelectSlot?: (memberOperationId: string, startTime: string, endTime: string) => void
   selectedStartTime: string | null
   selectedDurationMinutes: number | null
+  allowPast: boolean
   nowMin: number | null
   appointments: Appointment[]
   customersById: Record<string, Customer>
@@ -480,7 +483,7 @@ function MemberOperationColumn({
             title={title}
             onOpen={onSelectAppointment ? () => onSelectAppointment(a) : undefined}
             drag={
-              onMoveAppointment && isDraggableAppointment(a, absStart, nowMin)
+              onMoveAppointment && isDraggableAppointment(a, absStart, allowPast ? null : nowMin)
                 ? {
                     memberOperationId,
                     canDrop: (memberId, target) =>

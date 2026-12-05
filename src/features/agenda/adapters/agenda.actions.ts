@@ -220,6 +220,7 @@ export async function updateAppointment(
     customerId,
     serviceCategoryId: item.categoryId,
     excludeAppointmentId: appointmentId,
+    allowPast: unitAllowsRetroactiveAppointments(unit.agenda),
   })
   if (!validation.ok) {
     return { ok: false, error: validation.error, conflicts: validation.conflicts }
