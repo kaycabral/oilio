@@ -248,7 +248,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await expect(productSeller()).toHaveText('Gerente Loja')
 
       await authedPage.getByRole('button', { name: 'Salvar' }).click()
-      await expect(authedPage).toHaveURL(/\/orders(\?.*)?$/)
+      await expect(authedPage).toHaveURL(/\/agenda(\?.*)?$/)
 
       const proUid = `e2e-prof-user-${org.memberOperationIds[0]!}`
       const order = (await readOrders(org.orgId)).find((o) => o.appointmentId != null)

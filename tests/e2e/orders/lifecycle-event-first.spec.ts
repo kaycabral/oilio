@@ -100,7 +100,7 @@ test.describe('Order — ciclo de vida event-first (#1018)', { tag: '@critical' 
       .getByRole('alertdialog', { name: 'Cancelar esta venda?' })
       .getByRole('button', { name: 'Cancelar venda' })
       .click()
-    await expect(authedPage).toHaveURL(/\/orders(\?.*)?$/)
+    await expect(authedPage).toHaveURL(/\/agenda(\?.*)?$/)
     await authedPage.goto(orderUrl)
     await expect(authedPage.getByText(/Cancelada em/)).toBeVisible()
   })

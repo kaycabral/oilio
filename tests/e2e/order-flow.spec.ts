@@ -78,7 +78,7 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
     await expect(authedPage.getByText(/PIX/)).toBeVisible()
   })
 
-  test('iniciar atendimento é idempotente: segundo clique reabre a mesma order', async ({
+  test('cobrar é idempotente: reabrir o atendimento cobra a mesma venda', async ({
     org,
     authedPage,
   }) => {
@@ -90,7 +90,8 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
     const firstUrl = authedPage.url()
 
     await agenda.goto('2026-09-08')
-    await agenda.startAttendance(/Cliente Order/)
+    const dialog = await agenda.openWithAction(/Cliente Order/, 'Cobrar')
+    await dialog.getByRole('button', { name: 'Cobrar', exact: true }).click()
 
     await expect(authedPage).toHaveURL(firstUrl)
   })
