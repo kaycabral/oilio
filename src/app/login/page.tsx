@@ -1,10 +1,19 @@
 import { LoginForm } from '@/components/LoginForm'
+import { getSessionUser } from '@/shared/auth/session'
+import { safeNext } from '@cbrl/next'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 
-export default function LoginPage() {
+type LoginPageProps = { searchParams: Promise<{ next?: string | string[] }> }
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
   if (!isSupabaseConfigured()) redirect('/')
+
+  if (await getSessionUser()) {
+    const { next } = await searchParams
+    redirect(safeNext(next, '/dashboard'))
+  }
 
   return (
     <Suspense fallback={null}>
