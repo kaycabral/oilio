@@ -1,4 +1,5 @@
-import type { OrderItem } from '@/domain'
+import type { OrderCoverage } from '@/domain'
+import type { DraftItem } from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -11,9 +12,10 @@ const member: OrgMember = {
   accessUnitIds: null,
 }
 
-function buildItem(coverage: OrderItem['coverage']): OrderItem {
+function buildItem(coverage: OrderCoverage): DraftItem {
   return {
-    id: 'item-1',
+    key: 'item-1',
+    persistedId: 'item-1',
     refId: 'seed-svc-corte',
     name: 'Corte',
     kind: 'service',
@@ -26,7 +28,7 @@ function buildItem(coverage: OrderItem['coverage']): OrderItem {
 }
 
 function renderRow(
-  item: OrderItem,
+  item: DraftItem,
   subscriptionCoverage: { remaining: number | null } | null = null,
 ): void {
   render(
@@ -35,11 +37,9 @@ function renderRow(
       members={[member]}
       memberByUserId={{ u1: member }}
       editable={false}
-      pending={false}
       subscriptionCoverage={subscriptionCoverage}
       onRemove={vi.fn()}
-      onChangeAttribution={vi.fn()}
-      onChangeCoverage={vi.fn()}
+      onChange={vi.fn()}
     />,
   )
 }

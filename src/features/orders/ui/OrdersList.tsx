@@ -1,19 +1,14 @@
 'use client'
 
 import type { Customer, Order } from '@/domain'
-import { NewSaleSubmit } from '@/features/orders/ui/NewSaleButton'
-import {
-  ORDER_STATUS_LABEL,
-  ORDER_STATUS_TONE,
-  OrderDialog,
-  type OrderDetailProps,
-} from '@/features/orders/ui/OrderDialog'
+import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from '@/features/orders/ui/OrderDialog'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatRelativeDate } from '@/shared/relative-date'
 import { Badge, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { Clock, Plus, Receipt } from 'lucide-react'
+import Link from 'next/link'
 
 import type { OrdersFilter } from '@/features/orders/adapters/load-orders'
 import { formatBRLFromCents } from '@cbrl/br/money'
@@ -34,14 +29,12 @@ export function OrdersList({
   filter,
   searchQuery,
   isFiltered,
-  openOrder,
 }: {
   orders: Order[]
   customers: Record<string, Customer>
   filter: OrdersFilter
   searchQuery: string
   isFiltered: boolean
-  openOrder: OrderDetailProps | null
 }) {
   const { setParams } = useListUrlControls()
   const { page, pageCount, pageItems, onPageChange } = useClientPagination(orders, {
@@ -54,7 +47,7 @@ export function OrdersList({
       primaryAction={{
         label: 'Nova venda',
         icon: Plus,
-        render: (children) => <NewSaleSubmit>{children}</NewSaleSubmit>,
+        render: (children) => <Link href="/orders/new">{children}</Link>,
       }}
       toolbar={
         <>
@@ -88,14 +81,8 @@ export function OrdersList({
 
   return (
     <>
-      {openOrder ? (
-        <OrderDialog
-          key={openOrder.order.id}
-          {...openOrder}
-          onClose={() => setParams({ order: null })}
-        />
-      ) : null}
       <List
+        linkComponent={Link}
         items={pageItems}
         getKey={(o) => o.id}
         isFiltered={isFiltered}
@@ -105,7 +92,7 @@ export function OrdersList({
           icon: <Receipt />,
           title: 'Nenhuma venda registrada',
           description: 'Registre a primeira venda desta unidade.',
-          actionSlot: <NewSaleSubmit>Nova venda</NewSaleSubmit>,
+          actionSlot: <Link href="/orders/new">Nova venda</Link>,
         }}
         filteredEmpty={{
           title: 'Nenhuma venda corresponde a esses filtros.',
@@ -139,7 +126,7 @@ export function OrdersList({
             trailing: formatBRLFromCents(o.totalCents),
             trailingHint:
               o.discountCents > 0 ? `desc. ${formatBRLFromCents(o.discountCents)}` : undefined,
-            onClick: () => setParams({ order: o.id }),
+            href: `/orders/${o.id}`,
           }
         }}
       />

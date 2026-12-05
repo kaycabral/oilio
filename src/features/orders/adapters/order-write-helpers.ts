@@ -164,28 +164,6 @@ export async function resolveAssignedCustomerId(
   return { customerId: resolved.customerId }
 }
 
-export async function reevaluateCoverageForItems(
-  orgId: string,
-  order: Order,
-): Promise<OrderItem[]> {
-  const next: OrderItem[] = []
-  for (let idx = 0; idx < order.items.length; idx++) {
-    const item = order.items[idx]!
-    const resolved = await resolveItemCoverageSubscription({
-      orgId,
-      order: { ...order, items: [...next, ...order.items.slice(idx)] },
-      target: item,
-      idx,
-    })
-    if (resolved.covered) {
-      next.push({ ...item, coverage: 'subscription', subscriptionId: resolved.subscriptionId })
-    } else {
-      next.push({ ...item, coverage: 'sale', subscriptionId: null })
-    }
-  }
-  return next
-}
-
 export async function validateCoveredItems(
   orgId: string,
   coveredItems: OrderItem[],

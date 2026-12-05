@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures'
 import { expectFilterValue } from '../helpers/select'
-import { seedCatalogItem } from '../helpers/session'
+import { seedCatalogItem, seedOpenOrder } from '../helpers/session'
 
 test.describe('Migrated surfaces — filtered-empty keeps the filters (#1073)', () => {
   test('catalog: a service exists but the product filter is empty', async ({ org, authedPage }) => {
@@ -13,10 +13,16 @@ test.describe('Migrated surfaces — filtered-empty keeps the filters (#1073)', 
     await expect(authedPage.getByText(/nenhum item no catálogo/i)).toBeHidden()
   })
 
-  test('orders: an open sale exists but the "Fechadas" tab is empty', async ({ authedPage }) => {
-    await authedPage.goto('/orders')
-    await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+  test('orders: an open sale exists but the "Fechadas" tab is empty', async ({
+    org,
+    authedPage,
+  }) => {
+    await seedOpenOrder({
+      orgId: org.orgId,
+      unitId: org.unitIds[0]!,
+      customerId: null,
+      attributedUserId: org.uid,
+    })
 
     await authedPage.goto('/orders?status=closed')
     await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()

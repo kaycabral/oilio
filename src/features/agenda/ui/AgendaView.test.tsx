@@ -88,7 +88,6 @@ const baseProps = {
   memberOperationMissing: false,
   orderLinks: {},
   canCharge: true,
-  openOrder: null,
   checkoutFlow: false,
 }
 

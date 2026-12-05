@@ -21,7 +21,6 @@ import {
   summarizeCustomerPlans,
 } from '@/features/agenda/core/customer-plan'
 import type { AgendaViewProps } from '@/features/agenda/ui/AgendaView'
-import { loadOrderDetail } from '@/features/orders/adapters/load-order-detail'
 import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { sessionDb } from '@/shared/db/client'
@@ -174,14 +173,9 @@ async function loadAgendaDayData(args: {
   }
 }
 
-async function loadOpenOrder(orderId: string | undefined) {
-  return orderId ? loadOrderDetail(orderId) : null
-}
-
 export async function loadAgendaPage(searchParams: {
   date?: string
   showCancelled?: string
-  order?: string
 }): Promise<AgendaViewProps> {
   if (!isSupabaseConfigured()) redirect('/')
 
@@ -251,13 +245,10 @@ export async function loadAgendaPage(searchParams: {
 
   const canManage = ctx.membership.permissions.canManageOperators
 
-  const [orderLinks, openOrder] = await Promise.all([
-    listOrderLinksForAppointments(
-      ctx.membership.orgId,
-      dayData.appointments.map((a) => a.id),
-    ),
-    loadOpenOrder(searchParams.order),
-  ])
+  const orderLinks = await listOrderLinksForAppointments(
+    ctx.membership.orgId,
+    dayData.appointments.map((a) => a.id),
+  )
 
   return {
     date,
@@ -286,6 +277,5 @@ export async function loadAgendaPage(searchParams: {
     orderLinks,
     canCharge: hasMembershipCapability(ctx.membership, 'canCharge'),
     checkoutFlow: isFeatureEnabled('agendaCheckout'),
-    openOrder,
   }
 }

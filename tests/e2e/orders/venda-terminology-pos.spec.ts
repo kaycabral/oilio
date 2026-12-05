@@ -23,10 +23,11 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
     await expect(authedPage.getByText('Nenhuma venda registrada')).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeHidden()
 
-    await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+    await expect(authedPage).toHaveURL(/\/orders\/new$/)
     await expect(authedPage.getByRole('dialog', { name: 'Venda avulsa' })).toBeVisible()
-    await expect(authedPage.getByRole('button', { name: 'Cancelar venda' })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Salvar' })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Cancelar venda' })).toHaveCount(0)
     await expect(authedPage.getByText(/Comanda/)).toHaveCount(0)
   })
 
@@ -38,8 +39,8 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
     await seedProduct(org.orgId, { name: 'Areia média', priceCents: 1500, sku: 'ARE-02' })
 
     await authedPage.goto('/orders')
-    await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+    await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
     const picker = authedPage.getByRole('combobox', { name: 'Item do catálogo' })
     const option = (name: string) => authedPage.getByRole('option', { name: new RegExp(name) })
@@ -65,8 +66,8 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
     await seedProduct(org.orgId, { name: 'Parafuso', priceCents: 1000, sku: 'PAR-01' })
 
     await authedPage.goto('/orders')
-    await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+    await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
     await chooseOption(authedPage, 'Item do catálogo', 'Parafuso')
 
@@ -90,8 +91,8 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
     await seedService(org.orgId, { name: 'Corte', durationMinutes: 30, priceCents: 5000 })
 
     await authedPage.goto('/orders')
-    await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+    await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
     const qty = authedPage.getByRole('spinbutton', { name: 'Quantidade' })
     const inc = authedPage.getByRole('button', { name: 'Aumentar quantidade' })

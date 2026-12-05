@@ -6,6 +6,7 @@ import {
   undoCloseOrderFormAction,
 } from '@/features/orders/adapters/close.actions'
 import { PAYMENT_LABEL } from '@/features/orders/core/order-detail-format'
+import { draftHasSaleItem, type OrderDraft } from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
@@ -67,48 +68,52 @@ export function closeReviewDescription(order: Order): string {
 
 export function OrderClosePanel({
   order,
+  draft,
   memberByUserId,
   paymentMethod,
   disabled,
   confirming,
-  onConfirmingChange,
+  onStart,
+  onCancelConfirm,
   onDone,
   leading,
+  trailing,
 }: {
-  order: Order
+  order: Order | null
+  draft: OrderDraft
   memberByUserId: Record<string, OrgMember>
   paymentMethod: PaymentMethod | ''
   disabled: boolean
   confirming: boolean
-  onConfirmingChange: (confirming: boolean) => void
+  onStart: () => void
+  onCancelConfirm: () => void
   onDone: () => void
   leading?: ReactNode
+  trailing?: ReactNode
 }) {
   const [state, formAction, pending] = useActionState(closeOrderFormAction, { ok: false })
-  const sale = hasSaleItem(order.items)
+  const sale = draftHasSaleItem(draft)
   let paymentSummary = 'Consumo do plano'
   if (sale) paymentSummary = paymentMethod ? PAYMENT_LABEL[paymentMethod] : '—'
   const needsPayment = sale && !paymentMethod
 
   useEffect(() => {
     if (state.ok) {
-      onConfirmingChange(false)
       toast.success('Venda fechada')
       onDone()
     }
-  }, [state.ok, onDone, onConfirmingChange])
+  }, [state.ok, onDone])
 
-  if (!confirming) {
+  if (!confirming || !order) {
     return (
       <DialogFooter className="sm:justify-between">
         <div className="flex items-center gap-2">{leading}</div>
-        <Button
-          type="button"
-          disabled={disabled || needsPayment}
-          onClick={() => onConfirmingChange(true)}
-        >
-          Fechar venda
-        </Button>
+        <div className="flex items-center gap-2">
+          {trailing}
+          <Button type="button" disabled={disabled || needsPayment} onClick={onStart}>
+            Fechar venda
+          </Button>
+        </div>
       </DialogFooter>
     )
   }
@@ -142,12 +147,7 @@ export function OrderClosePanel({
         ) : null}
       </div>
       <DialogFooter>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => onConfirmingChange(false)}
-          disabled={pending}
-        >
+        <Button type="button" variant="outline" onClick={onCancelConfirm} disabled={pending}>
           Cancelar
         </Button>
         <form action={formAction}>

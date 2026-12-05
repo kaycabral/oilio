@@ -15,7 +15,6 @@ import {
 import { createQuickBlock } from '@/features/agenda/adapters/quick-block.actions'
 import { type AppointmentOrderLink } from '@/features/agenda/core/checkout-state'
 import type { CustomerPlanSummary } from '@/features/agenda/core/customer-plan'
-import { OrderDialog, type OrderDetailProps } from '@/features/orders/ui/OrderDialog'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -90,7 +89,6 @@ export type AgendaViewProps = {
   memberOperationMissing: boolean
   orderLinks: Record<string, AppointmentOrderLink>
   canCharge: boolean
-  openOrder: OrderDetailProps | null
   checkoutFlow: boolean
 }
 
@@ -120,7 +118,6 @@ export function AgendaView({
   memberOperationMissing,
   orderLinks,
   canCharge,
-  openOrder,
   checkoutFlow,
 }: AgendaViewProps) {
   const router = useRouter()
@@ -220,17 +217,16 @@ export function AgendaView({
     }
   }
 
-  function navigate(next: { date?: string; showCancelled?: boolean; order?: string }) {
+  function navigate(next: { date?: string; showCancelled?: boolean }) {
     const sp = new URLSearchParams()
     sp.set('date', next.date ?? date)
     if (next.showCancelled ?? showCancelled) sp.set('showCancelled', '1')
-    if (next.order) sp.set('order', next.order)
     router.push(`/agenda?${sp.toString()}`)
   }
 
   function openSale(orderId: string) {
     handleDialogChange(false)
-    navigate({ order: orderId })
+    router.push(`/orders/${orderId}`)
   }
 
   const checkout = checkoutFlow
@@ -418,9 +414,6 @@ export function AgendaView({
           canRegisterCustomer={canManageCustomers}
           checkout={checkout}
         />
-      ) : null}
-      {checkoutFlow && openOrder ? (
-        <OrderDialog key={openOrder.order.id} {...openOrder} onClose={() => navigate({})} />
       ) : null}
       <AgendaBlockActions
         block={selectedBlock}

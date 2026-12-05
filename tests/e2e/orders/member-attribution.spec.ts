@@ -30,8 +30,8 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await seedProduct(org.orgId, { name: 'Cimento CP-II', priceCents: 3000 })
 
     await authedPage.goto('/orders')
-    await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+    await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
     await addCatalogItemToOrder(authedPage, 'Cimento CP-II')
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Cimento CP-II' })
@@ -46,7 +46,7 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await seedMember(org.orgId, { role: 'manager', displayName: 'Gerente Loja' })
 
     await authedPage.goto('/orders')
-    await authedPage.getByRole('button', { name: 'Nova venda' }).click()
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
     await addCatalogItemToOrder(authedPage, 'Tinta Branca')
 
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Tinta Branca' })
@@ -74,8 +74,8 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await seedMember(org.orgId, { role: 'receptionist', displayName: 'Recepção Balcão' })
 
     await authedPage.goto('/orders')
-    await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+    await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
     await addCatalogItemToOrder(authedPage, 'Argamassa')
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Argamassa' })
@@ -136,7 +136,7 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Agendado/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
 
     const serviceRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte' })
     await expect(serviceRow.getByRole('combobox', { name: 'Executor' })).toBeVisible()

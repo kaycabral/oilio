@@ -6,7 +6,7 @@ import { connection } from 'next/server'
 export default async function AgendaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; showCancelled?: string; order?: string }>
+  searchParams: Promise<{ date?: string; showCancelled?: string }>
 }) {
   await connection()
   const props = await loadAgendaPage(await searchParams)
