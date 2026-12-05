@@ -127,6 +127,69 @@ function OrderStatusRow({ order }: { order: Order }) {
   )
 }
 
+function ItemsSection({
+  order,
+  members,
+  memberByUserId,
+  editable,
+  pending,
+  subscriptionCoverage,
+  onAction,
+  addForm,
+}: {
+  order: Order
+  members: OrgMember[]
+  memberByUserId: Record<string, OrgMember>
+  editable: boolean
+  pending: boolean
+  subscriptionCoverage: { remaining: number | null } | null
+  onAction: (fn: () => Promise<{ ok: boolean; error?: string }>) => void
+  addForm: ReactNode
+}) {
+  const itemCount = order.items.length
+  return (
+    <Section
+      title="Itens"
+      aside={
+        itemCount > 0 ? (
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {itemCount} {itemCount === 1 ? 'item' : 'itens'}
+          </span>
+        ) : null
+      }
+    >
+      {itemCount > 0 ? (
+        <ul className="divide-border border-border divide-y rounded-lg border">
+          {order.items.map((item) => (
+            <OrderItemRow
+              key={item.id}
+              item={item}
+              members={members}
+              memberByUserId={memberByUserId}
+              editable={editable}
+              pending={pending}
+              subscriptionCoverage={subscriptionCoverage}
+              onRemove={() => onAction(() => removeItemFromOrder(order.id, item.id))}
+              onChangeAttribution={(userId) =>
+                onAction(() => updateItemAttribution(order.id, item.id, userId))
+              }
+              onChangeCoverage={(coverage: OrderCoverage) =>
+                onAction(() => updateItemCoverage(order.id, item.id, coverage))
+              }
+            />
+          ))}
+        </ul>
+      ) : (
+        <div className="border-border text-muted-foreground text-ui flex flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center">
+          <ShoppingBag className="size-5" aria-hidden="true" />
+          Nenhum item ainda. Adicione serviços ou produtos abaixo.
+        </div>
+      )}
+      {addForm}
+    </Section>
+  )
+}
+
 export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose: () => void }) {
   const {
     order,
@@ -143,9 +206,10 @@ export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose:
   } = props
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [confirming, setConfirming] = useState(false)
+  const [confirmRequested, setConfirming] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('')
   const editable = isOrderEditable(order)
+  const confirming = confirmRequested && editable
   const title = order.customerId ? (customer?.name ?? 'Cliente removido') : 'Venda avulsa'
   const itemCount = order.items.length
 
@@ -169,10 +233,6 @@ export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose:
     })
   }
 
-  function onChangeCoverage(itemId: string, coverage: OrderCoverage) {
-    handle(() => updateItemCoverage(order.id, itemId, coverage))
-  }
-
   const refresh = () => router.refresh()
 
   return (
@@ -182,91 +242,68 @@ export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose:
         description={confirming ? closeReviewDescription(order) : statusLine(order)}
         className="sm:max-w-2xl"
       >
-        <div className={confirming ? 'hidden' : 'flex flex-col gap-6'}>
-          <OrderStatusRow order={order} />
+        {confirming ? null : (
+          <div className="flex flex-col gap-6">
+            <OrderStatusRow order={order} />
 
-          <Section title="Cliente">
-            <OrderCustomerSelector
-              orderId={order.id}
-              customer={customer}
-              customerRemoved={order.customerId !== null && customer === null}
-              customers={customers}
-              canRegisterCustomer={canRegisterCustomer}
-              editable={editable}
-            />
-          </Section>
-
-          <Section
-            title="Itens"
-            aside={
-              itemCount > 0 ? (
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {itemCount} {itemCount === 1 ? 'item' : 'itens'}
-                </span>
-              ) : null
-            }
-          >
-            {itemCount > 0 ? (
-              <ul className="divide-border border-border divide-y rounded-lg border">
-                {order.items.map((item) => (
-                  <OrderItemRow
-                    key={item.id}
-                    item={item}
-                    members={members}
-                    memberByUserId={memberByUserId}
-                    editable={editable}
-                    pending={pending}
-                    subscriptionCoverage={subscriptionCoverage}
-                    onRemove={() => handle(() => removeItemFromOrder(order.id, item.id))}
-                    onChangeAttribution={(userId) =>
-                      handle(() => updateItemAttribution(order.id, item.id, userId))
-                    }
-                    onChangeCoverage={(coverage) => onChangeCoverage(item.id, coverage)}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <div className="border-border text-muted-foreground text-ui flex flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center">
-                <ShoppingBag className="size-5" aria-hidden="true" />
-                Nenhum item ainda. Adicione serviços ou produtos abaixo.
-              </div>
-            )}
-            {editable ? (
-              <OrderAddItemForm
+            <Section title="Cliente">
+              <OrderCustomerSelector
                 orderId={order.id}
-                catalogOptions={catalogOptions}
-                members={members}
-                defaultUserId={currentUserId}
+                customer={customer}
+                customerRemoved={order.customerId !== null && customer === null}
+                customers={customers}
+                canRegisterCustomer={canRegisterCustomer}
+                editable={editable}
+              />
+            </Section>
+
+            <ItemsSection
+              order={order}
+              members={members}
+              memberByUserId={memberByUserId}
+              editable={editable}
+              pending={pending}
+              subscriptionCoverage={subscriptionCoverage}
+              onAction={handle}
+              addForm={
+                editable ? (
+                  <OrderAddItemForm
+                    orderId={order.id}
+                    catalogOptions={catalogOptions}
+                    members={members}
+                    defaultUserId={currentUserId}
+                    pending={pending}
+                    onPending={startTransition}
+                    onDone={refresh}
+                  />
+                ) : null
+              }
+            />
+
+            <Section title="Resumo">
+              <OrderSummary
+                order={order}
+                editable={editable}
                 pending={pending}
                 onPending={startTransition}
                 onDone={refresh}
+                paymentField={
+                  hasSaleItem(order.items) ? (
+                    <PaymentMethodField value={paymentMethod} onValueChange={setPaymentMethod} />
+                  ) : (
+                    <p className="text-muted-foreground text-ui self-end">
+                      Venda 100% coberta pelo plano — fecha sem forma de pagamento.
+                    </p>
+                  )
+                }
               />
+            </Section>
+
+            {commissions.length > 0 ? (
+              <OrderCommissionsTable commissions={commissions} memberByUserId={memberByUserId} />
             ) : null}
-          </Section>
-
-          <Section title="Resumo">
-            <OrderSummary
-              order={order}
-              editable={editable}
-              pending={pending}
-              onPending={startTransition}
-              onDone={refresh}
-              paymentField={
-                hasSaleItem(order.items) ? (
-                  <PaymentMethodField value={paymentMethod} onValueChange={setPaymentMethod} />
-                ) : (
-                  <p className="text-muted-foreground text-ui self-end">
-                    Venda 100% coberta pelo plano — fecha sem forma de pagamento.
-                  </p>
-                )
-              }
-            />
-          </Section>
-
-          {commissions.length > 0 ? (
-            <OrderCommissionsTable commissions={commissions} memberByUserId={memberByUserId} />
-          ) : null}
-        </div>
+          </div>
+        )}
 
         {editable ? (
           <OrderClosePanel
