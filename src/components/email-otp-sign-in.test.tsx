@@ -9,7 +9,7 @@ vi.mock('@/shared/auth/email-otp.actions', () => ({
   verifyEmailOtpAction: actions.verify,
 }))
 
-const assign = vi.fn<(url: string) => void>()
+const replace = vi.fn<(url: string) => void>()
 
 afterEach(() => {
   vi.resetAllMocks()
@@ -29,7 +29,7 @@ async function requestCode(): Promise<void> {
 
 describe('EmailOtpSignIn', () => {
   it('sends the code, verifies it and opens next', async () => {
-    vi.stubGlobal('location', { ...window.location, assign })
+    vi.stubGlobal('location', { ...window.location, replace })
     actions.verify.mockResolvedValue({ ok: true })
     await requestCode()
     expect(actions.send).toHaveBeenCalledWith('ana@example.com', '/agenda')
@@ -38,7 +38,7 @@ describe('EmailOtpSignIn', () => {
     fireEvent.change(screen.getByLabelText('Código'), { target: { value: '12a3456' } })
     fireEvent.click(screen.getByRole('button', { name: 'Verificar código' }))
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/agenda'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/agenda'))
     expect(actions.verify).toHaveBeenCalledWith('ana@example.com', '123456')
   })
 
