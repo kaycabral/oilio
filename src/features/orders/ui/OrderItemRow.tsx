@@ -119,7 +119,6 @@ export function OrderItemRow({
             disabled={pending}
           >
             <SelectTrigger id={`attribution-${item.id}`} size="sm" aria-label={roleLabel}>
-              <span className="text-muted-foreground">{roleLabel}:</span>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

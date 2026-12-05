@@ -132,7 +132,7 @@ export function OrdersList({
                 title={`${isClosed ? 'Fechada' : 'Aberta'} em ${formatDateTime(dateIso)}`}
               >
                 <Clock className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="sr-only">{isClosed ? 'Fechada em ' : 'Aberta em '}</span>
+                <span className="sr-only">{isClosed ? 'fechada ' : 'aberta '}</span>
                 {formatRelativeDate(dateIso)}
               </span>
             ),

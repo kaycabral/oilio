@@ -83,6 +83,10 @@ function Section({
   )
 }
 
+function hasStackedDialog(): boolean {
+  return document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length > 1
+}
+
 export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose: () => void }) {
   const {
     order,
@@ -131,7 +135,7 @@ export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose:
   const refresh = () => router.refresh()
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !hasStackedDialog() && onClose()}>
       <SheetDialogContent title={title} description={statusLine(order)} className="sm:max-w-2xl">
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2">
@@ -217,7 +221,11 @@ export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose:
               paymentField={
                 hasSaleItem(order.items) ? (
                   <PaymentMethodField value={paymentMethod} onValueChange={setPaymentMethod} />
-                ) : null
+                ) : (
+                  <p className="text-muted-foreground text-ui self-end">
+                    Venda 100% coberta pelo plano — fecha sem forma de pagamento.
+                  </p>
+                )
               }
             />
           </Section>

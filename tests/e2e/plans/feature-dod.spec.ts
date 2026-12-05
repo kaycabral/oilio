@@ -132,7 +132,7 @@ test.describe('Feature 0024 — Definition of Done (cobertura por itens granular
     await authedPage.getByRole('button', { name: new RegExp(`Cliente DoD ${ts}`) }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
     await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
-    const orderId = authedPage.url().split('/orders/')[1]!.split(/[?#]/)[0]!
+    const orderId = new URL(authedPage.url()).searchParams.get('order')!
 
     await expect(
       authedPage

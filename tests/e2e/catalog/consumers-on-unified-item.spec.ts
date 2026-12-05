@@ -140,7 +140,7 @@ test.describe('Consumidores no item unificado (#1004)', () => {
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
     await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
-    await expect(authedPage.getByText('Corte Comanda').first()).toBeVisible()
+    await expect(authedPage.getByRole('dialog').getByText('Corte Comanda').first()).toBeVisible()
     await expect(authedPage.getByText('R$ 50,00').first()).toBeVisible()
 
     await addCatalogItemToOrder(authedPage, 'Pomada Comanda')

@@ -60,7 +60,7 @@ test.describe('Snapshot do agendamento', () => {
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
     await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
-    await expect(authedPage.getByText('Corte').first()).toBeVisible()
+    await expect(authedPage.getByRole('dialog').getByText('Corte').first()).toBeVisible()
     await expect(authedPage.getByText('1 × R$ 50,00')).toBeVisible()
     await expect(authedPage.getByText('1 × R$ 999,00')).toHaveCount(0)
   })

@@ -64,7 +64,7 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
     await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Order' })).toBeVisible()
 
-    await expect(authedPage.getByText('Corte').first()).toBeVisible()
+    await expect(authedPage.getByRole('dialog').getByText('Corte').first()).toBeVisible()
     await expect(authedPage.getByText('R$ 50,00').first()).toBeVisible()
 
     await addCatalogItemToOrder(authedPage, 'Pomada')
