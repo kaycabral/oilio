@@ -182,6 +182,18 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
     createdAt: now,
     updatedAt: now,
   }
+  await putUserDoc(
+    buildUser(uid, now, {
+      email,
+      displayName: 'E2E Owner',
+      emailVerified: true,
+      currentOrgId: null,
+      mobile: uniqueWhatsapp(),
+      birthDate: '1990-01-01',
+      completionCompleted: true,
+      claimedAt: now,
+    }),
+  )
   await seedOrgDoc(orgId, orgDoc)
 
   if (tier !== 'free') {
@@ -203,18 +215,7 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
   }
   await seedMembershipDoc(ownerMembership)
 
-  await putUserDoc(
-    buildUser(uid, now, {
-      email,
-      displayName: 'E2E Owner',
-      emailVerified: true,
-      currentOrgId: orgId,
-      mobile: uniqueWhatsapp(),
-      birthDate: '1990-01-01',
-      completionCompleted: true,
-      claimedAt: now,
-    }),
-  )
+  must(await adminDb().from('users').update({ current_org_id: orgId }).eq('uid', uid))
 
   const unitIds: string[] = []
   for (let i = 0; i < unitCount; i++) {
@@ -1807,7 +1808,7 @@ export async function deleteProductBaseForWorker(gtins: readonly string[]): Prom
   if (gtins.length === 0) return
   must(
     await adminDb()
-      .from('product')
+      .from('products')
       .delete()
       .in('gtin14', [...gtins]),
   )

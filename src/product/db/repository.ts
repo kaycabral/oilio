@@ -5,7 +5,7 @@ import type { NewProduct, ProductMeasures, StoredProduct } from '../schema'
 
 export type ProductDbClient = SupabaseClient<Database>
 
-type ProductRow = Tables<'product'>
+type ProductRow = Tables<'products'>
 
 const MEASURE_KEYS = ['weightGrams', 'heightMm', 'widthMm', 'depthMm'] as const
 
@@ -47,7 +47,7 @@ export function productFromRow(row: ProductRow): StoredProduct {
   }
 }
 
-export function productToRow(input: NewProduct, now: Date): TablesInsert<'product'> {
+export function productToRow(input: NewProduct, now: Date): TablesInsert<'products'> {
   return {
     gtin14: input.gtin14,
     name: input.name,
@@ -70,7 +70,7 @@ export class SupabaseProductSource implements ProductSource {
 
   async findByGtin14(gtin14: string): Promise<StoredProduct | null> {
     const { data, error } = await this.db
-      .from('product')
+      .from('products')
       .select('*')
       .eq('gtin14', gtin14)
       .maybeSingle()
@@ -80,7 +80,7 @@ export class SupabaseProductSource implements ProductSource {
 
   async upsert(input: NewProduct): Promise<StoredProduct> {
     const { data, error } = await this.db
-      .from('product')
+      .from('products')
       .upsert(productToRow(input, new Date()), { onConflict: 'gtin14' })
       .select('*')
       .single()

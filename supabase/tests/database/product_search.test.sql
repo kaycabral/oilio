@@ -3,7 +3,7 @@
 BEGIN;
 SELECT plan(4);
 
-INSERT INTO public.product (gtin14, name, source) VALUES
+INSERT INTO public.products (gtin14, name, source) VALUES
   ('07891000100990', 'Leite Ninho 400g zq', 'official'),
   ('07891000100991', 'Biscoito Recheado zq', 'official');
 
