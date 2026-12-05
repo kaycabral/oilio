@@ -24,7 +24,7 @@ test.describe('PWA — instalável (manifest + ícones + metadata)', () => {
     const manifest = parseJson(await res.text(), decodeManifest)
     expect(manifest.name).toBe('Oilio')
     expect(manifest.display).toBe('standalone')
-    expect(manifest.start_url).toBe('/')
+    expect(manifest.start_url).toBe('/start?source=pwa')
     expect(manifest.icons).toContainEqual(
       expect.objectContaining({ sizes: '512x512', purpose: 'maskable' }),
     )

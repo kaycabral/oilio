@@ -169,6 +169,46 @@ describe('proxy — public page 404', () => {
   })
 })
 
+describe('proxy — signed-in landing visit', () => {
+  const CLEARED = { name: STALE.name, value: '', options: { path: '/', maxAge: 0 } }
+
+  it('sends a signed-in visit to / straight to /start', async () => {
+    fakeSupabaseAuth.keepsSession(CLAIMS)
+    const res = await proxy(pageRequest('/'))
+    expect(res.status).toBe(307)
+    expect(res.headers.get('location')).toBe(`${ORIGIN}/start`)
+  })
+
+  it('keeps the refreshed session cookie on the redirect', async () => {
+    fakeSupabaseAuth.refreshesSession(CLAIMS, [REFRESHED], {})
+    const res = await proxy(pageRequest('/'))
+    expect(res.headers.get('set-cookie')).toContain(`${REFRESHED.name}=${REFRESHED.value}`)
+  })
+
+  it('shows the landing when the refresh cleared the session', async () => {
+    fakeSupabaseAuth.refreshesSession(CLAIMS, [CLEARED], {})
+    const res = await proxy(pageRequest('/'))
+    expect(res.headers.get('x-middleware-next')).toBe('1')
+  })
+
+  it('shows the landing to a visitor without a session cookie', async () => {
+    const res = await proxy(new NextRequest(new URL('/', ORIGIN)))
+    expect(res.headers.get('x-middleware-next')).toBe('1')
+  })
+
+  it('shows the landing to a signed-in user who asks for it with ?home', async () => {
+    fakeSupabaseAuth.keepsSession(CLAIMS)
+    const res = await proxy(pageRequest('/?home'))
+    expect(res.headers.get('x-middleware-next')).toBe('1')
+  })
+
+  it('leaves other marketing pages alone', async () => {
+    fakeSupabaseAuth.keepsSession(CLAIMS)
+    const res = await proxy(pageRequest('/pricing'))
+    expect(res.headers.get('location')).toBeNull()
+  })
+})
+
 describe('proxy — matcher', () => {
   const matchers = config.matcher.map((source) => {
     const { regexStr } = tryToParsePath(source)

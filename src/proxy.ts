@@ -17,6 +17,12 @@ export async function proxy(request: NextRequest) {
     },
   })
 
+  if (isSignedInLandingVisit(request)) {
+    const start = NextResponse.redirect(new URL('/start', request.url))
+    for (const cookie of response.cookies.getAll()) start.cookies.set(cookie)
+    return start
+  }
+
   const target = request.method === 'GET' ? publicPageFromPath(request.nextUrl.pathname) : null
   if (target === null) return response
   if (!(await isPublicPageNotFound(target, { lookup: getPublicOrgVisibility }))) return response
@@ -24,6 +30,16 @@ export async function proxy(request: NextRequest) {
   const notFound = NextResponse.rewrite(new URL('/_not-found', request.url), { status: 404 })
   for (const cookie of response.cookies.getAll()) notFound.cookies.set(cookie)
   return notFound
+}
+
+function isSignedInLandingVisit(request: NextRequest): boolean {
+  if (request.method !== 'GET' || request.nextUrl.pathname !== '/') return false
+  if (request.nextUrl.searchParams.has('home')) return false
+  return request.cookies
+    .getAll()
+    .some(
+      ({ name, value }) => name.startsWith('sb-') && name.includes('-auth-token') && value !== '',
+    )
 }
 
 export const config = {

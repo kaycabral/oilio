@@ -36,6 +36,7 @@ export const RESERVED_SLUGS = new Set<string>([
   'services',
   'settings',
   'signup',
+  'start',
   'subscriptions',
   'support',
   'team',

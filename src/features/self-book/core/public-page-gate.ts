@@ -27,6 +27,7 @@ export const APP_TOP_LEVEL_SEGMENTS: ReadonlySet<string> = new Set([
   'select-unit',
   'settings',
   'signup',
+  'start',
   'subscriptions',
   'team',
   'terms',
