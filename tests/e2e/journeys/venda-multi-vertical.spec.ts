@@ -113,7 +113,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await expect(novaVenda).toBeVisible()
 
       await novaVenda.click()
-      await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
+      await expect(authedPage).toHaveURL(/\/orders\/new$/)
       await expect(authedPage.getByRole('heading', { name: 'Venda avulsa' })).toBeVisible()
       await expect(authedPage.getByText('agendamento vinculado')).toBeHidden()
 
@@ -250,6 +250,9 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await authedPage.getByRole('option', { name: 'Gerente Loja' }).click()
       await expect(productSeller()).toHaveText('Gerente Loja')
 
+      await authedPage.getByRole('button', { name: 'Salvar' }).click()
+      await expect(authedPage).toHaveURL(/\/orders(\?.*)?$/)
+
       const proUid = `e2e-prof-user-${org.memberOperationIds[0]!}`
       const order = (await readOrders(org.orgId)).find((o) => o.appointmentId != null)
       expect(order).toBeDefined()
@@ -280,13 +283,9 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await authedPage.goto('/orders')
       await authedPage.getByRole('link', { name: 'Nova venda' }).click()
       await expect(authedPage).toHaveURL(/\/orders\/new$/)
-      await authedPage.getByRole('button', { name: 'Cancelar venda' }).click()
-      await authedPage
-        .getByRole('alertdialog', { name: 'Cancelar esta venda?' })
-        .getByRole('button', { name: 'Cancelar venda' })
-        .click()
+      await authedPage.keyboard.press('Escape')
       await expect(authedPage).toHaveURL(/\/orders(\?.*)?$/)
-      await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()
+      await expect(authedPage.getByText('Nenhuma venda registrada')).toBeVisible()
 
       await authedPage.getByRole('link', { name: 'Nova venda' }).click()
       await expect(authedPage).toHaveURL(/\/orders\/new$/)

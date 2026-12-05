@@ -26,7 +26,8 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
     await authedPage.getByRole('link', { name: 'Nova venda' }).click()
     await expect(authedPage).toHaveURL(/\/orders\/new$/)
     await expect(authedPage.getByRole('dialog', { name: 'Venda avulsa' })).toBeVisible()
-    await expect(authedPage.getByRole('button', { name: 'Cancelar venda' })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Salvar' })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Cancelar venda' })).toHaveCount(0)
     await expect(authedPage.getByText(/Comanda/)).toHaveCount(0)
   })
 

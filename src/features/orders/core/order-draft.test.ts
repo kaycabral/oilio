@@ -6,7 +6,10 @@ import {
   draftHasSaleItem,
   draftTotals,
   hasDraftChanges,
+  hasPreviewInput,
   initialDraft,
+  previewKey,
+  withPreview,
   type DraftItem,
   type OrderDraft,
 } from './order-draft'
@@ -126,6 +129,11 @@ describe('draftTotals', () => {
     expect(draftHasSaleItem(draft)).toBe(true)
   })
 
+  it('leaves out a discount above the subtotal', () => {
+    const draft: OrderDraft = { customer: { mode: 'none' }, items: [newLine()], discount: '99' }
+    expect(draftTotals(draft)).toEqual({ subtotalCents: 6000, discountCents: 0, totalCents: 6000 })
+  })
+
   it('reads an invalid discount as zero', () => {
     expect(discountCentsOf('abc')).toBeNull()
     expect(discountCentsOf('  ')).toBe(0)
@@ -190,5 +198,37 @@ describe('draftChanges', () => {
         customer: { mode: 'new', name: 'Bia', mobile: '11988887777' },
       }).customer,
     ).toEqual({ mode: 'new', name: 'Bia', mobile: '11988887777' })
+  })
+})
+
+describe('coverage preview', () => {
+  const saved = initialDraft(order([item()]), null)
+  const draft: OrderDraft = { ...saved, items: [...saved.items, newLine()] }
+
+  it('applies kept and added coverage in line order', () => {
+    const shown = withPreview(draft, {
+      kept: { i1: 'subscription' },
+      added: ['subscription'],
+      notices: [],
+      subscription: { remaining: 2 },
+    })
+    expect(shown.items.map((i) => i.coverage)).toEqual(['subscription', 'subscription'])
+    expect(withPreview(draft, null)).toBe(draft)
+  })
+
+  it('keys on customer and lines, not the discount', () => {
+    const changes = draftChanges(saved, draft)
+    expect(previewKey(changes)).toBe(previewKey({ ...changes, discount: '5' }))
+    expect(previewKey(changes)).not.toBe(previewKey(draftChanges(saved, saved)))
+    expect(hasPreviewInput(draft)).toBe(true)
+    expect(hasPreviewInput({ ...draft, items: [] })).toBe(false)
+  })
+
+  it('sends a chosen coverage for a new line', () => {
+    const added = draftChanges(saved, {
+      ...saved,
+      items: [...saved.items, newLine({ coverage: 'sale' })],
+    }).addedItems
+    expect(added[0]).toMatchObject({ coverage: 'sale' })
   })
 })

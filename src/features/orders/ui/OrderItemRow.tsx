@@ -29,7 +29,6 @@ function itemMeta(
     editable: boolean
     covered: boolean
     chargedApart: boolean
-    pendingCoverage: boolean
     roleLabel: string
     attributed: OrgMember | undefined
   },
@@ -38,7 +37,6 @@ function itemMeta(
   if (!ctx.editable) parts.push(`${ctx.roleLabel}: ${ctx.attributed?.name ?? '—'}`)
   if (item.commission && !ctx.covered) parts.push(`comissão ${commissionText(item.commission)}`)
   if (ctx.chargedApart) parts.push('cobrado à parte do plano')
-  if (ctx.pendingCoverage) parts.push('plano verificado ao salvar')
   return parts
 }
 
@@ -65,10 +63,8 @@ export function OrderItemRow({
   const canCover =
     subscriptionCoverage !== null &&
     (subscriptionCoverage.remaining === null || subscriptionCoverage.remaining > 0 || covered)
-  const showCoverage = editable && subscriptionCoverage !== null && item.persistedId !== null
-  const pendingCoverage = subscriptionCoverage !== null && item.persistedId === null
-  const chargedApart =
-    subscriptionCoverage !== null && item.kind === 'service' && !covered && !pendingCoverage
+  const showCoverage = editable && subscriptionCoverage !== null
+  const chargedApart = subscriptionCoverage !== null && item.kind === 'service' && !covered
   const isService = item.kind === 'service'
   const KindIcon = isService ? Scissors : Package
   const roleLabel = attributionLabel(item.kind)
@@ -77,7 +73,6 @@ export function OrderItemRow({
     editable,
     covered,
     chargedApart,
-    pendingCoverage,
     roleLabel,
     attributed,
   })

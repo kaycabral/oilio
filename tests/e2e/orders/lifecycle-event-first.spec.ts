@@ -84,7 +84,7 @@ test.describe('Order — ciclo de vida event-first (#1018)', { tag: '@critical' 
     await expect(
       authedPage.getByText(/desconto não pode ser maior que o subtotal/i).first(),
     ).toBeVisible()
-    await expect(authedPage.getByText('R$ 70,00').first()).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Salvar' })).toBeDisabled()
 
     await authedPage.locator('input[name="discount"]').fill('10')
     await authedPage.locator('input[name="discount"]').press('Enter')

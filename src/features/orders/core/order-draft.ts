@@ -62,22 +62,21 @@ export function discountCentsOf(discount: string): number | null {
   return parseBRLInput(discount)
 }
 
-/** @remarks New lines have no coverage yet (the server decides on save), so they count as sale. */
+/** @remarks Lines without a resolved coverage count as sale; a discount that is invalid or above the subtotal is left out (the field shows the error). */
 export function draftTotals(draft: OrderDraft): {
   subtotalCents: number
   discountCents: number
   totalCents: number
 } {
-  const discountCents = discountCentsOf(draft.discount) ?? 0
-  const totals = computeOrderTotals(
-    draft.items.map((item) => ({
-      quantity: item.quantity,
-      unitPriceCents: item.unitPriceCents,
-      coverage: item.coverage ?? 'sale',
-    })),
-    discountCents,
-  )
-  return { ...totals, discountCents }
+  const lines = draft.items.map((item) => ({
+    quantity: item.quantity,
+    unitPriceCents: item.unitPriceCents,
+    coverage: item.coverage ?? 'sale',
+  }))
+  const { subtotalCents } = computeOrderTotals(lines, 0)
+  const typed = discountCentsOf(draft.discount) ?? 0
+  const discountCents = typed <= subtotalCents ? typed : 0
+  return { ...computeOrderTotals(lines, discountCents), discountCents }
 }
 
 export function draftHasSaleItem(draft: OrderDraft): boolean {
@@ -110,6 +109,7 @@ export type DraftChanges = {
     quantity: number
     attributedUserId: string
     displayedPriceCents: number
+    coverage?: OrderCoverage
   }[]
   discount: string | null
 }
@@ -143,6 +143,7 @@ export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChang
         quantity: i.quantity,
         attributedUserId: i.attributedUserId,
         displayedPriceCents: i.unitPriceCents,
+        ...(i.coverage ? { coverage: i.coverage } : {}),
       })),
     discount: nextDiscount === originalDiscount ? null : next.discount.trim() || '0',
   }
@@ -156,4 +157,33 @@ export function hasDraftChanges(changes: DraftChanges): boolean {
     changes.addedItems.length > 0 ||
     changes.discount !== null
   )
+}
+
+export type CoveragePreview = {
+  kept: Record<string, OrderCoverage>
+  added: OrderCoverage[]
+  notices: string[]
+  subscription: { remaining: number | null } | null
+}
+
+/** @remarks Identifies what plan coverage depends on (customer and lines, not the discount), so a preview is reused only for the draft it was computed for. */
+export function previewKey(changes: DraftChanges): string {
+  const { discount: _discount, ...rest } = changes
+  return JSON.stringify(rest)
+}
+
+export function hasPreviewInput(draft: OrderDraft): boolean {
+  return draft.items.length > 0
+}
+
+export function withPreview(draft: OrderDraft, preview: CoveragePreview | null): OrderDraft {
+  if (!preview) return draft
+  let added = 0
+  return {
+    ...draft,
+    items: draft.items.map((item) => {
+      const coverage = item.persistedId ? preview.kept[item.persistedId] : preview.added[added++]
+      return coverage ? { ...item, coverage } : item
+    }),
+  }
 }

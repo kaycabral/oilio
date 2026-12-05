@@ -12,11 +12,8 @@ import {
 import { buildCatalogOptions, statusLine } from '@/features/orders/core/order-detail-format'
 import {
   discountCentsOf,
-  draftChanges,
   draftHasSaleItem,
   draftTotals,
-  hasDraftChanges,
-  initialDraft,
   type DraftItem,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
@@ -38,6 +35,7 @@ import { OrderCustomerSelector } from './OrderCustomerSelector'
 import { useOrderDialogClose, useOrderDialogFrame } from './OrderDialogFrame'
 import { OrderItemRow } from './OrderItemRow'
 import { OrderSummary } from './OrderSummary'
+import { useOrderDraft } from './use-order-draft'
 import { useOrderSave } from './use-order-save'
 
 export type OrderDetailProps = {
@@ -124,6 +122,7 @@ function ItemsSection({
   memberByUserId,
   editable,
   subscriptionCoverage,
+  notices,
   onChange,
   onRemove,
   addForm,
@@ -133,6 +132,7 @@ function ItemsSection({
   memberByUserId: Record<string, OrgMember>
   editable: boolean
   subscriptionCoverage: { remaining: number | null } | null
+  notices: string[]
   onChange: (key: string, patch: Partial<DraftItem>) => void
   onRemove: (key: string) => void
   addForm: ReactNode
@@ -169,6 +169,13 @@ function ItemsSection({
           Nenhum item ainda. Adicione serviços ou produtos abaixo.
         </div>
       )}
+      {notices.length > 0 ? (
+        <ul className="text-muted-foreground text-ui flex flex-col gap-1" aria-live="polite">
+          {notices.map((notice) => (
+            <li key={notice}>{notice}</li>
+          ))}
+        </ul>
+      ) : null}
       {addForm}
     </Section>
   )
@@ -197,41 +204,24 @@ function ReadonlyFooter({
   )
 }
 
-function useOrderDraft(props: OrderDetailProps) {
-  const original = useMemo(
-    () => initialDraft(props.order, props.customer),
-    [props.order, props.customer],
-  )
-  const [draft, setDraft] = useState<OrderDraft>(original)
-  const changes = useMemo(() => draftChanges(original, draft), [original, draft])
-  return {
-    draft,
-    changes,
-    dirty: hasDraftChanges(changes),
-    setCustomer: (customer: OrderDraft['customer']) => setDraft((d) => ({ ...d, customer })),
-    setDiscount: (discount: string) => setDraft((d) => ({ ...d, discount })),
-    addItem: (item: DraftItem) => setDraft((d) => ({ ...d, items: [...d.items, item] })),
-    removeItem: (key: string) =>
-      setDraft((d) => ({ ...d, items: d.items.filter((i) => i.key !== key) })),
-    changeItem: (key: string, patch: Partial<DraftItem>) =>
-      setDraft((d) => ({
-        ...d,
-        items: d.items.map((i) => (i.key === key ? { ...i, ...patch } : i)),
-      })),
-  }
-}
-
 function dialogHeading(
   order: Order | null,
-  customer: OrderDetailProps['customer'],
+  savedCustomer: OrderDetailProps['customer'],
+  draftCustomer: OrderDraft['customer'],
   confirming: boolean,
 ): { title: string; description: string } {
+  const customerRemoved =
+    order?.customerId != null && savedCustomer === null && draftCustomer.mode === 'none'
   if (confirming && order) {
     return { title: 'Confirmar fechamento', description: closeReviewDescription(order) }
   }
-  if (!order) return { title: 'Nova venda', description: 'Adicione cliente e itens e salve.' }
-  const title = order.customerId ? (customer?.name ?? 'Cliente removido') : 'Venda avulsa'
-  return { title, description: statusLine(order) }
+  let title = 'Venda avulsa'
+  if (draftCustomer.mode !== 'none' && draftCustomer.name.trim()) title = draftCustomer.name
+  else if (customerRemoved) title = 'Cliente removido'
+  return {
+    title,
+    description: order ? statusLine(order) : 'Nova venda — adicione cliente e itens e salve.',
+  }
 }
 
 function OrderDialogFooter({
@@ -348,12 +338,15 @@ export function OrderDialog({
   onCreatedForClosing,
   ...props
 }: OrderDetailProps & OrderDialogHandlers) {
-  const { order, customer, members, commissions, subscriptionCoverage, canCancel } = props
+  const { order, customer, members, commissions, canCancel } = props
   const close = useOrderDialogClose()
+  const editable = order === null || order.status === 'open'
   const [saving, startSaving] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const { draft, changes, dirty, ...edit } = useOrderDraft(props)
-  const editable = order === null || order.status === 'open'
+  const { draft, localDraft, changes, dirty, planCoverage, notices, ...edit } = useOrderDraft(
+    props,
+    editable,
+  )
   const confirming = confirmRequested && props.canCharge && editable && order !== null && !dirty
 
   const memberByUserId = useMemo(
@@ -365,7 +358,7 @@ export function OrderDialog({
     [props.services, props.products],
   )
 
-  const { title, description } = dialogHeading(order, customer, confirming)
+  const { title, description } = dialogHeading(order, customer, localDraft.customer, confirming)
   const totals = draftTotals(draft)
   const discountCents = discountCentsOf(draft.discount)
   const draftValid = discountCents !== null && discountCents <= totals.subtotalCents
@@ -422,7 +415,8 @@ export function OrderDialog({
             members={members}
             memberByUserId={memberByUserId}
             editable={editable}
-            subscriptionCoverage={subscriptionCoverage}
+            subscriptionCoverage={planCoverage}
+            notices={notices}
             onChange={edit.changeItem}
             onRemove={edit.removeItem}
             addForm={

@@ -10,7 +10,7 @@ function paymentMethodOf(raw: string): PaymentMethod | '' {
   return PAYMENT_METHODS.find((m) => m === raw) ?? ''
 }
 
-/** @remarks Keeps the closing step and the chosen payment across reloads of the sale (each save re-renders it with fresh data). */
+/** @remarks Keeps the closing step and the chosen payment across reloads of the sale (each save re-renders it with fresh data); a status change (closed, reopened) ends the closing step. */
 export function OrderDialogRoute({
   initialConfirm,
   initialPaymentMethod,
@@ -21,6 +21,12 @@ export function OrderDialogRoute({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>(() =>
     paymentMethodOf(initialPaymentMethod),
   )
+  const status = detail.order?.status ?? null
+  const [seenStatus, setSeenStatus] = useState(status)
+  if (status !== seenStatus) {
+    setSeenStatus(status)
+    setConfirmRequested(false)
+  }
 
   return (
     <OrderDialog

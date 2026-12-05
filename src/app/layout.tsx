@@ -5,13 +5,6 @@ import { WebAnalytics } from '@cbrl/next/analytics'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
-const MOBILE_TOAST_OFFSET = {
-  top: 'calc(env(safe-area-inset-top) + 16px)',
-  right: 'calc(env(safe-area-inset-right) + 16px)',
-  bottom: 'calc(env(safe-area-inset-bottom) + 16px)',
-  left: 'calc(env(safe-area-inset-left) + 16px)',
-}
-
 const ANALYTICS_REDACTED_ROUTES = [
   '/catalog/new',
   '/plans/new',
@@ -69,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
-          <Toaster mobileOffset={MOBILE_TOAST_OFFSET} />
+          <Toaster />
         </ThemeProvider>
         <HydrationMarker />
         {process.env.VERCEL_ENV === 'production' ? (

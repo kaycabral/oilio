@@ -6,8 +6,10 @@ import {
   ORDER_COVERAGES,
   type Membership,
   type Order,
+  type OrderCoverage,
   type OrderItem,
 } from '@/domain'
+import { loadSubscriptionCoverage } from '@/features/orders/adapters/load-order-detail'
 import { coverageDenialMessage } from '@/features/orders/core/coverage-result'
 import { snapshotCatalogItem } from '@/features/orders/core/order-helpers'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
@@ -27,7 +29,6 @@ import {
   insertOrder,
   loadOpenOrder,
   patchOpenOrder,
-  reevaluateCoverageForItems,
   resolveAssignedCustomerId,
   resolveItemCoverageSubscription,
 } from './order-write-helpers'
@@ -56,6 +57,7 @@ const SaveOrderInput = z.object({
       quantity: z.number().int().min(1).max(999),
       attributedUserId: z.string().min(1),
       displayedPriceCents: z.number().int().min(0),
+      coverage: z.enum(ORDER_COVERAGES).optional(),
     }),
   ),
   discount: z.string().nullable(),
@@ -187,42 +189,60 @@ async function newItems(
 
 type Coverage = { items: OrderItem[]; notices: string[]; autoset: OrderItem[] }
 
+type Wanted = OrderCoverage | 'auto' | undefined
+
+function wantedCoverage(
+  id: string,
+  input: SaveOrderInput,
+  added: Map<string, SaveOrderInput['addedItems'][number]['coverage']>,
+): Wanted {
+  if (added.has(id)) return added.get(id) ?? 'auto'
+  const explicit = input.updatedItems.find((u) => u.id === id)?.coverage
+  return explicit ?? (input.customer !== null ? 'auto' : undefined)
+}
+
+async function coverItem(
+  ctx: Ctx,
+  order: Order,
+  idx: number,
+  wanted: Exclude<Wanted, undefined>,
+): Promise<{ item: OrderItem; covered: boolean; denial: string | null } | Fail> {
+  const target = order.items[idx]!
+  const asSale = { ...target, coverage: 'sale' as const, subscriptionId: null }
+  if (wanted === 'sale') return { item: asSale, covered: false, denial: null }
+  const resolved = await resolveItemCoverageSubscription({ orgId: ctx.orgId, order, target, idx })
+  if (resolved.covered) {
+    const item = {
+      ...target,
+      coverage: 'subscription' as const,
+      subscriptionId: resolved.subscriptionId,
+    }
+    return { item, covered: true, denial: null }
+  }
+  if (wanted === 'subscription') return { error: coverageDenialMessage(resolved.reason) }
+  const denial = resolved.reason === 'no_customer' ? null : coverageDenialMessage(resolved.reason)
+  return { item: asSale, covered: false, denial }
+}
+
 async function resolveCoverage(
   ctx: Ctx,
   order: Order,
   input: SaveOrderInput,
-  addedIds: Set<string>,
+  added: Map<string, SaveOrderInput['addedItems'][number]['coverage']>,
 ): Promise<Coverage | Fail> {
-  if (input.customer) {
-    const items = await reevaluateCoverageForItems(ctx.orgId, order)
-    return { items, notices: [], autoset: [] }
-  }
-  const forced = new Map(input.updatedItems.map((u) => [u.id, u.coverage]))
   const items = [...order.items]
   const notices: string[] = []
   const autoset: OrderItem[] = []
   for (let idx = 0; idx < items.length; idx++) {
-    const target = items[idx]!
-    const wanted = addedIds.has(target.id) ? 'auto' : forced.get(target.id)
+    const id = items[idx]!.id
+    const wanted = wantedCoverage(id, input, added)
     if (!wanted) continue
-    if (wanted === 'sale') {
-      items[idx] = { ...target, coverage: 'sale', subscriptionId: null }
-      continue
-    }
-    const resolved = await resolveItemCoverageSubscription({
-      orgId: ctx.orgId,
-      order: { ...order, items },
-      target,
-      idx,
-    })
-    if (resolved.covered) {
-      items[idx] = { ...target, coverage: 'subscription', subscriptionId: resolved.subscriptionId }
-      if (wanted === 'auto') autoset.push(items[idx]!)
-    } else if (wanted === 'subscription') {
-      return { error: coverageDenialMessage(resolved.reason) }
-    } else if (resolved.reason !== 'no_customer') {
-      notices.push(coverageDenialMessage(resolved.reason))
-    }
+    const result = await coverItem(ctx, { ...order, items }, idx, wanted)
+    if (isFail(result)) return result
+    items[idx] = result.item
+    if (!added.has(id)) continue
+    if (result.covered && wanted === 'auto') autoset.push(result.item)
+    if (result.denial) notices.push(result.denial)
   }
   return { items, notices, autoset }
 }
@@ -266,7 +286,7 @@ function trackCoverage(ctx: Ctx, before: Order, after: Coverage, input: SaveOrde
 async function buildOrder(
   ctx: Ctx,
   input: SaveOrderInput,
-): Promise<{ order: Order; before: Order; coverage: Coverage } | Fail> {
+): Promise<{ order: Order; before: Order; coverage: Coverage; keptCount: number } | Fail> {
   const before = await baseOrder(ctx, input.orderId)
   if (isFail(before)) return before
   const customerId = await resolveCustomer(ctx, before, input.customer)
@@ -283,7 +303,8 @@ async function buildOrder(
     }
   }
   const draft: Order = { ...before, customerId, items: [...kept, ...added] }
-  const coverage = await resolveCoverage(ctx, draft, input, new Set(added.map((i) => i.id)))
+  const addedCoverage = new Map(added.map((item, i) => [item.id, input.addedItems[i]?.coverage]))
+  const coverage = await resolveCoverage(ctx, draft, input, addedCoverage)
   if (isFail(coverage)) return coverage
   const discountCents = discountOf(before, input.discount, coverage.items)
   if (isFail(discountCents)) return discountCents
@@ -296,26 +317,63 @@ async function buildOrder(
     totalCents: totals.totalCents,
     updatedAt: new Date().toISOString(),
   }
-  return { order, before, coverage }
+  return { order, before, coverage, keptCount: kept.length }
+}
+
+async function contextFor(
+  input: SaveOrderInput,
+): Promise<{ ctx: Ctx; data: SaveOrderInput } | Fail> {
+  const parsed = SaveOrderInput.safeParse(input)
+  if (!parsed.success) return { error: 'Dados da venda inválidos' }
+  const r = await requireOrgCtx()
+  if (!r.ok) return { error: r.error }
+  return {
+    ctx: { orgId: r.ctx.membership.orgId, uid: r.ctx.session.uid, membership: r.ctx.membership },
+    data: parsed.data,
+  }
+}
+
+export type PreviewOrderResult =
+  | {
+      ok: true
+      kept: Record<string, OrderCoverage>
+      added: OrderCoverage[]
+      notices: string[]
+      subscription: { remaining: number | null } | null
+    }
+  | { ok: false; error: string }
+
+/** @remarks Read-only dry run of `saveOrder` so the dialog shows plan coverage as items and customer change. A customer registered inline has no plan yet, so it previews as no customer (and is not created). */
+export async function previewOrder(input: SaveOrderInput): Promise<PreviewOrderResult> {
+  const resolved = await contextFor(input)
+  if (isFail(resolved)) return { ok: false, error: resolved.error }
+  const { ctx, data } = resolved
+  const built = await buildOrder(ctx, {
+    ...data,
+    customer: data.customer?.mode === 'new' ? { mode: 'none' } : data.customer,
+  })
+  if (isFail(built)) return { ok: false, error: built.error }
+  const items = built.coverage.items
+  return {
+    ok: true,
+    kept: Object.fromEntries(items.slice(0, built.keptCount).map((i) => [i.id, coverageOf(i)])),
+    added: items.slice(built.keptCount).map(coverageOf),
+    notices: built.coverage.notices,
+    subscription: await loadSubscriptionCoverage(ctx.orgId, built.order.customerId),
+  }
 }
 
 /** @remarks Applies the whole sale dialog in one write: a new sale is inserted only now, an open one is patched once. A customer registered inline is created first (it stands on its own if the sale write fails). */
 export async function saveOrder(input: SaveOrderInput): Promise<SaveOrderResult> {
-  const parsed = SaveOrderInput.safeParse(input)
-  if (!parsed.success) return { ok: false, error: 'Dados da venda inválidos' }
-  const r = await requireOrgCtx()
-  if (!r.ok) return { ok: false, error: r.error }
-  const ctx: Ctx = {
-    orgId: r.ctx.membership.orgId,
-    uid: r.ctx.session.uid,
-    membership: r.ctx.membership,
-  }
+  const resolved = await contextFor(input)
+  if (isFail(resolved)) return { ok: false, error: resolved.error }
+  const { ctx, data } = resolved
 
-  const built = await buildOrder(ctx, parsed.data)
+  const built = await buildOrder(ctx, data)
   if (isFail(built)) return { ok: false, error: built.error }
   const { order, before, coverage } = built
 
-  const writeError = parsed.data.orderId
+  const writeError = data.orderId
     ? await patchOpenOrder(ctx.orgId, order.id, {
         items: order.items,
         discountCents: order.discountCents,
@@ -327,7 +385,7 @@ export async function saveOrder(input: SaveOrderInput): Promise<SaveOrderResult>
     : await insertOrder(order)
   if (writeError) return { ok: false, error: writeError }
 
-  trackCoverage(ctx, before, coverage, parsed.data)
+  trackCoverage(ctx, before, coverage, data)
   revalidatePath('/orders', 'layout')
   return { ok: true, orderId: order.id, notices: coverage.notices }
 }
