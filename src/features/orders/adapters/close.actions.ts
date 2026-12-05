@@ -10,7 +10,7 @@ import { messageForCategory } from '@/shared/errors/messages'
 
 import { parsePaymentMethod, validateClosableItems } from '@/features/orders/core/order-helpers'
 
-import { requireCan, requireOrgCtx } from '@/shared/org/membership'
+import { requireCan } from '@/shared/org/membership'
 
 import type { CloseOrderResult, OrderMutationResult } from '@/features/orders/core/order-results'
 import {
@@ -24,6 +24,7 @@ const RPC_ERRORS: Record<string, string> = {
   order_not_found: 'Venda não encontrada',
   order_not_open: 'Venda já foi fechada ou cancelada',
   order_not_owned: 'Você só pode fechar comandas atribuídas a você',
+  charge_not_allowed: 'Seu cargo não tem permissão para cobrar',
   order_without_items: 'Venda sem itens de venda nem consumo de assinatura',
   payment_method_required: 'Forma de pagamento é obrigatória para itens de venda',
   subscription_not_active: 'Cliente não possui assinatura ativa para o consumo marcado',
@@ -41,7 +42,7 @@ export type CloseOrderFormState = { ok: boolean; error?: string }
 export type UndoCloseOrderFormState = { ok: boolean; error?: string }
 
 export async function closeOrder(orderId: string, formData: FormData): Promise<CloseOrderResult> {
-  const r = await requireOrgCtx()
+  const r = await requireCan('canCharge')
   if (!r.ok) return { ok: false, error: r.error }
 
   const paymentMethodRaw = parsePaymentMethod(formString(formData, 'paymentMethod'))

@@ -42,6 +42,7 @@ const PERMISSION_KEYS: readonly (keyof MembershipPermissions)[] = [
   'canManageBilling',
   'canBeBooked',
   'canEarnCommission',
+  'canCharge',
 ] as const
 
 describe('membershipDocId', () => {
@@ -65,6 +66,7 @@ const EXPECTED_PERMISSIONS: Record<Role, MembershipPermissions> = {
     canManageBilling: true,
     canBeBooked: false,
     canEarnCommission: false,
+    canCharge: true,
   },
   manager: {
     canHaveAgenda: false,
@@ -80,6 +82,7 @@ const EXPECTED_PERMISSIONS: Record<Role, MembershipPermissions> = {
     canManageBilling: true,
     canBeBooked: false,
     canEarnCommission: false,
+    canCharge: true,
   },
   member_operator: {
     canHaveAgenda: true,
@@ -95,6 +98,7 @@ const EXPECTED_PERMISSIONS: Record<Role, MembershipPermissions> = {
     canManageBilling: false,
     canBeBooked: true,
     canEarnCommission: true,
+    canCharge: false,
   },
   receptionist: {
     canHaveAgenda: false,
@@ -110,6 +114,7 @@ const EXPECTED_PERMISSIONS: Record<Role, MembershipPermissions> = {
     canManageBilling: false,
     canBeBooked: false,
     canEarnCommission: false,
+    canCharge: false,
   },
 }
 

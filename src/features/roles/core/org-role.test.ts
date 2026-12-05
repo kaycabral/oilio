@@ -29,9 +29,9 @@ function form(entries: [string, string][]): FormData {
 }
 
 describe('permission groups', () => {
-  it('cover each of the 13 flags exactly once', () => {
+  it('cover each of the 14 flags exactly once', () => {
     const keys = PERMISSION_GROUPS.flatMap((g) => g.toggles.flatMap((t) => t.keys))
-    expect(PERMISSION_KEYS).toHaveLength(13)
+    expect(PERMISSION_KEYS).toHaveLength(14)
     expect([...keys].sort()).toEqual([...PERMISSION_KEYS].sort())
   })
 
@@ -66,8 +66,8 @@ describe('labels', () => {
   it('summarizes members and granted flags', () => {
     expect(memberCountLabel(0)).toBe('Nenhum membro')
     expect(memberCountLabel(1)).toBe('1 membro')
-    expect(grantedCount(defaultPermissionsForRole('owner'))).toBe(9)
-    expect(roleSummary(defaultPermissionsForRole('receptionist'), 2)).toBe('2 membros · 3 de 13')
+    expect(grantedCount(defaultPermissionsForRole('owner'))).toBe(10)
+    expect(roleSummary(defaultPermissionsForRole('receptionist'), 2)).toBe('2 membros · 3 de 14')
   })
 
   it('warns who a change reaches', () => {

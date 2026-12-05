@@ -40,6 +40,7 @@ export type OrderDetailProps = {
   commissions: Commission[]
   subscriptionCoverage: { remaining: number | null } | null
   canCancel: boolean
+  canCharge: boolean
   customers: Customer[]
   canRegisterCustomer: boolean
 }
@@ -54,6 +55,7 @@ export function OrderDetail({
   commissions,
   subscriptionCoverage,
   canCancel,
+  canCharge,
   customers,
   canRegisterCustomer,
 }: OrderDetailProps) {
@@ -206,7 +208,13 @@ export function OrderDetail({
 
       <TotalsCard order={order} />
 
-      {editable ? (
+      {editable && !canCharge ? (
+        <p className="text-muted-foreground text-ui">
+          Quem tem permissão de caixa fecha esta comanda.
+        </p>
+      ) : null}
+
+      {editable && canCharge ? (
         <OrderClosePanel
           order={order}
           memberByUserId={memberByUserId}
