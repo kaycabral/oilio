@@ -1,4 +1,3 @@
-import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -10,13 +9,23 @@ vi.mock('@/shared/auth/session', () => ({ getSessionUser: mocks.getSessionUser }
 vi.mock('@/shared/identity/post-auth-destination', () => ({
   resolvePostAuthDestination: mocks.resolvePostAuthDestination,
 }))
+vi.mock('next/navigation', () => ({
+  redirect: (path: string) => {
+    throw new Error(`__REDIRECT__:${path}`)
+  },
+}))
 
-import { GET } from './route'
+import StartPage from './page'
 
-const ORIGIN = 'https://oilio.test'
-
-function launch(): NextRequest {
-  return new NextRequest(new URL('/start?source=pwa', ORIGIN))
+async function destination(): Promise<string> {
+  try {
+    await StartPage()
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    if (msg.startsWith('__REDIRECT__:')) return msg.slice('__REDIRECT__:'.length)
+    throw err
+  }
+  throw new Error('Expected a redirect')
 }
 
 beforeEach(() => {
@@ -24,19 +33,17 @@ beforeEach(() => {
   mocks.resolvePostAuthDestination.mockReset()
 })
 
-describe('GET /start', () => {
+describe('/start', () => {
   it('sends a signed-in user to their post-auth destination', async () => {
     mocks.getSessionUser.mockResolvedValue({ uid: 'user-1' })
-    mocks.resolvePostAuthDestination.mockResolvedValue('/dashboard')
-    const res = await GET(launch())
+    mocks.resolvePostAuthDestination.mockResolvedValue('/onboarding')
+    expect(await destination()).toBe('/onboarding')
     expect(mocks.resolvePostAuthDestination).toHaveBeenCalledWith('user-1')
-    expect(res.headers.get('location')).toBe(`${ORIGIN}/dashboard`)
   })
 
   it('sends a visitor without a session to the login, not the landing', async () => {
     mocks.getSessionUser.mockResolvedValue(null)
-    const res = await GET(launch())
-    expect(res.headers.get('location')).toBe(`${ORIGIN}/login`)
+    expect(await destination()).toBe('/login')
     expect(mocks.resolvePostAuthDestination).not.toHaveBeenCalled()
   })
 })
