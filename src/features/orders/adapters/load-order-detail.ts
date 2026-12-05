@@ -4,7 +4,7 @@ import {
   loadCommissionsForOrder,
   loadOrderById,
 } from '@/features/orders/adapters/order-financial-read'
-import type { OrderDetailProps } from '@/features/orders/ui/OrderDetail'
+import type { OrderDetailProps } from '@/features/orders/ui/OrderDialog'
 import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { getCustomerById, listActiveCustomersInUnit } from '@/shared/org/customer-read'
@@ -14,10 +14,10 @@ import {
   listOrgMembers,
 } from '@/shared/org/membership'
 import { isSupabaseConfigured } from '@cbrl/supabase'
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import 'server-only'
 
-export async function loadOrderDetailPage(orderId: string): Promise<OrderDetailProps> {
+export async function loadOrderDetail(orderId: string): Promise<OrderDetailProps | null> {
   if (!isSupabaseConfigured()) redirect('/')
 
   const session = await getSessionUser()
@@ -27,7 +27,7 @@ export async function loadOrderDetailPage(orderId: string): Promise<OrderDetailP
   if (!ctx) redirect('/onboarding')
 
   const order = await loadOrderById(ctx.membership.orgId, orderId)
-  if (!order) notFound()
+  if (!order) return null
 
   const [customer, allCatalogItems, orgMembers, commissions, activeSub] = await Promise.all([
     order.customerId

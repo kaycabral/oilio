@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 import { z } from 'zod'
 import { expect, test } from '../fixtures'
-import { rowAction } from '../helpers/list'
 import { choosePaymentMethod } from '../helpers/select'
 import {
   rowsByOrg,
@@ -91,7 +90,7 @@ async function startOrder(authedPage: Page): Promise<void> {
   await agenda.goto('2026-09-08')
   await authedPage.getByRole('button', { name: /Cliente Financeiro/ }).click()
   await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-  await expect(authedPage).toHaveURL(/\/orders\/.+/)
+  await expect(authedPage).toHaveURL(/\/orders\?(.*&)?order=.+/)
 }
 
 async function closeWithCash(authedPage: Page): Promise<void> {
@@ -139,8 +138,8 @@ test.describe('Financeiro venda + relatório — DoD (#1059 · 0031)', { tag: '@
       ).toBeVisible()
 
       await authedPage.goto('/orders?status=closed')
-      await rowAction(authedPage, /Cliente Financeiro/, 'Ver detalhes')
-      await expect(authedPage).toHaveURL(/\/orders\/.+/)
+      await authedPage.getByRole('button', { name: /Cliente Financeiro/ }).click()
+      await expect(authedPage).toHaveURL(/\/orders\?(.*&)?order=.+/)
       await authedPage.getByRole('button', { name: /Desfazer fechamento/ }).click()
       await expect(authedPage.getByText(/Aberta em/)).toBeVisible({ timeout: 5000 })
 

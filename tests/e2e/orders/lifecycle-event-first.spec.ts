@@ -58,7 +58,7 @@ test.describe('Order — ciclo de vida event-first (#1018)', { tag: '@critical' 
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Ciclo/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
     const orderUrl = authedPage.url()
     await expect(authedPage.getByText('R$ 50,00').first()).toBeVisible()
 
@@ -76,30 +76,33 @@ test.describe('Order — ciclo de vida event-first (#1018)', { tag: '@critical' 
     ).toHaveText(/Profissional 2/)
 
     await authedPage.locator('input[name="discount"]').fill('10')
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
+    await authedPage.locator('input[name="discount"]').press('Enter')
     await expect(authedPage.getByText('R$ 70,00').first()).toBeVisible()
 
     await authedPage.locator('input[name="discount"]').fill('9999')
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
+    await authedPage.locator('input[name="discount"]').press('Enter')
     await expect(
       authedPage.getByText(/desconto não pode ser maior que o subtotal/i).first(),
     ).toBeVisible()
     await expect(authedPage.getByText('R$ 70,00').first()).toBeVisible()
 
     await authedPage.locator('input[name="discount"]').fill('10')
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
+    await authedPage.locator('input[name="discount"]').press('Enter')
 
     await authedPage
       .getByRole('listitem')
       .filter({ hasText: 'Pomada' })
-      .getByRole('button', { name: 'Remover item' })
+      .getByRole('button', { name: 'Remover Pomada' })
       .click()
     await expect(authedPage.getByText('Pomada', { exact: true })).toHaveCount(0)
     await expect(authedPage.getByText('R$ 40,00').first()).toBeVisible()
 
-    authedPage.on('dialog', (d) => d.accept())
     await authedPage.getByRole('button', { name: 'Cancelar venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders(\?.*)?$/)
+    await authedPage
+      .getByRole('alertdialog', { name: 'Cancelar esta venda?' })
+      .getByRole('button', { name: 'Cancelar venda' })
+      .click()
+    await expect(authedPage).not.toHaveURL(/order=/)
     await authedPage.goto(orderUrl)
     await expect(authedPage.getByText(/Cancelada em/)).toBeVisible()
   })
