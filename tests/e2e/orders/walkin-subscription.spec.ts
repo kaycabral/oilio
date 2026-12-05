@@ -42,7 +42,6 @@ test.describe(
       await expect(authedPage.getByRole('heading', { name: 'Venda avulsa' })).toBeVisible()
 
       await chooseOption(authedPage, 'Cliente', /Walk-in Assinante/)
-      await authedPage.getByRole('button', { name: 'Vincular' }).click()
       await expect(authedPage.getByRole('heading', { name: 'Walk-in Assinante' })).toBeVisible()
 
       await addCatalogItemToOrder(authedPage, 'Corte', { attributionName: 'Profissional 1' })
@@ -74,7 +73,6 @@ test.describe(
       await authedPage.goto('/orders')
       await authedPage.getByRole('button', { name: 'Nova venda' }).click()
       await chooseOption(authedPage, 'Cliente', /Sem Saldo/)
-      await authedPage.getByRole('button', { name: 'Vincular' }).click()
       await expect(authedPage.getByRole('heading', { name: 'Sem Saldo' })).toBeVisible()
 
       await addCatalogItemToOrder(authedPage, 'Corte', { attributionName: 'Profissional 1' })
@@ -105,12 +103,11 @@ test.describe(
       await authedPage.goto('/orders')
       await authedPage.getByRole('button', { name: 'Nova venda' }).click()
       await chooseOption(authedPage, 'Cliente', /Vai Sair/)
-      await authedPage.getByRole('button', { name: 'Vincular' }).click()
       await addCatalogItemToOrder(authedPage, 'Corte', { attributionName: 'Profissional 1' })
       await expect(authedPage.getByText('Consumo do plano').first()).toBeVisible()
       await expect(authedPage.getByText('R$ 0,00').first()).toBeVisible()
 
-      await authedPage.getByRole('button', { name: 'remover', exact: true }).click()
+      await authedPage.getByRole('button', { name: 'Remover cliente' }).click()
       await expect(authedPage.getByRole('heading', { name: 'Venda avulsa' })).toBeVisible()
       await expect(authedPage.getByText('R$ 50,00').first()).toBeVisible()
     })

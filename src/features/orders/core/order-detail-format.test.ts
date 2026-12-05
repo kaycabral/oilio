@@ -3,10 +3,7 @@ import {
   attributionLabel,
   buildCatalogOptions,
   clampQuantity,
-  filterCatalog,
-  normalizeSearch,
   statusLine,
-  type CatalogOption,
 } from './order-detail-format'
 
 describe('attributionLabel', () => {
@@ -65,13 +62,6 @@ describe('statusLine', () => {
   })
 })
 
-describe('normalizeSearch', () => {
-  it('lowercases, strips accents and trims', () => {
-    expect(normalizeSearch('  Pomada Capilar  ')).toBe('pomada capilar')
-    expect(normalizeSearch('Tintura Açaí')).toBe('tintura acai')
-  })
-})
-
 describe('buildCatalogOptions', () => {
   it('merges services + products and sorts by name (pt-BR)', () => {
     const options = buildCatalogOptions(
@@ -87,31 +77,6 @@ describe('buildCatalogOptions', () => {
       code: 'ACD-1',
     })
     expect(options[1]?.code).toBeNull()
-  })
-})
-
-describe('filterCatalog', () => {
-  const options: CatalogOption[] = [
-    { id: 's1', name: 'Corte Masculino', priceCents: 8000, kind: 'service', code: null },
-    { id: 'p1', name: 'Pomada', priceCents: 3000, kind: 'product', code: 'POM-42' },
-  ]
-
-  it('returns the full list for an empty/whitespace query', () => {
-    expect(filterCatalog(options, '')).toHaveLength(2)
-    expect(filterCatalog(options, '   ')).toHaveLength(2)
-  })
-
-  it('matches by name, accent/case-insensitive', () => {
-    expect(filterCatalog(options, 'corte').map((o) => o.id)).toEqual(['s1'])
-    expect(filterCatalog(options, 'CÔRTE').map((o) => o.id)).toEqual(['s1'])
-  })
-
-  it('matches a product by its code (SKU)', () => {
-    expect(filterCatalog(options, 'pom-42').map((o) => o.id)).toEqual(['p1'])
-  })
-
-  it('returns nothing when neither name nor code matches', () => {
-    expect(filterCatalog(options, 'xyz')).toHaveLength(0)
   })
 })
 

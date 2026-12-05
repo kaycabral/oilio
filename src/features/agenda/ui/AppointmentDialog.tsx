@@ -330,7 +330,7 @@ export function AppointmentDialog({
       if (!editMode && typeof createdId === 'string' && isRetroactive()) {
         const order = await startAttendance(createdId)
         if (order.ok) {
-          router.push(`/orders/${order.orderId}`)
+          router.push(`/orders?order=${order.orderId}`)
           return
         }
       }
