@@ -16,7 +16,7 @@ test.describe('Migrated surfaces — filtered-empty keeps the filters (#1073)', 
   test('orders: an open sale exists but the "Fechadas" tab is empty', async ({ authedPage }) => {
     await authedPage.goto('/orders')
     await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
     await authedPage.goto('/orders?status=closed')
     await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()

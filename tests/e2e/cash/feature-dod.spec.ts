@@ -41,7 +41,7 @@ async function startAndCloseWithCash(authedPage: Page): Promise<void> {
   await agenda.goto('2026-09-08')
   await authedPage.getByRole('button', { name: /Cliente Caixa/ }).click()
   await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-  await expect(authedPage).toHaveURL(/\/orders\/.+/)
+  await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
   await choosePaymentMethod(authedPage, 'cash')
   await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
   const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })

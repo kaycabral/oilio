@@ -480,7 +480,7 @@ export async function cancelOrder(orderId: string): Promise<OrderMutationResult>
 export async function createOrderFormAction(): Promise<void> {
   const res = await createOrder()
   if (!res.ok) throw new Error(res.error)
-  redirect(`/orders/${res.orderId}`)
+  redirect(`/orders?order=${res.orderId}`)
 }
 
 export async function startAttendanceFormAction(formData: FormData): Promise<void> {
@@ -490,5 +490,5 @@ export async function startAttendanceFormAction(formData: FormData): Promise<voi
   }
   const res = await startAttendance(raw)
   if (!res.ok) throw new Error(res.error)
-  redirect(`/orders/${res.orderId}`)
+  redirect(`/orders?order=${res.orderId}`)
 }

@@ -58,7 +58,7 @@ test.describe('Snapshot do agendamento', () => {
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Snapshot/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
     await expect(authedPage.getByText('Corte').first()).toBeVisible()
     await expect(authedPage.getByText('1 × R$ 50,00')).toBeVisible()
@@ -98,7 +98,7 @@ test.describe('Snapshot do agendamento', () => {
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Drift/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
     await expect(authedPage.getByText('1 × R$ 50,00')).toBeVisible()
 
     await patchAppointmentSnapshot(org.orgId, appointmentId, {

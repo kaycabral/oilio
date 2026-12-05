@@ -31,7 +31,7 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
 
     await authedPage.goto('/orders')
     await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
     await addCatalogItemToOrder(authedPage, 'Cimento CP-II')
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Cimento CP-II' })
@@ -75,7 +75,7 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
 
     await authedPage.goto('/orders')
     await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
     await addCatalogItemToOrder(authedPage, 'Argamassa')
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Argamassa' })
@@ -136,7 +136,7 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Agendado/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
     const serviceRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte' })
     await expect(serviceRow.getByRole('combobox', { name: 'Executor' })).toBeVisible()

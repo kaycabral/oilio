@@ -45,7 +45,7 @@ async function startOrder(authedPage: Page): Promise<void> {
   await agenda.goto('2026-09-08')
   await authedPage.getByRole('button', { name: /Cliente Residuo/ }).click()
   await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-  await expect(authedPage).toHaveURL(/\/orders\/.+/)
+  await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 }
 
 async function closeWithCash(authedPage: Page): Promise<void> {
@@ -84,7 +84,7 @@ test.describe('Caixa 0031 — só venda automática, gaveta removida', () => {
 
     await authedPage.goto('/orders?status=closed')
     await rowAction(authedPage, /Cliente Residuo/, 'Ver detalhes')
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
     await authedPage.getByRole('button', { name: /Desfazer fechamento/ }).click()
     await expect(authedPage.getByText(/Aberta em/)).toBeVisible({ timeout: 5000 })
 
