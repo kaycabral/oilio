@@ -56,7 +56,7 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
     await seedAttendanceFixture(org)
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.finishAndCharge(/Cliente Order/)
+    await agenda.startAttendance(/Cliente Order/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Order' })).toBeVisible()
 
     await expect(authedPage.getByRole('dialog').getByText('Corte').first()).toBeVisible()
@@ -85,7 +85,7 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
     await seedAttendanceFixture(org)
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.finishAndCharge(/Cliente Order/)
+    await agenda.startAttendance(/Cliente Order/)
     await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)([^/?]+)/)
     const firstUrl = authedPage.url()
 

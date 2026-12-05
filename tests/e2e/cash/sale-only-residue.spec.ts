@@ -42,7 +42,7 @@ async function seedOrderFixture(org: SeededOrg): Promise<void> {
 async function startOrder(authedPage: Page): Promise<void> {
   const agenda = new AgendaPage(authedPage)
   await agenda.goto('2026-09-08')
-  await agenda.finishAndCharge(/Cliente Residuo/)
+  await agenda.startAttendance(/Cliente Residuo/)
 }
 
 async function closeWithCash(authedPage: Page): Promise<void> {

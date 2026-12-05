@@ -136,7 +136,7 @@ test.describe('Consumidores no item unificado (#1004)', () => {
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.finishAndCharge(/Cliente Comanda/)
+    await agenda.startAttendance(/Cliente Comanda/)
 
     await expect(authedPage.getByRole('dialog').getByText('Corte Comanda').first()).toBeVisible()
     await expect(authedPage.getByText('R$ 50,00').first()).toBeVisible()

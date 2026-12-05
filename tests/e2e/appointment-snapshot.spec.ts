@@ -56,7 +56,7 @@ test.describe('Snapshot do agendamento', () => {
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.finishAndCharge(/Cliente Snapshot/)
+    await agenda.startAttendance(/Cliente Snapshot/)
 
     await expect(authedPage.getByRole('dialog').getByText('Corte').first()).toBeVisible()
     await expect(authedPage.getByText('1 × R$ 50,00')).toBeVisible()
@@ -94,7 +94,7 @@ test.describe('Snapshot do agendamento', () => {
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.finishAndCharge(/Cliente Drift/)
+    await agenda.startAttendance(/Cliente Drift/)
     await expect(authedPage.getByText('1 × R$ 50,00')).toBeVisible()
 
     await patchAppointmentSnapshot(org.orgId, appointmentId, {

@@ -129,7 +129,7 @@ test.describe('Feature 0024 — Definition of Done (cobertura por itens granular
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.finishAndCharge(new RegExp(`Cliente DoD ${ts}`))
+    await agenda.startAttendance(new RegExp(`Cliente DoD ${ts}`))
     const orderId = new URL(authedPage.url()).pathname.split('/')[2]!
 
     await expect(

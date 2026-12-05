@@ -56,7 +56,7 @@ test.describe('Order — ciclo de vida event-first (#1018)', { tag: '@critical' 
     await seedFixture(org)
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.finishAndCharge(/Cliente Ciclo/)
+    await agenda.startAttendance(/Cliente Ciclo/)
     const orderUrl = authedPage.url()
     await expect(authedPage.getByText('R$ 50,00').first()).toBeVisible()
 

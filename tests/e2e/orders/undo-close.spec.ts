@@ -39,7 +39,7 @@ async function seedOrderFixture(org: SeededOrg): Promise<void> {
 async function startOrder(authedPage: Page): Promise<void> {
   const agenda = new AgendaPage(authedPage)
   await agenda.goto('2026-09-08')
-  await agenda.finishAndCharge(/Cliente Undo/)
+  await agenda.startAttendance(/Cliente Undo/)
   await expect(authedPage.getByRole('heading', { name: 'Cliente Undo' })).toBeVisible()
 }
 

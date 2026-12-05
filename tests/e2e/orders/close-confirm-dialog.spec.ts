@@ -55,7 +55,7 @@ test.describe('Order — dialog de confirmação pré-fechamento', { tag: '@crit
   async function openSeededOrder(authedPage: Page) {
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.finishAndCharge(/Cliente Dialog/)
+    await agenda.startAttendance(/Cliente Dialog/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Dialog' })).toBeVisible()
   }
 

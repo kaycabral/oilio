@@ -118,7 +118,7 @@ test.describe(
 
       const agenda = new AgendaPage(authedPage)
       await agenda.goto('2026-09-08')
-      await agenda.finishAndCharge(new RegExp(`Cliente ${ts}`))
+      await agenda.startAttendance(new RegExp(`Cliente ${ts}`))
 
       await expect(
         authedPage

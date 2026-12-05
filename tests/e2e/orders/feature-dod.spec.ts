@@ -56,7 +56,7 @@ async function openOrder(
   const { subId } = await seedOrderFixture(org, opts)
   const agenda = new AgendaPage(authedPage)
   await agenda.goto('2026-09-08')
-  await agenda.finishAndCharge(/Cliente DoD/)
+  await agenda.startAttendance(/Cliente DoD/)
   await expect(authedPage.getByRole('heading', { name: 'Cliente DoD' })).toBeVisible()
   return { subId }
 }
