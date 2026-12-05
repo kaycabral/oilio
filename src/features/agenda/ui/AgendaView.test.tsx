@@ -86,6 +86,10 @@ const baseProps = {
   selfMemberOperationId: null,
   canManageCustomers: true,
   memberOperationMissing: false,
+  orderLinks: {},
+  canCharge: true,
+  openOrder: null,
+  checkoutFlow: false,
 }
 
 beforeEach(() => {

@@ -22,6 +22,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { resolveActiveUnit } from '@/shared/org/active-unit'
+import { hasClosedOrderForAppointment } from '@/shared/org/appointment-order-read'
 import { getAppointmentById } from '@/shared/org/appointment-read'
 import { listCustomerIdsInUnit } from '@/shared/org/customer-read'
 import { getMemberOperationById } from '@/shared/org/member-operation-read'
@@ -68,8 +69,11 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
   if (existingOrderId) {
     return { ok: true, orderId: existingOrderId }
   }
-  if (appointment.status === 'completed') {
-    return { ok: false, error: 'Atendimento já concluído' }
+  if (
+    appointment.status === 'completed' &&
+    (await hasClosedOrderForAppointment(orgId, appointmentId))
+  ) {
+    return { ok: false, error: 'Atendimento já cobrado' }
   }
 
   const [service, memberOperation] = await Promise.all([

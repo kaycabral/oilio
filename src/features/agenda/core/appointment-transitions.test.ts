@@ -1,6 +1,12 @@
 import type { Appointment } from '@/domain'
 import { describe, expect, it } from 'vitest'
-import { decideCancel, decideNoShow, decideUnmarkNoShow } from './appointment-transitions'
+import {
+  decideCancel,
+  decideFinishService,
+  decideNoShow,
+  decideStartService,
+  decideUnmarkNoShow,
+} from './appointment-transitions'
 
 const START = '2026-06-10T14:00:00.000Z'
 const base = (status: Appointment['status']): Pick<Appointment, 'status' | 'startAt'> => ({
@@ -87,5 +93,24 @@ describe('decideNoShow on attended bookings', () => {
   it.each(['in_service', 'completed'] as const)('refuses no-show once attended (%s)', (status) => {
     const d = decideNoShow(base(status), new Date('2026-06-10T15:00:00.000Z'))
     expect(d).toEqual({ ok: false, error: 'Cliente já foi atendido' })
+  })
+})
+
+describe('decideStartService', () => {
+  it('starts only a scheduled appointment', () => {
+    expect(decideStartService(base('scheduled')).ok).toBe(true)
+    for (const status of ['in_service', 'completed', 'cancelled', 'no_show'] as const) {
+      expect(decideStartService(base(status)).ok).toBe(false)
+    }
+  })
+})
+
+describe('decideFinishService', () => {
+  it('finishes a scheduled or in-service appointment', () => {
+    expect(decideFinishService(base('scheduled')).ok).toBe(true)
+    expect(decideFinishService(base('in_service')).ok).toBe(true)
+    for (const status of ['completed', 'cancelled', 'no_show'] as const) {
+      expect(decideFinishService(base(status)).ok).toBe(false)
+    }
   })
 })
