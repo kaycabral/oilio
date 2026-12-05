@@ -22,6 +22,9 @@ async function requestCode(): Promise<void> {
   fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Continuar com e-mail' }))
   await screen.findByLabelText('Código')
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Tente enviar novamente' })).toBeEnabled(),
+  )
 }
 
 describe('EmailOtpSignIn', () => {
