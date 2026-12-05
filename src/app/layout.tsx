@@ -1,5 +1,6 @@
 import { HydrationMarker } from '@/components/hydration-marker'
 import { metadataBase } from '@/shared/metadata-base'
+import { splashStartupImages } from '@/shared/pwa/splash-screens'
 import { ThemeProvider, Toaster } from '@cbrl/design'
 import { WebAnalytics } from '@cbrl/next/analytics'
 import type { Metadata, Viewport } from 'next'
@@ -29,6 +30,7 @@ export const metadata: Metadata = {
     capable: true,
     title: 'Oilio',
     statusBarStyle: 'default',
+    startupImage: splashStartupImages(),
   },
   openGraph: {
     type: 'website',
