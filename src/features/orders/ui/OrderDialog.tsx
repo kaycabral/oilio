@@ -23,7 +23,14 @@ import { Badge, Button, Dialog, DialogFooter, SheetDialogContent, Typography } f
 import { CalendarDays, ShoppingBag } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition, type ComponentProps, type ReactNode } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import { toast } from 'sonner'
 import { OrderAddItemForm } from './OrderAddItemForm'
 import { CancelOrderAction } from './OrderCancelAction'
@@ -210,6 +217,10 @@ export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose:
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('')
   const editable = isOrderEditable(order)
   const confirming = confirmRequested && editable
+
+  useEffect(() => {
+    if (!editable) setConfirming(false)
+  }, [editable])
   const title = order.customerId ? (customer?.name ?? 'Cliente removido') : 'Venda avulsa'
   const itemCount = order.items.length
 
