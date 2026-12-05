@@ -6,7 +6,12 @@ export type SelfCancelCheck =
   | {
       ok: false
       reason:
-        'already_cancelled' | 'already_completed' | 'already_no_show' | 'past' | 'outside_window'
+        | 'already_cancelled'
+        | 'already_in_service'
+        | 'already_completed'
+        | 'already_no_show'
+        | 'past'
+        | 'outside_window'
       minutesToStart: number
       requiredMinutes?: number
     }
@@ -22,6 +27,9 @@ export function canCustomerCancelAppointment(
 
   if (appointment.status === 'cancelled') {
     return { ok: false, reason: 'already_cancelled', minutesToStart }
+  }
+  if (appointment.status === 'in_service') {
+    return { ok: false, reason: 'already_in_service', minutesToStart }
   }
   if (appointment.status === 'completed') {
     return { ok: false, reason: 'already_completed', minutesToStart }

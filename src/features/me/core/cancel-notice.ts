@@ -20,6 +20,8 @@ export function describeCancelReason(
       return 'Já cancelado.'
     case 'already_completed':
       return 'Já concluído.'
+    case 'already_in_service':
+      return 'Em atendimento.'
     case 'already_no_show':
       return 'Marcado como falta.'
     case 'past':
