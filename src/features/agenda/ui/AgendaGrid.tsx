@@ -17,6 +17,7 @@ import { type AgendaRules, agendaRules } from '@/features/agenda/core/agenda-rul
 import { isDraggableAppointment } from '@/features/agenda/core/appointment-drag'
 import { computeSlotLanes } from '@/features/agenda/core/slot-lanes'
 import { useEffect, useMemo, useRef } from 'react'
+import { cardStyle } from './agenda-card-style'
 import { COLUMN_ATTR } from './agenda-columns'
 import { AgendaAppointmentCard } from './AgendaAppointmentCard'
 import { AgendaBlockOverlay } from './AgendaBlockOverlay'
@@ -84,17 +85,6 @@ function computeOffHoursBands(dayHours: readonly HoursRange[], hasBusinessHours:
   return bands
 }
 
-const STATUS_STYLES: Record<Appointment['status'], string> = {
-  scheduled: 'bg-info-muted border-info/40 border-l-4 border-l-info text-info-muted-foreground',
-  in_service:
-    'bg-warning-muted border-warning/40 border-l-4 border-l-warning text-warning-muted-foreground',
-  completed:
-    'bg-success-muted border-success/40 border-l-4 border-l-success text-success-muted-foreground',
-  cancelled: 'bg-muted border-muted-foreground/30 text-muted-foreground line-through opacity-60',
-  no_show:
-    'bg-destructive/10 border-destructive/40 border-l-4 border-l-destructive text-destructive',
-}
-
 export function AgendaGrid({
   memberOperations,
   appointments,
@@ -114,6 +104,8 @@ export function AgendaGrid({
   selectedSlot = null,
   selectedDurationMinutes = null,
   scrollToNowKey = 0,
+  toChargeIds,
+  highlightToCharge = false,
   onNowAlignedChange,
   allowPast = false,
 }: {
@@ -139,6 +131,8 @@ export function AgendaGrid({
   selectedSlot?: AgendaSlot | null
   selectedDurationMinutes?: number | null
   scrollToNowKey?: number
+  toChargeIds?: ReadonlySet<string>
+  highlightToCharge?: boolean
   onNowAlignedChange?: (inView: boolean) => void
   allowPast?: boolean
 }) {
@@ -282,6 +276,7 @@ export function AgendaGrid({
             )}
             onSelectAppointment={onSelectAppointment}
             onMoveAppointment={onMoveAppointment}
+            styleOf={(a) => cardStyle(a, toChargeIds, highlightToCharge)}
             allowPast={allowPast}
             onBlockRange={
               onBlockRange
@@ -318,6 +313,7 @@ function MemberOperationColumn({
   blockSegments,
   onSelectAppointment,
   onMoveAppointment,
+  styleOf,
   onBlockRange,
   onSelectBlock,
 }: {
@@ -345,6 +341,7 @@ function MemberOperationColumn({
     memberOperationId: string,
     startMin: number,
   ) => void
+  styleOf: (appointment: Appointment) => string
   onBlockRange?: (memberOperationId: string, startTime: string, endTime: string) => Promise<boolean>
   onSelectBlock?: (block: AgendaBlockPick) => void
 }) {
@@ -481,7 +478,7 @@ function MemberOperationColumn({
             grid={GRID_WINDOW}
             slotMinutes={slotMinutes}
             positioning={positioning}
-            className={STATUS_STYLES[a.status]}
+            className={styleOf(a)}
             title={title}
             onOpen={onSelectAppointment ? () => onSelectAppointment(a) : undefined}
             drag={

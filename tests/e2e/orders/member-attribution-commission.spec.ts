@@ -117,9 +117,7 @@ test.describe('Comissão por membro (brief 0030, #1057)', { tag: '@critical' }, 
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await authedPage.getByRole('button', { name: /Cliente Servico/ }).click()
-    await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
+    await agenda.startAttendance(/Cliente Servico/)
 
     await choosePaymentMethod(authedPage, 'cash')
     await authedPage.getByRole('button', { name: /Fechar venda/ }).click()

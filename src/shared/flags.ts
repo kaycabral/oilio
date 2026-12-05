@@ -1,4 +1,4 @@
-export type FeatureFlag = 'finance' | 'copilot' | 'notifications'
+export type FeatureFlag = 'finance' | 'copilot' | 'notifications' | 'agendaCheckout'
 
 function coerce(value: string | undefined): boolean {
   const v = value?.trim().toLowerCase()
@@ -13,5 +13,7 @@ export function isFeatureEnabled(flag: FeatureFlag): boolean {
       return coerce(process.env.NEXT_PUBLIC_FF_COPILOT)
     case 'notifications':
       return coerce(process.env.NEXT_PUBLIC_FF_NOTIFICATIONS)
+    case 'agendaCheckout':
+      return coerce(process.env.NEXT_PUBLIC_FF_AGENDA_CHECKOUT)
   }
 }

@@ -19,10 +19,13 @@ import {
 } from '@/features/agenda/core/appointment-form'
 import {
   decideCancel,
+  decideFinishService,
   decideNoShow,
+  decideStartService,
   decideUnmarkNoShow,
 } from '@/features/agenda/core/appointment-transitions'
 import { commitAppointmentBooking } from '@/features/booking/adapters/commit-appointment'
+import { startAttendance } from '@/features/orders/adapters/orders.actions'
 import { revalidatePath } from 'next/cache'
 
 import { resolveAppointmentUserIds } from '@/features/booking/adapters/appointment-user-ids'
@@ -107,6 +110,53 @@ export async function cancelAppointment(appointmentId: string): Promise<Appointm
     },
     r.ctx.session.uid,
   )
+}
+
+export type ServiceMutationResult = { ok: true; orderId: string } | { ok: false; error: string }
+
+async function loadOwnAppointment(appointmentId: string) {
+  const r = await requireOrgCtx()
+  if (!r.ok) return { ok: false as const, error: r.error }
+  const existing = await getAppointmentById(r.ctx.membership.orgId, appointmentId)
+  if (!existing) return { ok: false as const, error: 'Agendamento não encontrado' }
+  const denied = ensureCanActOnAppointment(r.ctx.membership, existing)
+  if (denied && !denied.ok) return { ok: false as const, error: denied.error }
+  return { ok: true as const, existing, uid: r.ctx.session.uid }
+}
+
+/** @remarks Customer is in the chair: opens (or reuses) the appointment's sale so items can be added, and marks the appointment in service. */
+export async function startService(appointmentId: string): Promise<ServiceMutationResult> {
+  const loaded = await loadOwnAppointment(appointmentId)
+  if (!loaded.ok) return loaded
+  const decision = decideStartService(loaded.existing)
+  if (!decision.ok) return decision
+  const order = await startAttendance(appointmentId)
+  if (!order.ok) return order
+  const moved = await transition(loaded.existing, { status: 'in_service' }, loaded.uid)
+  if (!moved.ok) return moved
+  return { ok: true, orderId: order.orderId }
+}
+
+/** @remarks Attendance is over: the appointment counts as attended and its sale stays open until someone with the close-sales permission charges it. */
+export async function finishService(appointmentId: string): Promise<ServiceMutationResult> {
+  const loaded = await loadOwnAppointment(appointmentId)
+  if (!loaded.ok) return loaded
+  const decision = decideFinishService(loaded.existing)
+  if (!decision.ok) return decision
+  const order = await startAttendance(appointmentId)
+  if (!order.ok) return order
+  const moved = await transition(loaded.existing, { status: 'completed' }, loaded.uid)
+  if (!moved.ok) return moved
+  return { ok: true, orderId: order.orderId }
+}
+
+/** @remarks The sale to charge for an attended appointment, opening one if it has none yet. */
+export async function openAppointmentSale(appointmentId: string): Promise<ServiceMutationResult> {
+  const loaded = await loadOwnAppointment(appointmentId)
+  if (!loaded.ok) return loaded
+  const order = await startAttendance(appointmentId)
+  if (!order.ok) return order
+  return { ok: true, orderId: order.orderId }
 }
 
 export async function markAppointmentNoShow(

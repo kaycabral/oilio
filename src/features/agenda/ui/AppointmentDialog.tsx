@@ -14,7 +14,11 @@ import {
   type MemberOperation,
   type SlotMinutes,
 } from '@/domain'
-import { createAppointment, updateAppointment } from '@/features/agenda/adapters/agenda.actions'
+import {
+  createAppointment,
+  finishService,
+  updateAppointment,
+} from '@/features/agenda/adapters/agenda.actions'
 import { createQuickBlock } from '@/features/agenda/adapters/quick-block.actions'
 import {
   buildAppointmentWhatsappLink,
@@ -50,7 +54,7 @@ import {
   SHEET_COPY,
   type DialogMode,
 } from './AppointmentDialogParts'
-import { AppointmentStatusActions } from './AppointmentStatusActions'
+import { AppointmentStatusActions, type AppointmentCheckout } from './AppointmentStatusActions'
 import { AppointmentTimeFields } from './AppointmentTimeFields'
 import { CustomerField } from './CustomerField'
 
@@ -81,6 +85,7 @@ export function AppointmentDialog({
   canRegisterCustomer = true,
   blockSegments = NO_BLOCKS,
   onDurationChange,
+  checkout = null,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -108,6 +113,7 @@ export function AppointmentDialog({
   canRegisterCustomer?: boolean
   blockSegments?: readonly BlockSegment[]
   onDurationChange?: (minutes: number) => void
+  checkout?: AppointmentCheckout | null
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -327,7 +333,13 @@ export function AppointmentDialog({
       }
       onOpenChange(false)
       const createdId = 'appointmentId' in res ? res.appointmentId : undefined
-      if (!editMode && typeof createdId === 'string' && isRetroactive()) {
+      if (!editMode && typeof createdId === 'string' && isRetroactive() && checkout) {
+        const finished = await finishService(createdId)
+        if (finished.ok && checkout.canCharge) {
+          checkout.onOpenSale(finished.orderId)
+          return
+        }
+      } else if (!editMode && typeof createdId === 'string' && isRetroactive()) {
         const order = await startAttendance(createdId)
         if (order.ok) {
           router.push(`/orders/${order.orderId}`)
@@ -464,7 +476,11 @@ export function AppointmentDialog({
             appointment={appointment}
             whatsappLink={whatsappLink}
             canMarkNoShow={canMarkNoShow}
-            onClose={handleClose}
+            onClose={() => {
+              handleClose()
+              router.refresh()
+            }}
+            checkout={checkout}
           />
         ) : null}
 

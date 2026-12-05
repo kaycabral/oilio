@@ -13,6 +13,7 @@ import {
   type Unit,
 } from '@/domain'
 import { createQuickBlock } from '@/features/agenda/adapters/quick-block.actions'
+import { type AppointmentOrderLink } from '@/features/agenda/core/checkout-state'
 import type { CustomerPlanSummary } from '@/features/agenda/core/customer-plan'
 import {
   AlertDialog,
@@ -34,6 +35,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { AgendaBlockActions } from './AgendaBlockActions'
+import { appointmentCheckout, ToChargeChip, useNowMs, useToChargeIds } from './AgendaCheckout'
 import { AgendaGrid, type AgendaBlockPick, type AgendaRange, type AgendaSlot } from './AgendaGrid'
 import { AppointmentDialog } from './AppointmentDialog'
 import { useAgendaLiveUpdates } from './use-agenda-live-updates'
@@ -85,6 +87,9 @@ export type AgendaViewProps = {
   selfMemberOperationId: string | null
   canManageCustomers: boolean
   memberOperationMissing: boolean
+  orderLinks: Record<string, AppointmentOrderLink>
+  canCharge: boolean
+  checkoutFlow: boolean
 }
 
 export function AgendaView({
@@ -111,6 +116,9 @@ export function AgendaView({
   selfMemberOperationId,
   canManageCustomers,
   memberOperationMissing,
+  orderLinks,
+  canCharge,
+  checkoutFlow,
 }: AgendaViewProps) {
   const router = useRouter()
   const today = getTodayInOrgTz(timezone)
@@ -131,6 +139,9 @@ export function AgendaView({
   const [nowAligned, setNowAligned] = useState(true)
   const [scrollToNowKey, setScrollToNowKey] = useState(0)
   const atNow = date === today && nowAligned
+  const [highlightToCharge, setHighlightToCharge] = useState(false)
+  const nowMs = useNowMs()
+  const toChargeIds = useToChargeIds(checkoutFlow, appointments, orderLinks, nowMs)
 
   function goToNow() {
     if (date === today) setScrollToNowKey((k) => k + 1)
@@ -213,6 +224,21 @@ export function AgendaView({
     router.push(`/agenda?${sp.toString()}`)
   }
 
+  function openSale(orderId: string) {
+    handleDialogChange(false)
+    router.push(`/orders/${orderId}`)
+  }
+
+  const checkout = checkoutFlow
+    ? appointmentCheckout({
+        appointment: selectedAppointment,
+        orderLinks,
+        canCharge,
+        onOpenSale: openSale,
+        nowMs: nowMs ?? 0,
+      })
+    : null
+
   return (
     <div className="flex flex-col gap-4 max-md:flex-1">
       <PageHeader
@@ -259,7 +285,14 @@ export function AgendaView({
         }
       />
 
-      <p className="text-muted-foreground text-ui capitalize">{formatDateLabel(date)}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-muted-foreground text-ui capitalize">{formatDateLabel(date)}</p>
+        <ToChargeChip
+          count={toChargeIds.size}
+          active={highlightToCharge}
+          onToggle={() => setHighlightToCharge((v) => !v)}
+        />
+      </div>
 
       {activeUnitId && !hasBusinessHours ? (
         <div className="border-warning/40 bg-warning-muted text-warning-muted-foreground text-ui flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2">
@@ -349,6 +382,8 @@ export function AgendaView({
             selectedDurationMinutes={slotDuration}
             scrollToNowKey={scrollToNowKey}
             onNowAlignedChange={setNowAligned}
+            toChargeIds={toChargeIds}
+            highlightToCharge={highlightToCharge}
           />
         )
       })()}
@@ -377,6 +412,7 @@ export function AgendaView({
           confirmationTemplate={confirmationTemplate}
           selfMemberOperationId={selfMemberOperationId}
           canRegisterCustomer={canManageCustomers}
+          checkout={checkout}
         />
       ) : null}
       <AgendaBlockActions

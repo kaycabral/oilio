@@ -22,6 +22,7 @@ import { Badge, Button, DialogFooter, FieldError, Typography } from '@cbrl/desig
 import { CalendarDays, ShoppingBag } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState, useTransition, type ComponentProps, type ReactNode } from 'react'
+import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { OrderAddItemForm } from './OrderAddItemForm'
 import { CancelOrderAction } from './OrderCancelAction'
 import {
@@ -329,6 +330,17 @@ function PaymentOrCoverage({
   )
 }
 
+function dismissHandler(
+  confirming: boolean,
+  dirty: boolean,
+  onConfirmRequestedChange: (confirm: boolean) => void,
+  askDiscard: (open: boolean) => void,
+): (() => void) | undefined {
+  if (confirming) return () => onConfirmRequestedChange(false)
+  if (dirty) return () => askDiscard(true)
+  return undefined
+}
+
 export function OrderDialog({
   confirmRequested,
   onConfirmRequestedChange,
@@ -362,7 +374,8 @@ export function OrderDialog({
   const totals = draftTotals(draft)
   const discountCents = discountCentsOf(draft.discount)
   const draftValid = discountCents !== null && discountCents <= totals.subtotalCents
-  const canSubmit = editable && !saving && draftValid && (dirty || order !== null)
+  const canSubmit = editable && !saving && draftValid && dirty
+  const [discardOpen, setDiscardOpen] = useState(false)
 
   useOrderDialogFrame({
     title,
@@ -371,7 +384,7 @@ export function OrderDialog({
       editable && !confirming
         ? { label: 'Salvar', form: FORM_ID, disabled: !canSubmit, pending: saving }
         : undefined,
-    onDismiss: confirming ? () => onConfirmRequestedChange(false) : undefined,
+    onDismiss: dismissHandler(confirming, dirty, onConfirmRequestedChange, setDiscardOpen),
   })
 
   const { onDone, onStartClosing } = useOrderSave({
@@ -387,6 +400,15 @@ export function OrderDialog({
 
   return (
     <>
+      <DiscardChangesDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        onDiscard={() => {
+          setDiscardOpen(false)
+          edit.reset()
+          close()
+        }}
+      />
       <form
         id={FORM_ID}
         className="hidden"
