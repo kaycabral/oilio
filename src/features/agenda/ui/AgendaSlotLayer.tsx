@@ -123,7 +123,15 @@ export function AgendaSlotLayer({
         endMin: selectedMin + (selectedDurationMinutes ?? previewMinutes(slotMinutes)),
       }
     }
-    if (hoverMin !== null) return { startMin: hoverMin, endMin: hoverMin + slotMinutes }
+    if (hoverMin !== null) {
+      return dragRange({
+        anchorMin: hoverMin,
+        currentMin: hoverMin,
+        moved: false,
+        slotMinutes,
+        bookable,
+      })
+    }
     return null
   })()
   const solid = drag !== null || chosen !== null || selectedMin !== null
