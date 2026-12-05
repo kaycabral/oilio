@@ -63,7 +63,7 @@ export function agendaRules(args: {
         others: appointments.filter(
           (o) =>
             o.id !== appointment.id &&
-            (o.status === 'scheduled' || o.status === 'in_service') &&
+            o.status === 'scheduled' &&
             o.memberOperationId === memberOperationId,
         ),
       }),

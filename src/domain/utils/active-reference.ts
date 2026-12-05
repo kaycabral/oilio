@@ -20,7 +20,7 @@ export function isFutureScheduledAppointment(
   appointment: { status: AppointmentStatus; startAt: string },
   now: Date = new Date(),
 ): boolean {
-  if (appointment.status !== 'scheduled' && appointment.status !== 'in_service') return false
+  if (appointment.status !== 'scheduled') return false
   return new Date(appointment.startAt).getTime() > now.getTime()
 }
 

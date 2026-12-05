@@ -98,8 +98,6 @@ export async function cancelOwnAppointment(input: {
         return { ok: false, error: 'Esse agendamento já foi cancelado.' }
       case 'already_completed':
         return { ok: false, error: 'Esse agendamento já foi concluído.' }
-      case 'already_in_service':
-        return { ok: false, error: 'Esse agendamento já está em atendimento.' }
       case 'already_no_show':
         return { ok: false, error: 'Esse agendamento foi marcado como falta.' }
       case 'past':
@@ -202,8 +200,6 @@ export async function rescheduleOwnAppointment(input: {
         return { ok: false, error: 'Esse agendamento já foi cancelado.' }
       case 'already_completed':
         return { ok: false, error: 'Esse agendamento já foi concluído.' }
-      case 'already_in_service':
-        return { ok: false, error: 'Esse agendamento já está em atendimento.' }
       case 'already_no_show':
         return { ok: false, error: 'Esse agendamento foi marcado como falta.' }
       case 'past':

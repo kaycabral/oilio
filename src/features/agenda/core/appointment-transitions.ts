@@ -17,9 +17,6 @@ export function decideCancel(
   if (existing.status === 'cancelled') {
     return { ok: false, error: 'Agendamento já está cancelado' }
   }
-  if (existing.status === 'in_service' || existing.status === 'completed') {
-    return { ok: false, error: 'Atendimento já iniciado não pode ser cancelado' }
-  }
   return {
     ok: true,
     value: {
@@ -42,9 +39,6 @@ export function decideNoShow(
   }
   if (existing.status === 'cancelled') {
     return { ok: false, error: 'Agendamento cancelado não pode virar não compareceu' }
-  }
-  if (existing.status === 'in_service' || existing.status === 'completed') {
-    return { ok: false, error: 'Cliente já foi atendido' }
   }
   return { ok: true, value: null }
 }

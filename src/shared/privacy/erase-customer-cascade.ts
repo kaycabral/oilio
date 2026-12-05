@@ -149,7 +149,7 @@ async function cancelFutureAppointments(orgId: string, userId: string): Promise<
       .select('*')
       .eq('org_id', orgId)
       .eq('customer_user_id', userId)
-      .in('status', ['scheduled', 'in_service']),
+      .eq('status', 'scheduled'),
   )
 
   const nowMs = Date.now()

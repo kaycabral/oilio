@@ -49,7 +49,7 @@ export type AppointmentRowData = {
   startAtLabel: string
   endAtLabel: string
   priceLabel: string
-  status: 'scheduled' | 'in_service' | 'completed' | 'cancelled' | 'no_show'
+  status: 'scheduled' | 'completed' | 'cancelled' | 'no_show'
   canCancel: boolean
   cancelReason: string | null
   cancellationPolicy: CancellationPolicy
@@ -266,7 +266,6 @@ export function AppointmentActions({ data }: { data: AppointmentRowData }) {
 
 export const APPOINTMENT_STATUS_LABEL: Record<AppointmentRowData['status'], string> = {
   scheduled: 'Agendado',
-  in_service: 'Em atendimento',
   completed: 'Concluído',
   cancelled: 'Cancelado',
   no_show: 'Não compareceu',
@@ -276,7 +275,6 @@ type BadgeVariant = NonNullable<ComponentProps<typeof Badge>['variant']>
 
 export const APPOINTMENT_STATUS_TONE: Record<AppointmentRowData['status'], BadgeVariant> = {
   scheduled: 'info',
-  in_service: 'warning',
   completed: 'success',
   cancelled: 'secondary',
   no_show: 'warning',

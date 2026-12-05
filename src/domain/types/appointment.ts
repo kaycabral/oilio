@@ -5,13 +5,7 @@ import { Attribution } from './attribution'
 import { CommissionRule } from './member-operation'
 import { CancellationPolicy } from './unit'
 
-export const APPOINTMENT_STATUSES = [
-  'scheduled',
-  'in_service',
-  'completed',
-  'cancelled',
-  'no_show',
-] as const
+export const APPOINTMENT_STATUSES = ['scheduled', 'completed', 'cancelled', 'no_show'] as const
 export const AppointmentStatus = z.literal(APPOINTMENT_STATUSES)
 export type AppointmentStatus = z.infer<typeof AppointmentStatus>
 
