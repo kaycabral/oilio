@@ -24,8 +24,8 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
     await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeHidden()
 
     await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
-    await expect(authedPage.getByRole('link', { name: '← Vendas' })).toBeVisible()
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await expect(authedPage.getByRole('dialog', { name: 'Venda avulsa' })).toBeVisible()
     await expect(authedPage.getByRole('button', { name: 'Cancelar venda' })).toBeVisible()
     await expect(authedPage.getByText(/Comanda/)).toHaveCount(0)
   })
@@ -39,29 +39,26 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
 
     await authedPage.goto('/orders')
     await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
-    const search = authedPage.getByRole('searchbox', { name: 'Buscar item do catálogo' })
     const picker = authedPage.getByRole('combobox', { name: 'Item do catálogo' })
-
-    const option = (name: string) => authedPage.getByRole('option', { name })
-    async function optionCount(name: string): Promise<number> {
+    const option = (name: string) => authedPage.getByRole('option', { name: new RegExp(name) })
+    async function optionCount(query: string, name: string): Promise<number> {
       await picker.click()
+      await authedPage.getByPlaceholder('Nome ou código').fill(query)
       const n = await option(name).count()
       await authedPage.keyboard.press('Escape')
       return n
     }
 
-    expect(await optionCount('Cimento CP-II')).toBe(1)
-    expect(await optionCount('Areia média')).toBe(1)
+    expect(await optionCount('', 'Cimento CP-II')).toBe(1)
+    expect(await optionCount('', 'Areia média')).toBe(1)
 
-    await search.fill('areia')
-    expect(await optionCount('Areia média')).toBe(1)
-    expect(await optionCount('Cimento CP-II')).toBe(0)
+    expect(await optionCount('areia', 'Areia média')).toBe(1)
+    expect(await optionCount('areia', 'Cimento CP-II')).toBe(0)
 
-    await search.fill('CIM')
-    expect(await optionCount('Cimento CP-II')).toBe(1)
-    expect(await optionCount('Areia média')).toBe(0)
+    expect(await optionCount('CIM', 'Cimento CP-II')).toBe(1)
+    expect(await optionCount('CIM', 'Areia média')).toBe(0)
   })
 
   test('AC-10: steppers ajustam a quantidade da linha adicionada', async ({ org, authedPage }) => {
@@ -69,7 +66,7 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
 
     await authedPage.goto('/orders')
     await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
     await chooseOption(authedPage, 'Item do catálogo', 'Parafuso')
 
@@ -94,7 +91,7 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
 
     await authedPage.goto('/orders')
     await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
     const qty = authedPage.getByRole('spinbutton', { name: 'Quantidade' })
     const inc = authedPage.getByRole('button', { name: 'Aumentar quantidade' })

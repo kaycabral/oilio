@@ -1,4 +1,4 @@
--- Closing a comanda follows canCharge (20261208120000_charge_permission.sql).
+-- Closing a comanda follows canCharge (20261208140000_charge_permission.sql).
 BEGIN;
 SELECT plan(6);
 

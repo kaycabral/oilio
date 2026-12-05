@@ -39,14 +39,6 @@ export function statusLine(
   return `Fechada em ${closedAt} · ${method}`
 }
 
-export function normalizeSearch(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-}
-
 export function buildCatalogOptions(
   services: Pick<CatalogServiceItem, 'id' | 'name' | 'priceCents'>[],
   products: Pick<CatalogProductItem, 'id' | 'name' | 'priceCents' | 'sku'>[],
@@ -67,15 +59,6 @@ export function buildCatalogOptions(
       code: p.sku,
     })),
   ].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-}
-
-export function filterCatalog(options: CatalogOption[], search: string): CatalogOption[] {
-  const q = normalizeSearch(search)
-  if (!q) return options
-  return options.filter(
-    (o) =>
-      normalizeSearch(o.name).includes(q) || (o.code ? normalizeSearch(o.code).includes(q) : false),
-  )
 }
 
 export function clampQuantity(quantity: number, isService: boolean): number {

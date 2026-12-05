@@ -39,7 +39,7 @@ test.describe('Comissão por membro (brief 0030, #1057)', { tag: '@critical' }, 
 
     await authedPage.goto('/orders')
     await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
     await addCatalogItemToOrder(authedPage, 'Argamassa Comissionada')
     await chooseOption(
@@ -119,7 +119,7 @@ test.describe('Comissão por membro (brief 0030, #1057)', { tag: '@critical' }, 
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Servico/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
 
     await choosePaymentMethod(authedPage, 'cash')
     await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
