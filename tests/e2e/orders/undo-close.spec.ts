@@ -39,9 +39,7 @@ async function seedOrderFixture(org: SeededOrg): Promise<void> {
 async function startOrder(authedPage: Page): Promise<void> {
   const agenda = new AgendaPage(authedPage)
   await agenda.goto('2026-09-08')
-  await authedPage.getByRole('button', { name: /Cliente Undo/ }).click()
-  await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-  await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
+  await agenda.startAttendance(/Cliente Undo/)
   await expect(authedPage.getByRole('heading', { name: 'Cliente Undo' })).toBeVisible()
 }
 
