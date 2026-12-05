@@ -48,6 +48,7 @@ function blankPermissions(): MembershipPermissions {
     canManagePlans: false,
     canManageSubscriptions: false,
     canManageBilling: false,
+    canCharge: false,
     canBeBooked: false,
     canEarnCommission: false,
   }
