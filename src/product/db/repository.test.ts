@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
 import { productFromRow, productToRow, SupabaseProductSource } from './repository'
 
-const ROW: Tables<'product'> = {
+const ROW: Tables<'products'> = {
   gtin14: '07891234567895',
   name: 'Pomada Modeladora',
   description: null,

@@ -47,7 +47,7 @@ const FILTER_COLUMN: { [T in TableName]: keyof Tables[T]['Row'] & string } = {
   plan_included_categories: 'plan_id',
   plan_included_items: 'plan_id',
   plan_unit_allowlist: 'plan_id',
-  product: 'gtin14',
+  products: 'gtin14',
   stripe_webhook_events: 'event_id',
   subscription_plans: 'id',
   subscriptions: 'id',

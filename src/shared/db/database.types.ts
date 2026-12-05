@@ -62,6 +62,12 @@ isOneToOne: false
       referencedRelation: "customers"
       referencedColumns: ["org_id","id"]
     },{
+      foreignKeyName: "appointments_customer_user_id_fkey"
+      columns: ["customer_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["uid"]
+    },{
       foreignKeyName: "appointments_member_id_fk"
       columns: ["org_id","member_id"]
 isOneToOne: false
@@ -73,6 +79,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "member_operations"
       referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "appointments_member_operator_user_id_fkey"
+      columns: ["member_operator_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["uid"]
     },{
       foreignKeyName: "appointments_org_id_fk"
       columns: ["org_id"]
@@ -262,6 +274,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "commissions_attributed_user_id_fkey"
+      columns: ["attributed_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["uid"]
+    },{
       foreignKeyName: "commissions_order_id_fk"
       columns: ["org_id","order_id"]
 isOneToOne: false
@@ -299,6 +317,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["org_id"]
+    },{
+      foreignKeyName: "customers_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["uid"]
     }
                   ]
                 },"fixed_cost_overrides": {
@@ -513,6 +537,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["org_id"]
+    },{
+      foreignKeyName: "member_operations_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["uid"]
     }
                   ]
                 },"memberships": {
@@ -539,6 +569,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "org_roles"
       referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "memberships_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["uid"]
     }
                   ]
                 },"message_templates": {
@@ -651,7 +687,19 @@ isOneToOne: true
                     "linked_at"?: string,"org_id"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "org_links_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["org_id"]
+    },{
+      foreignKeyName: "org_links_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["uid"]
+    }
                   ]
                 },"org_roles": {
                   Row: {
@@ -685,7 +733,13 @@ isOneToOne: false
                     "branding"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"name"?: string,"org_id"?: string,"owner_user_id"?: string,"slug"?: string,"updated_at"?: string,"vertical"?: string,"website"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "orgs_owner_user_id_fkey"
+      columns: ["owner_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["uid"]
+    }
                   ]
                 },"plan_included_categories": {
                   Row: {
@@ -783,7 +837,7 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
-                },"product": {
+                },"products": {
                   Row: {
                     "brand": string | null,"category": string | null,"cest": string | null,"created_at": string,"description": string | null,"gtin14": string,"measures": Json | null,"name": string,"ncm": string | null,"photo_url": string | null,"source": Database["public"]['Enums']["product_source"],"updated_at": string,"utrib": string | null
                   }
@@ -850,6 +904,12 @@ isOneToOne: false
       referencedRelation: "customers"
       referencedColumns: ["org_id","id"]
     },{
+      foreignKeyName: "subscriptions_customer_user_id_fkey"
+      columns: ["customer_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["uid"]
+    },{
       foreignKeyName: "subscriptions_org_id_fk"
       columns: ["org_id"]
 isOneToOne: false
@@ -915,7 +975,13 @@ isOneToOne: false
                     "anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed"?: boolean,"created_at"?: string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified"?: boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid"?: string,"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "users_current_org_id_fkey"
+      columns: ["current_org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["org_id"]
+    }
                   ]
                 }
           }
@@ -1029,7 +1095,7 @@ isOneToOne: false
             }[]
                           SetofOptions: {
         from: "*"
-        to: "product"
+        to: "products"
         isOneToOne: false
         isSetofReturn: true
       } },

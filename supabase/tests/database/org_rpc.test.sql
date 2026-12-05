@@ -14,7 +14,8 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('pro', 'p@t', 'Pro', true, false, now(), now()),
   ('late', 'l@t', 'Late', true, false, now(), now()),
   ('recep', 'r@t', 'Recep', true, false, now(), now()),
-  ('desk', 'd@t', 'Desk', true, false, now(), now());
+  ('desk', 'd@t', 'Desk', true, false, now(), now()),
+  ('someone', 's@t', 'Someone', true, false, now(), now());
 
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('taken', 'taken', 'Taken', 'barbearia', 'barbershop', 'someone', '{}', now(), now());
@@ -216,7 +217,7 @@ SELECT throws_ok($$ SELECT public.update_customer((SELECT org FROM ids), (SELECT
 RESET ROLE;
 SELECT results_eq($$ SELECT u.display_name, u.mobile, u.birth_date FROM public.users u
   JOIN public.customers c ON c.user_id = u.uid WHERE c.id = (SELECT id FROM cust WHERE name = 'Ana') $$,
-  $$ VALUES ('Ana Souza', '5511900000001', '1990-05-10') $$, 'the edit is stored, name trimmed');
+  $$ VALUES ('Ana Souza', '5511900000001', '1990-05-10'::date) $$, 'the edit is stored, name trimmed');
 SELECT results_eq($$ SELECT display_name FROM public.users WHERE uid = 'late' $$,
   $$ VALUES ('Late') $$, 'the account holder keeps their own data');
 SELECT results_eq($$ SELECT completion_completed, mobile FROM public.users WHERE uid = 'pro' $$,
