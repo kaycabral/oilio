@@ -202,9 +202,15 @@ describe('proxy — signed-in landing visit', () => {
     expect(res.headers.get('x-middleware-next')).toBe('1')
   })
 
-  it('leaves other marketing pages alone', async () => {
+  it('sends a signed-in visit to /pricing to /start too', async () => {
     fakeSupabaseAuth.keepsSession(CLAIMS)
     const res = await proxy(pageRequest('/pricing'))
+    expect(res.headers.get('location')).toBe(`${ORIGIN}/start`)
+  })
+
+  it('leaves the legal pages alone', async () => {
+    fakeSupabaseAuth.keepsSession(CLAIMS)
+    const res = await proxy(pageRequest('/terms'))
     expect(res.headers.get('location')).toBeNull()
   })
 })

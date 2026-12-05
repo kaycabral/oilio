@@ -32,8 +32,11 @@ export async function proxy(request: NextRequest) {
   return notFound
 }
 
+const SIGNED_IN_REDIRECTED_PAGES: ReadonlySet<string> = new Set(['/', '/pricing'])
+
 function isSignedInLandingVisit(request: NextRequest): boolean {
-  if (request.method !== 'GET' || request.nextUrl.pathname !== '/') return false
+  if (request.method !== 'GET' || !SIGNED_IN_REDIRECTED_PAGES.has(request.nextUrl.pathname))
+    return false
   if (request.nextUrl.searchParams.has('home')) return false
   return request.cookies
     .getAll()
