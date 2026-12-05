@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
-import { rowAction } from '../helpers/list'
 import { choosePaymentMethod } from '../helpers/select'
 import {
   seedAppointment,
@@ -83,7 +82,7 @@ test.describe('Caixa 0031 — só venda automática, gaveta removida', () => {
     await expect(saleRow).toBeVisible()
 
     await authedPage.goto('/orders?status=closed')
-    await rowAction(authedPage, /Cliente Residuo/, 'Ver detalhes')
+    await authedPage.getByRole('button', { name: /Cliente Residuo/ }).click()
     await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
     await authedPage.getByRole('button', { name: /Desfazer fechamento/ }).click()
     await expect(authedPage.getByText(/Aberta em/)).toBeVisible({ timeout: 5000 })

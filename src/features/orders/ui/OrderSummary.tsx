@@ -2,7 +2,6 @@
 
 import { type Order } from '@/domain'
 import { updateOrderMeta } from '@/features/orders/adapters/orders.actions'
-import { PAYMENT_LABEL } from '@/features/orders/core/order-detail-format'
 import { formatAmountFromCents, formatBRLFromCents } from '@cbrl/br/money'
 import {
   Field,
@@ -110,12 +109,6 @@ export function OrderSummary({
             <dd className="text-destructive tabular-nums">
               - {formatBRLFromCents(order.discountCents)}
             </dd>
-          </div>
-        ) : null}
-        {!editable && order.paymentMethod ? (
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">Pagamento</dt>
-            <dd>{PAYMENT_LABEL[order.paymentMethod]}</dd>
           </div>
         ) : null}
         <div className="border-border text-body mt-1 flex justify-between border-t pt-2 font-semibold">
