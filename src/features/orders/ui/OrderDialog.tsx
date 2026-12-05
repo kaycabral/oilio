@@ -55,6 +55,7 @@ export type OrderDetailProps = {
   commissions: Commission[]
   subscriptionCoverage: { remaining: number | null } | null
   canCancel: boolean
+  canCharge: boolean
   customers: Customer[]
   canRegisterCustomer: boolean
 }
@@ -208,6 +209,7 @@ export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose:
     commissions,
     subscriptionCoverage,
     canCancel,
+    canCharge,
     customers,
     canRegisterCustomer,
   } = props
@@ -317,24 +319,35 @@ export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose:
         )}
 
         {editable ? (
-          <OrderClosePanel
-            order={order}
-            memberByUserId={memberByUserId}
-            paymentMethod={paymentMethod}
-            confirming={confirming}
-            onConfirmingChange={setConfirming}
-            disabled={itemCount === 0 || pending}
-            onDone={refresh}
-            leading={
-              canCancel ? (
-                <CancelOrderAction orderId={order.id} disabled={pending} onCancelled={onClose} />
-              ) : null
-            }
-          />
+          <ChargeGate canCharge={canCharge}>
+            <OrderClosePanel
+              order={order}
+              memberByUserId={memberByUserId}
+              paymentMethod={paymentMethod}
+              confirming={confirming}
+              onConfirmingChange={setConfirming}
+              disabled={itemCount === 0 || pending}
+              onDone={refresh}
+              leading={
+                canCancel ? (
+                  <CancelOrderAction orderId={order.id} disabled={pending} onCancelled={onClose} />
+                ) : null
+              }
+            />
+          </ChargeGate>
         ) : (
           <ReadonlyFooter order={order} canCancel={canCancel} onDone={refresh} onClose={onClose} />
         )}
       </SheetDialogContent>
     </Dialog>
+  )
+}
+
+function ChargeGate({ canCharge, children }: { canCharge: boolean; children: React.ReactNode }) {
+  if (canCharge) return children
+  return (
+    <p className="text-muted-foreground text-ui">
+      Quem tem permissão para fechar vendas finaliza esta venda.
+    </p>
   )
 }

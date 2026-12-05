@@ -74,6 +74,12 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
         label: 'Gerenciar assinaturas',
         description: 'Assina, pausa e cancela planos dos clientes.',
       },
+      {
+        id: 'charge',
+        keys: ['canCharge'],
+        label: 'Fechar vendas',
+        description: 'Recebe o pagamento e fecha a venda.',
+      },
     ],
   },
   {

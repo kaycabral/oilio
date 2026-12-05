@@ -12,7 +12,7 @@ $$;
 CREATE FUNCTION pg_temp.perms(over jsonb) RETURNS jsonb LANGUAGE sql AS $$
   SELECT '{"canHaveAgenda":false,"canManageOwnAgenda":false,"canCreateAppointment":true,"canCancelAppointment":true,
            "canManageCustomers":false,"canManageOperators":false,"canManageCatalog":false,"canViewFinancials":false,
-           "canManagePlans":false,"canManageSubscriptions":false,"canManageBilling":false,"canBeBooked":false,
+           "canManagePlans":false,"canManageSubscriptions":false,"canManageBilling":false,"canBeBooked":false,"canCharge":true,
            "canEarnCommission":false}'::jsonb || over
 $$;
 

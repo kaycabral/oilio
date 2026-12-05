@@ -65,6 +65,7 @@ export async function loadOrderDetail(orderId: string): Promise<OrderDetailProps
     : null
 
   const canCancel = ctx.membership.permissions.canViewFinancials
+  const canCharge = hasMembershipCapability(ctx.membership, 'canCharge')
 
   return {
     order,
@@ -76,6 +77,7 @@ export async function loadOrderDetail(orderId: string): Promise<OrderDetailProps
     commissions,
     subscriptionCoverage,
     canCancel,
+    canCharge,
     customers,
     canRegisterCustomer,
   }
