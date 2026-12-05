@@ -57,7 +57,7 @@ test.describe('Order — dialog de confirmação pré-fechamento', { tag: '@crit
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Dialog/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Dialog' })).toBeVisible()
   }
 
@@ -132,6 +132,6 @@ test.describe('Order — dialog de confirmação pré-fechamento', { tag: '@crit
 
     await expect(dialog.getByRole('alert')).toContainText(/assinatura/i)
     await expect(dialog).toBeVisible()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
   })
 })

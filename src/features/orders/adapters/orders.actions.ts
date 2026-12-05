@@ -1,47 +1,24 @@
 'use server'
 
-import {
-  computeOrderTotals,
-  coverageOf,
-  type Order,
-  type OrderCoverage,
-  type OrderItem,
-} from '@/domain'
-import { parseAssignCustomerForm } from '@/features/orders/core/assign-customer-form'
-import { coverageDenialMessage } from '@/features/orders/core/coverage-result'
-import {
-  parseItemForm,
-  recalcAndPatch,
-  snapshotCatalogItem,
-} from '@/features/orders/core/order-helpers'
+import { computeOrderTotals, type Order, type OrderItem } from '@/domain'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
-import { formCents } from '@/shared/form-data'
 import { track } from '@/shared/lib/track'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getAppointmentById } from '@/shared/org/appointment-read'
-import { listCustomerIdsInUnit } from '@/shared/org/customer-read'
 import { getMemberOperationById } from '@/shared/org/member-operation-read'
 import { canActOnOwnedResource, requireCan, requireOrgCtx } from '@/shared/org/membership'
 
 import type { OrderMutationResult } from '@/features/orders/core/order-results'
 import { findOpenOrderIdForAppointment } from './order-financial-read'
 import {
-  assertMemberCanOperate,
   autoMarkCoverageDefault,
   cancelOpenOrder,
-  denyIfCannotAttributeTo,
-  denyIfNotOwnOrder,
   genItemId,
   insertOrder,
   loadOpenOrder,
-  patchOpenOrder,
-  reevaluateCoverageForItems,
-  resolveAssignedCustomerId,
-  resolveItemCoverageSubscription,
 } from './order-write-helpers'
 
 export async function startAttendance(appointmentId: string): Promise<OrderMutationResult> {
@@ -143,324 +120,6 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
   return { ok: true, orderId }
 }
 
-export async function createOrder(): Promise<OrderMutationResult> {
-  const r = await requireOrgCtx()
-  if (!r.ok) return { ok: false, error: r.error }
-
-  const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
-  if (!activeUnitId) {
-    return { ok: false, error: 'Nenhuma unidade ativa — crie uma unidade antes de vender' }
-  }
-
-  const orgId = r.ctx.membership.orgId
-  const orderId = newId()
-  const now = new Date().toISOString()
-  const order: Order = {
-    id: orderId,
-    orgId,
-    unitId: activeUnitId,
-    customerId: null,
-    appointmentId: null,
-    status: 'open',
-    items: [],
-    discountCents: 0,
-    closedAt: null,
-    paymentMethod: null,
-    subtotalCents: 0,
-    totalCents: 0,
-    createdAt: now,
-    updatedAt: now,
-  }
-  const createError = await insertOrder(order)
-  if (createError) return { ok: false, error: createError }
-
-  revalidatePath('/orders')
-  return { ok: true, orderId }
-}
-
-export async function addItemToOrder(
-  orderId: string,
-  formData: FormData,
-): Promise<OrderMutationResult> {
-  const r = await requireOrgCtx()
-  if (!r.ok) return { ok: false, error: r.error }
-
-  const parsed = parseItemForm(formData)
-  if (typeof parsed === 'string') return { ok: false, error: parsed }
-
-  const orgId = r.ctx.membership.orgId
-  const loaded = await loadOpenOrder(orgId, orderId)
-  if (typeof loaded === 'string') return { ok: false, error: loaded }
-
-  const denied = denyIfNotOwnOrder(r.ctx.membership, loaded.order.items)
-  if (denied) return denied
-
-  if (!parsed.attributedUserId) parsed.attributedUserId = r.ctx.session.uid
-
-  const attributionDenied = denyIfCannotAttributeTo(r.ctx.membership, parsed.attributedUserId)
-  if (attributionDenied) return attributionDenied
-
-  const operateError = await assertMemberCanOperate({
-    orgId,
-    attributedUserId: parsed.attributedUserId,
-    kind: parsed.kind,
-    orderUnitId: loaded.order.unitId,
-  })
-  if (operateError) return { ok: false, error: operateError }
-
-  const newItemId = genItemId()
-  const candidate: OrderItem = {
-    id: newItemId,
-    kind: parsed.kind,
-    refId: parsed.refId,
-    name: '',
-    quantity: parsed.quantity,
-    unitPriceCents: 0,
-    commission: null,
-    attributedUserId: parsed.attributedUserId,
-  }
-  const coverageResolved = await resolveItemCoverageSubscription({
-    orgId,
-    order: { ...loaded.order, items: [...loaded.order.items, candidate] },
-    target: candidate,
-    idx: loaded.order.items.length,
-  })
-  const autosetSubscriptionId = coverageResolved.covered ? coverageResolved.subscriptionId : null
-  const coverageNotice =
-    !coverageResolved.covered && coverageResolved.reason !== 'no_customer'
-      ? coverageDenialMessage(coverageResolved.reason)
-      : undefined
-
-  const catalogItem = await getCatalogItemById(orgId, parsed.refId)
-  const itemBase = snapshotCatalogItem(catalogItem, parsed, loaded.order.unitId)
-  if (typeof itemBase === 'string') return { ok: false, error: itemBase }
-  const newItem: OrderItem = { id: newItemId, ...itemBase }
-  if (autosetSubscriptionId) {
-    newItem.coverage = 'subscription'
-    newItem.subscriptionId = autosetSubscriptionId
-  }
-  const addError = await patchOpenOrder(
-    orgId,
-    orderId,
-    recalcAndPatch([...loaded.order.items, newItem], loaded.order.discountCents),
-  )
-  if (addError) return { ok: false, error: addError }
-
-  if (autosetSubscriptionId) {
-    track('order_item_coverage_autoset', {
-      org_id: orgId,
-      user_id: r.ctx.session.uid,
-      order_id: orderId,
-      item_ref_id: parsed.refId,
-      subscription_id: autosetSubscriptionId,
-    })
-  }
-
-  revalidatePath(`/orders/${orderId}`)
-  revalidatePath('/orders')
-  return { ok: true, orderId, coverageNotice }
-}
-
-export async function removeItemFromOrder(
-  orderId: string,
-  itemId: string,
-): Promise<OrderMutationResult> {
-  const r = await requireOrgCtx()
-  if (!r.ok) return { ok: false, error: r.error }
-
-  const orgId = r.ctx.membership.orgId
-  const loaded = await loadOpenOrder(orgId, orderId)
-  if (typeof loaded === 'string') return { ok: false, error: loaded }
-
-  const denied = denyIfNotOwnOrder(r.ctx.membership, loaded.order.items)
-  if (denied) return denied
-
-  const items = loaded.order.items.filter((it) => it.id !== itemId)
-  if (items.length === loaded.order.items.length) {
-    return { ok: false, error: 'Item não encontrado' }
-  }
-  if (items.length === 0) {
-    return {
-      ok: false,
-      error: 'Venda precisa de pelo menos um item — cancele a venda em vez disso',
-    }
-  }
-
-  const patch = recalcAndPatch(items, loaded.order.discountCents)
-  const removedError = await patchOpenOrder(orgId, orderId, patch)
-  if (removedError) return { ok: false, error: removedError }
-
-  revalidatePath(`/orders/${orderId}`)
-  revalidatePath('/orders')
-  return { ok: true, orderId }
-}
-
-export async function updateItemAttribution(
-  orderId: string,
-  itemId: string,
-  attributedUserId: string,
-): Promise<OrderMutationResult> {
-  const r = await requireOrgCtx()
-  if (!r.ok) return { ok: false, error: r.error }
-  if (!attributedUserId.trim()) return { ok: false, error: 'Membro atribuído é obrigatório' }
-
-  const orgId = r.ctx.membership.orgId
-  const loaded = await loadOpenOrder(orgId, orderId)
-  if (typeof loaded === 'string') return { ok: false, error: loaded }
-
-  const denied = denyIfNotOwnOrder(r.ctx.membership, loaded.order.items)
-  if (denied) return denied
-
-  const attributionDenied = denyIfCannotAttributeTo(r.ctx.membership, attributedUserId)
-  if (attributionDenied) return attributionDenied
-
-  const idx = loaded.order.items.findIndex((it) => it.id === itemId)
-  if (idx < 0) return { ok: false, error: 'Item não encontrado' }
-  const target = loaded.order.items[idx]!
-
-  const operateError = await assertMemberCanOperate({
-    orgId,
-    attributedUserId,
-    kind: target.kind,
-    orderUnitId: loaded.order.unitId,
-  })
-  if (operateError) return { ok: false, error: operateError }
-
-  const items = loaded.order.items.map((it, i) => (i === idx ? { ...it, attributedUserId } : it))
-  const patch = recalcAndPatch(items, loaded.order.discountCents)
-  const attributedError = await patchOpenOrder(orgId, orderId, patch)
-  if (attributedError) return { ok: false, error: attributedError }
-
-  revalidatePath(`/orders/${orderId}`)
-  return { ok: true, orderId }
-}
-
-export async function updateItemCoverage(
-  orderId: string,
-  itemId: string,
-  coverage: OrderCoverage,
-): Promise<OrderMutationResult> {
-  const r = await requireOrgCtx()
-  if (!r.ok) return { ok: false, error: r.error }
-
-  const orgId = r.ctx.membership.orgId
-  const loaded = await loadOpenOrder(orgId, orderId)
-  if (typeof loaded === 'string') return { ok: false, error: loaded }
-
-  const denied = denyIfNotOwnOrder(r.ctx.membership, loaded.order.items)
-  if (denied) return denied
-
-  const idx = loaded.order.items.findIndex((it) => it.id === itemId)
-  if (idx < 0) return { ok: false, error: 'Item não encontrado' }
-  const target = loaded.order.items[idx]!
-  const from = coverageOf(target)
-
-  let subscriptionId: string | null = null
-  if (coverage === 'subscription') {
-    const resolved = await resolveItemCoverageSubscription({
-      orgId,
-      order: loaded.order,
-      target,
-      idx,
-    })
-    if (!resolved.covered) {
-      return { ok: false, error: coverageDenialMessage(resolved.reason) }
-    }
-    subscriptionId = resolved.subscriptionId
-  }
-
-  const items = loaded.order.items.map((it, i) =>
-    i === idx ? { ...it, coverage, subscriptionId } : it,
-  )
-  const patch = recalcAndPatch(items, loaded.order.discountCents)
-  const changedError = await patchOpenOrder(orgId, orderId, patch)
-  if (changedError) return { ok: false, error: changedError }
-
-  if (from !== coverage) {
-    track('order_item_coverage_overridden', {
-      org_id: orgId,
-      user_id: r.ctx.session.uid,
-      order_id: orderId,
-      item_ref_id: target.refId,
-      from,
-      to: coverage,
-    })
-  }
-
-  revalidatePath(`/orders/${orderId}`)
-  return { ok: true, orderId }
-}
-
-export async function assignCustomerToOrder(
-  orderId: string,
-  formData: FormData,
-): Promise<OrderMutationResult> {
-  const r = await requireOrgCtx()
-  if (!r.ok) return { ok: false, error: r.error }
-
-  const parsed = parseAssignCustomerForm(formData)
-  if (typeof parsed === 'string') return { ok: false, error: parsed }
-
-  const orgId = r.ctx.membership.orgId
-  const loaded = await loadOpenOrder(orgId, orderId)
-  if (typeof loaded === 'string') return { ok: false, error: loaded }
-
-  const denied = denyIfNotOwnOrder(r.ctx.membership, loaded.order.items)
-  if (denied) return denied
-
-  const resolvedId = await resolveAssignedCustomerId(orgId, r.ctx.membership, parsed)
-  if ('error' in resolvedId) return { ok: false, error: resolvedId.error }
-  const customerId = resolvedId.customerId
-  if (
-    parsed.mode === 'existing' &&
-    customerId &&
-    !(await listCustomerIdsInUnit(orgId, loaded.order.unitId)).has(customerId)
-  ) {
-    return { ok: false, error: 'Cliente não encontrado nesta unidade' }
-  }
-
-  const reevaluated = await reevaluateCoverageForItems(orgId, { ...loaded.order, customerId })
-  const assignError = await patchOpenOrder(orgId, orderId, {
-    ...recalcAndPatch(reevaluated, loaded.order.discountCents),
-    customerId,
-  })
-  if (assignError) return { ok: false, error: assignError }
-
-  revalidatePath(`/orders/${orderId}`)
-  return { ok: true, orderId }
-}
-
-export async function updateOrderMeta(
-  orderId: string,
-  formData: FormData,
-): Promise<OrderMutationResult> {
-  const r = await requireOrgCtx()
-  if (!r.ok) return { ok: false, error: r.error }
-
-  const discountCents = formCents(formData, 'discount')
-  if (discountCents === null) {
-    return { ok: false, error: 'Desconto inválido' }
-  }
-  const orgId = r.ctx.membership.orgId
-  const loaded = await loadOpenOrder(orgId, orderId)
-  if (typeof loaded === 'string') return { ok: false, error: loaded }
-
-  const denied = denyIfNotOwnOrder(r.ctx.membership, loaded.order.items)
-  if (denied) return denied
-
-  const { subtotalCents } = computeOrderTotals(loaded.order.items, 0)
-  if (discountCents > subtotalCents) {
-    return { ok: false, error: 'Desconto não pode ser maior que o subtotal da venda' }
-  }
-
-  const patch = recalcAndPatch(loaded.order.items, discountCents)
-  const updatedError = await patchOpenOrder(orgId, orderId, patch)
-  if (updatedError) return { ok: false, error: updatedError }
-
-  revalidatePath(`/orders/${orderId}`)
-  return { ok: true, orderId }
-}
-
 export async function cancelOrder(orderId: string): Promise<OrderMutationResult> {
   const r = await requireCan('canViewFinancials')
   if (!r.ok) return { ok: false, error: r.error }
@@ -477,12 +136,6 @@ export async function cancelOrder(orderId: string): Promise<OrderMutationResult>
   return { ok: true, orderId }
 }
 
-export async function createOrderFormAction(): Promise<void> {
-  const res = await createOrder()
-  if (!res.ok) throw new Error(res.error)
-  redirect(`/orders?order=${res.orderId}`)
-}
-
 export async function startAttendanceFormAction(formData: FormData): Promise<void> {
   const raw = formData.get('appointmentId')
   if (typeof raw !== 'string' || raw.length === 0) {
@@ -490,5 +143,5 @@ export async function startAttendanceFormAction(formData: FormData): Promise<voi
   }
   const res = await startAttendance(raw)
   if (!res.ok) throw new Error(res.error)
-  redirect(`/orders?order=${res.orderId}`)
+  redirect(`/orders/${res.orderId}`)
 }

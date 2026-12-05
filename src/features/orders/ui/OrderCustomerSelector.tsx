@@ -4,33 +4,73 @@ import { PhoneInput } from '@/components/PhoneInput'
 import { SearchCombobox, type SearchComboboxOption } from '@/components/search-combobox'
 import { type Customer } from '@/domain'
 import { draftFromQuery } from '@/features/agenda/ui/CustomerField'
-import { assignCustomerToOrder } from '@/features/orders/adapters/orders.actions'
+import type { DraftCustomer } from '@/features/orders/core/order-draft'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Button, Field, FieldLabel, Input } from '@cbrl/design'
 import { UserRoundX } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition } from 'react'
-import { toast } from 'sonner'
+import { useMemo } from 'react'
+
+function NewCustomerFields({
+  value,
+  onChange,
+  onCancel,
+}: {
+  value: Extract<DraftCustomer, { mode: 'new' }>
+  onChange: (value: DraftCustomer) => void
+  onCancel: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor="order-new-customer-name" required>
+            Nome
+          </FieldLabel>
+          <Input
+            id="order-new-customer-name"
+            placeholder="Nome do cliente"
+            minLength={2}
+            value={value.name}
+            onChange={(e) => onChange({ ...value, name: e.target.value })}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="order-new-customer-mobile" required>
+            WhatsApp
+          </FieldLabel>
+          <PhoneInput
+            id="order-new-customer-mobile"
+            name="newCustomerMobile"
+            defaultValue={value.mobile}
+            onValueChange={(mobile) => onChange({ ...value, mobile })}
+          />
+        </Field>
+      </div>
+      <p className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+        O cliente é cadastrado ao salvar a venda.
+        <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onCancel}>
+          Buscar cliente existente
+        </Button>
+      </p>
+    </div>
+  )
+}
 
 export function OrderCustomerSelector({
-  orderId,
-  customer,
+  value,
   customerRemoved,
   customers,
   canRegisterCustomer,
   editable,
+  onChange,
 }: {
-  orderId: string
-  customer: Customer | null
+  value: DraftCustomer
   customerRemoved: boolean
   customers: Customer[]
   canRegisterCustomer: boolean
   editable: boolean
+  onChange: (value: DraftCustomer) => void
 }) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
-  const [draft, setDraft] = useState<{ name: string; mobile: string } | null>(null)
-
   const options = useMemo<SearchComboboxOption[]>(
     () =>
       [...customers]
@@ -44,26 +84,8 @@ export function OrderCustomerSelector({
     [customers],
   )
 
-  function submit(formData: FormData, onSuccess?: () => void) {
-    startTransition(async () => {
-      const res = await assignCustomerToOrder(orderId, formData)
-      if (!res.ok) {
-        toast.error(res.error)
-        return
-      }
-      onSuccess?.()
-      router.refresh()
-    })
-  }
-
-  function assign(fields: Record<string, string>, onSuccess?: () => void) {
-    const formData = new FormData()
-    for (const [key, value] of Object.entries(fields)) formData.set(key, value)
-    submit(formData, onSuccess)
-  }
-
   if (!editable) {
-    if (!customer) {
+    if (value.mode !== 'existing') {
       return (
         <p className="text-muted-foreground text-ui">
           {customerRemoved ? 'Cliente removido' : 'Venda avulsa, sem cliente vinculado.'}
@@ -72,60 +94,19 @@ export function OrderCustomerSelector({
     }
     return (
       <p className="text-ui">
-        <span className="font-medium">{customer.name}</span>
-        <span className="text-muted-foreground"> · {formatBrazilPhone(customer.mobile)}</span>
+        <span className="font-medium">{value.name}</span>
+        <span className="text-muted-foreground"> · {formatBrazilPhone(value.mobile)}</span>
       </p>
     )
   }
 
-  if (draft) {
+  if (value.mode === 'new') {
     return (
-      <form
-        action={(formData) => submit(formData, () => setDraft(null))}
-        className="flex flex-col gap-3"
-      >
-        <input type="hidden" name="customerMode" value="new" />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="order-new-customer-name" required>
-              Nome
-            </FieldLabel>
-            <Input
-              id="order-new-customer-name"
-              name="newCustomerName"
-              placeholder="Nome do cliente"
-              required
-              minLength={2}
-              defaultValue={draft.name}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="order-new-customer-mobile" required>
-              WhatsApp
-            </FieldLabel>
-            <PhoneInput
-              id="order-new-customer-mobile"
-              name="newCustomerMobile"
-              required
-              defaultValue={draft.mobile}
-            />
-          </Field>
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setDraft(null)}
-            disabled={pending}
-          >
-            Cancelar
-          </Button>
-          <Button type="submit" size="sm" pending={pending} pendingLabel="Cadastrando…">
-            Cadastrar e vincular
-          </Button>
-        </div>
-      </form>
+      <NewCustomerFields
+        value={value}
+        onChange={onChange}
+        onCancel={() => onChange({ mode: 'none' })}
+      />
     )
   }
 
@@ -139,9 +120,12 @@ export function OrderCustomerSelector({
           id="order-customer"
           name="customerId"
           options={options}
-          value={customer?.id ?? ''}
+          value={value.mode === 'existing' ? value.customerId : ''}
           onValueChange={(customerId) => {
-            if (customerId !== customer?.id) assign({ customerMode: 'existing', customerId })
+            const picked = customers.find((c) => c.id === customerId)
+            if (picked) {
+              onChange({ mode: 'existing', customerId, name: picked.name, mobile: picked.mobile })
+            }
           }}
           placeholder={customerRemoved ? 'Cliente removido — vincular outro…' : 'Vincular cliente…'}
           searchPlaceholder="Nome ou celular"
@@ -150,21 +134,20 @@ export function OrderCustomerSelector({
             canRegisterCustomer
               ? {
                   label: (q) => (q ? `Cadastrar "${q}"` : 'Cadastrar novo cliente'),
-                  onCreate: (q) => setDraft(draftFromQuery(q)),
+                  onCreate: (q) => onChange({ mode: 'new', ...draftFromQuery(q) }),
                 }
               : undefined
           }
         />
       </Field>
-      {customer || customerRemoved ? (
+      {value.mode === 'existing' ? (
         <Button
           type="button"
           variant="ghost"
           size="icon"
           aria-label="Remover cliente"
           title="Remover cliente"
-          disabled={pending}
-          onClick={() => assign({ customerMode: 'none' })}
+          onClick={() => onChange({ mode: 'none' })}
         >
           <UserRoundX aria-hidden="true" />
         </Button>

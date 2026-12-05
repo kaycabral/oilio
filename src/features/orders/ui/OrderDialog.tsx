@@ -1,37 +1,27 @@
 'use client'
 
 import {
-  hasSaleItem,
-  isOrderEditable,
   type CatalogProductItem,
   type CatalogServiceItem,
   type Commission,
   type Customer,
   type Order,
-  type OrderCoverage,
   type OrderStatus,
   type PaymentMethod,
 } from '@/domain'
-import {
-  removeItemFromOrder,
-  updateItemAttribution,
-  updateItemCoverage,
-} from '@/features/orders/adapters/orders.actions'
 import { buildCatalogOptions, statusLine } from '@/features/orders/core/order-detail-format'
+import {
+  discountCentsOf,
+  draftHasSaleItem,
+  draftTotals,
+  type DraftItem,
+  type OrderDraft,
+} from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
-import { Badge, Button, Dialog, DialogFooter, SheetDialogContent, Typography } from '@cbrl/design'
+import { Badge, Button, DialogFooter, FieldError, Typography } from '@cbrl/design'
 import { CalendarDays, ShoppingBag } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import {
-  useEffect,
-  useMemo,
-  useState,
-  useTransition,
-  type ComponentProps,
-  type ReactNode,
-} from 'react'
-import { toast } from 'sonner'
+import { useMemo, useState, useTransition, type ComponentProps, type ReactNode } from 'react'
 import { OrderAddItemForm } from './OrderAddItemForm'
 import { CancelOrderAction } from './OrderCancelAction'
 import {
@@ -42,11 +32,14 @@ import {
 } from './OrderClosePanel'
 import { OrderCommissionsTable } from './OrderCommissionsTable'
 import { OrderCustomerSelector } from './OrderCustomerSelector'
+import { useOrderDialogClose, useOrderDialogFrame } from './OrderDialogFrame'
 import { OrderItemRow } from './OrderItemRow'
 import { OrderSummary } from './OrderSummary'
+import { useOrderDraft } from './use-order-draft'
+import { useOrderSave } from './use-order-save'
 
 export type OrderDetailProps = {
-  order: Order
+  order: Order | null
   customer: Customer | null
   services: CatalogServiceItem[]
   products: CatalogProductItem[]
@@ -74,6 +67,17 @@ export const ORDER_STATUS_TONE: Record<OrderStatus, BadgeVariant> = {
   cancelled: 'destructive',
 }
 
+const FORM_ID = 'order-dialog-form'
+
+export type OrderDialogHandlers = {
+  confirmRequested: boolean
+  onConfirmRequestedChange: (confirm: boolean) => void
+  paymentMethod: PaymentMethod | ''
+  onPaymentMethodChange: (method: PaymentMethod) => void
+  onRefresh: () => void
+  onCreatedForClosing: (orderId: string) => void
+}
+
 function Section({
   title,
   aside,
@@ -93,6 +97,87 @@ function Section({
       </div>
       {children}
     </section>
+  )
+}
+
+function OrderStatusRow({ order }: { order: Order }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge variant={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Badge>
+      {order.appointmentId ? (
+        <Button asChild variant="ghost" size="xs">
+          <Link href="/agenda">
+            <CalendarDays aria-hidden="true" />
+            Agendamento vinculado
+          </Link>
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+function ItemsSection({
+  items,
+  members,
+  memberByUserId,
+  editable,
+  subscriptionCoverage,
+  notices,
+  onChange,
+  onRemove,
+  addForm,
+}: {
+  items: DraftItem[]
+  members: OrgMember[]
+  memberByUserId: Record<string, OrgMember>
+  editable: boolean
+  subscriptionCoverage: { remaining: number | null } | null
+  notices: string[]
+  onChange: (key: string, patch: Partial<DraftItem>) => void
+  onRemove: (key: string) => void
+  addForm: ReactNode
+}) {
+  return (
+    <Section
+      title="Itens"
+      aside={
+        items.length > 0 ? (
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {items.length} {items.length === 1 ? 'item' : 'itens'}
+          </span>
+        ) : null
+      }
+    >
+      {items.length > 0 ? (
+        <ul className="divide-border border-border divide-y rounded-lg border">
+          {items.map((item) => (
+            <OrderItemRow
+              key={item.key}
+              item={item}
+              members={members}
+              memberByUserId={memberByUserId}
+              editable={editable}
+              subscriptionCoverage={subscriptionCoverage}
+              onRemove={() => onRemove(item.key)}
+              onChange={(patch) => onChange(item.key, patch)}
+            />
+          ))}
+        </ul>
+      ) : (
+        <div className="border-border text-muted-foreground text-ui flex flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center">
+          <ShoppingBag className="size-5" aria-hidden="true" />
+          Nenhum item ainda. Adicione serviços ou produtos abaixo.
+        </div>
+      )}
+      {notices.length > 0 ? (
+        <ul className="text-muted-foreground text-ui flex flex-col gap-1" aria-live="polite">
+          {notices.map((notice) => (
+            <li key={notice}>{notice}</li>
+          ))}
+        </ul>
+      ) : null}
+      {addForm}
+    </Section>
   )
 }
 
@@ -119,235 +204,273 @@ function ReadonlyFooter({
   )
 }
 
-function OrderStatusRow({ order }: { order: Order }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Badge variant={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Badge>
-      {order.appointmentId ? (
-        <Button asChild variant="ghost" size="xs">
-          <Link href="/agenda">
-            <CalendarDays aria-hidden="true" />
-            Agendamento vinculado
-          </Link>
-        </Button>
-      ) : null}
-    </div>
-  )
+function dialogHeading(
+  order: Order | null,
+  savedCustomer: OrderDetailProps['customer'],
+  draftCustomer: OrderDraft['customer'],
+  confirming: boolean,
+): { title: string; description: string } {
+  const customerRemoved =
+    order?.customerId != null && savedCustomer === null && draftCustomer.mode === 'none'
+  if (confirming && order) {
+    return { title: 'Confirmar fechamento', description: closeReviewDescription(order) }
+  }
+  let title = 'Venda avulsa'
+  if (draftCustomer.mode !== 'none' && draftCustomer.name.trim()) title = draftCustomer.name
+  else if (customerRemoved) title = 'Cliente removido'
+  return {
+    title,
+    description: order ? statusLine(order) : 'Nova venda — adicione cliente e itens e salve.',
+  }
 }
 
-function ItemsSection({
+function OrderDialogFooter({
   order,
-  members,
-  memberByUserId,
+  draft,
   editable,
-  pending,
-  subscriptionCoverage,
-  onAction,
-  addForm,
+  confirming,
+  saving,
+  draftValid,
+  canSubmit,
+  canCancel,
+  canCharge,
+  memberByUserId,
+  paymentMethod,
+  close,
+  onStartClosing,
+  onConfirmRequestedChange,
+  onRefresh,
 }: {
-  order: Order
-  members: OrgMember[]
-  memberByUserId: Record<string, OrgMember>
+  order: Order | null
+  draft: OrderDraft
   editable: boolean
-  pending: boolean
-  subscriptionCoverage: { remaining: number | null } | null
-  onAction: (fn: () => Promise<{ ok: boolean; error?: string }>) => void
-  addForm: ReactNode
+  confirming: boolean
+  saving: boolean
+  draftValid: boolean
+  canSubmit: boolean
+  canCancel: boolean
+  canCharge: boolean
+  memberByUserId: Record<string, OrgMember>
+  paymentMethod: PaymentMethod | ''
+  close: () => void
+  onStartClosing: () => void
+  onConfirmRequestedChange: (confirm: boolean) => void
+  onRefresh: () => void
 }) {
-  const itemCount = order.items.length
-  return (
-    <Section
-      title="Itens"
-      aside={
-        itemCount > 0 ? (
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {itemCount} {itemCount === 1 ? 'item' : 'itens'}
-          </span>
-        ) : null
-      }
+  if (!editable) {
+    return order ? (
+      <ReadonlyFooter order={order} canCancel={canCancel} onDone={onRefresh} onClose={close} />
+    ) : null
+  }
+  const leading =
+    canCancel && order ? (
+      <CancelOrderAction orderId={order.id} disabled={saving} onCancelled={close} />
+    ) : null
+  const save = (variant: 'default' | 'outline') => (
+    <Button
+      type="submit"
+      form={FORM_ID}
+      variant={variant}
+      className="max-md:hidden"
+      disabled={!canSubmit}
+      pending={saving}
+      pendingLabel="Salvando…"
     >
-      {itemCount > 0 ? (
-        <ul className="divide-border border-border divide-y rounded-lg border">
-          {order.items.map((item) => (
-            <OrderItemRow
-              key={item.id}
-              item={item}
-              members={members}
-              memberByUserId={memberByUserId}
-              editable={editable}
-              pending={pending}
-              subscriptionCoverage={subscriptionCoverage}
-              onRemove={() => onAction(() => removeItemFromOrder(order.id, item.id))}
-              onChangeAttribution={(userId) =>
-                onAction(() => updateItemAttribution(order.id, item.id, userId))
-              }
-              onChangeCoverage={(coverage: OrderCoverage) =>
-                onAction(() => updateItemCoverage(order.id, item.id, coverage))
-              }
-            />
-          ))}
-        </ul>
-      ) : (
-        <div className="border-border text-muted-foreground text-ui flex flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center">
-          <ShoppingBag className="size-5" aria-hidden="true" />
-          Nenhum item ainda. Adicione serviços ou produtos abaixo.
-        </div>
-      )}
-      {addForm}
-    </Section>
+      Salvar
+    </Button>
+  )
+  if (!canCharge) {
+    return (
+      <DialogFooter className="items-center">
+        {leading}
+        <p className="text-muted-foreground text-ui sm:mr-auto">
+          Quem tem permissão para fechar vendas finaliza esta venda.
+        </p>
+        {save('default')}
+      </DialogFooter>
+    )
+  }
+  return (
+    <OrderClosePanel
+      order={order}
+      draft={draft}
+      memberByUserId={memberByUserId}
+      paymentMethod={paymentMethod}
+      confirming={confirming}
+      onStart={onStartClosing}
+      onCancelConfirm={() => onConfirmRequestedChange(false)}
+      disabled={draft.items.length === 0 || saving || !draftValid}
+      onDone={() => {
+        onConfirmRequestedChange(false)
+        onRefresh()
+      }}
+      leading={leading}
+      trailing={save('outline')}
+    />
   )
 }
 
-export function OrderDialog({ onClose, ...props }: OrderDetailProps & { onClose: () => void }) {
-  const {
-    order,
-    customer,
-    services,
-    products,
-    members,
-    currentUserId,
-    commissions,
-    subscriptionCoverage,
-    canCancel,
-    canCharge,
-    customers,
-    canRegisterCustomer,
-  } = props
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
-  const [confirmRequested, setConfirming] = useState(false)
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('')
-  const editable = isOrderEditable(order)
-  const confirming = confirmRequested && editable
+function PaymentOrCoverage({
+  draft,
+  paymentMethod,
+  onPaymentMethodChange,
+}: {
+  draft: OrderDraft
+  paymentMethod: PaymentMethod | ''
+  onPaymentMethodChange: (method: PaymentMethod) => void
+}) {
+  if (draftHasSaleItem(draft)) {
+    return <PaymentMethodField value={paymentMethod} onValueChange={onPaymentMethodChange} />
+  }
+  return (
+    <p className="text-muted-foreground text-ui self-end">
+      Venda 100% coberta pelo plano — fecha sem forma de pagamento.
+    </p>
+  )
+}
 
-  useEffect(() => {
-    if (!editable) setConfirming(false)
-  }, [editable])
-  const title = order.customerId ? (customer?.name ?? 'Cliente removido') : 'Venda avulsa'
-  const itemCount = order.items.length
+export function OrderDialog({
+  confirmRequested,
+  onConfirmRequestedChange,
+  paymentMethod,
+  onPaymentMethodChange,
+  onRefresh,
+  onCreatedForClosing,
+  ...props
+}: OrderDetailProps & OrderDialogHandlers) {
+  const { order, customer, members, commissions, canCancel } = props
+  const close = useOrderDialogClose()
+  const editable = order === null || order.status === 'open'
+  const [saving, startSaving] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const { draft, localDraft, changes, dirty, planCoverage, notices, ...edit } = useOrderDraft(
+    props,
+    editable,
+  )
+  const confirming = confirmRequested && props.canCharge && editable && order !== null && !dirty
 
   const memberByUserId = useMemo(
     () => Object.fromEntries(members.map((m) => [m.userId, m])),
     [members],
   )
   const catalogOptions = useMemo(
-    () => buildCatalogOptions(services, products),
-    [services, products],
+    () => buildCatalogOptions(props.services, props.products),
+    [props.services, props.products],
   )
 
-  function handle<T extends { ok: boolean; error?: string }>(fn: () => Promise<T>) {
-    startTransition(async () => {
-      const res = await fn()
-      if (!res.ok) {
-        toast.error(res.error ?? 'Erro inesperado')
-        return
-      }
-      router.refresh()
-    })
-  }
+  const { title, description } = dialogHeading(order, customer, localDraft.customer, confirming)
+  const totals = draftTotals(draft)
+  const discountCents = discountCentsOf(draft.discount)
+  const draftValid = discountCents !== null && discountCents <= totals.subtotalCents
+  const canSubmit = editable && !saving && draftValid && (dirty || order !== null)
 
-  const refresh = () => router.refresh()
+  useOrderDialogFrame({
+    title,
+    description,
+    submit:
+      editable && !confirming
+        ? { label: 'Salvar', form: FORM_ID, disabled: !canSubmit, pending: saving }
+        : undefined,
+    onDismiss: confirming ? () => onConfirmRequestedChange(false) : undefined,
+  })
+
+  const { onDone, onStartClosing } = useOrderSave({
+    order,
+    changes,
+    dirty,
+    startSaving,
+    setError,
+    close,
+    onConfirmRequestedChange,
+    onCreatedForClosing,
+  })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && (confirming ? setConfirming(false) : onClose())}>
-      <SheetDialogContent
-        title={confirming ? 'Confirmar fechamento' : title}
-        description={confirming ? closeReviewDescription(order) : statusLine(order)}
-        className="sm:max-w-2xl"
-      >
-        {confirming ? null : (
-          <div className="flex flex-col gap-6">
-            <OrderStatusRow order={order} />
+    <>
+      <form
+        id={FORM_ID}
+        className="hidden"
+        onSubmit={(e) => {
+          e.preventDefault()
+          onDone()
+        }}
+      />
+      {confirming ? null : (
+        <div className="flex flex-col gap-6">
+          {order ? <OrderStatusRow order={order} /> : null}
 
-            <Section title="Cliente">
-              <OrderCustomerSelector
-                orderId={order.id}
-                customer={customer}
-                customerRemoved={order.customerId !== null && customer === null}
-                customers={customers}
-                canRegisterCustomer={canRegisterCustomer}
-                editable={editable}
-              />
-            </Section>
-
-            <ItemsSection
-              order={order}
-              members={members}
-              memberByUserId={memberByUserId}
+          <Section title="Cliente">
+            <OrderCustomerSelector
+              value={draft.customer}
+              customerRemoved={order?.customerId != null && customer === null}
+              customers={props.customers}
+              canRegisterCustomer={props.canRegisterCustomer}
               editable={editable}
-              pending={pending}
-              subscriptionCoverage={subscriptionCoverage}
-              onAction={handle}
-              addForm={
-                editable ? (
-                  <OrderAddItemForm
-                    orderId={order.id}
-                    catalogOptions={catalogOptions}
-                    members={members}
-                    defaultUserId={currentUserId}
-                    pending={pending}
-                    onPending={startTransition}
-                    onDone={refresh}
-                  />
-                ) : null
+              onChange={edit.setCustomer}
+            />
+          </Section>
+
+          <ItemsSection
+            items={draft.items}
+            members={members}
+            memberByUserId={memberByUserId}
+            editable={editable}
+            subscriptionCoverage={planCoverage}
+            notices={notices}
+            onChange={edit.changeItem}
+            onRemove={edit.removeItem}
+            addForm={
+              editable ? (
+                <OrderAddItemForm
+                  catalogOptions={catalogOptions}
+                  members={members}
+                  defaultUserId={props.currentUserId}
+                  onAdd={edit.addItem}
+                />
+              ) : null
+            }
+          />
+
+          <Section title="Resumo">
+            <OrderSummary
+              draft={draft}
+              editable={editable}
+              onDiscountChange={edit.setDiscount}
+              paymentField={
+                <PaymentOrCoverage
+                  draft={draft}
+                  paymentMethod={paymentMethod}
+                  onPaymentMethodChange={onPaymentMethodChange}
+                />
               }
             />
+          </Section>
 
-            <Section title="Resumo">
-              <OrderSummary
-                order={order}
-                editable={editable}
-                pending={pending}
-                onPending={startTransition}
-                onDone={refresh}
-                paymentField={
-                  hasSaleItem(order.items) ? (
-                    <PaymentMethodField value={paymentMethod} onValueChange={setPaymentMethod} />
-                  ) : (
-                    <p className="text-muted-foreground text-ui self-end">
-                      Venda 100% coberta pelo plano — fecha sem forma de pagamento.
-                    </p>
-                  )
-                }
-              />
-            </Section>
+          {commissions.length > 0 ? (
+            <OrderCommissionsTable commissions={commissions} memberByUserId={memberByUserId} />
+          ) : null}
 
-            {commissions.length > 0 ? (
-              <OrderCommissionsTable commissions={commissions} memberByUserId={memberByUserId} />
-            ) : null}
-          </div>
-        )}
+          {error ? <FieldError>{error}</FieldError> : null}
+        </div>
+      )}
 
-        {editable ? (
-          <ChargeGate canCharge={canCharge}>
-            <OrderClosePanel
-              order={order}
-              memberByUserId={memberByUserId}
-              paymentMethod={paymentMethod}
-              confirming={confirming}
-              onConfirmingChange={setConfirming}
-              disabled={itemCount === 0 || pending}
-              onDone={refresh}
-              leading={
-                canCancel ? (
-                  <CancelOrderAction orderId={order.id} disabled={pending} onCancelled={onClose} />
-                ) : null
-              }
-            />
-          </ChargeGate>
-        ) : (
-          <ReadonlyFooter order={order} canCancel={canCancel} onDone={refresh} onClose={onClose} />
-        )}
-      </SheetDialogContent>
-    </Dialog>
-  )
-}
-
-function ChargeGate({ canCharge, children }: { canCharge: boolean; children: React.ReactNode }) {
-  if (canCharge) return children
-  return (
-    <p className="text-muted-foreground text-ui">
-      Quem tem permissão para fechar vendas finaliza esta venda.
-    </p>
+      <OrderDialogFooter
+        order={order}
+        draft={draft}
+        editable={editable}
+        confirming={confirming}
+        saving={saving}
+        draftValid={draftValid}
+        canSubmit={canSubmit}
+        canCancel={canCancel}
+        canCharge={props.canCharge}
+        memberByUserId={memberByUserId}
+        paymentMethod={paymentMethod}
+        close={close}
+        onStartClosing={onStartClosing}
+        onConfirmRequestedChange={onConfirmRequestedChange}
+        onRefresh={onRefresh}
+      />
+    </>
   )
 }

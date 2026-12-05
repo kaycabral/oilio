@@ -1,0 +1,70 @@
+'use client'
+
+import {
+  draftChanges,
+  hasDraftChanges,
+  hasPreviewInput,
+  initialDraft,
+  withPreview,
+  type DraftItem,
+  type OrderDraft,
+} from '@/features/orders/core/order-draft'
+import { useMemo, useState } from 'react'
+import type { OrderDetailProps } from './OrderDialog'
+import { useCoveragePreview } from './use-coverage-preview'
+
+function planCoverageOf(
+  saved: OrderDetailProps['subscriptionCoverage'],
+  preview: { subscription: OrderDetailProps['subscriptionCoverage'] } | null,
+  customerChanged: boolean,
+): OrderDetailProps['subscriptionCoverage'] {
+  if (preview) return preview.subscription
+  return customerChanged ? null : saved
+}
+
+/** @remarks Local edits of the sale plus the server's read-only coverage preview; `draft` is what the dialog shows, `changes` is what Done saves. */
+export function useOrderDraft(props: OrderDetailProps, editable: boolean) {
+  const original = useMemo(
+    () => initialDraft(props.order, props.customer),
+    [props.order, props.customer],
+  )
+  const [localDraft, setDraft] = useState<OrderDraft>(original)
+  const changes = useMemo(() => draftChanges(original, localDraft), [original, localDraft])
+  const coverageInput = useMemo(
+    () =>
+      draftChanges(original, {
+        customer: localDraft.customer,
+        items: localDraft.items,
+        discount: original.discount,
+      }),
+    [original, localDraft.customer, localDraft.items],
+  )
+  const preview = useCoveragePreview(
+    props.order?.id ?? null,
+    coverageInput,
+    editable && hasPreviewInput(localDraft) && hasDraftChanges(coverageInput),
+  )
+
+  return {
+    draft: withPreview(localDraft, preview),
+    localDraft,
+    changes,
+    dirty: hasDraftChanges(changes),
+    planCoverage: planCoverageOf(
+      props.subscriptionCoverage,
+      preview,
+      coverageInput.customer !== null,
+    ),
+    notices: preview?.notices ?? [],
+    setCustomer: (customer: OrderDraft['customer']) => setDraft((d) => ({ ...d, customer })),
+    setDiscount: (discount: string) => setDraft((d) => ({ ...d, discount })),
+    addItem: (item: DraftItem) => setDraft((d) => ({ ...d, items: [...d.items, item] })),
+    removeItem: (key: string) =>
+      setDraft((d) => ({ ...d, items: d.items.filter((i) => i.key !== key) })),
+    changeItem: (key: string, patch: Partial<DraftItem>) =>
+      setDraft((d) => ({
+        ...d,
+        items: d.items.map((i) => (i.key === key ? { ...i, ...patch } : i)),
+      })),
+  }
+}
