@@ -74,6 +74,7 @@ function webServerEnv(): Record<string, string> {
           NEXT_PUBLIC_FF_FINANCE: 'true',
           NEXT_PUBLIC_FF_COPILOT: 'true',
           NEXT_PUBLIC_FF_NOTIFICATIONS: 'true',
+          NEXT_PUBLIC_FF_AGENDA_CHECKOUT: 'true',
         }),
     PORT: String(PORT),
     HOSTNAME: '127.0.0.1',

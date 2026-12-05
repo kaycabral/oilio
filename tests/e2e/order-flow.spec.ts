@@ -56,12 +56,7 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
     await seedAttendanceFixture(org)
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await authedPage.getByRole('button', { name: /Cliente Order/ }).click()
-    await expect(authedPage.getByRole('dialog', { name: 'Editar agendamento' })).toBeVisible()
-
-    await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-
-    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
+    await agenda.finishAndCharge(/Cliente Order/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Order' })).toBeVisible()
 
     await expect(authedPage.getByRole('dialog').getByText('Corte').first()).toBeVisible()
@@ -83,21 +78,20 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
     await expect(authedPage.getByText(/PIX/)).toBeVisible()
   })
 
-  test('iniciar atendimento é idempotente: segundo clique reabre a mesma order', async ({
+  test('cobrar é idempotente: reabrir o atendimento cobra a mesma venda', async ({
     org,
     authedPage,
   }) => {
     await seedAttendanceFixture(org)
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await authedPage.getByRole('button', { name: /Cliente Order/ }).click()
-    await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
+    await agenda.finishAndCharge(/Cliente Order/)
     await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)([^/?]+)/)
     const firstUrl = authedPage.url()
 
     await agenda.goto('2026-09-08')
-    await authedPage.getByRole('button', { name: /Cliente Order/ }).click()
-    await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
+    const dialog = await agenda.openWithAction(/Cliente Order/, 'Cobrar')
+    await dialog.getByRole('button', { name: 'Cobrar', exact: true }).click()
 
     await expect(authedPage).toHaveURL(firstUrl)
   })

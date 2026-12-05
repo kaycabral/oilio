@@ -70,9 +70,25 @@ export class AgendaPage {
     return dialog
   }
 
+  async openWithAction(customerName: string | RegExp, action: string | RegExp): Promise<Locator> {
+    const dialog = this.editAppointmentDialog()
+    const button = dialog.getByRole('button', { name: action, exact: typeof action === 'string' })
+    await expect(async () => {
+      if (await dialog.isVisible()) await this.page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden({ timeout: 2000 })
+      await this.appointmentCard(customerName).click()
+      await expect(button).toBeVisible({ timeout: 2000 })
+    }).toPass({ timeout: 20_000 })
+    return dialog
+  }
+
   async startAttendance(customerName: string | RegExp): Promise<void> {
-    const dialog = await this.openAppointmentDialog(customerName)
-    await dialog.getByRole('button', { name: /Iniciar atendimento/ }).click()
+    await this.finishAndCharge(customerName)
+  }
+
+  async finishAndCharge(customerName: string | RegExp): Promise<void> {
+    const dialog = await this.openWithAction(customerName, /Finalizar e cobrar/)
+    await dialog.getByRole('button', { name: /Finalizar e cobrar/ }).click()
     await expect(this.page).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
   }
 }

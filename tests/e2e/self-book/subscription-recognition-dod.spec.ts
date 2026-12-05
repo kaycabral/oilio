@@ -118,9 +118,7 @@ test.describe(
 
       const agenda = new AgendaPage(authedPage)
       await agenda.goto('2026-09-08')
-      await authedPage.getByRole('button', { name: new RegExp(`Cliente ${ts}`) }).click()
-      await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-      await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
+      await agenda.finishAndCharge(new RegExp(`Cliente ${ts}`))
 
       await expect(
         authedPage

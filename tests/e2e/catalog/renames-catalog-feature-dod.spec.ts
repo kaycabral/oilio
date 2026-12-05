@@ -114,9 +114,7 @@ test.describe('Feature 0052 — Definition of Done (renames de catálogo, B2)', 
 
       const agenda = new AgendaPage(authedPage)
       await agenda.goto('2026-09-09')
-      await authedPage.getByRole('button', { name: new RegExp(customerName) }).click()
-      await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-      await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
+      await agenda.finishAndCharge(new RegExp(customerName))
 
       await expect(authedPage.getByText('R$ 60,00').first()).toBeVisible()
       await choosePaymentMethod(authedPage, 'pix')
