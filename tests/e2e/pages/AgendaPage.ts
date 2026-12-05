@@ -73,6 +73,6 @@ export class AgendaPage {
   async startAttendance(customerName: string | RegExp): Promise<void> {
     const dialog = await this.openAppointmentDialog(customerName)
     await dialog.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(this.page).toHaveURL(/\/orders\?order=.+/)
+    await expect(this.page).toHaveURL(/\/orders\/(?!new)[^/?]+/)
   }
 }

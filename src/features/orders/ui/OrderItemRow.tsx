@@ -1,7 +1,8 @@
 'use client'
 
-import { type OrderCoverage, type OrderItem, ORDER_COVERAGES, coverageOf } from '@/domain'
+import { ORDER_COVERAGES, type OrderItem } from '@/domain'
 import { attributionLabel } from '@/features/orders/core/order-detail-format'
+import type { DraftItem } from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
@@ -23,11 +24,12 @@ function commissionText(commission: NonNullable<OrderItem['commission']>): strin
 }
 
 function itemMeta(
-  item: OrderItem,
+  item: DraftItem,
   ctx: {
     editable: boolean
     covered: boolean
     chargedApart: boolean
+    pendingCoverage: boolean
     roleLabel: string
     attributed: OrgMember | undefined
   },
@@ -36,6 +38,7 @@ function itemMeta(
   if (!ctx.editable) parts.push(`${ctx.roleLabel}: ${ctx.attributed?.name ?? '—'}`)
   if (item.commission && !ctx.covered) parts.push(`comissão ${commissionText(item.commission)}`)
   if (ctx.chargedApart) parts.push('cobrado à parte do plano')
+  if (ctx.pendingCoverage) parts.push('plano verificado ao salvar')
   return parts
 }
 
@@ -44,35 +47,40 @@ export function OrderItemRow({
   members,
   memberByUserId,
   editable,
-  pending,
   subscriptionCoverage,
   onRemove,
-  onChangeAttribution,
-  onChangeCoverage,
+  onChange,
 }: {
-  item: OrderItem
+  item: DraftItem
   members: OrgMember[]
   memberByUserId: Record<string, OrgMember>
   editable: boolean
-  pending: boolean
   subscriptionCoverage: { remaining: number | null } | null
   onRemove: () => void
-  onChangeAttribution: (userId: string) => void
-  onChangeCoverage: (coverage: OrderCoverage) => void
+  onChange: (patch: Partial<DraftItem>) => void
 }) {
   const lineTotal = item.quantity * item.unitPriceCents
   const attributed = memberByUserId[item.attributedUserId]
-  const covered = coverageOf(item) === 'subscription'
+  const covered = item.coverage === 'subscription'
   const canCover =
     subscriptionCoverage !== null &&
     (subscriptionCoverage.remaining === null || subscriptionCoverage.remaining > 0 || covered)
-  const showCoverage = editable && subscriptionCoverage !== null
-  const chargedApart = subscriptionCoverage !== null && item.kind === 'service' && !covered
+  const showCoverage = editable && subscriptionCoverage !== null && item.persistedId !== null
+  const pendingCoverage = subscriptionCoverage !== null && item.persistedId === null
+  const chargedApart =
+    subscriptionCoverage !== null && item.kind === 'service' && !covered && !pendingCoverage
   const isService = item.kind === 'service'
   const KindIcon = isService ? Scissors : Package
   const roleLabel = attributionLabel(item.kind)
 
-  const meta = itemMeta(item, { editable, covered, chargedApart, roleLabel, attributed })
+  const meta = itemMeta(item, {
+    editable,
+    covered,
+    chargedApart,
+    pendingCoverage,
+    roleLabel,
+    attributed,
+  })
 
   return (
     <li className="flex flex-col gap-2 px-4 py-3">
@@ -102,7 +110,6 @@ export function OrderItemRow({
             size="icon-sm"
             className="-my-1 shrink-0"
             onClick={onRemove}
-            disabled={pending}
             aria-label={`Remover ${item.name}`}
             title="Remover item"
           >
@@ -115,10 +122,9 @@ export function OrderItemRow({
         <div className="flex flex-wrap items-center gap-2 pl-11">
           <Select
             value={item.attributedUserId}
-            onValueChange={(value) => onChangeAttribution(value)}
-            disabled={pending}
+            onValueChange={(attributedUserId) => onChange({ attributedUserId })}
           >
-            <SelectTrigger id={`attribution-${item.id}`} size="sm" aria-label={roleLabel}>
+            <SelectTrigger id={`attribution-${item.key}`} size="sm" aria-label={roleLabel}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -134,18 +140,17 @@ export function OrderItemRow({
           </Select>
           {showCoverage ? (
             <>
-              <Label htmlFor={`coverage-${item.id}`} className="sr-only">
+              <Label htmlFor={`coverage-${item.key}`} className="sr-only">
                 Cobertura do item
               </Label>
               <Select
-                value={coverageOf(item)}
+                value={item.coverage ?? 'sale'}
                 onValueChange={(value) => {
                   const coverage = ORDER_COVERAGES.find((c) => c === value)
-                  if (coverage) onChangeCoverage(coverage)
+                  if (coverage) onChange({ coverage })
                 }}
-                disabled={pending}
               >
-                <SelectTrigger id={`coverage-${item.id}`} size="sm">
+                <SelectTrigger id={`coverage-${item.key}`} size="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

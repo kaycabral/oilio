@@ -1,8 +1,7 @@
 'use client'
 
-import { type Order } from '@/domain'
-import { updateOrderMeta } from '@/features/orders/adapters/orders.actions'
-import { formatAmountFromCents, formatBRLFromCents } from '@cbrl/br/money'
+import { discountCentsOf, draftTotals, type OrderDraft } from '@/features/orders/core/order-draft'
+import { formatBRLFromCents } from '@cbrl/br/money'
 import {
   Field,
   FieldError,
@@ -11,109 +10,68 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@cbrl/design'
-import { useRef, useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
+import { type ReactNode } from 'react'
 
-function DiscountField({
-  orderId,
-  discountCents,
-  pending,
-  onPending,
-  onDone,
-}: {
-  orderId: string
-  discountCents: number
-  pending: boolean
-  onPending: (cb: () => void | Promise<void>) => void
-  onDone: () => void
-}) {
-  const saved = formatAmountFromCents(discountCents)
-  const [error, setError] = useState<string | null>(null)
-  const formRef = useRef<HTMLFormElement>(null)
-
-  function onSubmit(formData: FormData) {
-    if (pending) return
-    if (formData.get('discount') === saved) return
-    setError(null)
-    onPending(async () => {
-      const res = await updateOrderMeta(orderId, formData)
-      if (!res.ok) {
-        setError(res.error)
-        return
-      }
-      toast.success('Desconto aplicado')
-      onDone()
-    })
-  }
-
-  return (
-    <form ref={formRef} action={onSubmit}>
-      <Field>
-        <FieldLabel htmlFor="order-discount">Desconto</FieldLabel>
-        <InputGroup>
-          <InputGroupAddon>R$</InputGroupAddon>
-          <InputGroupInput
-            key={saved}
-            id="order-discount"
-            name="discount"
-            inputMode="decimal"
-            placeholder="0,00"
-            defaultValue={saved}
-            disabled={pending}
-            onBlur={() => formRef.current?.requestSubmit()}
-          />
-        </InputGroup>
-        {error ? <FieldError>{error}</FieldError> : null}
-      </Field>
-    </form>
-  )
+function discountError(draft: OrderDraft, subtotalCents: number): string | null {
+  const cents = discountCentsOf(draft.discount)
+  if (cents === null) return 'Desconto inválido'
+  if (cents > subtotalCents) return 'Desconto não pode ser maior que o subtotal da venda'
+  return null
 }
 
 export function OrderSummary({
-  order,
+  draft,
   editable,
-  pending,
-  onPending,
-  onDone,
+  onDiscountChange,
   paymentField,
 }: {
-  order: Order
+  draft: OrderDraft
   editable: boolean
-  pending: boolean
-  onPending: (cb: () => void | Promise<void>) => void
-  onDone: () => void
+  onDiscountChange: (discount: string) => void
   paymentField?: ReactNode
 }) {
+  const totals = draftTotals(draft)
+  const error = editable ? discountError(draft, totals.subtotalCents) : null
+
   return (
     <div className="border-border flex flex-col gap-4 rounded-lg border p-4">
       {editable ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <DiscountField
-            orderId={order.id}
-            discountCents={order.discountCents}
-            pending={pending}
-            onPending={onPending}
-            onDone={onDone}
-          />
+          <Field>
+            <FieldLabel htmlFor="order-discount">Desconto</FieldLabel>
+            <InputGroup>
+              <InputGroupAddon>R$</InputGroupAddon>
+              <InputGroupInput
+                id="order-discount"
+                name="discount"
+                inputMode="decimal"
+                placeholder="0,00"
+                value={draft.discount}
+                aria-invalid={error !== null}
+                onChange={(e) => onDiscountChange(e.target.value)}
+              />
+            </InputGroup>
+            {error ? <FieldError>{error}</FieldError> : null}
+          </Field>
           {paymentField}
         </div>
       ) : null}
       <dl className="text-ui grid gap-1">
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Subtotal</dt>
-          <dd className="tabular-nums">{formatBRLFromCents(order.subtotalCents)}</dd>
+          <dd className="tabular-nums">{formatBRLFromCents(totals.subtotalCents)}</dd>
         </div>
-        {order.discountCents > 0 ? (
+        {totals.discountCents > 0 ? (
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Desconto</dt>
             <dd className="text-destructive tabular-nums">
-              - {formatBRLFromCents(order.discountCents)}
+              - {formatBRLFromCents(totals.discountCents)}
             </dd>
           </div>
         ) : null}
         <div className="border-border text-body mt-1 flex justify-between border-t pt-2 font-semibold">
           <dt>Total</dt>
-          <dd className="tabular-nums">{formatBRLFromCents(order.totalCents)}</dd>
+          <dd className="tabular-nums">{formatBRLFromCents(totals.totalCents)}</dd>
         </div>
       </dl>
     </div>

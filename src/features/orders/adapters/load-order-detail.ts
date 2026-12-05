@@ -1,4 +1,4 @@
-import { isCatalogProduct, isCatalogService, isOrderEditable } from '@/domain'
+import { isCatalogProduct, isCatalogService, type Order } from '@/domain'
 import {
   loadActiveSubscriptionForCustomer,
   loadCommissionsForOrder,
@@ -7,6 +7,7 @@ import {
 import type { OrderDetailProps } from '@/features/orders/ui/OrderDialog'
 import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getCustomerById, listActiveCustomersInUnit } from '@/shared/org/customer-read'
 import {
   getActiveOrgContext,
@@ -17,7 +18,23 @@ import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import 'server-only'
 
-export async function loadOrderDetail(orderId: string): Promise<OrderDetailProps | null> {
+export async function loadSubscriptionCoverage(
+  orgId: string,
+  customerId: string | null,
+): Promise<{ remaining: number | null } | null> {
+  if (!customerId) return null
+  const activeSub = await loadActiveSubscriptionForCustomer(orgId, customerId)
+  if (!activeSub) return null
+  return {
+    remaining:
+      activeSub.plan.usageLimit.kind === 'count'
+        ? Math.max(0, activeSub.plan.usageLimit.quantity - activeSub.currentPeriod.consumed)
+        : null,
+  }
+}
+
+/** @remarks `orderId: null` loads an empty sale in the active unit (created only when saved). */
+export async function loadOrderDetail(orderId: string | null): Promise<OrderDetailProps | null> {
   if (!isSupabaseConfigured()) redirect('/')
 
   const session = await getSessionUser()
@@ -25,58 +42,48 @@ export async function loadOrderDetail(orderId: string): Promise<OrderDetailProps
 
   const ctx = await getActiveOrgContext(session.uid)
   if (!ctx) redirect('/onboarding')
+  const orgId = ctx.membership.orgId
 
-  const order = await loadOrderById(ctx.membership.orgId, orderId)
-  if (!order) return null
+  let order: Order | null = null
+  let unitId: string
+  if (orderId) {
+    order = await loadOrderById(orgId, orderId)
+    if (!order) return null
+    unitId = order.unitId
+  } else {
+    const { activeUnitId } = await resolveActiveUnit(ctx.membership)
+    if (!activeUnitId) return null
+    unitId = activeUnitId
+  }
+  const editable = order === null || order.status === 'open'
+  const customerId = order?.customerId ?? null
 
-  const [customer, allCatalogItems, orgMembers, commissions, activeSub] = await Promise.all([
-    order.customerId
-      ? getCustomerById(ctx.membership.orgId, order.customerId)
-      : Promise.resolve(null),
-    listCatalogItems(ctx.membership.orgId, { activeOnly: true }),
-    listOrgMembers(ctx.membership.orgId),
-    order.status === 'closed'
-      ? loadCommissionsForOrder(ctx.membership.orgId, orderId)
-      : Promise.resolve([]),
-    order.customerId
-      ? loadActiveSubscriptionForCustomer(ctx.membership.orgId, order.customerId)
-      : Promise.resolve(null),
-  ])
+  const [customer, allCatalogItems, orgMembers, commissions, subscriptionCoverage, customers] =
+    await Promise.all([
+      customerId ? getCustomerById(orgId, customerId) : Promise.resolve(null),
+      listCatalogItems(orgId, { activeOnly: true }),
+      listOrgMembers(orgId),
+      order?.status === 'closed' ? loadCommissionsForOrder(orgId, order.id) : Promise.resolve([]),
+      loadSubscriptionCoverage(orgId, customerId),
+      editable ? listActiveCustomersInUnit(orgId, unitId) : Promise.resolve([]),
+    ])
 
-  const catalogItems = allCatalogItems.filter((item) => item.unitIds.includes(order.unitId))
+  const catalogItems = allCatalogItems.filter((item) => item.unitIds.includes(unitId))
   const members = orgMembers.filter(
-    (m) => m.role === 'owner' || m.accessUnitIds === null || m.accessUnitIds.includes(order.unitId),
+    (m) => m.role === 'owner' || m.accessUnitIds === null || m.accessUnitIds.includes(unitId),
   )
-  const services = catalogItems.filter(isCatalogService)
-  const products = catalogItems.filter(isCatalogProduct)
-
-  const customers = isOrderEditable(order)
-    ? await listActiveCustomersInUnit(ctx.membership.orgId, order.unitId)
-    : []
-  const canRegisterCustomer = hasMembershipCapability(ctx.membership, 'canManageCustomers')
-
-  const subscriptionCoverage = activeSub
-    ? {
-        remaining:
-          activeSub.plan.usageLimit.kind === 'count'
-            ? Math.max(0, activeSub.plan.usageLimit.quantity - activeSub.currentPeriod.consumed)
-            : null,
-      }
-    : null
-
-  const canCancel = ctx.membership.permissions.canViewFinancials
 
   return {
     order,
     customer,
-    services,
-    products,
+    services: catalogItems.filter(isCatalogService),
+    products: catalogItems.filter(isCatalogProduct),
     members,
     currentUserId: session.uid,
     commissions,
     subscriptionCoverage,
-    canCancel,
+    canCancel: ctx.membership.permissions.canViewFinancials,
     customers,
-    canRegisterCustomer,
+    canRegisterCustomer: hasMembershipCapability(ctx.membership, 'canManageCustomers'),
   }
 }

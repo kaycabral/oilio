@@ -1,0 +1,194 @@
+import type { Customer, Order, OrderItem } from '@/domain'
+import { describe, expect, it } from 'vitest'
+import {
+  discountCentsOf,
+  draftChanges,
+  draftHasSaleItem,
+  draftTotals,
+  hasDraftChanges,
+  initialDraft,
+  type DraftItem,
+  type OrderDraft,
+} from './order-draft'
+
+function item(overrides: Partial<OrderItem> = {}): OrderItem {
+  return {
+    id: 'i1',
+    refId: 'svc-corte',
+    name: 'Corte',
+    kind: 'service',
+    quantity: 1,
+    unitPriceCents: 5000,
+    commission: null,
+    attributedUserId: 'u1',
+    ...overrides,
+  }
+}
+
+function order(
+  items: OrderItem[],
+  overrides: Partial<Pick<Order, 'customerId' | 'discountCents'>> = {},
+): Order {
+  return {
+    id: 'o1',
+    orgId: 'org',
+    unitId: 'unit',
+    customerId: null,
+    appointmentId: null,
+    status: 'open',
+    items,
+    discountCents: 0,
+    closedAt: null,
+    paymentMethod: null,
+    subtotalCents: 0,
+    totalCents: 0,
+    createdAt: '2026-12-05T10:00:00.000Z',
+    updatedAt: '2026-12-05T10:00:00.000Z',
+    ...overrides,
+  }
+}
+
+const customer: Customer = {
+  id: 'c1',
+  orgId: 'org',
+  userId: 'cu1',
+  name: 'Ana',
+  mobile: '11999990000',
+  birthDate: null,
+  avatarUrl: null,
+  hasAccount: false,
+  archivedAt: null,
+  deactivatedAt: null,
+  acquisition: null,
+  createdAt: '2026-12-05T10:00:00.000Z',
+  updatedAt: '2026-12-05T10:00:00.000Z',
+}
+
+function newLine(overrides: Partial<DraftItem> = {}): DraftItem {
+  return {
+    key: 'new-1',
+    persistedId: null,
+    kind: 'product',
+    refId: 'prd-pomada',
+    name: 'Pomada',
+    unitPriceCents: 3000,
+    quantity: 2,
+    attributedUserId: 'u2',
+    coverage: null,
+    commission: null,
+    ...overrides,
+  }
+}
+
+describe('initialDraft', () => {
+  it('starts empty for a new sale', () => {
+    expect(initialDraft(null, null)).toEqual({
+      customer: { mode: 'none' },
+      items: [],
+      discount: '',
+    })
+  })
+
+  it('mirrors a saved sale with customer, coverage and discount', () => {
+    const draft = initialDraft(
+      order([item({ coverage: 'subscription' })], { customerId: 'c1', discountCents: 1000 }),
+      customer,
+    )
+    expect(draft.customer).toEqual({
+      mode: 'existing',
+      customerId: 'c1',
+      name: 'Ana',
+      mobile: '11999990000',
+    })
+    expect(draft.items[0]).toMatchObject({ persistedId: 'i1', coverage: 'subscription' })
+    expect(draft.discount).toBe('10,00')
+  })
+
+  it('treats a removed customer as none', () => {
+    expect(initialDraft(order([], { customerId: 'gone' }), null).customer).toEqual({
+      mode: 'none',
+    })
+  })
+})
+
+describe('draftTotals', () => {
+  it('skips plan-covered lines and applies the discount', () => {
+    const draft: OrderDraft = {
+      customer: { mode: 'none' },
+      items: [...initialDraft(order([item({ coverage: 'subscription' })]), null).items, newLine()],
+      discount: '10',
+    }
+    expect(draftTotals(draft)).toEqual({
+      subtotalCents: 6000,
+      discountCents: 1000,
+      totalCents: 5000,
+    })
+    expect(draftHasSaleItem(draft)).toBe(true)
+  })
+
+  it('reads an invalid discount as zero', () => {
+    expect(discountCentsOf('abc')).toBeNull()
+    expect(discountCentsOf('  ')).toBe(0)
+    const draft: OrderDraft = { customer: { mode: 'none' }, items: [newLine()], discount: 'abc' }
+    expect(draftTotals(draft).totalCents).toBe(6000)
+  })
+})
+
+describe('draftChanges', () => {
+  const saved = order([item(), item({ id: 'i2', refId: 'prd-x', kind: 'product' })])
+  const original = initialDraft(saved, null)
+
+  it('reports nothing for an untouched draft', () => {
+    expect(hasDraftChanges(draftChanges(original, original))).toBe(false)
+  })
+
+  it('collects removals, edits, additions, customer and discount', () => {
+    const next: OrderDraft = {
+      customer: { mode: 'existing', customerId: 'c1', name: 'Ana', mobile: '1' },
+      items: [
+        { ...original.items[0]!, attributedUserId: 'u9', coverage: 'subscription' },
+        newLine(),
+      ],
+      discount: '5,00',
+    }
+    const changes = draftChanges(original, next)
+    expect(changes).toEqual({
+      customer: { mode: 'existing', customerId: 'c1' },
+      removedItemIds: ['i2'],
+      updatedItems: [{ id: 'i1', attributedUserId: 'u9', coverage: 'subscription' }],
+      addedItems: [
+        {
+          kind: 'product',
+          refId: 'prd-pomada',
+          quantity: 2,
+          attributedUserId: 'u2',
+          displayedPriceCents: 3000,
+        },
+      ],
+      discount: '5,00',
+    })
+    expect(hasDraftChanges(changes)).toBe(true)
+  })
+
+  it('unlinks the customer and clears the discount', () => {
+    const withCustomer = initialDraft(order([], { customerId: 'c1', discountCents: 500 }), customer)
+    const changes = draftChanges(withCustomer, {
+      ...withCustomer,
+      customer: { mode: 'none' },
+      discount: '',
+    })
+    expect(changes.customer).toEqual({ mode: 'none' })
+    expect(changes.discount).toBe('0')
+  })
+
+  it('keeps the same customer and registers a new one', () => {
+    const withCustomer = initialDraft(order([], { customerId: 'c1' }), customer)
+    expect(draftChanges(withCustomer, withCustomer).customer).toBeNull()
+    expect(
+      draftChanges(withCustomer, {
+        ...withCustomer,
+        customer: { mode: 'new', name: 'Bia', mobile: '11988887777' },
+      }).customer,
+    ).toEqual({ mode: 'new', name: 'Bia', mobile: '11988887777' })
+  })
+})

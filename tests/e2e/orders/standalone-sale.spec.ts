@@ -32,7 +32,7 @@ test.describe('Venda avulsa — cliente opcional (brief 0030, #1055)', { tag: '@
   test('AC-01: /orders renderiza vazia com CTA "Nova venda"', async ({ authedPage }) => {
     await authedPage.goto('/orders')
     await expect(authedPage.getByText('Nenhuma venda registrada')).toBeVisible()
-    await expect(authedPage.getByRole('button', { name: 'Nova venda' })).toBeVisible()
+    await expect(authedPage.getByRole('link', { name: 'Nova venda' })).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeHidden()
   })
 
@@ -49,9 +49,9 @@ test.describe('Venda avulsa — cliente opcional (brief 0030, #1055)', { tag: '@
     expect(await readStock(org.orgId, productId)).toBe(7)
 
     await authedPage.goto('/orders')
-    await authedPage.getByRole('button', { name: 'Nova venda' }).click()
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
 
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await expect(authedPage).toHaveURL(/\/orders\/new$/)
     await expect(authedPage.getByRole('heading', { name: 'Venda avulsa' })).toBeVisible()
     await expect(authedPage.getByText('agendamento vinculado')).toBeHidden()
 
@@ -103,7 +103,7 @@ test.describe('Venda avulsa — cliente opcional (brief 0030, #1055)', { tag: '@
     await authedPage.getByRole('button', { name: /Cliente Agendado/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
 
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Agendado' })).toBeVisible()
     await expect(authedPage.getByText('agendamento vinculado')).toBeVisible()
   })

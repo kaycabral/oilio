@@ -107,8 +107,8 @@ test.describe('Plans — consumption resolves granular by kind (#1009)', { tag: 
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: new RegExp(`Cliente Granular ${ts}`) }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
-    const orderId = new URL(authedPage.url()).searchParams.get('order')!
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
+    const orderId = new URL(authedPage.url()).pathname.split('/')[2]!
 
     await expect(
       authedPage
@@ -172,7 +172,7 @@ test.describe('Plans — consumption resolves granular by kind (#1009)', { tag: 
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: new RegExp(`Cliente Limite ${ts}`) }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
 
     await authedPage
       .getByRole('listitem')

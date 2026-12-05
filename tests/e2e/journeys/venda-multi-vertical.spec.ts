@@ -109,11 +109,11 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
 
       await authedPage.goto('/orders')
       await expect(authedPage.getByText('Nenhuma venda registrada')).toBeVisible()
-      const novaVenda = authedPage.getByRole('button', { name: 'Nova venda' })
+      const novaVenda = authedPage.getByRole('link', { name: 'Nova venda' })
       await expect(novaVenda).toBeVisible()
 
       await novaVenda.click()
-      await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+      await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
       await expect(authedPage.getByRole('heading', { name: 'Venda avulsa' })).toBeVisible()
       await expect(authedPage.getByText('agendamento vinculado')).toBeHidden()
 
@@ -175,7 +175,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await authedPage.getByRole('button', { name: /Cliente Agendado/ }).click()
       await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
 
-      await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+      await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
       await expect(authedPage.getByRole('heading', { name: 'Cliente Agendado' })).toBeVisible()
       await expect(authedPage.getByText('agendamento vinculado')).toBeVisible()
 
@@ -233,7 +233,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await agenda.goto('2026-09-08')
       await authedPage.getByRole('button', { name: /Cliente Default/ }).click()
       await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-      await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+      await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
 
       const serviceRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte' })
       await expect(serviceRow.getByRole('combobox', { name: 'Executor' })).toBeVisible()
@@ -278,18 +278,18 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       })
 
       await authedPage.goto('/orders')
-      await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-      await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+      await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+      await expect(authedPage).toHaveURL(/\/orders\/new$/)
       await authedPage.getByRole('button', { name: 'Cancelar venda' }).click()
       await authedPage
         .getByRole('alertdialog', { name: 'Cancelar esta venda?' })
         .getByRole('button', { name: 'Cancelar venda' })
         .click()
-      await expect(authedPage).not.toHaveURL(/order=/)
+      await expect(authedPage).toHaveURL(/\/orders(\?.*)?$/)
       await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()
 
-      await authedPage.getByRole('button', { name: 'Nova venda' }).click()
-      await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+      await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+      await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
       await addCatalogItemToOrder(authedPage, 'Argamassa')
       const argamassaSeller = () =>

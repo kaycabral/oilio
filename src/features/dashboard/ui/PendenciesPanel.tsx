@@ -67,7 +67,7 @@ export function PendenciesPanel({ pendencies, unitsById, customersById }: Penden
                       : 'Venda avulsa',
                     description: `${unitsById[c.unitId] ?? '—'} · ${formatHoursOpen(c.hoursOpen)}`,
                     trailing: formatBRLFromCents(c.totalCents),
-                    href: `/orders?order=${c.id}`,
+                    href: `/orders/${c.id}`,
                   })}
                 />
               </section>

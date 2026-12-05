@@ -44,7 +44,7 @@ async function startOrder(authedPage: Page): Promise<void> {
   await agenda.goto('2026-09-08')
   await authedPage.getByRole('button', { name: /Cliente Comissao/ }).click()
   await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-  await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+  await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
 }
 
 async function closeOrder(authedPage: Page): Promise<void> {
