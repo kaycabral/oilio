@@ -36,7 +36,7 @@ export function EmailOtpSignIn({ next, leading }: EmailOtpSignInProps) {
     startTransition(async () => {
       const result = await verifyEmailOtpAction(email, code)
       if (!result.ok) return setError(result.error)
-      window.location.assign(next)
+      window.location.replace(next)
     })
   }
 

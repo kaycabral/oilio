@@ -61,7 +61,7 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
 
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
 
-    await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Order' })).toBeVisible()
 
     await expect(authedPage.getByRole('dialog').getByText('Corte').first()).toBeVisible()

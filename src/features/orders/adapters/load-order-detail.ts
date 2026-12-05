@@ -83,6 +83,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     commissions,
     subscriptionCoverage,
     canCancel: ctx.membership.permissions.canViewFinancials,
+    canCharge: hasMembershipCapability(ctx.membership, 'canCharge'),
     customers,
     canRegisterCustomer: hasMembershipCapability(ctx.membership, 'canManageCustomers'),
   }

@@ -136,7 +136,7 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Agendado/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
 
     const serviceRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte' })
     await expect(serviceRow.getByRole('combobox', { name: 'Executor' })).toBeVisible()

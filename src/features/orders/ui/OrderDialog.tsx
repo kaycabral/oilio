@@ -50,6 +50,7 @@ export type OrderDetailProps = {
   commissions: Commission[]
   subscriptionCoverage: { remaining: number | null } | null
   canCancel: boolean
+  canCharge: boolean
   customers: Customer[]
   canRegisterCustomer: boolean
 }
@@ -242,6 +243,7 @@ function OrderDialogFooter({
   draftValid,
   canSubmit,
   canCancel,
+  canCharge,
   memberByUserId,
   paymentMethod,
   close,
@@ -257,6 +259,7 @@ function OrderDialogFooter({
   draftValid: boolean
   canSubmit: boolean
   canCancel: boolean
+  canCharge: boolean
   memberByUserId: Record<string, OrgMember>
   paymentMethod: PaymentMethod | ''
   close: () => void
@@ -268,6 +271,34 @@ function OrderDialogFooter({
     return order ? (
       <ReadonlyFooter order={order} canCancel={canCancel} onDone={onRefresh} onClose={close} />
     ) : null
+  }
+  const leading =
+    canCancel && order ? (
+      <CancelOrderAction orderId={order.id} disabled={saving} onCancelled={close} />
+    ) : null
+  const save = (variant: 'default' | 'outline') => (
+    <Button
+      type="submit"
+      form={FORM_ID}
+      variant={variant}
+      className="max-md:hidden"
+      disabled={!canSubmit}
+      pending={saving}
+      pendingLabel="Salvando…"
+    >
+      Salvar
+    </Button>
+  )
+  if (!canCharge) {
+    return (
+      <DialogFooter className="items-center">
+        {leading}
+        <p className="text-muted-foreground text-ui sm:mr-auto">
+          Quem tem permissão para fechar vendas finaliza esta venda.
+        </p>
+        {save('default')}
+      </DialogFooter>
+    )
   }
   return (
     <OrderClosePanel
@@ -283,24 +314,8 @@ function OrderDialogFooter({
         onConfirmRequestedChange(false)
         onRefresh()
       }}
-      leading={
-        canCancel && order ? (
-          <CancelOrderAction orderId={order.id} disabled={saving} onCancelled={close} />
-        ) : null
-      }
-      trailing={
-        <Button
-          type="submit"
-          form={FORM_ID}
-          variant="outline"
-          className="max-md:hidden"
-          disabled={!canSubmit}
-          pending={saving}
-          pendingLabel="Salvando…"
-        >
-          Salvar
-        </Button>
-      }
+      leading={leading}
+      trailing={save('outline')}
     />
   )
 }
@@ -339,7 +354,7 @@ export function OrderDialog({
   const [error, setError] = useState<string | null>(null)
   const { draft, changes, dirty, ...edit } = useOrderDraft(props)
   const editable = order === null || order.status === 'open'
-  const confirming = confirmRequested && editable && order !== null && !dirty
+  const confirming = confirmRequested && props.canCharge && editable && order !== null && !dirty
 
   const memberByUserId = useMemo(
     () => Object.fromEntries(members.map((m) => [m.userId, m])),
@@ -454,6 +469,7 @@ export function OrderDialog({
         draftValid={draftValid}
         canSubmit={canSubmit}
         canCancel={canCancel}
+        canCharge={props.canCharge}
         memberByUserId={memberByUserId}
         paymentMethod={paymentMethod}
         close={close}

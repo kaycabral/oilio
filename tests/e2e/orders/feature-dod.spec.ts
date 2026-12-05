@@ -58,7 +58,7 @@ async function openOrder(
   await agenda.goto('2026-09-08')
   await authedPage.getByRole('button', { name: /Cliente DoD/ }).click()
   await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-  await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
+  await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
   await expect(authedPage.getByRole('heading', { name: 'Cliente DoD' })).toBeVisible()
   return { subId }
 }
@@ -111,7 +111,7 @@ test.describe('Feature 0002 — Definition of Done', () => {
 
     await expect(dialog.getByRole('alert')).toContainText(/assinatura/i)
     await expect(dialog).toBeVisible()
-    await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
 
     await dialog.getByRole('button', { name: 'Cancelar' }).click()
     await chooseOption(

@@ -120,7 +120,7 @@ test.describe(
       await agenda.goto('2026-09-08')
       await authedPage.getByRole('button', { name: new RegExp(`Cliente ${ts}`) }).click()
       await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-      await expect(authedPage).toHaveURL(/\/orders\/(?!new)[^/?]+/)
+      await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
 
       await expect(
         authedPage
