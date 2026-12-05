@@ -280,7 +280,10 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await authedPage.goto('/orders')
       await authedPage.getByRole('link', { name: 'Nova venda' }).click()
       await expect(authedPage).toHaveURL(/\/orders\/new$/)
+      const newOrderDialog = authedPage.getByRole('dialog', { name: 'Venda avulsa' })
+      await expect(newOrderDialog).toBeVisible()
       await authedPage.keyboard.press('Escape')
+      await expect(newOrderDialog).toBeHidden()
       await expect(authedPage).toHaveURL(/\/orders(\?.*)?$/)
       await expect(authedPage.getByText('Nenhuma venda registrada')).toBeVisible()
 
