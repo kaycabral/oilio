@@ -7,10 +7,19 @@ import {
   markAppointmentNoShowFormAction,
   unmarkAppointmentNoShowFormAction,
 } from '@/features/agenda/adapters/agenda.actions'
+import { type CheckoutState } from '@/features/agenda/core/checkout-state'
 import { startAttendanceFormAction } from '@/features/orders/adapters/orders.actions'
 import { Button, buttonVariants } from '@cbrl/design'
 import { useActionState, useEffect } from 'react'
 import { useFormStatus } from 'react-dom'
+import { AppointmentCheckoutActions } from './AppointmentCheckoutActions'
+
+export type AppointmentCheckout = {
+  state: CheckoutState
+  orderId: string | null
+  canCharge: boolean
+  onOpenSale: (orderId: string) => void
+}
 
 const INITIAL_FORM_STATE: AppointmentFormActionState = { ok: false }
 
@@ -19,11 +28,13 @@ export function AppointmentStatusActions({
   whatsappLink,
   canMarkNoShow,
   onClose,
+  checkout = null,
 }: {
   appointment: Appointment
   whatsappLink: string | null
   canMarkNoShow: boolean
   onClose: () => void
+  checkout?: AppointmentCheckout | null
 }) {
   return (
     <>
@@ -38,7 +49,18 @@ export function AppointmentStatusActions({
         </a>
       ) : null}
 
-      {appointment.status === 'scheduled' ? (
+      {checkout ? (
+        <AppointmentCheckoutActions
+          appointmentId={appointment.id}
+          state={checkout.state}
+          orderId={checkout.orderId}
+          canCharge={checkout.canCharge}
+          onDone={onClose}
+          onOpenSale={checkout.onOpenSale}
+        />
+      ) : null}
+
+      {!checkout && appointment.status === 'scheduled' ? (
         <StartAttendanceForm appointmentId={appointment.id} />
       ) : null}
 

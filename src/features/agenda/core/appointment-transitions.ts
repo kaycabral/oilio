@@ -57,3 +57,21 @@ export function decideUnmarkNoShow(
   }
   return { ok: true, value: null }
 }
+
+export function decideStartService(
+  existing: Pick<Appointment, 'status'>,
+): TransitionDecision<null> {
+  if (existing.status !== 'scheduled') {
+    return { ok: false, error: 'Só um agendamento ainda não iniciado pode começar o atendimento' }
+  }
+  return { ok: true, value: null }
+}
+
+export function decideFinishService(
+  existing: Pick<Appointment, 'status'>,
+): TransitionDecision<null> {
+  if (existing.status !== 'scheduled' && existing.status !== 'in_service') {
+    return { ok: false, error: 'Este atendimento não pode ser finalizado' }
+  }
+  return { ok: true, value: null }
+}
