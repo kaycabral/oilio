@@ -51,7 +51,7 @@ test.describe('Venda avulsa — cliente opcional (brief 0030, #1055)', { tag: '@
     await authedPage.goto('/orders')
     await authedPage.getByRole('button', { name: 'Nova venda' }).click()
 
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
     await expect(authedPage.getByRole('heading', { name: 'Venda avulsa' })).toBeVisible()
     await expect(authedPage.getByText('agendamento vinculado')).toBeHidden()
 
@@ -103,7 +103,7 @@ test.describe('Venda avulsa — cliente opcional (brief 0030, #1055)', { tag: '@
     await authedPage.getByRole('button', { name: /Cliente Agendado/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
 
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Agendado' })).toBeVisible()
     await expect(authedPage.getByText('agendamento vinculado')).toBeVisible()
   })

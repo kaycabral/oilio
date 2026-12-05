@@ -28,6 +28,14 @@ describe('decideCancel', () => {
     const d = decideCancel(base('cancelled'), 'staff', START)
     expect(d).toEqual({ ok: false, error: 'Agendamento já está cancelado' })
   })
+
+  it.each(['in_service', 'completed'] as const)(
+    'refuses cancelling an attended booking (%s)',
+    (status) => {
+      const d = decideCancel(base(status), 'staff', START)
+      expect(d).toEqual({ ok: false, error: 'Atendimento já iniciado não pode ser cancelado' })
+    },
+  )
 })
 
 describe('decideNoShow', () => {
@@ -72,5 +80,12 @@ describe('decideUnmarkNoShow', () => {
       ok: false,
       error: 'Agendamento não está marcado como não compareceu',
     })
+  })
+})
+
+describe('decideNoShow on attended bookings', () => {
+  it.each(['in_service', 'completed'] as const)('refuses no-show once attended (%s)', (status) => {
+    const d = decideNoShow(base(status), new Date('2026-06-10T15:00:00.000Z'))
+    expect(d).toEqual({ ok: false, error: 'Cliente já foi atendido' })
   })
 })

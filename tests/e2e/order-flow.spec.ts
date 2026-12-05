@@ -61,10 +61,10 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
 
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
 
-    await expect(authedPage).toHaveURL(/\/orders\/.+/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Order' })).toBeVisible()
 
-    await expect(authedPage.getByText('Corte').first()).toBeVisible()
+    await expect(authedPage.getByRole('dialog').getByText('Corte').first()).toBeVisible()
     await expect(authedPage.getByText('R$ 50,00').first()).toBeVisible()
 
     await addCatalogItemToOrder(authedPage, 'Pomada')
@@ -92,7 +92,7 @@ test.describe('Order — caminho feliz', { tag: '@critical' }, () => {
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Order/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\/(.+)/)
+    await expect(authedPage).toHaveURL(/\/orders\?order=(.+)/)
     const firstUrl = authedPage.url()
 
     await agenda.goto('2026-09-08')

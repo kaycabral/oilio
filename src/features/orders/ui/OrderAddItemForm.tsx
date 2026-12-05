@@ -1,26 +1,35 @@
 'use client'
 
+import { SearchCombobox, type SearchComboboxOption } from '@/components/search-combobox'
 import { addItemToOrder } from '@/features/orders/adapters/orders.actions'
 import {
   attributionLabel,
   clampQuantity,
-  filterCatalog,
   type CatalogOption,
 } from '@/features/orders/core/order-detail-format'
 import type { OrgMember } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
   Button,
-  Input,
-  Label,
+  Field,
+  FieldError,
+  FieldLabel,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@cbrl/design'
+import { Minus, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
+
+function optionKey(option: Pick<CatalogOption, 'kind' | 'id'>): string {
+  return `${option.kind}:${option.id}`
+}
 
 export function OrderAddItemForm({
   orderId,
@@ -39,36 +48,45 @@ export function OrderAddItemForm({
   onPending: (cb: () => void | Promise<void>) => void
   onDone: () => void
 }) {
-  const [selected, setSelected] = useState<CatalogOption | null>(null)
+  const [selectedKey, setSelectedKey] = useState('')
+  const [attributedUserId, setAttributedUserId] = useState(defaultUserId)
   const [error, setError] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
   const [quantity, setQuantity] = useState(1)
+  const selected = catalogOptions.find((o) => optionKey(o) === selectedKey) ?? null
   const isService = selected?.kind === 'service'
-  const attributionFieldLabel = selected ? attributionLabel(selected.kind) : 'Membro'
-
-  const filteredOptions = useMemo(
-    () => filterCatalog(catalogOptions, search),
-    [catalogOptions, search],
-  )
-
+  const attributionFieldLabel = selected ? attributionLabel(selected.kind) : 'Profissional'
   const effectiveQuantity = clampQuantity(quantity, isService)
 
-  function pick(option: CatalogOption | null) {
-    setSelected(option)
-    if (option?.kind === 'service') setQuantity(1)
+  const options = useMemo<SearchComboboxOption[]>(
+    () =>
+      catalogOptions.map((o) => ({
+        value: optionKey(o),
+        label: o.name,
+        detail: `${o.kind === 'service' ? 'Serviço' : 'Produto'} · ${formatBRLFromCents(o.priceCents)}`,
+        keywords: o.code ? [o.code] : [],
+      })),
+    [catalogOptions],
+  )
+
+  function pick(key: string) {
+    setSelectedKey(key)
+    setError(null)
+    if (key.startsWith('service:')) setQuantity(1)
   }
 
-  function onSubmit(formData: FormData) {
+  function onSubmit() {
     if (pending) return
     setError(null)
     if (!selected) {
       setError('Selecione um item do catálogo')
       return
     }
+    const formData = new FormData()
     formData.set('kind', selected.kind)
     formData.set('refId', selected.id)
     formData.set('quantity', String(effectiveQuantity))
     formData.set('displayedPriceCents', String(selected.priceCents))
+    formData.set('attributedUserId', attributedUserId)
     onPending(async () => {
       const res = await addItemToOrder(orderId, formData)
       if (!res.ok) {
@@ -76,11 +94,8 @@ export function OrderAddItemForm({
         toast.error(res.error)
         return
       }
-      if (res.coverageNotice) {
-        toast.warning(res.coverageNotice)
-      }
-      setSelected(null)
-      setSearch('')
+      if (res.coverageNotice) toast.warning(res.coverageNotice)
+      setSelectedKey('')
       setQuantity(1)
       onDone()
     })
@@ -89,48 +104,27 @@ export function OrderAddItemForm({
   return (
     <form
       action={onSubmit}
-      className="border-border bg-muted/20 grid gap-3 rounded-md border p-4 sm:grid-cols-[1fr_1fr_auto_auto]"
+      aria-label="Adicionar item"
+      className="bg-muted/40 grid gap-3 rounded-lg p-3 sm:grid-cols-[minmax(0,1fr)_10rem_8rem]"
     >
-      <Input
-        type="search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Buscar item por nome ou código…"
-        className="col-span-full sm:col-span-1"
-        aria-label="Buscar item do catálogo"
-      />
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="add-item-catalog">Item do catálogo</Label>
-        <Select
-          required
-          value={selected ? `${selected.kind}:${selected.id}` : ''}
-          onValueChange={(value) => {
-            pick(catalogOptions.find((o) => `${o.kind}:${o.id}` === value) ?? null)
-          }}
-        >
-          <SelectTrigger id="add-item-catalog">
-            <SelectValue
-              placeholder={
-                filteredOptions.length === 0 ? 'Nenhum item encontrado' : 'Selecione item…'
-              }
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {filteredOptions.map((c) => (
-              <SelectItem key={`${c.kind}:${c.id}`} value={`${c.kind}:${c.id}`}>
-                {c.name}
-                {c.code ? ` · ${c.code}` : ''} · {c.kind === 'service' ? 'serviço' : 'produto'} ·{' '}
-                {formatBRLFromCents(c.priceCents)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="add-item-attribution">{attributionFieldLabel}</Label>
-        <Select name="attributedUserId" required defaultValue={defaultUserId}>
-          <SelectTrigger id="add-item-attribution">
-            <SelectValue placeholder={`${attributionFieldLabel}…`} />
+      <Field className="sm:col-span-3">
+        <FieldLabel htmlFor="add-item-catalog">Item do catálogo</FieldLabel>
+        <SearchCombobox
+          id="add-item-catalog"
+          name="catalogItem"
+          options={options}
+          value={selectedKey}
+          onValueChange={pick}
+          placeholder={options.length === 0 ? 'Catálogo vazio' : 'Buscar serviço ou produto…'}
+          searchPlaceholder="Nome ou código"
+          emptyLabel="Nenhum item encontrado."
+        />
+      </Field>
+      <Field className="sm:col-span-1">
+        <FieldLabel htmlFor="add-item-attribution">{attributionFieldLabel}</FieldLabel>
+        <Select value={attributedUserId} onValueChange={setAttributedUserId}>
+          <SelectTrigger id="add-item-attribution" className="w-full">
+            <SelectValue placeholder="Selecione…" />
           </SelectTrigger>
           <SelectContent>
             {members.map((m) => (
@@ -140,46 +134,58 @@ export function OrderAddItemForm({
             ))}
           </SelectContent>
         </Select>
-      </div>
-      <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-8 px-0"
-          disabled={isService || effectiveQuantity <= 1}
-          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-          aria-label="Diminuir quantidade"
-        >
-          −
-        </Button>
-        <Input
-          name="quantity"
-          type="number"
-          min={1}
-          max={999}
-          value={effectiveQuantity}
-          onChange={(e) => setQuantity(Number(e.target.value) || 1)}
-          disabled={isService}
-          className="w-16 text-center"
-          aria-label="Quantidade"
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-8 px-0"
-          disabled={isService || effectiveQuantity >= 999}
-          onClick={() => setQuantity((q) => Math.min(999, q + 1))}
-          aria-label="Aumentar quantidade"
-        >
-          +
-        </Button>
-      </div>
-      <Button type="submit" pending={pending} pendingLabel="Adicionando…">
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="add-item-quantity">Qtd.</FieldLabel>
+        <InputGroup>
+          <InputGroupAddon>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              disabled={isService || effectiveQuantity <= 1}
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              aria-label="Diminuir quantidade"
+            >
+              <Minus aria-hidden="true" />
+            </Button>
+          </InputGroupAddon>
+          <InputGroupInput
+            id="add-item-quantity"
+            type="number"
+            min={1}
+            max={999}
+            value={effectiveQuantity}
+            onChange={(e) => setQuantity(Number(e.target.value) || 1)}
+            disabled={isService}
+            className="text-center tabular-nums"
+            aria-label="Quantidade"
+          />
+          <InputGroupAddon align="inline-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              disabled={isService || effectiveQuantity >= 999}
+              onClick={() => setQuantity((q) => Math.min(999, q + 1))}
+              aria-label="Aumentar quantidade"
+            >
+              <Plus aria-hidden="true" />
+            </Button>
+          </InputGroupAddon>
+        </InputGroup>
+      </Field>
+      <Button
+        type="submit"
+        className="self-end"
+        disabled={!selected}
+        pending={pending}
+        pendingLabel="Adicionando…"
+      >
+        <Plus aria-hidden="true" />
         Adicionar item
       </Button>
-      {error ? <p className="text-destructive text-ui col-span-full">{error}</p> : null}
+      {error ? <FieldError className="sm:col-span-3">{error}</FieldError> : null}
     </form>
   )
 }

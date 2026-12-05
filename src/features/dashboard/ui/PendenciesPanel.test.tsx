@@ -40,7 +40,7 @@ describe('PendenciesPanel', () => {
     expect(screen.getByText('Centro · 30h em aberto')).toBeInTheDocument()
     expect(screen.getByText(/R\$\s?100,00/)).toBeInTheDocument()
     const link = screen.getByRole('link', { name: /Alice/ })
-    expect(link).toHaveAttribute('href', '/orders/cm1')
+    expect(link).toHaveAttribute('href', '/orders?order=cm1')
   })
 
   it('renders multi-day order as "N dias em aberto"', () => {

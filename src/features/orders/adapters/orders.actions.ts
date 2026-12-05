@@ -60,9 +60,6 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
   if (appointment.status === 'cancelled') {
     return { ok: false, error: 'Agendamento cancelado — abra um novo' }
   }
-  if (appointment.status === 'completed') {
-    return { ok: false, error: 'Atendimento já concluído' }
-  }
   if (appointment.status === 'no_show') {
     return { ok: false, error: 'Cliente marcado como ausente' }
   }
@@ -70,6 +67,9 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
   const existingOrderId = await findOpenOrderIdForAppointment(orgId, appointmentId)
   if (existingOrderId) {
     return { ok: true, orderId: existingOrderId }
+  }
+  if (appointment.status === 'completed') {
+    return { ok: false, error: 'Atendimento já concluído' }
   }
 
   const [service, memberOperation] = await Promise.all([
@@ -480,7 +480,7 @@ export async function cancelOrder(orderId: string): Promise<OrderMutationResult>
 export async function createOrderFormAction(): Promise<void> {
   const res = await createOrder()
   if (!res.ok) throw new Error(res.error)
-  redirect(`/orders/${res.orderId}`)
+  redirect(`/orders?order=${res.orderId}`)
 }
 
 export async function startAttendanceFormAction(formData: FormData): Promise<void> {
@@ -490,5 +490,5 @@ export async function startAttendanceFormAction(formData: FormData): Promise<voi
   }
   const res = await startAttendance(raw)
   if (!res.ok) throw new Error(res.error)
-  redirect(`/orders/${res.orderId}`)
+  redirect(`/orders?order=${res.orderId}`)
 }

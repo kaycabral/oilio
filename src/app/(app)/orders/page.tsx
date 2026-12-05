@@ -1,3 +1,4 @@
+import { loadOrderDetail } from '@/features/orders/adapters/load-order-detail'
 import { loadOrdersPage } from '@/features/orders/adapters/load-orders'
 import { OrdersList } from '@/features/orders/ui/OrdersList'
 import { EmptyState, Main, PageHeader } from '@cbrl/design'
@@ -8,10 +9,14 @@ import { connection } from 'next/server'
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string }>
+  searchParams: Promise<{ status?: string; q?: string; order?: string }>
 }) {
   await connection()
-  const data = await loadOrdersPage(await searchParams)
+  const params = await searchParams
+  const [data, openOrder] = await Promise.all([
+    loadOrdersPage(params),
+    params.order ? loadOrderDetail(params.order) : Promise.resolve(null),
+  ])
 
   if (data.kind === 'no-unit') {
     return (
@@ -37,6 +42,7 @@ export default async function OrdersPage({
         filter={filter}
         searchQuery={searchQuery}
         isFiltered={state === 'filtered-empty'}
+        openOrder={openOrder}
       />
     </Main>
   )
