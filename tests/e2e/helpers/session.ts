@@ -1873,11 +1873,56 @@ async function upsertUnitsPii(orgId: string, unitId: string, pii: UnitPii): Prom
   must(await adminDb().from('units').update(unitPiiToRow(pii)).eq('org_id', orgId).eq('id', unitId))
 }
 
+async function ensureUserRow(uid: string): Promise<void> {
+  const now = new Date().toISOString()
+  must(
+    await adminDb().from('users').upsert(
+      {
+        uid,
+        email: null,
+        display_name: null,
+        email_verified: false,
+        completion_completed: false,
+        created_at: now,
+        updated_at: now,
+      },
+      { onConflict: 'uid', ignoreDuplicates: true },
+    ),
+  )
+}
+
+async function alignOrgOwner(membership: Membership): Promise<void> {
+  const org = must(
+    await adminDb().from('orgs').select('owner_user_id').eq('org_id', membership.orgId).single(),
+  )
+  const isOwner = org.owner_user_id === membership.userId
+  if (membership.role === 'owner' && !isOwner) {
+    must(
+      await adminDb()
+        .from('orgs')
+        .update({ owner_user_id: membership.userId })
+        .eq('org_id', membership.orgId),
+    )
+  } else if (membership.role !== 'owner' && isOwner) {
+    const successor = `e2e-owner-${uniqueSuffix()}`
+    await ensureUserRow(successor)
+    must(
+      await adminDb()
+        .from('orgs')
+        .update({ owner_user_id: successor })
+        .eq('org_id', membership.orgId),
+    )
+  }
+}
+
 async function seedMembershipDoc(membership: Membership): Promise<void> {
+  await ensureUserRow(membership.userId)
+  await alignOrgOwner(membership)
   must(await adminDb().from('memberships').insert(membershipToRow(membership)))
 }
 
 async function writeMembership(membership: Membership): Promise<void> {
+  await alignOrgOwner(membership)
   must(
     await adminDb()
       .from('memberships')
@@ -1889,6 +1934,7 @@ async function writeMembership(membership: Membership): Promise<void> {
 
 async function seedMemberOperationDoc(_orgId: string, doc: StoredMemberOperation): Promise<void> {
   const db = adminDb()
+  await ensureUserRow(doc.userId)
   must(await db.from('member_operations').insert(memberOperationToRow(doc)))
   const units = memberOperationUnitRows(doc)
   if (units.length > 0) must(await db.from('member_operation_units').insert(units))
@@ -1897,6 +1943,7 @@ async function seedMemberOperationDoc(_orgId: string, doc: StoredMemberOperation
 }
 
 async function seedCustomerDoc(_orgId: string, doc: StoredCustomer): Promise<void> {
+  if (doc.userId) await ensureUserRow(doc.userId)
   must(await adminDb().from('customers').insert(customerToRow(doc)))
 }
 
