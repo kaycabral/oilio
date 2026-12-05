@@ -58,5 +58,8 @@ describe('agendaRules', () => {
     }
     expect(agendaRules(base).bookableAt('ana', 600)).toBe(false)
     expect(agendaRules({ ...base, allowPast: true }).bookableAt('ana', 600)).toBe(true)
+    const moved = { id: 'm', durationMinutes: 30 }
+    expect(agendaRules(base).canDropAt(moved, 'ana', 600)).toBe(false)
+    expect(agendaRules({ ...base, allowPast: true }).canDropAt(moved, 'ana', 600)).toBe(true)
   })
 })
