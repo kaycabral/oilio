@@ -3,7 +3,7 @@
 import { PAYMENT_METHODS, type PaymentMethod } from '@/domain'
 import { Skeleton } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { OrderDialog, type OrderDetailProps } from './OrderDialog'
 
 function paymentMethodOf(raw: string): PaymentMethod | '' {
@@ -20,6 +20,12 @@ export function OrderDialogRoute({
   const [confirmRequested, setConfirmRequested] = useState(initialConfirm)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>(() =>
     paymentMethodOf(initialPaymentMethod),
+  )
+  useLayoutEffect(
+    () => () => {
+      setConfirmRequested(false)
+    },
+    [],
   )
   const status = detail.order?.status ?? null
   const [seenStatus, setSeenStatus] = useState(status)
