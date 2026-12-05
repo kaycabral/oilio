@@ -1,5 +1,6 @@
 import { LoginForm } from '@/components/LoginForm'
 import { getSessionUser } from '@/shared/auth/session'
+import { toRoute } from '@/shared/routes'
 import { safeNext } from '@cbrl/next'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
@@ -12,7 +13,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   if (await getSessionUser()) {
     const { next } = await searchParams
-    redirect(safeNext(next, '/dashboard'))
+    redirect(toRoute(safeNext(next, '/dashboard')))
   }
 
   return (
