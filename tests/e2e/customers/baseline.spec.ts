@@ -2,11 +2,20 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '../fixtures'
 import { listItem, rowAction } from '../helpers/list'
-import { seedCustomer, seedCustomerShadowForUser, uniqueWhatsapp } from '../helpers/session'
+import {
+  patchUser,
+  seedCustomer,
+  seedCustomerShadowForUser,
+  uniqueWhatsapp,
+} from '../helpers/session'
+
+const DEGENERATE_NAME = `Avulso ${randomUUID().slice(0, 8)}`
 
 async function seedDegenerateCustomer(orgId: string): Promise<string> {
-  const missingUserId = `e2e-missing-user-${randomUUID()}`
-  return await seedCustomerShadowForUser(orgId, missingUserId)
+  const userId = `e2e-bare-user-${randomUUID()}`
+  const customerId = await seedCustomerShadowForUser(orgId, userId)
+  await patchUser(userId, { display_name: DEGENERATE_NAME }, new Date().toISOString())
+  return customerId
 }
 
 test.describe('Customers — baseline (#17)', () => {
@@ -54,7 +63,7 @@ test.describe('Customers — baseline (#17)', () => {
     })
   })
 
-  test('dado degenerado (cliente avulso sem user/tags/id) renderiza e exclui', async ({
+  test('dado degenerado (cliente avulso sem WhatsApp, tags nem conta) renderiza e exclui', async ({
     org,
     authedPage,
   }) => {
@@ -62,13 +71,13 @@ test.describe('Customers — baseline (#17)', () => {
 
     await authedPage.goto('/customers')
     await expect(authedPage.getByRole('heading', { name: 'Clientes' })).toBeVisible()
-    await expect(authedPage.getByText('(usuário não encontrado)')).toBeVisible()
+    await expect(authedPage.getByText(DEGENERATE_NAME)).toBeVisible()
 
-    await rowAction(authedPage, /usuário não encontrado/, 'Excluir')
+    await rowAction(authedPage, DEGENERATE_NAME, 'Excluir')
     const dialog = authedPage.getByRole('alertdialog')
-    await dialog.getByRole('textbox').fill('(usuário não encontrado)')
+    await dialog.getByRole('textbox').fill(DEGENERATE_NAME)
     await dialog.getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, /usuário não encontrado/)).toBeHidden({
+    await expect(listItem(authedPage, DEGENERATE_NAME)).toBeHidden({
       timeout: 5000,
     })
   })
