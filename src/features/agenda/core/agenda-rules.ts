@@ -55,7 +55,7 @@ export function agendaRules(args: {
       canDropAppointment({
         startMin,
         durationMinutes: appointment.durationMinutes,
-        nowMin,
+        nowMin: args.allowPast === true ? null : nowMin,
         window,
         dayHours,
         hasBusinessHours,
