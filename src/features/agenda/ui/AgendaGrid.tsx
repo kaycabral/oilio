@@ -86,6 +86,8 @@ function computeOffHoursBands(dayHours: readonly HoursRange[], hasBusinessHours:
 
 const STATUS_STYLES: Record<Appointment['status'], string> = {
   scheduled: 'bg-info-muted border-info/40 border-l-4 border-l-info text-info-muted-foreground',
+  in_service:
+    'bg-warning-muted border-warning/40 border-l-4 border-l-warning text-warning-muted-foreground',
   completed:
     'bg-success-muted border-success/40 border-l-4 border-l-success text-success-muted-foreground',
   cancelled: 'bg-muted border-muted-foreground/30 text-muted-foreground line-through opacity-60',

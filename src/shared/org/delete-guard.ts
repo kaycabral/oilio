@@ -27,7 +27,7 @@ async function readScheduledAppointments(
       .select('*')
       .eq('org_id', orgId)
       .eq(column, id)
-      .eq('status', 'scheduled'),
+      .in('status', ['scheduled', 'in_service']),
   )
   return rows.map(appointmentFromRow)
 }

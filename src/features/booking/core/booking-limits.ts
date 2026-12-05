@@ -13,7 +13,7 @@ export type BookingLimitsCheck =
       message: string
     }
 
-const ACTIVE_STATUSES: Appointment['status'][] = ['scheduled', 'completed']
+const ACTIVE_STATUSES: Appointment['status'][] = ['scheduled', 'in_service', 'completed']
 
 export function evaluateBookingLimits(args: {
   appointments: Appointment[]
