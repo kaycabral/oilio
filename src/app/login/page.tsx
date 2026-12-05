@@ -6,19 +6,22 @@ import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 
-type LoginPageProps = { searchParams: Promise<{ next?: string | string[] }> }
+type SearchParams = Promise<{ next?: string | string[] }>
 
-export default async function LoginPage({ searchParams }: LoginPageProps) {
-  if (!isSupabaseConfigured()) redirect('/')
-
+async function SignedOutOnly({ searchParams }: { searchParams: SearchParams }) {
   if (await getSessionUser()) {
     const { next } = await searchParams
     redirect(toRoute(safeNext(next, '/dashboard')))
   }
+  return <LoginForm />
+}
+
+export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
+  if (!isSupabaseConfigured()) redirect('/')
 
   return (
     <Suspense fallback={null}>
-      <LoginForm />
+      <SignedOutOnly searchParams={searchParams} />
     </Suspense>
   )
 }
