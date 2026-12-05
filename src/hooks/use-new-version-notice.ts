@@ -21,24 +21,33 @@ async function servedVersion(): Promise<unknown> {
   }
 }
 
-/** @remarks Checks for a newer deploy on focus and every few minutes; when one is live, keeps a blue toast up until the user reloads. */
+function reload(): void {
+  toast.dismiss(TOAST_ID)
+  window.location.reload()
+}
+
+/** @remarks Checks for a newer deploy on focus, on a bfcache restore and every few minutes. The blue toast can always be swiped away (it comes back on a later check, never sooner than the interval), so it never blocks the screen. */
 export function useNewVersionNotice(): void {
   useEffect(() => {
     const running = appVersion()
     if (!running) return
-    let notified = false
+    let showing = false
+    let quietUntil = 0
 
     const check = async () => {
-      if (notified || document.visibilityState !== 'visible') return
+      if (showing || Date.now() < quietUntil || document.visibilityState !== 'visible') return
       if (!isNewerBuild(running, await servedVersion())) return
-      notified = true
+      showing = true
       toast('Nova versão do Oilio disponível', {
         id: TOAST_ID,
         description: 'Atualize para usar as últimas melhorias.',
         duration: Infinity,
-        dismissible: false,
         className: INTERACTIVE_TOAST,
-        action: { label: 'Atualizar', onClick: () => window.location.reload() },
+        action: { label: 'Atualizar', onClick: reload },
+        onDismiss: () => {
+          showing = false
+          quietUntil = Date.now() + CHECK_EVERY_MS
+        },
       })
     }
 
@@ -46,10 +55,12 @@ export function useNewVersionNotice(): void {
     const id = window.setInterval(onVisible, CHECK_EVERY_MS)
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('focus', onVisible)
+    window.addEventListener('pageshow', onVisible)
     return () => {
       window.clearInterval(id)
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('focus', onVisible)
+      window.removeEventListener('pageshow', onVisible)
     }
   }, [])
 }

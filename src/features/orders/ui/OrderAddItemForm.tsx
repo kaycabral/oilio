@@ -1,12 +1,12 @@
 'use client'
 
 import { SearchCombobox, type SearchComboboxOption } from '@/components/search-combobox'
-import { addItemToOrder } from '@/features/orders/adapters/orders.actions'
 import {
   attributionLabel,
   clampQuantity,
   type CatalogOption,
 } from '@/features/orders/core/order-detail-format'
+import type { DraftItem } from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
@@ -25,28 +25,21 @@ import {
 } from '@cbrl/design'
 import { Minus, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 
 function optionKey(option: Pick<CatalogOption, 'kind' | 'id'>): string {
   return `${option.kind}:${option.id}`
 }
 
 export function OrderAddItemForm({
-  orderId,
   catalogOptions,
   members,
   defaultUserId,
-  pending,
-  onPending,
-  onDone,
+  onAdd,
 }: {
-  orderId: string
   catalogOptions: CatalogOption[]
   members: OrgMember[]
   defaultUserId: string
-  pending: boolean
-  onPending: (cb: () => void | Promise<void>) => void
-  onDone: () => void
+  onAdd: (item: DraftItem) => void
 }) {
   const [selectedKey, setSelectedKey] = useState('')
   const [attributedUserId, setAttributedUserId] = useState(defaultUserId)
@@ -75,30 +68,25 @@ export function OrderAddItemForm({
   }
 
   function onSubmit() {
-    if (pending) return
     setError(null)
     if (!selected) {
       setError('Selecione um item do catálogo')
       return
     }
-    const formData = new FormData()
-    formData.set('kind', selected.kind)
-    formData.set('refId', selected.id)
-    formData.set('quantity', String(effectiveQuantity))
-    formData.set('displayedPriceCents', String(selected.priceCents))
-    formData.set('attributedUserId', attributedUserId)
-    onPending(async () => {
-      const res = await addItemToOrder(orderId, formData)
-      if (!res.ok) {
-        setError(res.error)
-        toast.error(res.error)
-        return
-      }
-      if (res.coverageNotice) toast.warning(res.coverageNotice)
-      setSelectedKey('')
-      setQuantity(1)
-      onDone()
+    onAdd({
+      key: `new-${crypto.randomUUID()}`,
+      persistedId: null,
+      kind: selected.kind,
+      refId: selected.id,
+      name: selected.name,
+      unitPriceCents: selected.priceCents,
+      quantity: effectiveQuantity,
+      attributedUserId,
+      coverage: null,
+      commission: null,
     })
+    setSelectedKey('')
+    setQuantity(1)
   }
 
   return (
@@ -175,13 +163,7 @@ export function OrderAddItemForm({
           </InputGroupAddon>
         </InputGroup>
       </Field>
-      <Button
-        type="submit"
-        className="self-end"
-        disabled={!selected}
-        pending={pending}
-        pendingLabel="Adicionando…"
-      >
+      <Button type="submit" className="self-end" disabled={!selected}>
         <Plus aria-hidden="true" />
         Adicionar item
       </Button>

@@ -58,7 +58,7 @@ test.describe('Order — ciclo de vida event-first (#1018)', { tag: '@critical' 
     await agenda.goto('2026-09-08')
     await authedPage.getByRole('button', { name: /Cliente Ciclo/ }).click()
     await authedPage.getByRole('button', { name: /Iniciar atendimento/ }).click()
-    await expect(authedPage).toHaveURL(/\/orders\?order=.+/)
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
     const orderUrl = authedPage.url()
     await expect(authedPage.getByText('R$ 50,00').first()).toBeVisible()
 
@@ -84,7 +84,7 @@ test.describe('Order — ciclo de vida event-first (#1018)', { tag: '@critical' 
     await expect(
       authedPage.getByText(/desconto não pode ser maior que o subtotal/i).first(),
     ).toBeVisible()
-    await expect(authedPage.getByText('R$ 70,00').first()).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Salvar' })).toBeDisabled()
 
     await authedPage.locator('input[name="discount"]').fill('10')
     await authedPage.locator('input[name="discount"]').press('Enter')
@@ -102,7 +102,7 @@ test.describe('Order — ciclo de vida event-first (#1018)', { tag: '@critical' 
       .getByRole('alertdialog', { name: 'Cancelar esta venda?' })
       .getByRole('button', { name: 'Cancelar venda' })
       .click()
-    await expect(authedPage).not.toHaveURL(/order=/)
+    await expect(authedPage).toHaveURL(/\/orders(\?.*)?$/)
     await authedPage.goto(orderUrl)
     await expect(authedPage.getByText(/Cancelada em/)).toBeVisible()
   })
