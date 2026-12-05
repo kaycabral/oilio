@@ -342,7 +342,9 @@ export function AgendaView({
               canCreate && (date >= today || appointmentGrid?.allowPast) ? blockRange : undefined
             }
             onSelectBlock={canCreate ? setSelectedBlock : undefined}
-            onMoveAppointment={canCreate && date >= today ? moving.move : undefined}
+            onMoveAppointment={
+              canCreate && (date >= today || appointmentGrid?.allowPast) ? moving.move : undefined
+            }
             selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
             selectedDurationMinutes={slotDuration}
             scrollToNowKey={scrollToNowKey}
