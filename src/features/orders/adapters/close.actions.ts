@@ -24,7 +24,7 @@ const RPC_ERRORS: Record<string, string> = {
   order_not_found: 'Venda não encontrada',
   order_not_open: 'Venda já foi fechada ou cancelada',
   order_not_owned: 'Você só pode fechar comandas atribuídas a você',
-  charge_not_allowed: 'Seu cargo não tem permissão para cobrar',
+  charge_not_allowed: 'Seu cargo não tem permissão para fechar vendas',
   order_without_items: 'Venda sem itens de venda nem consumo de assinatura',
   payment_method_required: 'Forma de pagamento é obrigatória para itens de venda',
   subscription_not_active: 'Cliente não possui assinatura ativa para o consumo marcado',

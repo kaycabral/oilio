@@ -77,8 +77,8 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
       {
         id: 'charge',
         keys: ['canCharge'],
-        label: 'Cobrar (caixa)',
-        description: 'Fecha comandas e registra o pagamento.',
+        label: 'Fechar vendas',
+        description: 'Recebe o pagamento e fecha a venda.',
       },
     ],
   },

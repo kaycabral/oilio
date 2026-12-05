@@ -210,7 +210,7 @@ export function OrderDetail({
 
       {editable && !canCharge ? (
         <p className="text-muted-foreground text-ui">
-          Quem tem permissão de caixa fecha esta comanda.
+          Quem tem permissão para fechar vendas finaliza esta venda.
         </p>
       ) : null}
 
