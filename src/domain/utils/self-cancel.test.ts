@@ -7,7 +7,7 @@ const policy2h: CancellationPolicy = { enabled: true, minNoticeMinutes: 120 }
 
 function apptAt(
   startAt: string,
-  status: 'scheduled' | 'cancelled' | 'completed' | 'no_show' = 'scheduled',
+  status: 'scheduled' | 'in_service' | 'cancelled' | 'completed' | 'no_show' = 'scheduled',
 ) {
   return { startAt, status } as const
 }
@@ -61,6 +61,17 @@ describe('canCustomerCancelAppointment', () => {
     expect(r.ok).toBe(false)
     if (r.ok) return
     expect(r.reason).toBe('already_completed')
+  })
+
+  it('rejects an appointment already in service', () => {
+    const r = canCustomerCancelAppointment(
+      apptAt('2026-06-02T12:00:00.000Z', 'in_service'),
+      policyOff,
+      NOW,
+    )
+    expect(r.ok).toBe(false)
+    if (r.ok) return
+    expect(r.reason).toBe('already_in_service')
   })
 
   it('rejects already-no-show', () => {
