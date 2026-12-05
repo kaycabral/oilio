@@ -36,7 +36,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { AgendaBlockActions } from './AgendaBlockActions'
-import { appointmentCheckout, ToChargeChip, useToChargeIds } from './AgendaCheckout'
+import { appointmentCheckout, ToChargeChip, useNowMs, useToChargeIds } from './AgendaCheckout'
 import { AgendaGrid, type AgendaBlockPick, type AgendaRange, type AgendaSlot } from './AgendaGrid'
 import { AppointmentDialog } from './AppointmentDialog'
 import { useAgendaLiveUpdates } from './use-agenda-live-updates'
@@ -143,7 +143,8 @@ export function AgendaView({
   const [scrollToNowKey, setScrollToNowKey] = useState(0)
   const atNow = date === today && nowAligned
   const [highlightToCharge, setHighlightToCharge] = useState(false)
-  const toChargeIds = useToChargeIds(checkoutFlow, appointments, orderLinks)
+  const nowMs = useNowMs()
+  const toChargeIds = useToChargeIds(checkoutFlow, appointments, orderLinks, nowMs)
 
   function goToNow() {
     if (date === today) setScrollToNowKey((k) => k + 1)
@@ -233,7 +234,13 @@ export function AgendaView({
   }
 
   const checkout = checkoutFlow
-    ? appointmentCheckout(selectedAppointment, orderLinks, canCharge, openSale)
+    ? appointmentCheckout({
+        appointment: selectedAppointment,
+        orderLinks,
+        canCharge,
+        onOpenSale: openSale,
+        nowMs: nowMs ?? 0,
+      })
     : null
 
   return (
