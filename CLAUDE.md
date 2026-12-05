@@ -101,7 +101,7 @@ Tabelas de estado são a fonte de verdade — sem event sourcing (ADR [`0022`](d
 
 Papéis: `owner`, `manager`, `professional`, `receptionist`.
 
-- **Cargos por org** (`org_roles`, Configurações → Cargos e permissões): 3 padrão editáveis (Gerente/Recepção/Profissional) + cargos criados. `memberships.role_id` aponta o cargo; `memberships.permissions` é cache sincronizado por trigger (o `private.can` não muda) e `memberships.role` vira o tipo derivado das flags (`canManageOperators` → manager, senão `canHaveAgenda` → member_operator, senão receptionist). Escrita só pelas RPCs `create/update/duplicate/restore/delete_org_role` e `assign_member_role`.
+- **Cargos por org** (`org_roles`, Configurações → Cargos e permissões): 3 padrão editáveis (Gerente/Recepção/Profissional) + cargos criados. `memberships.role_id` aponta o cargo; `memberships.permissions` é cache sincronizado por trigger (o `private.can` não muda) e `memberships.role` vira o tipo derivado das flags (`canManageOperators` → manager, senão `canHaveAgenda` → member_operator, senão receptionist; `owner` só para `orgs.owner_user_id`). O banco não autoriza por `role`: dono vem de `orgs.owner_user_id`, o resto das permissões ([ADR 0023](docs/decisions/0023-ids-texto-e-autorizacao-sem-role.md)). Escrita só pelas RPCs `create/update/duplicate/restore/delete_org_role` e `assign_member_role`.
 - Gerente = dono, exceto excluir conta/empresa; ninguém além do dono mexe na membership do dono.
 
 - `canManageOrg(role)` / `canInviteMembers(role)` em `@/domain/types/enums`.
