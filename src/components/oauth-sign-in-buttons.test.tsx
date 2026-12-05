@@ -42,11 +42,11 @@ describe('OAuthSignInButtons', () => {
   })
 
   describe('in development', () => {
-    const assign = vi.fn<(url: string) => void>()
+    const replace = vi.fn<(url: string) => void>()
 
     function stubDev(status: number): ReturnType<typeof vi.fn> {
       vi.stubEnv('NODE_ENV', 'development')
-      vi.stubGlobal('location', { ...window.location, assign })
+      vi.stubGlobal('location', { ...window.location, replace })
       const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status })))
       vi.stubGlobal('fetch', fetchMock)
       return fetchMock
@@ -57,7 +57,7 @@ describe('OAuthSignInButtons', () => {
 
       clickGoogle()
 
-      await waitFor(() => expect(assign).toHaveBeenCalledWith('/agenda'))
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/agenda'))
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/e2e-signin',
         expect.objectContaining({
@@ -74,7 +74,7 @@ describe('OAuthSignInButtons', () => {
       clickGoogle()
 
       await waitFor(() => expect(startSignIn).toHaveBeenCalledOnce())
-      expect(assign).not.toHaveBeenCalled()
+      expect(replace).not.toHaveBeenCalled()
     })
   })
 })
