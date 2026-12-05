@@ -1,19 +1,21 @@
 import { expect, test } from '../fixtures'
 
 test.describe('Páginas legais (#58)', () => {
-  test('o cadastro linka os Termos e a Política de Privacidade', async ({ page }) => {
-    await page.goto('/signup')
-    await page.getByRole('link', { name: 'Termos', exact: true }).click()
-    await expect(page).toHaveURL(/\/terms$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Termos de Uso' })).toBeVisible()
+  for (const entry of ['/signup', '/login']) {
+    test(`${entry} linka os Termos e a Política de Privacidade`, async ({ page }) => {
+      await page.goto(entry)
+      await page.getByRole('link', { name: 'Termos de Uso', exact: true }).click()
+      await expect(page).toHaveURL(/\/terms$/)
+      await expect(page.getByRole('heading', { level: 1, name: 'Termos de Uso' })).toBeVisible()
 
-    await page.goto('/signup')
-    await page.getByRole('link', { name: 'Política de Privacidade' }).click()
-    await expect(page).toHaveURL(/\/privacy$/)
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Política de Privacidade' }),
-    ).toBeVisible()
-  })
+      await page.goto(entry)
+      await page.getByRole('link', { name: 'Política de Privacidade' }).click()
+      await expect(page).toHaveURL(/\/privacy$/)
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Política de Privacidade' }),
+      ).toBeVisible()
+    })
+  }
 
   test('o rodapé público linka as duas páginas', async ({ page }) => {
     await page.goto('/pricing')
