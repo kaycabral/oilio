@@ -1,9 +1,10 @@
+import type { User } from '@/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionUser } from './session-user'
 
 const mocks = vi.hoisted(() => ({
   getUserById: vi.fn(),
-  putUser: vi.fn(),
+  putUser: vi.fn<(user: User) => Promise<void>>(),
   patchUser: vi.fn(),
 }))
 
@@ -14,6 +15,7 @@ vi.mock('@/shared/db/users', () => ({
   patchUser: mocks.patchUser,
 }))
 
+import { LEGAL_VERSION } from '@/components/legal/paths'
 import { upsertUser } from './upsert-user'
 
 const SESSION: SessionUser = {
@@ -45,6 +47,16 @@ describe('upsertUser', () => {
       }),
     )
     expect(mocks.patchUser).not.toHaveBeenCalled()
+  })
+
+  it('records the Terms and Privacy acceptance of the version in force on sign-up', async () => {
+    mocks.getUserById.mockResolvedValue(null)
+    await upsertUser(SESSION)
+    const created = mocks.putUser.mock.lastCall?.[0]
+    expect(created?.termsVersion).toBe(LEGAL_VERSION)
+    expect(created?.privacyVersion).toBe(LEGAL_VERSION)
+    expect(created?.termsAcceptedAt).toBe(created?.createdAt)
+    expect(created?.privacyAcceptedAt).toBe(created?.createdAt)
   })
 
   it('refreshes the provider-owned fields on a later sign-in', async () => {

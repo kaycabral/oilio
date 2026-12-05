@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { LEGAL_VERSION } from '@/components/legal/paths'
 import type { User } from '@/domain'
 import type { TablesUpdate } from '@/shared/db/database.types'
 import { getUserById, patchUser, putUser } from '@/shared/db/users'
@@ -23,10 +24,10 @@ export async function upsertUser(session: SessionUser): Promise<void> {
       specialties: null,
       completionCompleted: false,
       claimedAt: now,
-      termsAcceptedAt: null,
-      termsVersion: null,
-      privacyAcceptedAt: null,
-      privacyVersion: null,
+      termsAcceptedAt: now,
+      termsVersion: LEGAL_VERSION,
+      privacyAcceptedAt: now,
+      privacyVersion: LEGAL_VERSION,
       anonymizedAt: null,
       createdAt: now,
       updatedAt: now,

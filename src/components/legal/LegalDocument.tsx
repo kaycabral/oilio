@@ -1,7 +1,17 @@
 import { MarketingShell } from '@/components/marketing/MarketingShell'
 import { Typography } from '@cbrl/design'
 
-export const LEGAL_LAST_UPDATED = '27 de novembro de 2026'
+import { LEGAL_VERSION } from '@/components/legal/paths'
+
+export const LEGAL_LAST_UPDATED = new Date(`${LEGAL_VERSION}T12:00:00Z`).toLocaleDateString(
+  'pt-BR',
+  {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  },
+)
 
 export { PRIVACY_PATH, TERMS_PATH } from '@/components/legal/paths'
 
