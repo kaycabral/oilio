@@ -3,7 +3,8 @@
 import { EmailOtpSignIn } from '@/components/email-otp-sign-in'
 import { PRIVACY_PATH, TERMS_PATH } from '@/components/legal/paths'
 import { DEV_USER } from '@/shared/auth/dev-user'
-import { Card, CardContent, Divider, GoogleIcon, SocialButton } from '@cbrl/design'
+import { toRoute } from '@/shared/routes'
+import { AuthCard, AuthLegalNotice, Divider, GoogleIcon, SocialButton } from '@cbrl/design'
 import { safeNext } from '@cbrl/next'
 import { useGoogleSignIn } from '@cbrl/supabase/react'
 import Link from 'next/link'
@@ -58,21 +59,17 @@ export function OAuthSignInButtons({
   )
 
   return (
-    <Card className="rounded-3xl">
-      <CardContent className="flex flex-col gap-4">
-        <EmailOtpSignIn next={target} leading={providers} />
-        <p className="text-muted-foreground text-caption text-center">
-          Ao continuar, você concorda com os{' '}
-          <Link href={TERMS_PATH} className="text-foreground underline underline-offset-4">
-            Termos de Uso
-          </Link>{' '}
-          e a{' '}
-          <Link href={PRIVACY_PATH} className="text-foreground underline underline-offset-4">
-            Política de Privacidade
-          </Link>{' '}
-          do Oilio.
-        </p>
-      </CardContent>
-    </Card>
+    <AuthCard
+      footer={
+        <AuthLegalNotice
+          appName="Oilio"
+          termsHref={TERMS_PATH}
+          privacyHref={PRIVACY_PATH}
+          renderLink={({ href, ...link }) => <Link href={toRoute(href)} {...link} />}
+        />
+      }
+    >
+      <EmailOtpSignIn next={target} leading={providers} />
+    </AuthCard>
   )
 }
