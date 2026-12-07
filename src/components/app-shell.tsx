@@ -51,6 +51,7 @@ export function AppShell({
             {content}
           </Link>
         )}
+        notice={banner}
         headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
         footer={
           <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
@@ -75,7 +76,6 @@ export function AppShell({
           />
         }
       >
-        {banner}
         {switching ? <RouteSkeleton pathname={pathname} /> : children}
         <SettingsModal />
         <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />

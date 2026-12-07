@@ -267,6 +267,23 @@ describe('payNow', () => {
     expect(mocks.checkoutCreate).not.toHaveBeenCalled()
   })
 
+  it('never opens a second subscription: a live one without an open invoice goes to the portal', async () => {
+    mocks.guardCapability.mockResolvedValue(ownerCtx())
+    mocks.getOrgBilling.mockResolvedValue(
+      billing({
+        tier: 'pro',
+        status: 'past_due',
+        stripeCustomerId: 'cus_1',
+        stripeSubscriptionId: 'sub_1',
+      }),
+    )
+    mocks.invoicesList.mockResolvedValue({ data: [] })
+    mocks.portalCreate.mockResolvedValue({ url: 'https://portal.stripe/p' })
+
+    await expect(payNow()).rejects.toThrow('NEXT_REDIRECT:https://portal.stripe/p')
+    expect(mocks.checkoutCreate).not.toHaveBeenCalled()
+  })
+
   it('opens a Pro checkout at the last cycle when there is no subscription to recover', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.getOrgBilling.mockResolvedValue(

@@ -93,7 +93,8 @@ export async function startCheckout(formData: FormData): Promise<CheckoutResult>
 
 /** @remarks
  * One tap from the payment-due banner. An open invoice of the current
- * subscription goes to Stripe's own payment page; with no subscription to
+ * subscription goes to Stripe's own payment page; a live subscription without
+ * one goes to the billing portal (never a second subscription); with none to
  * recover, a new Pro checkout at the org's last cycle. The payment method is
  * always the customer's choice on Stripe's page.
  */
@@ -117,6 +118,7 @@ export async function payNow(): Promise<CheckoutResult> {
       logger.error('payNow invoice lookup failed', { scope: 'payNow', orgId, err })
     }
     if (invoiceUrl) redirect(toRoute(invoiceUrl))
+    if (billing.status !== 'canceled') return manageBilling()
   }
 
   const form = new FormData()

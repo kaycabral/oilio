@@ -10,6 +10,7 @@ import {
   Button,
   Dialog,
   SheetDialogContent,
+  useIsMobile,
 } from '@cbrl/design'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
@@ -40,6 +41,34 @@ function today(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 }
 
+function daysLeftLabel(daysLeft: number): string {
+  return daysLeft === 1 ? 'Falta 1 dia' : `Faltam ${daysLeft} dias`
+}
+
+function compactCopy(phase: DuePhase, date: string, daysLeft: number, canPay: boolean) {
+  const ask = 'Avise o responsável.'
+  switch (phase) {
+    case 'notice':
+      return {
+        tone: 'warning' as const,
+        title: 'Plano Pro pendente',
+        text: canPay ? `Regularize até ${date}.` : ask,
+      }
+    case 'warning':
+      return {
+        tone: 'destructive' as const,
+        title: `Pro pausa em ${date}`,
+        text: canPay ? `${daysLeftLabel(daysLeft)}.` : ask,
+      }
+    case 'restricted':
+      return {
+        tone: 'destructive' as const,
+        title: 'Recursos Pro pausados',
+        text: canPay ? 'Pague para reativar.' : ask,
+      }
+  }
+}
+
 function copy(phase: DuePhase, date: string, daysLeft: number, canPay: boolean) {
   const ask = 'Avise o responsável pela conta.'
   switch (phase) {
@@ -54,7 +83,7 @@ function copy(phase: DuePhase, date: string, daysLeft: number, canPay: boolean) 
         tone: 'destructive' as const,
         title: `Os recursos do Pro serão pausados em ${date}.`,
         text: canPay
-          ? `${daysLeft === 1 ? 'Falta 1 dia' : `Faltam ${daysLeft} dias`}. Pague agora para não perder comissões, relatórios e o restante do Pro.`
+          ? `${daysLeftLabel(daysLeft)}. Pague agora para não perder comissões, relatórios e o restante do Pro.`
           : ask,
       }
     case 'restricted':
@@ -79,6 +108,7 @@ export function PaymentDueBanner({
   canPay,
 }: PaymentDueBannerProps) {
   const router = useRouter()
+  const compact = useIsMobile()
   const confirming = useSearchParams().get(PAYMENT_RETURN_PARAM) !== null
   const [pending, startPay] = useTransition()
   const [dialogOpen, setDialogOpen] = useDailyDialog(
@@ -105,39 +135,41 @@ export function PaymentDueBanner({
 
   if (confirming) {
     return (
-      <Banner tone="neutral" className="rounded-none border-x-0 border-t-0">
+      <Banner tone="neutral" bar>
         <BannerTitle>Confirmando seu pagamento…</BannerTitle>
         <BannerDescription>
-          Pix costuma levar alguns segundos. Pode continuar usando.
+          {compact
+            ? 'Leva alguns segundos.'
+            : 'Pix costuma levar alguns segundos. Pode continuar usando.'}
         </BannerDescription>
       </Banner>
     )
   }
 
   const date = shortDate(restrictsAt)
-  const c = copy(phase, date, daysLeft, canPay)
+  const c = (compact ? compactCopy : copy)(phase, date, daysLeft, canPay)
+  const payLabel = compact ? 'Pagar' : 'Pagar agora'
   const payButton = (
     <Button size="sm" onClick={pay} disabled={pending}>
-      {pending ? 'Abrindo…' : 'Pagar agora'}
+      {pending ? 'Abrindo…' : payLabel}
     </Button>
   )
 
   return (
     <>
-      <Banner
-        tone={c.tone}
-        className="rounded-none border-x-0 border-t-0"
-        action={canPay ? payButton : undefined}
-      >
+      <Banner tone={c.tone} bar action={canPay ? payButton : undefined}>
         <BannerTitle>{c.title}</BannerTitle>
         <BannerDescription>{c.text}</BannerDescription>
       </Banner>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <SheetDialogContent
           title={`Seu plano Pro será pausado em ${daysLeft === 1 ? '1 dia' : `${daysLeft} dias`}`}
-          description={`Em ${date} você perde comissões, relatórios, equipe ilimitada e os demais recursos do Pro.`}
         >
           <div className="flex flex-col gap-2">
+            <p className="text-muted-foreground pb-2">
+              Em {date} você perde comissões, relatórios, equipe ilimitada e os demais recursos do
+              Pro.
+            </p>
             <Button size="lg" onClick={pay} disabled={pending}>
               {pending ? 'Abrindo…' : 'Pagar agora'}
             </Button>
