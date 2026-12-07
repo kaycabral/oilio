@@ -7,7 +7,8 @@ export type OrderTotals = {
 }
 
 export function computeItemLineTotal(item: Pick<OrderItem, 'quantity' | 'unitPriceCents'>): number {
-  return item.quantity * item.unitPriceCents
+  const thousandths = Math.round(item.quantity * 1000)
+  return Math.round((thousandths * item.unitPriceCents) / 1000)
 }
 
 export function computeOrderTotals(

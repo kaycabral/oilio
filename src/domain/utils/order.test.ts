@@ -16,6 +16,13 @@ describe('computeItemLineTotal', () => {
   it('retorna zero quando quantity é zero', () => {
     expect(computeItemLineTotal({ quantity: 0, unitPriceCents: 1500 })).toBe(0)
   })
+
+  it('arredonda quantidade decimal para centavo inteiro', () => {
+    expect(computeItemLineTotal({ quantity: 2.5, unitPriceCents: 18000 })).toBe(45000)
+    expect(computeItemLineTotal({ quantity: 0.333, unitPriceCents: 1000 })).toBe(333)
+    expect(computeItemLineTotal({ quantity: 1.005, unitPriceCents: 1001 })).toBe(1006)
+    expect(computeItemLineTotal({ quantity: 0.125, unitPriceCents: 4 })).toBe(1)
+  })
 })
 
 describe('computeOrderTotals', () => {

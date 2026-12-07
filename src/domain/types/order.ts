@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { NonEmptyString, NonNegativeInt } from '@/domain/value-objects'
+import { MeasureUnit } from './measure-unit'
 import { CommissionRule } from './member-operation'
 
 export const ORDER_STATUSES = ['open', 'closed', 'cancelled'] as const
@@ -28,7 +29,8 @@ export const OrderItem = z.object({
   kind: OrderItemKind,
   refId: NonEmptyString,
   name: NonEmptyString,
-  quantity: z.number(),
+  quantity: z.number().positive(),
+  measureUnit: MeasureUnit.optional(),
   unitPriceCents: NonNegativeInt,
   commission: CommissionRule.nullable(),
   attributedUserId: NonEmptyString,

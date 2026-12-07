@@ -1,6 +1,16 @@
 'use client'
 
-import type { CatalogItemKind, Category, CommissionRule, StoredUnit } from '@/domain'
+import {
+  DEFAULT_MEASURE_UNIT,
+  MEASURE_UNITS,
+  MEASURE_UNIT_NAME,
+  formatQuantity,
+  type CatalogItemKind,
+  type Category,
+  type CommissionRule,
+  type MeasureUnit,
+  type StoredUnit,
+} from '@/domain'
 import type { ProductSuggestion } from '@/features/catalog/core/catalog-item-form'
 import {
   COMMISSION_KIND_LABELS,
@@ -307,11 +317,13 @@ export function PriceAndKindFields({
   isService,
   durationDefault,
   stockDefault,
+  measureUnitDefault = DEFAULT_MEASURE_UNIT,
   initialPrice,
 }: {
   isService: boolean
   durationDefault: number
   stockDefault: number
+  measureUnitDefault?: MeasureUnit
   initialPrice: string
 }) {
   const uid = useId()
@@ -356,15 +368,32 @@ export function PriceAndKindFields({
     <div className="grid grid-cols-2 gap-3">
       {priceLabel}
       <div className="flex flex-col gap-1">
+        <Label htmlFor={`${uid}-catalog-measureUnit`} className="text-ui font-medium">
+          Vendido por
+        </Label>
+        <Select name="measureUnit" defaultValue={measureUnitDefault} required>
+          <SelectTrigger id={`${uid}-catalog-measureUnit`}>
+            <SelectValue placeholder="Selecione…" />
+          </SelectTrigger>
+          <SelectContent>
+            {MEASURE_UNITS.map((u) => (
+              <SelectItem key={u} value={u}>
+                {MEASURE_UNIT_NAME[u]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex flex-col gap-1">
         <Label htmlFor={`${uid}-catalog-stock`} className="text-ui font-medium">
           Estoque atual
         </Label>
         <Input
           id={`${uid}-catalog-stock`}
           name="stock"
-          type="number"
-          min={0}
-          defaultValue={stockDefault}
+          type="text"
+          inputMode="decimal"
+          defaultValue={formatQuantity(stockDefault)}
           required
         />
       </div>

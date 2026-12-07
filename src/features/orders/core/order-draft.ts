@@ -2,6 +2,7 @@ import {
   computeOrderTotals,
   coverageOf,
   type Customer,
+  type MeasureUnit,
   type Order,
   type OrderCoverage,
   type OrderItem,
@@ -22,6 +23,7 @@ export type DraftItem = {
   name: string
   unitPriceCents: number
   quantity: number
+  measureUnit?: MeasureUnit | null
   attributedUserId: string
   coverage: OrderCoverage | null
   commission: OrderItem['commission']
@@ -49,6 +51,7 @@ export function initialDraft(order: Order | null, customer: Customer | null): Or
       name: item.name,
       unitPriceCents: item.unitPriceCents,
       quantity: item.quantity,
+      measureUnit: item.measureUnit ?? null,
       attributedUserId: item.attributedUserId,
       coverage: coverageOf(item),
       commission: item.commission,

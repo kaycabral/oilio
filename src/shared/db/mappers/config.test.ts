@@ -70,6 +70,7 @@ describe('catalog item mapper', () => {
     active: true,
     sku: 'POM-001',
     stock: 10,
+    measureUnit: 'un',
     gtin14: null,
     archivedAt: null,
     createdAt: AT,
@@ -88,6 +89,7 @@ describe('catalog item mapper', () => {
       required_resources: null,
       sku: null,
       stock: null,
+      measure_unit: 'un',
       unit_overrides: null,
       ...catalogItemToRow(item),
     }

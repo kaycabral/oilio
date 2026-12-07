@@ -66,7 +66,7 @@ describe('buildCatalogOptions', () => {
   it('merges services + products and sorts by name (pt-BR)', () => {
     const options = buildCatalogOptions(
       [{ id: 's1', name: 'Corte', priceCents: 8000 }],
-      [{ id: 'p1', name: 'Ácido', priceCents: 3000, sku: 'ACD-1' }],
+      [{ id: 'p1', name: 'Ácido', priceCents: 3000, sku: 'ACD-1', measureUnit: 'kg' }],
     )
     expect(options.map((o) => o.name)).toEqual(['Ácido', 'Corte'])
     expect(options[0]).toEqual({
@@ -75,20 +75,34 @@ describe('buildCatalogOptions', () => {
       priceCents: 3000,
       kind: 'product',
       code: 'ACD-1',
+      measureUnit: 'kg',
     })
     expect(options[1]?.code).toBeNull()
+    expect(options[1]?.measureUnit).toBe('un')
   })
 })
 
 describe('clampQuantity', () => {
   it('locks a service line to qty 1', () => {
-    expect(clampQuantity(5, true)).toBe(1)
+    expect(clampQuantity(5, true, 'un')).toBe(1)
   })
 
-  it('clamps a product line to [1, 999]', () => {
-    expect(clampQuantity(0, false)).toBe(1)
-    expect(clampQuantity(-3, false)).toBe(1)
-    expect(clampQuantity(50, false)).toBe(50)
-    expect(clampQuantity(2000, false)).toBe(999)
+  it('clamps a whole-unit product line to whole numbers in [1, 99999]', () => {
+    expect(clampQuantity(0, false, 'un')).toBe(1)
+    expect(clampQuantity(-3, false, 'un')).toBe(1)
+    expect(clampQuantity(50, false, 'un')).toBe(50)
+    expect(clampQuantity(1500, false, 'un')).toBe(1500)
+    expect(clampQuantity(2.6, false, 'un')).toBe(3)
+    expect(clampQuantity(200000, false, 'un')).toBe(99999)
+  })
+
+  it('keeps up to three decimals for a fractional unit', () => {
+    expect(clampQuantity(2.5, false, 'm3')).toBe(2.5)
+    expect(clampQuantity(0.1234, false, 'kg')).toBe(0.123)
+    expect(clampQuantity(0, false, 'kg')).toBe(0.001)
+  })
+
+  it('falls back to 1 for a non-finite input', () => {
+    expect(clampQuantity(Number.NaN, false, 'kg')).toBe(1)
   })
 })

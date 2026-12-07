@@ -1,6 +1,12 @@
 'use client'
 
-import { ORDER_COVERAGES, type OrderItem } from '@/domain'
+import {
+  DEFAULT_MEASURE_UNIT,
+  ORDER_COVERAGES,
+  computeItemLineTotal,
+  formatQuantityWithUnit,
+  type OrderItem,
+} from '@/domain'
 import { attributionLabel } from '@/features/orders/core/order-detail-format'
 import type { DraftItem } from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
@@ -33,7 +39,9 @@ function itemMeta(
     attributed: OrgMember | undefined
   },
 ): string[] {
-  const parts = [`${item.quantity} × ${formatBRLFromCents(item.unitPriceCents)}`]
+  const parts = [
+    `${formatQuantityWithUnit(item.quantity, item.measureUnit ?? DEFAULT_MEASURE_UNIT)} × ${formatBRLFromCents(item.unitPriceCents)}`,
+  ]
   if (!ctx.editable) parts.push(`${ctx.roleLabel}: ${ctx.attributed?.name ?? '—'}`)
   if (item.commission && !ctx.covered) parts.push(`comissão ${commissionText(item.commission)}`)
   if (ctx.chargedApart) parts.push('cobrado à parte do plano')
@@ -57,7 +65,7 @@ export function OrderItemRow({
   onRemove: () => void
   onChange: (patch: Partial<DraftItem>) => void
 }) {
-  const lineTotal = item.quantity * item.unitPriceCents
+  const lineTotal = computeItemLineTotal(item)
   const attributed = memberByUserId[item.attributedUserId]
   const covered = item.coverage === 'subscription'
   const canCover =

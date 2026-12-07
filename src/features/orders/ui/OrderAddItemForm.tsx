@@ -2,6 +2,14 @@
 
 import { SearchCombobox, type SearchComboboxOption } from '@/components/search-combobox'
 import {
+  DEFAULT_MEASURE_UNIT,
+  MAX_ITEM_QUANTITY,
+  MEASURE_UNIT_SYMBOL,
+  formatQuantity,
+  formatQuantityWithUnit,
+  parseQuantityInput,
+} from '@/domain'
+import {
   attributionLabel,
   clampQuantity,
   type CatalogOption,
@@ -44,18 +52,23 @@ export function OrderAddItemForm({
   const [selectedKey, setSelectedKey] = useState('')
   const [attributedUserId, setAttributedUserId] = useState(defaultUserId)
   const [error, setError] = useState<string | null>(null)
-  const [quantity, setQuantity] = useState(1)
+  const [quantityText, setQuantityText] = useState('1')
   const selected = catalogOptions.find((o) => optionKey(o) === selectedKey) ?? null
   const isService = selected?.kind === 'service'
+  const unit = selected?.measureUnit ?? DEFAULT_MEASURE_UNIT
   const attributionFieldLabel = selected ? attributionLabel(selected.kind) : 'Profissional'
-  const effectiveQuantity = clampQuantity(quantity, isService)
+  const effectiveQuantity = clampQuantity(parseQuantityInput(quantityText) ?? 1, isService, unit)
+
+  function stepQuantity(delta: number) {
+    setQuantityText(formatQuantity(clampQuantity(effectiveQuantity + delta, isService, unit)))
+  }
 
   const options = useMemo<SearchComboboxOption[]>(
     () =>
       catalogOptions.map((o) => ({
         value: optionKey(o),
         label: o.name,
-        detail: `${o.kind === 'service' ? 'Serviço' : 'Produto'} · ${formatBRLFromCents(o.priceCents)}`,
+        detail: `${o.kind === 'service' ? 'Serviço' : 'Produto'} · ${formatBRLFromCents(o.priceCents)}${o.measureUnit === DEFAULT_MEASURE_UNIT ? '' : `/${MEASURE_UNIT_SYMBOL[o.measureUnit]}`}`,
         keywords: o.code ? [o.code] : [],
       })),
     [catalogOptions],
@@ -64,7 +77,7 @@ export function OrderAddItemForm({
   function pick(key: string) {
     setSelectedKey(key)
     setError(null)
-    if (key.startsWith('service:')) setQuantity(1)
+    if (key.startsWith('service:')) setQuantityText('1')
   }
 
   function onSubmit() {
@@ -81,12 +94,13 @@ export function OrderAddItemForm({
       name: selected.name,
       unitPriceCents: selected.priceCents,
       quantity: effectiveQuantity,
+      measureUnit: selected.kind === 'product' ? selected.measureUnit : null,
       attributedUserId,
       coverage: null,
       commission: null,
     })
     setSelectedKey('')
-    setQuantity(1)
+    setQuantityText('1')
   }
 
   return (
@@ -124,7 +138,9 @@ export function OrderAddItemForm({
         </Select>
       </Field>
       <Field>
-        <FieldLabel htmlFor="add-item-quantity">Qtd.</FieldLabel>
+        <FieldLabel htmlFor="add-item-quantity">
+          {unit === DEFAULT_MEASURE_UNIT ? 'Qtd.' : `Qtd. (${MEASURE_UNIT_SYMBOL[unit]})`}
+        </FieldLabel>
         <InputGroup>
           <InputGroupAddon>
             <Button
@@ -132,7 +148,7 @@ export function OrderAddItemForm({
               variant="ghost"
               size="icon-xs"
               disabled={isService || effectiveQuantity <= 1}
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              onClick={() => stepQuantity(-1)}
               aria-label="Diminuir quantidade"
             >
               <Minus aria-hidden="true" />
@@ -140,11 +156,11 @@ export function OrderAddItemForm({
           </InputGroupAddon>
           <InputGroupInput
             id="add-item-quantity"
-            type="number"
-            min={1}
-            max={999}
-            value={effectiveQuantity}
-            onChange={(e) => setQuantity(Number(e.target.value) || 1)}
+            inputMode="decimal"
+            value={isService ? '1' : quantityText}
+            onChange={(e) => setQuantityText(e.target.value)}
+            onBlur={() => setQuantityText(formatQuantity(effectiveQuantity))}
+            title={formatQuantityWithUnit(effectiveQuantity, unit)}
             disabled={isService}
             className="text-center tabular-nums"
             aria-label="Quantidade"
@@ -154,8 +170,8 @@ export function OrderAddItemForm({
               type="button"
               variant="ghost"
               size="icon-xs"
-              disabled={isService || effectiveQuantity >= 999}
-              onClick={() => setQuantity((q) => Math.min(999, q + 1))}
+              disabled={isService || effectiveQuantity >= MAX_ITEM_QUANTITY}
+              onClick={() => stepQuantity(1)}
               aria-label="Aumentar quantidade"
             >
               <Plus aria-hidden="true" />

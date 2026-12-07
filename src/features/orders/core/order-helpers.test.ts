@@ -87,14 +87,14 @@ describe('parseItemForm', () => {
     expect(parseItemForm(form({ kind: 'product', quantity: '1' }))).toBe('Produto é obrigatório')
   })
 
-  it('rejects invalid quantity (NaN, ≤0, >999)', () => {
+  it('rejects invalid quantity (NaN, ≤0, >99999)', () => {
     expect(parseItemForm(form({ kind: 'product', refId: 'p', quantity: 'x' }))).toBe(
       'Quantidade inválida',
     )
     expect(parseItemForm(form({ kind: 'product', refId: 'p', quantity: '0' }))).toBe(
       'Quantidade inválida',
     )
-    expect(parseItemForm(form({ kind: 'product', refId: 'p', quantity: '1000' }))).toBe(
+    expect(parseItemForm(form({ kind: 'product', refId: 'p', quantity: '100000' }))).toBe(
       'Quantidade inválida',
     )
   })
@@ -105,9 +105,9 @@ describe('parseItemForm', () => {
     )
   })
 
-  it('floors product quantity and keeps multi-unit', () => {
+  it('keeps a decimal product quantity for the catalog snapshot to validate', () => {
     const r = parseItemForm(form({ kind: 'product', refId: 'p', quantity: '3.9' }))
-    expect(typeof r === 'object' && r.quantity).toBe(3)
+    expect(typeof r === 'object' && r.quantity).toBe(3.9)
   })
 
   it('parses an optional displayed price, rejecting a negative/non-integer one', () => {
@@ -168,6 +168,46 @@ describe('snapshotCatalogItem — lawful pricing (CDC art. 30)', () => {
     expect(
       snapshotCatalogItem(service({ archivedAt: 'x' }), parsed({ kind: 'service' }), 'u1'),
     ).toBe('Serviço descontinuado')
+  })
+})
+
+describe('snapshotCatalogItem — quantity and measure unit', () => {
+  it('accepts a fractional quantity for a fractional unit and snapshots the unit', () => {
+    const snap = snapshotCatalogItem(
+      product({ measureUnit: 'm3' }),
+      parsed({ kind: 'product', quantity: 2.5 }),
+      'u1',
+    )
+    expect(typeof snap === 'object' && snap.quantity).toBe(2.5)
+    expect(typeof snap === 'object' && snap.measureUnit).toBe('m3')
+  })
+
+  it('treats a product without unit as whole units', () => {
+    expect(snapshotCatalogItem(product(), parsed({ kind: 'product', quantity: 1.5 }), 'u1')).toBe(
+      'Quantidade inválida',
+    )
+    const snap = snapshotCatalogItem(product(), parsed({ kind: 'product', quantity: 1500 }), 'u1')
+    expect(typeof snap === 'object' && snap.quantity).toBe(1500)
+    expect(typeof snap === 'object' && snap.measureUnit).toBe('un')
+  })
+
+  it('rejects a fraction for a whole unit other than un', () => {
+    expect(
+      snapshotCatalogItem(
+        product({ measureUnit: 'sc' }),
+        parsed({ kind: 'product', quantity: 2.5 }),
+        'u1',
+      ),
+    ).toBe('Quantidade inválida para a unidade do produto')
+  })
+
+  it('keeps services at quantity 1 without a unit', () => {
+    const snap = snapshotCatalogItem(service(), parsed({ kind: 'service', quantity: 1 }), 'u1')
+    expect(typeof snap === 'object' && snap.quantity).toBe(1)
+    expect(typeof snap === 'object' && 'measureUnit' in snap).toBe(false)
+    expect(snapshotCatalogItem(service(), parsed({ kind: 'service', quantity: 2 }), 'u1')).toBe(
+      'Serviço sempre tem quantidade 1 — adicione outro item se precisar',
+    )
   })
 })
 

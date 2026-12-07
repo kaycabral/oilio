@@ -1,6 +1,12 @@
 import {
+  DEFAULT_MEASURE_UNIT,
+  MAX_ITEM_QUANTITY,
+  allowsFraction,
+  measureUnitOf,
+  roundQuantity,
   type CatalogProductItem,
   type CatalogServiceItem,
+  type MeasureUnit,
   type Order,
   type OrderItemKind,
   type PaymentMethod,
@@ -12,6 +18,7 @@ export type CatalogOption = {
   priceCents: number
   kind: OrderItemKind
   code: string | null
+  measureUnit: MeasureUnit
 }
 
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
@@ -41,7 +48,7 @@ export function statusLine(
 
 export function buildCatalogOptions(
   services: Pick<CatalogServiceItem, 'id' | 'name' | 'priceCents'>[],
-  products: Pick<CatalogProductItem, 'id' | 'name' | 'priceCents' | 'sku'>[],
+  products: Pick<CatalogProductItem, 'id' | 'name' | 'priceCents' | 'sku' | 'measureUnit'>[],
 ): CatalogOption[] {
   return [
     ...services.map((s) => ({
@@ -50,6 +57,7 @@ export function buildCatalogOptions(
       priceCents: s.priceCents,
       kind: 'service' as const,
       code: null,
+      measureUnit: DEFAULT_MEASURE_UNIT,
     })),
     ...products.map((p) => ({
       id: p.id,
@@ -57,10 +65,17 @@ export function buildCatalogOptions(
       priceCents: p.priceCents,
       kind: 'product' as const,
       code: p.sku,
+      measureUnit: measureUnitOf(p),
     })),
   ].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
 }
 
-export function clampQuantity(quantity: number, isService: boolean): number {
-  return isService ? 1 : Math.min(999, Math.max(1, quantity))
+export function minItemQuantity(unit: MeasureUnit): number {
+  return allowsFraction(unit) ? 0.001 : 1
+}
+
+export function clampQuantity(quantity: number, isService: boolean, unit: MeasureUnit): number {
+  if (isService || !Number.isFinite(quantity)) return 1
+  const stepped = allowsFraction(unit) ? roundQuantity(quantity) : Math.round(quantity)
+  return Math.min(MAX_ITEM_QUANTITY, Math.max(minItemQuantity(unit), stepped))
 }

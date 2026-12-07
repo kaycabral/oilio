@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { NonNegativeInt } from '@/domain/value-objects'
+import { MeasureUnit } from './measure-unit'
 import { CommissionRule } from './member-operation'
 import {
   ServicePriceVisibility,
@@ -44,7 +45,8 @@ export const CatalogProductItem = z.object({
   ...CatalogItemBaseFields,
   kind: z.literal('product'),
   sku: z.string().nullable(),
-  stock: z.number(),
+  stock: z.number().min(0),
+  measureUnit: MeasureUnit.optional(),
   gtin14: z.string().nullable(),
   reconciliationPending: z.boolean().optional(),
   reconciliationLastAttempt: z.string().optional(),
@@ -61,7 +63,8 @@ export const CatalogItemChanges = z
     durationMinutes: NonNegativeInt,
     requiredResources: z.array(z.string()),
     sku: z.string().nullable(),
-    stock: z.number(),
+    stock: z.number().min(0),
+    measureUnit: MeasureUnit,
     gtin14: z.string().nullable(),
     reconciliationPending: z.boolean(),
     reconciliationLastAttempt: z.string(),

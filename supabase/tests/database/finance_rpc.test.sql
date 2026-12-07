@@ -1,6 +1,6 @@
 -- Order close / undo RPCs (20261201190000_finance_rpc.sql).
 BEGIN;
-SELECT plan(20);
+SELECT plan(25);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -35,6 +35,9 @@ INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUE
 
 INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, stock, unit_ids, public_visible, created_at, updated_at) VALUES
   ('org-a', 'prod-1', 'product', 'Pomada', 3000, 'visible', true, 10, '["unit-a"]', false, now(), now());
+
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, stock, measure_unit, unit_ids, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'prod-sand', 'product', 'Areia média', 18000, 'visible', true, 10, 'm3', '["unit-a"]', false, now(), now());
 
 INSERT INTO public.subscriptions (org_id, id, unit_id, customer_id, status, billing_cycle, cancel_at_period_end, past_due_cycles, past_due_threshold, plan, current_period, created_at, updated_at) VALUES
   ('org-a', 'sub-c', 'unit-a', 'cust-c', 'active', 'monthly', false, 0, 3,
@@ -72,7 +75,7 @@ SELECT results_eq($$ SELECT attributed_member_name, amount_cents FROM public.com
 SELECT results_eq($$ SELECT kind, amount_cents FROM public.cash_movements WHERE order_id = 'ord-1' $$,
   $$ VALUES ('sale'::text, 5500::bigint) $$, 'sale movement records the total');
 SELECT results_eq($$ SELECT stock FROM public.catalog_items WHERE id = 'prod-1' $$,
-  $$ VALUES (8::bigint) $$, 'product stock is decremented');
+  $$ VALUES (8::numeric) $$, 'product stock is decremented');
 SELECT results_eq($$ SELECT (current_period ->> 'consumed')::int FROM public.subscriptions WHERE id = 'sub-c' $$,
   $$ VALUES (2) $$, 'covered quantity is consumed from the subscription');
 SELECT throws_ok($$ SELECT public.close_order('org-a', 'ord-1', true, '{}', 'pix') $$,
@@ -95,9 +98,30 @@ SELECT results_eq($$ SELECT kind, amount_cents FROM public.cash_movements WHERE 
   $$ VALUES ('sale'::text, 5500::bigint), ('sale_reversal'::text, 5500::bigint) $$, 'the sale is reversed');
 SELECT results_eq($$ SELECT stock, (SELECT (current_period ->> 'consumed')::int FROM public.subscriptions WHERE id = 'sub-c')
   FROM public.catalog_items WHERE id = 'prod-1' $$,
-  $$ VALUES (10::bigint, 1) $$, 'stock and subscription balance are restored');
+  $$ VALUES (10::numeric, 1) $$, 'stock and subscription balance are restored');
 SELECT throws_ok($$ SELECT public.undo_close_order('org-a', 'ord-1') $$,
   'P0001', 'order_not_closed', 'an open order cannot be undone');
+RESET ROLE;
+
+INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
+  ('org-a', 'ord-sand', 'unit-a', NULL, 'open', 0, 0, 0, '[
+    {"id":"s1","kind":"product","refId":"prod-sand","name":"Areia média","quantity":2.5,"measureUnit":"m3",
+     "unitPriceCents":18000,"commission":{"kind":"percentage","value":10},"attributedUserId":"owner-a","coverage":"sale"}
+  ]', now(), now());
+
+SELECT throws_ok($$ UPDATE public.catalog_items SET measure_unit = 'barril' WHERE id = 'prod-sand' $$,
+  '23514', NULL, 'measure unit is restricted to the known units');
+
+SELECT pg_temp.as_user('owner-a');
+SET LOCAL ROLE authenticated;
+SELECT is(public.close_order('org-a', 'ord-sand', true, '{}', 'cash'), 1,
+  'a decimal-quantity sale closes and accrues its commission');
+SELECT results_eq($$ SELECT o.total_cents, c.amount_cents FROM public.orders o
+  JOIN public.commissions c ON c.order_id = o.id WHERE o.id = 'ord-sand' $$,
+  $$ VALUES (45000::bigint, 4500::bigint) $$, 'line total and commission use the decimal quantity');
+SELECT results_eq($$ SELECT stock FROM public.catalog_items WHERE id = 'prod-sand' $$,
+  $$ VALUES (7.5::numeric) $$, 'stock drops by the exact decimal quantity');
+SELECT lives_ok($$ SELECT public.undo_close_order('org-a', 'ord-sand') $$, 'the decimal sale is undone');
 RESET ROLE;
 
 INSERT INTO public.fixed_costs (org_id, id, unit_id, series_id, name, category, amount_cents, effective_from, created_at, updated_at) VALUES
