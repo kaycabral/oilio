@@ -30,9 +30,11 @@ function seeOnlyVisible(page: Page): void {
     getByPlaceholder(text, options).filter({ visible: true })
 }
 
-/** @remarks The root marker fires when the React root hydrates, but a route's streamed Suspense boundary (`loading.tsx`) hydrates in a later commit and a click in between is lost; React stamps `__reactProps$*` on a node once it hydrates. */
+/** @remarks The root marker fires when the React root hydrates, but a route's streamed Suspense boundary (`loading.tsx`) hydrates in a later commit and a click in between is lost; React stamps `__reactProps$*` on a node once it hydrates. Hidden inputs are skipped: React writes the `$ACTION_*` fields of server-action forms as plain HTML that never hydrates. */
 function everyControlHydrated(): boolean {
-  const controls = document.querySelectorAll('button, a[href], input, select, textarea, [role]')
+  const controls = document.querySelectorAll(
+    'button, a[href], input:not([type="hidden"]), select, textarea, [role]',
+  )
   return Array.from(controls).every((el) =>
     Object.keys(el).some((key) => key.startsWith('__reactProps$')),
   )
