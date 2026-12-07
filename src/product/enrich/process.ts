@@ -42,7 +42,7 @@ export interface ProcessOptions {
 
 export interface ProcessReport {
   readonly processed: number
-  readonly renamed: number
+  readonly renamed: readonly { readonly gtin14: string; readonly name: string }[]
 }
 
 /** @remarks Works the due part of the queue until `limit` GTINs or the `deadline` (epoch ms). */
@@ -54,7 +54,7 @@ export async function processEnrichmentQueue(
   const clock = options.clock ?? Date.now
   const due = await store.due(new Date(clock()), options.limit, options.gtin14)
   let processed = 0
-  let renamed = 0
+  const renamed: { gtin14: string; name: string }[] = []
   for (const { gtin14, attempts } of due) {
     if (clock() >= options.deadline) break
     const enrichment = await enrichGtin(gtin14, fetchText, options.sources ?? DEFAULT_SOURCES)
@@ -63,7 +63,7 @@ export async function processEnrichmentQueue(
     const { consensus } = enrichment
     if (consensus !== null && shouldReplaceName(await store.currentName(gtin14), consensus)) {
       await store.applyConsensus(gtin14, consensus, now)
-      renamed += 1
+      renamed.push({ gtin14, name: consensus.name })
     }
     const step = nextStep(attempts, enrichment, now)
     if (step.kind === 'finish') await store.finish(gtin14)

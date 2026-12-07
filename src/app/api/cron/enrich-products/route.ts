@@ -1,3 +1,4 @@
+import { renameScanPlaceholders } from '@/features/catalog/adapters/rename-placeholders'
 import { SupabaseEnrichmentStore, createFetchText, processEnrichmentQueue } from '@/product'
 import { isAuthorizedCron } from '@/shared/cron-auth'
 import { serviceDb } from '@/shared/db/service'
@@ -17,8 +18,9 @@ async function handler(request: Request) {
 
   const gtin14 = new URL(request.url).searchParams.get('gtin14') ?? undefined
   try {
+    const db = serviceDb()
     const report = await processEnrichmentQueue(
-      new SupabaseEnrichmentStore(serviceDb()),
+      new SupabaseEnrichmentStore(db),
       createFetchText(),
       {
         limit: gtin14 === undefined ? BATCH_LIMIT : SINGLE_LIMIT,
@@ -26,7 +28,12 @@ async function handler(request: Request) {
         ...(gtin14 === undefined ? {} : { gtin14 }),
       },
     )
-    return NextResponse.json({ ok: true, ...report })
+    await renameScanPlaceholders(db, report.renamed)
+    return NextResponse.json({
+      ok: true,
+      processed: report.processed,
+      renamed: report.renamed.length,
+    })
   } catch (err) {
     logger.error('product enrichment failed', { scope: 'enrich-products', err })
     return NextResponse.json({ ok: false }, { status: 500 })

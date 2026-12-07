@@ -97,7 +97,10 @@ describe('processEnrichmentQueue', () => {
       clock: () => NOW.getTime(),
       sources: [named('a', 'Sifão')],
     })
-    expect(report).toEqual({ processed: 2, renamed: 1 })
+    expect(report).toEqual({
+      processed: 2,
+      renamed: [{ gtin14: '07890000000001', name: 'Sifão' }],
+    })
     expect(log).toEqual([
       'save 07890000000001 1',
       'rename 07890000000001 Sifão',
@@ -137,7 +140,7 @@ describe('processEnrichmentQueue', () => {
       limit: 5,
       deadline: 0,
     })
-    expect(report).toEqual({ processed: 0, renamed: 0 })
+    expect(report).toEqual({ processed: 0, renamed: [] })
     expect(log).toEqual([])
   })
 })
