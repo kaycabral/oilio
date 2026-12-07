@@ -1,4 +1,4 @@
--- Product enrichment (20261212100000_product_enrichment.sql): observations and
+-- Product enrichment (20261213100000_product_enrichment.sql): observations and
 -- the queue are service-only; a catalog manager queues a GTIN through the RPC.
 BEGIN;
 SELECT plan(11);
