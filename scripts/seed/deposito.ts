@@ -27,7 +27,7 @@ const OWNER = { uid: 'seed-owner', displayName: 'Zé Owner', mobile: '5511999990
 const ORG_ID = 'seed-org-deposito'
 const UNIT_ID = 'seed-unit-deposito'
 
-interface Product {
+interface SeedCatalogProduct {
   id: string
   name: string
   priceCents: number
@@ -35,7 +35,7 @@ interface Product {
   measureUnit: MeasureUnit
 }
 
-const PRODUCTS: Product[] = [
+const PRODUCTS: SeedCatalogProduct[] = [
   {
     id: 'dep-cimento',
     name: 'Cimento CP-II 50kg',
