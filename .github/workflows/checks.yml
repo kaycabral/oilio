@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: kaycabral/toolkit/.github/actions/setup@bbf51e77698631fd010739c2f40a0061d24e6819 # main
+      - uses: kaycabral/toolkit/.github/actions/setup@8526912c3a6b985a42610b1463068b931dfd960a # main
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: kaycabral/toolkit/.github/actions/setup@bbf51e77698631fd010739c2f40a0061d24e6819 # main
+      - uses: kaycabral/toolkit/.github/actions/setup@8526912c3a6b985a42610b1463068b931dfd960a # main
       - run: pnpm test
 
   # Migrations applied to a fresh LOCAL Supabase stack (Docker), then the
@@ -54,7 +54,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: kaycabral/toolkit/.github/actions/setup@bbf51e77698631fd010739c2f40a0061d24e6819 # main
+      - uses: kaycabral/toolkit/.github/actions/setup@8526912c3a6b985a42610b1463068b931dfd960a # main
       - name: Start the local Supabase stack
         run: |
           if ! pnpm db:start; then
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: kaycabral/toolkit/.github/actions/setup@bbf51e77698631fd010739c2f40a0061d24e6819 # main
+      - uses: kaycabral/toolkit/.github/actions/setup@8526912c3a6b985a42610b1463068b931dfd960a # main
       # `supabase start` intermittently restarts the db container and then fails
       # to bind its host port ("address already in use"), occasionally on several
       # shards at once. Tear the stack down and start once more before failing.

@@ -22,6 +22,7 @@ import { formatBRLFromCents } from '@cbrl/br/money'
 import { Badge, Button, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { Handshake, Package, PackageOpen, Plus, ScanBarcode } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 export function CatalogList({
@@ -56,6 +57,7 @@ export function CatalogList({
   editItem: WithCanDelete<CatalogItem> | null
 }) {
   const { setParams } = useListUrlControls()
+  const router = useRouter()
   const [createOpen, setCreateOpen] = useState(openCreate)
   const [createKey, setCreateKey] = useState(0)
 
@@ -198,6 +200,20 @@ export function CatalogList({
           description:
             'Cadastre serviços e produtos em um único lugar. Use o filtro para alternar entre os tipos.',
           ...(createForm ? { action: { label: 'Novo item', onClick: openCreateDialog } } : {}),
+          ...(canManage
+            ? {
+                suggestionsLabel: 'Outras formas de começar',
+                suggestions: [
+                  {
+                    icon: <ScanBarcode />,
+                    title: 'Bipar produtos',
+                    description:
+                      'Com um leitor de código de barras: cada bipe cadastra o produto e conta o estoque.',
+                    onSelect: () => router.push(toRoute('/catalog/scan')),
+                  },
+                ],
+              }
+            : {}),
         }}
         filteredEmpty={{
           title: 'Nenhum item corresponde a esses filtros.',
