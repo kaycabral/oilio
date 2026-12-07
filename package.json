@@ -59,7 +59,7 @@
   },
   "dependencies": {
     "@cbrl/br": "^0.2.1",
-    "@cbrl/design": "^0.48.0",
+    "@cbrl/design": "^0.48.1",
     "@cbrl/env": "^0.1.1",
     "@cbrl/log": "^0.1.0",
     "@cbrl/next": "^0.5.2",
@@ -84,7 +84,7 @@
     "@cbrl/commitlint-config": "^0.2.0",
     "@cbrl/eslint-config": "^0.4.0",
     "@cbrl/prettier-config": "^0.1.0",
-    "@cbrl/testing": "^0.4.0",
+    "@cbrl/testing": "^0.4.1",
     "@cbrl/tsconfig": "^0.1.1",
     "@commitlint/cli": "^21.3.0",
     "@playwright/test": "^1.65.2",
