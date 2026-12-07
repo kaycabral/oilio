@@ -103,6 +103,7 @@ export async function scanProductAction(
       return {
         ok: true,
         outcome: 'counted',
+        gtin14,
         code,
         name: existing.name,
         stock,
@@ -148,6 +149,7 @@ export async function scanProductAction(
     return {
       ok: true,
       outcome: 'created',
+      gtin14,
       code,
       name,
       stock: quantity,
@@ -158,4 +160,95 @@ export async function scanProductAction(
     logger.error('scan failed', { scope: 'scanProductAction', err })
     return fail(messageForCategory(classifyError(err)))
   }
+}
+
+const GTIN14 = /^[0-9]{14}$/
+const MAX_REFRESH = 50
+
+/** @remarks Current catalog names of the scanned GTINs, so the session list picks up enriched names. */
+export async function scannedNamesAction(
+  gtins: readonly string[],
+): Promise<Record<string, string>> {
+  const r = await requireCan('canManageCatalog')
+  const wanted = gtins.filter((gtin14) => GTIN14.test(gtin14)).slice(0, MAX_REFRESH)
+  if (!r.ok || wanted.length === 0) return {}
+  try {
+    const db = await sessionDb()
+    const rows = must(
+      await db
+        .from('catalog_items')
+        .select('gtin14, name')
+        .eq('org_id', r.ctx.membership.orgId)
+        .eq('kind', 'product')
+        .in('gtin14', wanted),
+    )
+    return Object.fromEntries(rows.flatMap((row) => (row.gtin14 ? [[row.gtin14, row.name]] : [])))
+  } catch (err) {
+    logger.warn('scan names refresh failed', { scope: 'scannedNamesAction', err })
+    return {}
+  }
+}
+
+export type ScanRowResult =
+  | { readonly ok: true; readonly gtin14: string; readonly name: string; readonly stock: number }
+  | { readonly ok: false; readonly error: string }
+
+async function updateScannedItem(
+  formData: FormData,
+  change: (current: { name: string; stock: number }) => { name: string; stock: number } | string,
+): Promise<ScanRowResult> {
+  const gtin14 = formString(formData, 'gtin14')
+  if (!GTIN14.test(gtin14)) return { ok: false, error: 'Item inválido' }
+  const r = await requireCan('canManageCatalog')
+  if (!r.ok) return { ok: false, error: r.error }
+  const orgId = r.ctx.membership.orgId
+  try {
+    const db = await sessionDb()
+    const item = must(
+      await db
+        .from('catalog_items')
+        .select('id, name, stock')
+        .eq('org_id', orgId)
+        .eq('kind', 'product')
+        .eq('gtin14', gtin14)
+        .limit(1),
+    )[0]
+    if (item === undefined) return { ok: false, error: 'Item não encontrado' }
+    const next = change({ name: item.name, stock: item.stock ?? 0 })
+    if (typeof next === 'string') return { ok: false, error: next }
+    must(
+      await db
+        .from('catalog_items')
+        .update({ name: next.name, stock: next.stock, updated_at: new Date().toISOString() })
+        .eq('org_id', orgId)
+        .eq('id', item.id),
+    )
+    revalidatePath('/catalog')
+    return { ok: true, gtin14, ...next }
+  } catch (err) {
+    logger.error('scan row update failed', { scope: 'updateScannedItem', err })
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
+}
+
+/** @remarks Names a scanned item by hand; a typed name is the org's and is never replaced. */
+export async function nameScannedItemAction(
+  _previous: ScanRowResult | null,
+  formData: FormData,
+): Promise<ScanRowResult> {
+  const name = formString(formData, 'name').trim()
+  return updateScannedItem(formData, (current) =>
+    name.length < 2 ? 'Nome muito curto' : { ...current, name },
+  )
+}
+
+/** @remarks Undoes one unit of a mistaken scan (stock never below zero). */
+export async function undoScanAction(
+  _previous: ScanRowResult | null,
+  formData: FormData,
+): Promise<ScanRowResult> {
+  return updateScannedItem(formData, (current) => ({
+    ...current,
+    stock: Math.max(0, current.stock - 1),
+  }))
 }
