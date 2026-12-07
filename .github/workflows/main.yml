@@ -82,6 +82,15 @@ jobs:
           fi
           supabase migration list --remote="$SUPABASE_PROJECT_REF"
           supabase db push --remote="$SUPABASE_PROJECT_REF" --yes
+      # The queues wake the private Edge Functions through pg_net; Vault keeps
+      # their base URL (local stack default: kong). Idempotent.
+      - name: Point the queues at the Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          supabase db query --remote="$SUPABASE_PROJECT_REF" --yes \
+            "select private.set_functions_url('https://${SUPABASE_PROJECT_REF}.supabase.co')"
 
   # Builds on this runner and uploads the prebuilt output without the domains
   # (toolkit vercel-deploy.yml, promote: false): the old app keeps serving until

@@ -4,12 +4,14 @@ import { useOrgMenuActions } from '@/components/org-unit-menu-items'
 import { operatesCrossUnit } from '@/domain'
 import {
   loadBillingSection,
+  loadImportSection,
   loadNotificationsSection,
   loadOrganizationsSection,
   loadPrivacySection,
   loadRolesSection,
   loadTeamSection,
   type BillingSectionData,
+  type ImportSectionData,
   type NotificationsSectionData,
   type OrganizationsSectionData,
   type PrivacySectionData,
@@ -27,6 +29,7 @@ import { AccountProfile } from '@/features/settings/ui/AccountProfile'
 import { openSettings } from '@/features/settings/ui/open-settings'
 import {
   BillingPanelSection,
+  ImportPanel,
   NotificationsPanel,
   OrganizationsPanel,
   PrivacyPanel,
@@ -54,6 +57,7 @@ import {
   Building2,
   CircleUser,
   CreditCard,
+  Import,
   KeyRound,
   Palette,
   ShieldCheck,
@@ -100,6 +104,7 @@ const SECTION_ICONS: Record<SettingsSectionKey, SettingsDialogSection['icon']> =
   organizations: Building2,
   team: Users,
   roles: KeyRound,
+  import: Import,
 }
 
 type LoadedSection =
@@ -109,6 +114,7 @@ type LoadedSection =
   | { section: 'organizations'; data: OrganizationsSectionData }
   | { section: 'team'; data: TeamSectionData }
   | { section: 'roles'; data: RolesSectionData }
+  | { section: 'import'; data: ImportSectionData }
 
 type LoadOutcome = { ok: true; loaded: LoadedSection } | { ok: false; redirectTo: string }
 
@@ -142,6 +148,10 @@ async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
       const r = await loadNotificationsSection()
       return r.ok ? { ok: true, loaded: { section: 'notifications', data: r.data } } : r
     }
+    case 'import': {
+      const r = await loadImportSection()
+      return r.ok ? { ok: true, loaded: { section: 'import', data: r.data } } : r
+    }
   }
 }
 
@@ -159,6 +169,8 @@ function SectionPanel({ loaded }: { loaded: LoadedSection }) {
       return <TeamPanel data={loaded.data} />
     case 'roles':
       return <RolesPanel data={loaded.data} />
+    case 'import':
+      return <ImportPanel data={loaded.data} />
   }
 }
 
@@ -314,7 +326,7 @@ export function SettingsModal() {
   )
 }
 
-const BUSINESS_KEYS: ReadonlySet<SettingsModalKey> = new Set(['organizations', 'roles'])
+const BUSINESS_KEYS: ReadonlySet<SettingsModalKey> = new Set(['organizations', 'roles', 'import'])
 
 const UNITS_SECTION: SettingsDialogSection<SettingsModalKey> = {
   key: 'units',

@@ -143,6 +143,7 @@ export function TaxField({
           <Input
             id={`${ids}-tax`}
             name="taxId"
+            autoComplete="off"
             inputMode="numeric"
             required
             placeholder={kind === 'individual' ? '000.000.000-00' : '00.000.000/0000-00'}
@@ -156,6 +157,7 @@ export function TaxField({
           <Input
             id={`${ids}-legal`}
             name="legalName"
+            autoComplete="off"
             required
             defaultValue={identity?.kind === 'company' ? identity.legalName : ''}
           />

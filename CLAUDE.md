@@ -59,6 +59,10 @@ Bounded context da base soberana de `Product` (cross-org, identificada por GTIN;
 6. **Testes**: unit (`src/product/**/*.test.ts`, floor 100% de cobertura no `vitest.config.ts`); constraints provadas no pgTAP.
 7. **Enriquecimento** roda num serviço privado (fora deste repo). Aqui só: a fila `product_enrichment_queue` (RPC `request_product_enrichment`, exige `canManageCatalog`), o gatilho `/api/cron/enrich-products` (env `PRODUCT_ENRICH_URL` e `PRODUCT_ENRICH_TOKEN`) e a troca dos nomes provisórios do bipe. Não documentar fontes nem regras do enriquecimento neste repo.
 
+## Importação de outros sistemas (`src/features/data-import`)
+
+Leitura, login e mapeamento das fontes rodam num serviço privado (fora deste repo), como o enriquecimento. Aqui só: a tabela `data_imports` e as RPCs `start_customer_import`/`apply_customer_import`/`discard_data_import` (só o dono), a fila pgmq `data_imports` com as RPCs `import_job_*` (só `service_role`), o despertar via `pg_net` + `pg_cron` (token no Vault, URL setada pelo CI), o login por `DATA_IMPORT_URL`/`DATA_IMPORT_TOKEN` e a UI de revisão. A sessão da fonte fica no Vault só enquanto lê; a senha nunca chega ao banco. Não documentar endpoints, headers nem regras das fontes neste repo.
+
 ## Arquitetura — feature slices
 
 Código de feature vive em `src/features/<slice>/{core,adapters,ui}` (dependência só desce: `ui→adapters→core`; rota em `app/` é casca-fina). core é puro (sem React/I/O), unit-testável; adapters fazem I/O; ui é componente humilde. Convenção canônica + vocabulário de sufixo + enforcement em [`PATTERNS.md` § Feature slices](PATTERNS.md#feature-slices-functional-core--imperative-shell). Parede de lint: `@cbrl/eslint-config/configs/layering.mjs` (violar = pipeline vermelho). Migração em burndown — `agenda` é a fatia de referência.

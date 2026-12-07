@@ -17,10 +17,17 @@ type TableName = keyof Tables
 // One always-present column per table: PostgREST refuses a DELETE without a
 // filter, so each table is emptied with `<column> IS NOT NULL`. Typed against
 // the generated schema, so a new table fails typecheck until it is listed here.
-const FILTER_COLUMN: { [T in TableName]: keyof Tables[T]['Row'] & string } = {
+// Configuration seeded by migrations (the Free limits) is never emptied.
+type ConfigTable = 'free_quotas'
+type DataTable = Exclude<TableName, ConfigTable>
+const FILTER_COLUMN: {
+  [T in DataTable]: keyof Tables[T]['Row'] & string
+} = {
   agenda_blocks: 'id',
   appointments: 'id',
   self_booking_blocked: 'id',
+  import_links: 'external_id',
+  data_imports: 'id',
   cash_movements: 'id',
   catalog_item_units: 'catalog_item_id',
   catalog_items: 'id',
@@ -67,9 +74,9 @@ const FOREIGN_KEY_VIOLATION = '23503'
 // gone, so no hand-maintained FK order is needed.
 export async function resetDatabase(): Promise<void> {
   const db = seedDb()
-  let pending = Object.keys(FILTER_COLUMN).filter((t): t is TableName => t in FILTER_COLUMN)
+  let pending = Object.keys(FILTER_COLUMN).filter((t): t is DataTable => t in FILTER_COLUMN)
   while (pending.length > 0) {
-    const blocked: TableName[] = []
+    const blocked: DataTable[] = []
     for (const table of pending) {
       const { error } = await db.from(table).delete().not(FILTER_COLUMN[table], 'is', null)
       if (error?.code === FOREIGN_KEY_VIOLATION) blocked.push(table)

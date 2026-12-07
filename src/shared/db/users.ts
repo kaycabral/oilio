@@ -4,7 +4,7 @@ import type { User } from '@/domain'
 import { sessionDb } from '@/shared/db/client'
 import type { Json, TablesUpdate } from '@/shared/db/database.types'
 import { userFromRow, userToRow } from '@/shared/db/mappers/user'
-import { must, uniqueIds } from '@/shared/db/query'
+import { chunkIds, must, uniqueIds } from '@/shared/db/query'
 
 /** @remarks
  * The global `users` table (one row per person, org-neutral). RLS lets the
@@ -28,7 +28,10 @@ export async function getUsersByIds(
   const unique = uniqueIds(uids)
   if (unique.length === 0) return new Map()
   const db = await sessionDb()
-  const rows = must(await db.from('users').select('*').in('uid', unique))
+  const pages = await Promise.all(
+    chunkIds(unique).map(async (ids) => must(await db.from('users').select('*').in('uid', ids))),
+  )
+  const rows = pages.flat()
   return new Map(rows.map((row) => [row.uid, userFromRow(row)] as const))
 }
 

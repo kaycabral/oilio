@@ -2,9 +2,11 @@
 
 import { BillingPanel } from '@/features/billing/ui/BillingPanel'
 import { CompanyForm } from '@/features/company/ui/CompanyForm'
+import { ImportPanel as DataImportPanel } from '@/features/data-import/ui/ImportPanel'
 import { RolesSettings } from '@/features/roles/ui/RolesSettings'
 import type {
   BillingSectionData,
+  ImportSectionData,
   NotificationsSectionData,
   OrganizationsSectionData,
   PrivacySectionData,
@@ -65,4 +67,9 @@ export function NotificationsPanel({ data }: { data: NotificationsSectionData })
 
 export function BillingPanelSection({ data }: { data: BillingSectionData }) {
   return <BillingPanel {...data} />
+}
+
+export function ImportPanel({ data }: { data: ImportSectionData }) {
+  const reload = useSettingsReload()
+  return <DataImportPanel history={data.history} open={data.open} onChanged={reload ?? undefined} />
 }

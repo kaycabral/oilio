@@ -2,8 +2,9 @@ import { AppShell } from '@/components/app-shell'
 import { GateRedirect } from '@/components/gate-redirect'
 import { unitBillingBadge } from '@/domain/billing/unit-plan'
 import { PaymentDueBanner } from '@/features/billing/ui/PaymentDueBanner'
+import { UpgradeDialogProvider } from '@/features/billing/ui/UpgradeDialog'
 import { getSessionUser } from '@/shared/auth/session'
-import { listReachedFreeQuotas } from '@/shared/billing/free-quota'
+import { listReachedFreeQuotas, loadFreeLimits } from '@/shared/billing/free-quota'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
 import { needsUnitSelection, resolveActiveUnit } from '@/shared/org/active-unit'
 import { FREE_UNIT_PLAN, listUnitPlans } from '@/shared/org/billing-read'
@@ -69,31 +70,34 @@ async function SignedInApp({ children }: { children: React.ReactNode }) {
         units,
         unitBilling,
         reachedQuotas: tier === 'free' ? await listReachedFreeQuotas(ctx.membership.orgId) : [],
+        freeLimits: await loadFreeLimits(),
         activeUnitId,
         unitLocked,
       }}
     >
-      <AppShell
-        user={{
-          name: ctx.user.displayName,
-          secondary: ctx.user.email,
-          avatarUrl: ctx.user.avatarUrl,
-        }}
-        banner={
-          standing.phase !== 'ok' && standing.restrictsAt && activeUnitId ? (
-            <PaymentDueBanner
-              orgId={ctx.membership.orgId}
-              unitId={activeUnitId}
-              phase={standing.phase}
-              restrictsAt={standing.restrictsAt}
-              daysLeft={standing.daysLeft}
-              canPay={hasMembershipCapability(ctx.membership, 'canManageBilling')}
-            />
-          ) : null
-        }
-      >
-        {children}
-      </AppShell>
+      <UpgradeDialogProvider>
+        <AppShell
+          user={{
+            name: ctx.user.displayName,
+            secondary: ctx.user.email,
+            avatarUrl: ctx.user.avatarUrl,
+          }}
+          banner={
+            standing.phase !== 'ok' && standing.restrictsAt && activeUnitId ? (
+              <PaymentDueBanner
+                orgId={ctx.membership.orgId}
+                unitId={activeUnitId}
+                phase={standing.phase}
+                restrictsAt={standing.restrictsAt}
+                daysLeft={standing.daysLeft}
+                canPay={hasMembershipCapability(ctx.membership, 'canManageBilling')}
+              />
+            ) : null
+          }
+        >
+          {children}
+        </AppShell>
+      </UpgradeDialogProvider>
     </OrgProvider>
   )
 }

@@ -43,6 +43,7 @@ const BILLING_DEFAULTS = {
 }
 
 const USER_DEFAULTS = {
+  address: null,
   anonymized_at: null,
   avatar_url: null,
   bio: null,

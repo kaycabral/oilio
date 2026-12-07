@@ -71,6 +71,7 @@ export function CustomerField({
         <div className="grid grid-cols-2 gap-3">
           <Input
             name="newCustomerName"
+            autoComplete="off"
             placeholder="Nome"
             aria-label="Nome do cliente"
             required
@@ -79,6 +80,7 @@ export function CustomerField({
           />
           <PhoneInput
             name="newCustomerMobile"
+            autoComplete="off"
             aria-label="Celular do cliente"
             required
             defaultValue={draft.mobile}

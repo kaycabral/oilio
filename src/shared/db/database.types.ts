@@ -325,6 +325,26 @@ isOneToOne: false
       referencedColumns: ["uid"]
     }
                   ]
+                },"data_imports": {
+                  Row: {
+                    "applied_at": string | null,"created_at": string,"created_by": string,"details_done": number,"details_total": number | null,"entity": string,"failure": string | null,"home_unit_id": string | null,"id": string,"org_id": string,"plan": Json | null,"source": string,"status": string,"summary": NonNullable<Json>,"token_secret_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "applied_at"?: string | null,"created_at"?: string,"created_by": string,"details_done"?: number,"details_total"?: number | null,"entity": string,"failure"?: string | null,"home_unit_id"?: string | null,"id": string,"org_id": string,"plan"?: Json | null,"source": string,"status": string,"summary": NonNullable<Json>,"token_secret_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "applied_at"?: string | null,"created_at"?: string,"created_by"?: string,"details_done"?: number,"details_total"?: number | null,"entity"?: string,"failure"?: string | null,"home_unit_id"?: string | null,"id"?: string,"org_id"?: string,"plan"?: Json | null,"source"?: string,"status"?: string,"summary"?: NonNullable<Json>,"token_secret_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "data_imports_org_fk"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["org_id"]
+    }
+                  ]
                 },"fixed_cost_overrides": {
                   Row: {
                     "amount_cents": number,"created_at": string,"id": string,"month": string,"org_id": string,"series_id": string,"unit_id": string,"updated_at": string
@@ -377,6 +397,20 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"free_quotas": {
+                  Row: {
+                    "max_count": number,"quota": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "max_count": number,"quota": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "max_count"?: number,"quota"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"goals": {
                   Row: {
                     "created_at": string,"id": string,"org_id": string,"period": string,"target_cents": number,"type": string,"unit_id": string,"updated_at": string
@@ -400,6 +434,26 @@ isOneToOne: false
       columns: ["org_id","unit_id"]
 isOneToOne: false
       referencedRelation: "units"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"import_links": {
+                  Row: {
+                    "created_at": string,"entity": string,"external_id": string,"import_id": string,"local_id": string,"org_id": string,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"entity": string,"external_id": string,"import_id": string,"local_id": string,"org_id": string,"source": string
+                  }
+                  Update: {
+                    "created_at"?: string,"entity"?: string,"external_id"?: string,"import_id"?: string,"local_id"?: string,"org_id"?: string,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "import_links_import_fk"
+      columns: ["org_id","import_id"]
+isOneToOne: false
+      referencedRelation: "data_imports"
       referencedColumns: ["org_id","id"]
     }
                   ]
@@ -1033,14 +1087,14 @@ isOneToOne: false
                   ]
                 },"users": {
                   Row: {
-                    "anonymized_at": string | null,"avatar_url": string | null,"bio": string | null,"birth_date": string | null,"claimed_at": string | null,"completion_completed": boolean,"created_at": string,"current_org_id": string | null,"display_name": string | null,"email": string | null,"email_verified": boolean,"last_unit_ids": NonNullable<Json>,"mobile": string | null,"privacy_accepted_at": string | null,"privacy_version": string | null,"specialties": Json | null,"tax_identity": Json | null,"terms_accepted_at": string | null,"terms_version": string | null,"uid": string,"updated_at": string
+                    "address": Json | null,"anonymized_at": string | null,"avatar_url": string | null,"bio": string | null,"birth_date": string | null,"claimed_at": string | null,"completion_completed": boolean,"created_at": string,"current_org_id": string | null,"display_name": string | null,"email": string | null,"email_verified": boolean,"last_unit_ids": NonNullable<Json>,"mobile": string | null,"privacy_accepted_at": string | null,"privacy_version": string | null,"specialties": Json | null,"tax_identity": Json | null,"terms_accepted_at": string | null,"terms_version": string | null,"uid": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed": boolean,"created_at": string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified": boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid": string,"updated_at": string
+                    "address"?: Json | null,"anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed": boolean,"created_at": string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified": boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid": string,"updated_at": string
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed"?: boolean,"created_at"?: string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified"?: boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid"?: string,"updated_at"?: string
+                    "address"?: Json | null,"anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed"?: boolean,"created_at"?: string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified"?: boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1061,6 +1115,9 @@ isOneToOne: false
 { Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
               "outcome": string,"role": string
             }[]
+                           },
+"apply_customer_import":
+{ Args: { "p_import_id": string,"p_org_id": string }; Returns: Json
                            },
 "apply_subscription_transition":
 { Args: { "p_charge_id"?: string,"p_charge_patch"?: Json,"p_new_charge"?: Json,"p_new_subscription"?: Json,"p_org_id": string,"p_subscription_id": string,"p_subscription_patch": Json }; Returns: undefined
@@ -1088,11 +1145,43 @@ isOneToOne: false
 "customer_ids_in_unit":
 { Args: { "p_org_id": string,"p_unit_id": string }; Returns: string[]
                            },
+"customer_quota_left":
+{ Args: { "p_org_id": string }; Returns: number
+                           },
 "delete_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: undefined
                            },
+"discard_data_import":
+{ Args: { "p_import_id": string,"p_org_id": string }; Returns: undefined
+                           },
 "duplicate_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: string
+                           },
+"import_job_attach":
+{ Args: { "p_addresses": Json,"p_import_id": string,"p_org_id": string }; Returns: undefined
+                           },
+"import_job_context":
+{ Args: { "p_import_id": string,"p_org_id": string }; Returns: Json
+                           },
+"import_job_dispatch_token":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"import_job_done":
+{ Args: { "p_msg_id": number }; Returns: undefined
+                           },
+"import_job_fail":
+{ Args: { "p_failure": string,"p_import_id": string,"p_org_id": string }; Returns: undefined
+                           },
+"import_job_retry":
+{ Args: { "p_delay_seconds": number,"p_msg_id": number }; Returns: undefined
+                           },
+"import_job_save_plan":
+{ Args: { "p_chunks": Json,"p_import_id": string,"p_org_id": string,"p_plan": Json,"p_summary": Json }; Returns: undefined
+                           },
+"import_job_take":
+{ Args: { "p_visibility_seconds": number }; Returns: {
+              "message": Json,"msg_id": number,"read_ct": number
+            }[]
                            },
 "invite_preview":
 { Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
@@ -1191,6 +1280,9 @@ isOneToOne: false
 "set_member_units":
 { Args: { "p_membership_id": string,"p_org_id": string,"p_unit_ids": Json }; Returns: undefined
                            },
+"start_customer_import":
+{ Args: { "p_home_unit_id"?: string,"p_org_id": string,"p_session": string }; Returns: string
+                           },
 "supersede_fixed_cost":
 { Args: { "p_amount_cents": number,"p_effective_from": string,"p_fixed_cost_id": string,"p_next_id": string,"p_org_id": string }; Returns: undefined
                            },
@@ -1199,6 +1291,9 @@ isOneToOne: false
                            },
 "update_customer":
 { Args: { "p_birth_date"?: string,"p_customer_id": string,"p_mobile": string,"p_name": string,"p_org_id": string }; Returns: undefined
+                           },
+"update_customer_profile":
+{ Args: { "p_address": Json,"p_customer_id": string,"p_email": string,"p_org_id": string,"p_tax_id": string }; Returns: undefined
                            },
 "update_org_role":
 { Args: { "p_description": string,"p_name": string,"p_org_id": string,"p_permissions": Json,"p_role_id": string }; Returns: undefined

@@ -41,6 +41,7 @@ function NewCustomerFields({
           <PhoneInput
             id="order-new-customer-mobile"
             name="newCustomerMobile"
+            autoComplete="off"
             defaultValue={value.mobile}
             onValueChange={(mobile) => onChange({ ...value, mobile })}
           />

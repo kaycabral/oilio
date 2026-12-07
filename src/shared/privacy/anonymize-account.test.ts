@@ -57,6 +57,7 @@ describe('anonymizationColumnPatch', () => {
       email: null,
       birth_date: null,
       tax_identity: null,
+      address: null,
       bio: null,
       specialties: null,
       avatar_url: null,
