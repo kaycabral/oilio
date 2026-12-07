@@ -66,7 +66,7 @@ test.describe('Comissão — marcar pago (#999)', { tag: '@critical' }, () => {
     await authedPage.getByRole('button', { name: 'Marcar pago' }).click()
 
     const paidRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte Para Pagar' })
-    await expect(paidRow.first().getByText('Pago')).toBeVisible({ timeout: 5000 })
+    await expect(paidRow.first().getByText('Pago')).toBeVisible()
     await expect(authedPage.getByRole('button', { name: 'Marcar pago' })).toBeHidden()
     await expect(paidRow.getByText('Pendente')).toBeHidden()
   })

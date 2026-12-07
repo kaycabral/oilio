@@ -38,7 +38,7 @@ test.describe('Plans — coverage by granular items (#1008)', { tag: '@critical'
     await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
 
     await expect(authedPage).toHaveURL(/\/plans$/)
-    await expect(authedPage.getByText(name, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(name, { exact: true })).toBeVisible()
 
     await rowAction(authedPage, new RegExp(ts), 'Editar')
     await expect(authedPage).toHaveURL(/\/plans\/.+/)
@@ -56,9 +56,7 @@ test.describe('Plans — coverage by granular items (#1008)', { tag: '@critical'
     await authedPage.goto('/plans')
     await rowAction(authedPage, new RegExp(ts), 'Excluir')
     await authedPage.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, new RegExp(ts))).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, new RegExp(ts))).toBeHidden()
   })
 
   test('degenerate: category-convenience coverage with no item yet in that category', async ({
@@ -80,7 +78,7 @@ test.describe('Plans — coverage by granular items (#1008)', { tag: '@critical'
     await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
 
     await expect(authedPage).toHaveURL(/\/plans$/)
-    await expect(authedPage.getByText(name, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(name, { exact: true })).toBeVisible()
 
     await rowAction(authedPage, new RegExp(ts), 'Editar')
     await expect(categoryItem).toBeChecked()

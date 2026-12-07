@@ -48,14 +48,12 @@ test.describe('Empty-state protagonista — Feature DoD (brief 0034 · #1071)', 
     await chooseOptionByIndex(authedPage, 'Cliente', 0)
     await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
     await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
-    await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible({
-      timeout: 5000,
-    })
+    await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
 
     await authedPage.goto('/subscriptions?status=open')
     await expect(authedPage.getByRole('heading', { name: 'Assinaturas' })).toBeVisible()
     await expectFilterValue(authedPage, 'Status', 'Em aberto')
-    await expect(authedPage.getByText(planLabel)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(planLabel)).toBeVisible()
 
     await authedPage.goto('/subscriptions?status=cancelled')
     await expect(authedPage.getByRole('heading', { name: 'Assinaturas' })).toBeVisible()

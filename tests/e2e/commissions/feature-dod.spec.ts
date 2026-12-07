@@ -50,7 +50,7 @@ async function closeOrder(authedPage: Page): Promise<void> {
   await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
   const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
   await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
-  await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+  await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 }
 
 test.describe('Comissão 0022 — Definition of Done', () => {
@@ -99,7 +99,7 @@ test.describe('Comissão 0022 — Definition of Done', () => {
     await authedPage.getByLabel('Comprovante').fill('pix://comprovante-feature-dod')
     await authedPage.getByRole('button', { name: 'Marcar pago' }).click()
 
-    await expect(row.getByText('Pago')).toBeVisible({ timeout: 5000 })
+    await expect(row.getByText('Pago')).toBeVisible()
     await expect(row.getByText('Pendente')).toBeHidden()
     await expect(authedPage.getByRole('button', { name: 'Marcar pago' })).toBeHidden()
   })

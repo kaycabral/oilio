@@ -199,6 +199,14 @@ Test isolation via namespacing (UUID/timestamp prefix em todo ID gerado por seed
 
 `retries: 0` em todo config. Retry mascara flake. Se pisca: conserta na fonte ou marca `test.fixme()` + issue.
 
+### Tempo, fuso e timeouts
+
+- **Fuso e locale fixos no config** (`timezoneId: 'America/Sao_Paulo'`, `locale: 'pt-BR'`). O runner de CI é UTC; sem isso, data renderizada no cliente diverge do servidor depois das 21h.
+- **Data de seed relativa ao "hoje" do fuso da unidade**, nunca `Date.now() + Nh` cru (vira o dia) nem data ISO fixa (vira passado). Spec que depende de horário específico usa `page.clock`.
+- **Um orçamento de assert**: `expect.timeout` global (10s). Não repetir `{ timeout: 5000 }`; override inline só com motivo, e nunca abaixo do padrão.
+- **Sem `toPass` com clique repetido.** Re-clicar até o dialog abrir esconde um handler que ainda não está pronto — conserte o gatilho (hidratação, re-render) na UI.
+- **Todo spec importa `test`/`expect` de `./fixtures`** (espera de hidratação em `goto`/`reload`), nunca de `@playwright/test` direto.
+
 ### Linguagem das descrições
 
 `test.describe()` / `test()` titles em **pt-BR**; termos técnicos / brand names / acronyms preservados. Filename e code identifiers continuam English kebab-case / camelCase (regra cross-project do monorepo).

@@ -151,7 +151,7 @@ test.describe('Consumidores no item unificado (#1004)', () => {
     await expect(confirmDialog).toBeVisible()
     await confirmDialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
 
-    await expect(authedPage.getByText(/comiss(ão|ões)/i).first()).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/comiss(ão|ões)/i).first()).toBeVisible()
     await expect(authedPage.getByText('R$ 25,00').first()).toBeVisible()
   })
 

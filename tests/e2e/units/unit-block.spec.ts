@@ -48,9 +48,7 @@ test.describe(
       await new UnitsPage(authedPage).saveEdit()
 
       await agenda.goto(MONDAY)
-      await expect(authedPage.getByText('Fechado', { exact: true }).first()).toBeVisible({
-        timeout: 5000,
-      })
+      await expect(authedPage.getByText('Fechado', { exact: true }).first()).toBeVisible()
 
       await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
       const mondayAgain = authedPage.getByRole('switch', { name: 'Segunda' })

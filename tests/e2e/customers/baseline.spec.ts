@@ -44,7 +44,7 @@ test.describe('Customers — baseline (#17)', () => {
     })
 
     await authedPage.goto('/customers')
-    await expect(authedPage.getByText('Cliente Baseline')).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText('Cliente Baseline')).toBeVisible()
 
     await rowAction(authedPage, /Cliente Baseline/, 'Editar')
     const edit = authedPage.getByRole('dialog')
@@ -58,9 +58,7 @@ test.describe('Customers — baseline (#17)', () => {
     const dialog = authedPage.getByRole('alertdialog')
     await dialog.getByRole('textbox').fill('Cliente Baseline Editado')
     await dialog.getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, /Cliente Baseline/)).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, /Cliente Baseline/)).toBeHidden()
   })
 
   test('dado degenerado (cliente avulso sem WhatsApp, tags nem conta) renderiza e exclui', async ({
@@ -77,8 +75,6 @@ test.describe('Customers — baseline (#17)', () => {
     const dialog = authedPage.getByRole('alertdialog')
     await dialog.getByRole('textbox').fill(DEGENERATE_NAME)
     await dialog.getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, DEGENERATE_NAME)).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, DEGENERATE_NAME)).toBeHidden()
   })
 })

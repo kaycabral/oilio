@@ -41,7 +41,7 @@ async function confirmClose(authedPage: Page): Promise<void> {
   const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
-  await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+  await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 }
 
 test.describe('Feature 0024 — Definition of Done (cobertura por itens granulares)', () => {
@@ -76,7 +76,7 @@ test.describe('Feature 0024 — Definition of Done (cobertura por itens granular
     await productItem.check()
     await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
     await expect(authedPage).toHaveURL(/\/plans$/)
-    await expect(authedPage.getByText(name, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(name, { exact: true })).toBeVisible()
 
     await rowAction(authedPage, new RegExp(ts), 'Editar')
     await expect(serviceItem).toBeChecked()

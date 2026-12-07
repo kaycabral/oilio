@@ -19,13 +19,13 @@ test.describe('subscription charge-flow (não-happy)', () => {
 
     await authedPage.getByRole('button', { name: 'Renovar agora' }).click()
     const chargeRow = authedPage.getByRole('listitem').filter({ hasText: 'Agendada' })
-    await expect(chargeRow).toBeVisible({ timeout: 5000 })
+    await expect(chargeRow).toBeVisible()
 
     authedPage.on('dialog', (dialog) => dialog.accept('card_declined'))
     await chargeRow.getByRole('button', { name: 'Marcar falha' }).click()
 
     const recoveringRow = authedPage.getByRole('listitem').filter({ hasText: 'Em recuperação' })
-    await expect(recoveringRow).toBeVisible({ timeout: 5000 })
+    await expect(recoveringRow).toBeVisible()
     await expect(authedPage.getByRole('listitem').filter({ hasText: 'Agendada' })).toHaveCount(0)
   })
 })

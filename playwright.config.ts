@@ -127,8 +127,17 @@ export default defineConfig({
   retries: 0,
   // CI adds GitHub Actions annotations on failing specs; locally just the list.
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  // One assertion budget for the whole suite instead of per-call overrides.
+  // 10s absorbs CPU contention (2 workers + local Supabase on a CI runner)
+  // without hiding a real hang; a spec that needs more says why inline.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: BASE_URL,
+    // Pin the browser to the users' locale and zone. Unpinned, the CI runner
+    // renders client-side dates in UTC while the server renders in the unit's
+    // zone, so date-bound specs flip around midnight UTC (21h in Brasília).
+    locale: 'pt-BR',
+    timezoneId: 'America/Sao_Paulo',
     // `retain-on-failure` keeps every failing trace (vs `on-first-retry`,
     // which only captures the retry — losing the original failure when the
     // retry happens to pass). Trade-off is a bit more I/O per failure.

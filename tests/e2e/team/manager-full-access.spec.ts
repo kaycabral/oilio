@@ -18,7 +18,7 @@ test.describe('Gerente = dono, menos excluir conta/empresa', () => {
     await authedPage.goto('/plans')
     await rowAction(authedPage, new RegExp(name), 'Excluir')
     await authedPage.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, new RegExp(name))).toBeHidden({ timeout: 5000 })
+    await expect(listItem(authedPage, new RegExp(name))).toBeHidden()
   })
 
   test('gerente exclui um item do catálogo', async ({ org, authedPage }) => {
@@ -29,7 +29,7 @@ test.describe('Gerente = dono, menos excluir conta/empresa', () => {
     await authedPage.goto('/catalog')
     await rowAction(authedPage, new RegExp(name), 'Excluir')
     await authedPage.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, new RegExp(name))).toBeHidden({ timeout: 5000 })
+    await expect(listItem(authedPage, new RegExp(name))).toBeHidden()
   })
 
   test('gerente que exclui a própria conta não exclui a empresa', async ({ org, authedPage }) => {

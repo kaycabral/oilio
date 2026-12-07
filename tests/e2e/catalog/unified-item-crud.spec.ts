@@ -93,7 +93,7 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
     await rowActionsTrigger(svcRow).click()
     await authedPage.getByRole('menuitem', { name: 'Excluir' }).click()
     await authedPage.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
-    await expect(svcRow).toBeHidden({ timeout: 5000 })
+    await expect(svcRow).toBeHidden()
   })
 
   test('rota antiga de edição abre o dialog, sem Excluir dentro', async ({ org, authedPage }) => {

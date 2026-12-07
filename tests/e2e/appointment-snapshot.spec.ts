@@ -107,7 +107,7 @@ test.describe('Snapshot do agendamento', () => {
     const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
-    await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 
     const commissionSection = authedPage
       .locator('section')

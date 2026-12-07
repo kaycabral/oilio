@@ -44,22 +44,22 @@ test.describe('Equipe — bloqueios do profissional (#1082)', { tag: '@critical'
     await section.getByRole('button', { name: 'Novo bloqueio' }).click()
     await authedPage.getByRole('dialog').locator('input[name="reason"]').fill(reason)
     await authedPage.getByRole('dialog').getByRole('button', { name: 'Criar' }).click()
-    await expect(section.getByText(reason, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(section.getByText(reason, { exact: true })).toBeVisible()
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-08-10')
-    await expect(authedPage.getByText(reason).first()).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(reason).first()).toBeVisible()
 
     await pros.gotoById(org.memberOperationIds[0]!)
     await section.locator('li', { hasText: reason }).getByRole('button', { name: 'Editar' }).click()
     await authedPage.getByRole('dialog').locator('input[name="reason"]').fill(edited)
     await authedPage.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
-    await expect(section.getByText(edited, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(section.getByText(edited, { exact: true })).toBeVisible()
 
     await section
       .locator('li', { hasText: edited })
       .getByRole('button', { name: 'Excluir' })
       .click()
-    await expect(section.getByText(edited, { exact: true })).toBeHidden({ timeout: 5000 })
+    await expect(section.getByText(edited, { exact: true })).toBeHidden()
   })
 })
