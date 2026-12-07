@@ -14,7 +14,7 @@ test.describe('Plans — preserved page state (#71)', () => {
     await authedPage.locator('input[name="limitQuantity"]').filter({ visible: true }).fill('2')
     await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
     await expect(authedPage).toHaveURL(/\/plans$/)
-    await expect(authedPage.getByText(name, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(name, { exact: true })).toBeVisible()
 
     await rowAction(authedPage, new RegExp(ts), 'Editar')
     await expect(authedPage).toHaveURL(/\/plans\/.+/)

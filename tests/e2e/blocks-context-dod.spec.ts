@@ -37,9 +37,7 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
     await new UnitsPage(authedPage).saveEdit()
 
     await agenda.goto(monday)
-    await expect(authedPage.getByText('Fechado', { exact: true }).first()).toBeVisible({
-      timeout: 5000,
-    })
+    await expect(authedPage.getByText('Fechado', { exact: true }).first()).toBeVisible()
 
     await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
     const toggleAgain = authedPage.getByRole('switch', { name: 'Segunda' })
@@ -69,11 +67,11 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
     await section.getByRole('button', { name: 'Novo bloqueio' }).click()
     await authedPage.getByRole('dialog').locator('input[name="reason"]').fill(reason)
     await authedPage.getByRole('dialog').getByRole('button', { name: 'Criar' }).click()
-    await expect(section.getByText(reason, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(section.getByText(reason, { exact: true })).toBeVisible()
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-08-10')
-    await expect(authedPage.getByText(reason).first()).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(reason).first()).toBeVisible()
   })
 
   test('Cenário 3 — /blocks não existe (404) e a nav não oferece "Bloqueios"', async ({

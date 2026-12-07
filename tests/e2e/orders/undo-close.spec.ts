@@ -71,7 +71,7 @@ test.describe('Order — undo pós-fechamento', { tag: '@critical' }, () => {
 
     await closeOrderWith(authedPage, 'pix')
 
-    await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
     await expect(authedPage.getByText('Comissões geradas')).toBeVisible()
     await expect(authedPage.getByText('R$ 25,00').first()).toBeVisible()
     const undo = authedPage.getByRole('button', { name: /Desfazer fechamento/ })
@@ -79,7 +79,7 @@ test.describe('Order — undo pós-fechamento', { tag: '@critical' }, () => {
 
     await undo.click()
 
-    await expect(authedPage.getByText(/Aberta em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Aberta em/)).toBeVisible()
     await expect(authedPage.getByRole('button', { name: /Fechar venda/ })).toBeVisible()
     await expect(authedPage.getByText('Comissões geradas')).toBeHidden()
   })
@@ -89,10 +89,10 @@ test.describe('Order — undo pós-fechamento', { tag: '@critical' }, () => {
 
     await startOrder(authedPage)
     await closeOrderWith(authedPage, 'cash')
-    await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 
     await authedPage.getByRole('button', { name: /Desfazer fechamento/ }).click()
-    await expect(authedPage.getByText(/Aberta em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Aberta em/)).toBeVisible()
 
     await authedPage.goto('/reports?period=month')
     await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()

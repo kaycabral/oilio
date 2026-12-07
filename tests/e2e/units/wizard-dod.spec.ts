@@ -71,7 +71,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
 
       await enterUnitsAfterCreate(authedPage)
       await expect(authedPage).toHaveURL(/#settings\/units$/)
-      await expect(listItem(authedPage, new RegExp(ts))).toBeVisible({ timeout: 5000 })
+      await expect(listItem(authedPage, new RegExp(ts))).toBeVisible()
       await authedPage.keyboard.press('Escape')
       await expect(authedPage.getByRole('dialog')).toHaveCount(0)
       await expect(authedPage.getByRole('link', { name: 'Agenda', exact: true })).toBeVisible()
@@ -105,7 +105,7 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
       await cta.click()
 
       await enterUnitsAfterCreate(authedPage)
-      await expect(listItem(authedPage, new RegExp(ts))).toBeVisible({ timeout: 5000 })
+      await expect(listItem(authedPage, new RegExp(ts))).toBeVisible()
     })
   })
 

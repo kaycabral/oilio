@@ -97,7 +97,7 @@ async function closeWithCash(authedPage: Page): Promise<void> {
   const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
-  await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+  await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 }
 
 test.describe('Financeiro venda + relatório — DoD (#1059 · 0031)', { tag: '@critical' }, () => {
@@ -139,7 +139,7 @@ test.describe('Financeiro venda + relatório — DoD (#1059 · 0031)', { tag: '@
       await authedPage.getByRole('link', { name: /Cliente Financeiro/ }).click()
       await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
       await authedPage.getByRole('button', { name: /Desfazer fechamento/ }).click()
-      await expect(authedPage.getByText(/Aberta em/)).toBeVisible({ timeout: 5000 })
+      await expect(authedPage.getByText(/Aberta em/)).toBeVisible()
 
       const afterUndo = await readCashMovements(org.orgId)
       expect(afterUndo.filter((m) => m.kind === 'sale')).toHaveLength(1)

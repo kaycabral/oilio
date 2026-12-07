@@ -77,7 +77,7 @@ test.describe('Comissão — accrual no fechamento (#999)', { tag: '@critical' }
     await addCatalogItemToOrder(authedPage, 'Pomada Sem Comissao')
 
     await closeOrderWith(authedPage, 'pix')
-    await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 
     const section = authedPage
       .locator('section')
@@ -98,11 +98,11 @@ test.describe('Comissão — accrual no fechamento (#999)', { tag: '@critical' }
     await seedFixture(org)
     await startOrder(authedPage)
     await closeOrderWith(authedPage, 'pix')
-    await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
     await expect(authedPage.getByText('Comissões geradas')).toBeVisible()
 
     await authedPage.getByRole('button', { name: /Desfazer fechamento/ }).click()
-    await expect(authedPage.getByText(/Aberta em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Aberta em/)).toBeVisible()
     await expect(authedPage.getByText('Comissões geradas')).toBeHidden()
 
     await authedPage.goto('/reports/commissions')

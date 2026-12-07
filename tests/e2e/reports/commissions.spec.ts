@@ -139,7 +139,7 @@ test.describe('Relatório de comissões (#998)', () => {
     })
     await commissionsForm.getByLabel('De', { exact: true }).fill('2026-01-01')
     await commissionsForm.getByRole('button', { name: 'Filtrar' }).click()
-    await expect(authedPage.getByText('Comissao Antiga')).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText('Comissao Antiga')).toBeVisible()
   })
 
   test('empty state: relatório sem dados abre sem erro', async ({ authedPage }) => {
@@ -178,7 +178,7 @@ test.describe('Relatório de comissões (#998)', () => {
 
     await chooseFilter(authedPage, 'Status', 'Pago')
     await expect(authedPage).toHaveURL(/status=pago/)
-    await expect(authedPage.getByText('Servico Pago')).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText('Servico Pago')).toBeVisible()
     await expect(authedPage.getByText('Servico Pendente')).toBeHidden()
     await expect(authedPage.getByText('R$ 25,00').first()).toBeVisible()
   })

@@ -66,7 +66,7 @@ test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () =>
     await criarProd.click()
     await expect(authedPage).toHaveURL(/\/catalog$/)
 
-    await expect(authedPage.getByText(svc, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(svc, { exact: true })).toBeVisible()
     await expect(authedPage.getByText(prod, { exact: true })).toBeVisible()
 
     await expectNotFound(authedPage, '/services')
@@ -96,7 +96,7 @@ test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () =>
     await expect(criarItem).toBeEnabled()
     await criarItem.click()
     await expect(authedPage).toHaveURL(/\/catalog$/)
-    await expect(authedPage.getByText(itemName, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(itemName, { exact: true })).toBeVisible()
 
     const created = await readCatalogItemByNameForAssert(org.orgId, itemName)
     expect(created?.categoryId).toBe(categoryId)
@@ -155,7 +155,7 @@ test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () =>
     await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
     const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
     await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
-    await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 
     const booking = new PublicBookingPage(page, orgSlug(org.orgId))
     await booking.gotoCatalog()

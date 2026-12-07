@@ -32,7 +32,7 @@ test.describe('Cada permissão abre as próprias telas', () => {
     await authedPage.goto('/catalog')
     await rowAction(authedPage, new RegExp(name), 'Excluir')
     await authedPage.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, new RegExp(name))).toBeHidden({ timeout: 5000 })
+    await expect(listItem(authedPage, new RegExp(name))).toBeHidden()
 
     await expect(nav(authedPage).getByRole('link', { name: 'Financeiro' })).toHaveCount(0)
     await authedPage.goto('/finance')
