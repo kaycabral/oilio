@@ -341,6 +341,7 @@ describe('appointment mapper', () => {
     updatedAt: '2026-06-01T00:00:00.000Z',
   }
   const defaults: Tables<'appointments'> = {
+    channel: 'staff',
     attribution: null,
     cancellation_policy_snapshot: null,
     commission_snapshot: null,

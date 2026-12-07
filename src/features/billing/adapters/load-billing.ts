@@ -2,6 +2,8 @@ import type { Membership } from '@/domain'
 import type { BillingCycle, Tier } from '@/domain/billing/tiers'
 import type { InvoiceSummary, PaymentMethodSummary } from '@/shared/billing/billing-details'
 import { getDefaultPaymentMethod, listRecentInvoices } from '@/shared/billing/billing-details'
+import { sessionDb } from '@/shared/db/client'
+import { must } from '@/shared/db/query'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getOrgBilling, getUnitBilling } from '@/shared/org/billing-read'
 import { hasMembershipCapability } from '@/shared/org/membership'
@@ -18,6 +20,7 @@ export type UnitBillingView = {
   canManageBilling: boolean
   paymentMethod: PaymentMethodSummary | null
   invoices: InvoiceSummary[]
+  onlineBooking: OnlineBookingUsage | null
 }
 
 const LIVE = new Set(['active', 'trialing', 'past_due'])
@@ -50,5 +53,29 @@ export async function loadUnitBillingView(membership: Membership): Promise<UnitB
     canManageBilling: hasMembershipCapability(membership, 'canManageBilling'),
     paymentMethod,
     invoices,
+    onlineBooking: activeUnitId ? await loadOnlineBookingUsage(orgId, activeUnitId) : null,
   }
+}
+
+/** @remarks Free online-booking use this month and the tries it turned away. */
+export type OnlineBookingUsage = { used: number; quota: number; missed: number }
+
+async function loadOnlineBookingUsage(
+  orgId: string,
+  unitId: string,
+): Promise<OnlineBookingUsage | null> {
+  const db = await sessionDb()
+  const [status] = must(await db.rpc('self_booking_status', { p_org_id: orgId, p_unit_id: unitId }))
+  if (!status || status.quota === null) return null
+  const monthStart = new Date()
+  monthStart.setUTCDate(1)
+  monthStart.setUTCHours(0, 0, 0, 0)
+  const { count, error } = await db
+    .from('self_booking_blocked')
+    .select('id', { count: 'exact', head: true })
+    .eq('org_id', orgId)
+    .eq('unit_id', unitId)
+    .gte('blocked_at', monthStart.toISOString())
+  if (error) throw new Error(error.message)
+  return { used: status.used, quota: status.quota, missed: count ?? 0 }
 }
