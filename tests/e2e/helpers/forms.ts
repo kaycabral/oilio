@@ -4,7 +4,7 @@ import { checkStable } from './hydration'
 export async function fillBirthDate(
   page: Page,
   value: string,
-  label: string | RegExp = /data de nascimento/i,
+  label: string | RegExp = /nascimento/i,
 ): Promise<void> {
   await page.getByRole('textbox', { name: label }).fill(value)
 }
