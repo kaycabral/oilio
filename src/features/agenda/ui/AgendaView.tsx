@@ -40,6 +40,7 @@ import { AgendaGrid, type AgendaBlockPick, type AgendaRange, type AgendaSlot } f
 import { AppointmentDialog } from './AppointmentDialog'
 import { useAgendaLiveUpdates } from './use-agenda-live-updates'
 import { useMoveAppointment } from './use-move-appointment'
+import { useSettledStatuses } from './use-settled-statuses'
 
 function isoToLocalDate(iso: string): Date {
   const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number)
@@ -130,8 +131,9 @@ export function AgendaView({
   const [convertingBlockId, setConvertingBlockId] = useState<string | null>(null)
   const canCreate = activeUnitId !== null && memberOperations.length > 0 && services.length > 0
   useAgendaLiveUpdates(activeUnitId)
+  const settled = useSettledStatuses(appointments)
   const moving = useMoveAppointment(
-    appointments,
+    settled.appointments,
     date,
     timezone,
     (id) => memberOperations.find((p) => p.id === id)?.name ?? '',
@@ -141,7 +143,7 @@ export function AgendaView({
   const atNow = date === today && nowAligned
   const [highlightToCharge, setHighlightToCharge] = useState(false)
   const nowMs = useNowMs()
-  const toChargeIds = useToChargeIds(checkoutFlow, appointments, orderLinks, nowMs)
+  const toChargeIds = useToChargeIds(checkoutFlow, settled.appointments, orderLinks, nowMs)
 
   function goToNow() {
     if (date === today) setScrollToNowKey((k) => k + 1)
@@ -235,6 +237,7 @@ export function AgendaView({
         orderLinks,
         canCharge,
         onOpenSale: openSale,
+        onSettled: settled.settle,
         nowMs: nowMs ?? 0,
       })
     : null

@@ -1,6 +1,6 @@
 'use client'
 
-import { type Appointment } from '@/domain'
+import { type Appointment, type AppointmentStatus } from '@/domain'
 import {
   type AppointmentFormActionState,
   cancelAppointmentFormAction,
@@ -19,6 +19,7 @@ export type AppointmentCheckout = {
   orderId: string | null
   canCharge: boolean
   onOpenSale: (orderId: string) => void
+  onSettled: (appointmentId: string, status: AppointmentStatus) => void
 }
 
 const INITIAL_FORM_STATE: AppointmentFormActionState = { ok: false }
@@ -55,7 +56,10 @@ export function AppointmentStatusActions({
           state={checkout.state}
           orderId={checkout.orderId}
           canCharge={checkout.canCharge}
-          onDone={onClose}
+          onDone={(settled) => {
+            if (settled) checkout.onSettled(appointment.id, settled)
+            onClose()
+          }}
           onOpenSale={checkout.onOpenSale}
         />
       ) : null}

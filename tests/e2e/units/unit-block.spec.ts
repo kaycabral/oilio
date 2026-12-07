@@ -69,10 +69,8 @@ test.describe(
 
       const closeInput = authedPage.locator('input[name="bh_monday_0_close"]')
       await expect(closeInput).toHaveValue('18:00')
-      await expect(async () => {
-        await closeInput.fill('12:00')
-        await expect(closeInput).toHaveValue('12:00', { timeout: 1000 })
-      }).toPass({ timeout: 10_000 })
+      await closeInput.fill('12:00')
+      await expect(closeInput).toHaveValue('12:00')
 
       await new UnitsPage(authedPage).saveEdit()
 
