@@ -39,3 +39,24 @@ export type { ContributableAttributes, ContributionResult } from './contribute'
 
 export { resolveProduct } from './engine'
 export type { ResolveOutcome } from './engine'
+
+export { SupabaseEnrichmentStore } from './db'
+export type { CurrentName, QueuedGtin } from './db'
+export {
+  DEFAULT_SOURCES,
+  SourceUnavailableError,
+  buildConsensus,
+  createFetchText,
+  enrichGtin,
+  processEnrichmentQueue,
+  shouldReplaceName,
+} from './enrich'
+export type {
+  Consensus,
+  Enrichment,
+  EnrichmentQueueStore,
+  FetchText,
+  Observation,
+  ObservationSource,
+  ProcessReport,
+} from './enrich'

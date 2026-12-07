@@ -1,3 +1,4 @@
+export { SupabaseEnrichmentStore, type CurrentName, type QueuedGtin } from './enrichment'
 export {
   SupabaseProductSource,
   productFromRow,

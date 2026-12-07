@@ -86,6 +86,7 @@ export default defineConfig({
         'src/product/contribute/index.ts',
         'src/product/contribute/types.ts',
         'src/product/engine/index.ts',
+        'src/product/enrich/index.ts',
       ],
       thresholds: {
         // The product base is small and pure: its unit floor is 100%. Files under

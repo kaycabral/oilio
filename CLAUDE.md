@@ -57,6 +57,7 @@ Bounded context da base soberana de `Product` (cross-org, identificada por GTIN;
 4. **Constraints são do banco** (UNIQUE no GTIN-14, NOT NULL, enum), provadas no pgTAP contra o Postgres do stack local. 1 GTIN = 1 produto.
 5. **Migrations** junto com as do app, em `supabase/migrations/`.
 6. **Testes**: unit (`src/product/**/*.test.ts`, floor 100% de cobertura no `vitest.config.ts`); constraints provadas no pgTAP.
+7. **Enriquecimento** (`src/product/enrich`): GTIN fora da base entra na `product_enrichment_queue` (RPC `request_product_enrichment`, exige `canManageCatalog`); `/api/cron/enrich-products` consulta fontes públicas (VTEX, Agile B2B, go-upc), grava cada resposta em `product_observations` e escolhe o nome por consenso determinístico (sem IA, sem humano): só troca o nome se o `name_score` novo for maior, e nunca um `official`. Fonte que não responde (429/5xx/rede) volta pra fila com atraso crescente. Palavras de uma fonte só ficam em `name_leftovers`, pra melhorar as regras e reprocessar.
 
 ## Arquitetura — feature slices
 
