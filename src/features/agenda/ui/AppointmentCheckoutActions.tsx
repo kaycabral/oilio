@@ -1,5 +1,6 @@
 'use client'
 
+import { type AppointmentStatus } from '@/domain'
 import {
   finishService,
   openAppointmentSale,
@@ -27,13 +28,13 @@ export function AppointmentCheckoutActions({
   state: CheckoutState
   orderId: string | null
   canCharge: boolean
-  onDone: () => void
+  onDone: (settled: AppointmentStatus | null) => void
   onOpenSale: (orderId: string) => void
 }) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
-  function run(mutation: Mutation, openSale: boolean) {
+  function run(mutation: Mutation, openSale: boolean, settles: AppointmentStatus | null = null) {
     setError(null)
     startTransition(async () => {
       const res = await mutation(appointmentId)
@@ -42,7 +43,7 @@ export function AppointmentCheckoutActions({
         return
       }
       if (openSale) onOpenSale(res.orderId)
-      else onDone()
+      else onDone(settles)
     })
   }
 
@@ -73,13 +74,17 @@ function CheckoutButtons({
   orderId: string | null
   canCharge: boolean
   pending: boolean
-  run: (mutation: Mutation, openSale: boolean) => void
+  run: (mutation: Mutation, openSale: boolean, settles?: AppointmentStatus) => void
   onOpenSale: (orderId: string) => void
 }) {
   switch (state) {
     case 'scheduled':
       return (
-        <Button className="w-full" disabled={pending} onClick={() => run(startService, false)}>
+        <Button
+          className="w-full"
+          disabled={pending}
+          onClick={() => run(startService, false, 'in_service')}
+        >
           ▶ Iniciar atendimento
         </Button>
       )
@@ -93,13 +98,17 @@ function CheckoutButtons({
             variant="outline"
             className="w-full"
             disabled={pending}
-            onClick={() => run(finishService, false)}
+            onClick={() => run(finishService, false, 'completed')}
           >
             Finalizar, cobrar depois
           </Button>
         </>
       ) : (
-        <Button className="w-full" disabled={pending} onClick={() => run(finishService, false)}>
+        <Button
+          className="w-full"
+          disabled={pending}
+          onClick={() => run(finishService, false, 'completed')}
+        >
           Finalizar atendimento
         </Button>
       )

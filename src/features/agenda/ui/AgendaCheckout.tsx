@@ -44,12 +44,14 @@ export function appointmentCheckout({
   orderLinks,
   canCharge,
   onOpenSale,
+  onSettled,
   nowMs,
 }: {
   appointment: Appointment | null
   orderLinks: Record<string, AppointmentOrderLink>
   canCharge: boolean
   onOpenSale: (orderId: string) => void
+  onSettled: AppointmentCheckout['onSettled']
   nowMs: number
 }): AppointmentCheckout {
   const link = appointment ? orderLinks[appointment.id] : undefined
@@ -58,6 +60,7 @@ export function appointmentCheckout({
     orderId: link?.orderId ?? null,
     canCharge,
     onOpenSale,
+    onSettled,
   }
 }
 
