@@ -1,3 +1,4 @@
+import { LockedPage } from '@/features/billing/ui/LockedPage'
 import { loadCopilotPage } from '@/features/copilot/adapters/load-copilot'
 import { CopilotView } from '@/features/copilot/ui/CopilotView'
 import { isFeatureEnabled } from '@/shared/flags'
@@ -11,7 +12,7 @@ export default async function CopilotPage() {
 
   const props = await loadCopilotPage()
 
-  if (props.locked) notFound()
+  if (props.locked) return <LockedPage capability="copilot.profit_goal" />
 
   return (
     <Main width="narrow">

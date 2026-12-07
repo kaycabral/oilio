@@ -1,12 +1,12 @@
 import { hasCapability } from '@/domain/billing/capabilities'
-import { getOrgTier } from '@/shared/org/billing-read'
+import { getCurrentTier } from '@/shared/org/billing-read'
 import { listInvitesByStatus } from '@/shared/org/invite-read'
 import { listActiveOrgMemberships } from '@/shared/org/membership'
 
 export const FREE_TEAM_SEAT_LIMIT = 2
 
 export async function assertTeamSeatQuota(orgId: string): Promise<string | null> {
-  const tier = await getOrgTier(orgId)
+  const tier = await getCurrentTier(orgId)
   if (hasCapability(tier, 'team.unlimited')) return null
 
   const now = Date.now()

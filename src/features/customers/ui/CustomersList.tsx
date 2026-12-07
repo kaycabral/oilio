@@ -5,6 +5,7 @@ import { RowActions, type RowAction } from '@/components/RowActions'
 import { WhatsappAction } from '@/components/WhatsappAction'
 import type { DeletionImpact } from '@/components/destructive/DeleteAction'
 import { type Customer } from '@/domain'
+import { useQuotaGuard } from '@/features/billing/ui/QuotaGate'
 import {
   deleteCustomer,
   getCustomerDeletionImpactAction,
@@ -71,6 +72,7 @@ export function CustomersList({
     resetKey: searchQuery,
   })
   const [createOpen, setCreateOpen] = useState(false)
+  const guardCreate = useQuotaGuard('customers')
   const [editing, setEditing] = useState<Customer | null>(null)
 
   const header = (
@@ -80,7 +82,7 @@ export function CustomersList({
         primaryAction={{
           label: 'Novo cliente',
           icon: UserPlus,
-          onSelect: () => setCreateOpen(true),
+          onSelect: guardCreate(() => setCreateOpen(true)),
         }}
         toolbar={
           <ToolbarSearch
@@ -116,7 +118,7 @@ export function CustomersList({
           icon: <Users />,
           title: 'Nenhum cliente cadastrado',
           description: 'Cadastre seu primeiro cliente na hora ou envie um convite pelo WhatsApp.',
-          action: { label: 'Novo cliente', onClick: () => setCreateOpen(true) },
+          action: { label: 'Novo cliente', onClick: guardCreate(() => setCreateOpen(true)) },
         }}
         filteredEmpty={{
           title: 'Nenhum cliente corresponde a essa busca.',

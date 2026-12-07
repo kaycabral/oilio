@@ -7,14 +7,14 @@ import { commissionFromRow } from '@/shared/db/mappers/commission'
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
-import { getOrgTier } from '@/shared/org/billing-read'
+import { getCurrentTier } from '@/shared/org/billing-read'
 import { requireCan } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
 
 export type MarkPaidResult = { ok: true; markedCount: number } | { ok: false; error: string }
 
 async function assertCommissionsCapability(orgId: string): Promise<MarkPaidResult | null> {
-  const tier = await getOrgTier(orgId)
+  const tier = await getCurrentTier(orgId)
   if (!hasCapability(tier, 'commissions')) {
     return {
       ok: false,

@@ -16,7 +16,7 @@ vi.mock('@/shared/db/client', async () => {
   const { fakeDb } = await import('@/shared/db/test/fake-db')
   return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readRows())) }
 })
-vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: vi.fn() }))
+vi.mock('@/shared/org/billing-read', () => ({ getCurrentTier: vi.fn() }))
 
 import {
   canActOnOwnedResource,

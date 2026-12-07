@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   readRows: vi.fn<() => Record<string, unknown>[]>(() => []),
   queries: [] as FakeQuery[],
   getSubscriptionPlanById: vi.fn(),
-  getOrgTier: vi.fn<() => Promise<'free' | 'pro' | 'max'>>(() => Promise.resolve('max')),
+  getCurrentTier: vi.fn<() => Promise<'free' | 'pro' | 'max'>>(() => Promise.resolve('max')),
 }))
 
 vi.mock('@/shared/org/membership', () => ({
@@ -16,7 +16,7 @@ vi.mock('@/shared/org/membership', () => ({
   requireRecurringCan: mocks.requireRecurringCan,
 }))
 
-vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))
+vi.mock('@/shared/org/billing-read', () => ({ getCurrentTier: mocks.getCurrentTier }))
 vi.mock('@/shared/db/client', async () => {
   const { fakeDb } = await import('@/shared/db/test/fake-db')
   return {

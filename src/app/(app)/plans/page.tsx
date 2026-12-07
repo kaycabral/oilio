@@ -1,7 +1,7 @@
+import { LockedPage } from '@/features/billing/ui/LockedPage'
 import { loadPlansPage } from '@/features/plans/adapters/load-plans'
 import { PlansList } from '@/features/plans/ui/PlansList'
 import { Main } from '@cbrl/design'
-import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 
 export default async function PlansPage({
@@ -13,7 +13,7 @@ export default async function PlansPage({
   const { plans, searchQuery, cycleFilter, statusFilter, canManage, canDelete, state, locked } =
     await loadPlansPage(await searchParams)
 
-  if (locked) notFound()
+  if (locked) return <LockedPage capability="plans.recurring" />
 
   return (
     <Main width="default">

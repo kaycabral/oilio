@@ -2,6 +2,7 @@
 
 import { DeleteAction, type DeletionImpact } from '@/components/destructive/DeleteAction'
 import type { Category } from '@/domain'
+import { QuotaGate } from '@/features/billing/ui/QuotaGate'
 import {
   createCategory,
   deleteCategory,
@@ -75,24 +76,26 @@ export function CategoryManager({
       )}
 
       {canManage ? (
-        <form action={onCreate} className="flex items-end gap-2">
-          <div className="flex flex-1 flex-col gap-1">
-            <Label htmlFor="category-name" className="text-muted-foreground text-xs font-medium">
-              Nova categoria
-            </Label>
-            <Input
-              id="category-name"
-              name="name"
-              placeholder="Ex.: Cabelo, Barba, Cosméticos"
-              required
-              minLength={2}
-            />
-          </div>
-          <input type="hidden" name="active" value="on" />
-          <Button type="submit" disabled={pending}>
-            {pending ? 'Salvando…' : 'Adicionar'}
-          </Button>
-        </form>
+        <QuotaGate quota="categories">
+          <form action={onCreate} className="flex items-end gap-2">
+            <div className="flex flex-1 flex-col gap-1">
+              <Label htmlFor="category-name" className="text-muted-foreground text-xs font-medium">
+                Nova categoria
+              </Label>
+              <Input
+                id="category-name"
+                name="name"
+                placeholder="Ex.: Cabelo, Barba, Cosméticos"
+                required
+                minLength={2}
+              />
+            </div>
+            <input type="hidden" name="active" value="on" />
+            <Button type="submit" disabled={pending}>
+              {pending ? 'Salvando…' : 'Adicionar'}
+            </Button>
+          </form>
+        </QuotaGate>
       ) : null}
 
       {error ? <p className="text-destructive text-ui">{error}</p> : null}

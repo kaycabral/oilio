@@ -3,6 +3,7 @@ import { GateRedirect } from '@/components/gate-redirect'
 import { unitBillingBadge } from '@/domain/billing/unit-plan'
 import { PaymentDueBanner } from '@/features/billing/ui/PaymentDueBanner'
 import { getSessionUser } from '@/shared/auth/session'
+import { listReachedFreeQuotas } from '@/shared/billing/free-quota'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
 import { needsUnitSelection, resolveActiveUnit } from '@/shared/org/active-unit'
 import { FREE_UNIT_PLAN, listUnitPlans } from '@/shared/org/billing-read'
@@ -67,6 +68,7 @@ async function SignedInApp({ children }: { children: React.ReactNode }) {
         orgs,
         units,
         unitBilling,
+        reachedQuotas: tier === 'free' ? await listReachedFreeQuotas(ctx.membership.orgId) : [],
         activeUnitId,
         unitLocked,
       }}

@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   getUserById: vi.fn(),
   readRows: vi.fn<() => Promise<Record<string, unknown>[]>>(),
-  getOrgTier: vi.fn(),
+  getCurrentTier: vi.fn(),
   track: vi.fn(),
 }))
 
@@ -18,7 +18,7 @@ vi.mock('@/shared/db/client', async () => {
   const { fakeDb } = await import('@/shared/db/test/fake-db')
   return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readRows())) }
 })
-vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))
+vi.mock('@/shared/org/billing-read', () => ({ getCurrentTier: mocks.getCurrentTier }))
 vi.mock('@/shared/lib/track', () => ({ track: mocks.track }))
 
 import { requireCan, requireCapability, requireRecurringCan } from './membership'
@@ -55,7 +55,7 @@ beforeEach(() => {
 describe('requireCapability', () => {
   it('allows a Pro org to use a paid capability', async () => {
     signedIn()
-    mocks.getOrgTier.mockResolvedValue('pro')
+    mocks.getCurrentTier.mockResolvedValue('pro')
 
     const res = await requireCapability('plans.recurring')
 
@@ -64,7 +64,7 @@ describe('requireCapability', () => {
 
   it('denies a Free org with an upgrade-pointing error', async () => {
     signedIn()
-    mocks.getOrgTier.mockResolvedValue('free')
+    mocks.getCurrentTier.mockResolvedValue('free')
 
     const res = await requireCapability('commissions')
 
@@ -74,7 +74,7 @@ describe('requireCapability', () => {
 
   it('denies a Free org priority support (Pro and up)', async () => {
     signedIn()
-    mocks.getOrgTier.mockResolvedValue('free')
+    mocks.getCurrentTier.mockResolvedValue('free')
 
     const res = await requireCapability('support.priority')
 
@@ -87,12 +87,12 @@ describe('requireCapability', () => {
     const res = await requireCapability('plans.recurring')
 
     expect(res.ok).toBe(false)
-    expect(mocks.getOrgTier).not.toHaveBeenCalled()
+    expect(mocks.getCurrentTier).not.toHaveBeenCalled()
   })
 
   it('keeps access for a paid tier irrespective of subscription status (tier-driven, status-agnostic)', async () => {
     signedIn()
-    mocks.getOrgTier.mockResolvedValue('max')
+    mocks.getCurrentTier.mockResolvedValue('max')
 
     for (const cap of [
       'plans.recurring',
@@ -111,7 +111,7 @@ describe('requireCapability', () => {
 describe('requireRecurringCan', () => {
   it('allows a Pro manager (RBAC ∧ tier both pass)', async () => {
     signedIn()
-    mocks.getOrgTier.mockResolvedValue('pro')
+    mocks.getCurrentTier.mockResolvedValue('pro')
 
     const res = await requireRecurringCan('canManagePlans')
 
@@ -121,7 +121,7 @@ describe('requireRecurringCan', () => {
 
   it('allows a Free manager (one plan is included; the count is enforced by the free quota)', async () => {
     signedIn()
-    mocks.getOrgTier.mockResolvedValue('free')
+    mocks.getCurrentTier.mockResolvedValue('free')
 
     const res = await requireRecurringCan('canManagePlans')
 
@@ -137,7 +137,7 @@ describe('requireRecurringCan', () => {
     const res = await requireRecurringCan('canManagePlans')
 
     expect(res.ok).toBe(false)
-    expect(mocks.getOrgTier).not.toHaveBeenCalled()
+    expect(mocks.getCurrentTier).not.toHaveBeenCalled()
     expect(mocks.track).not.toHaveBeenCalled()
   })
 })

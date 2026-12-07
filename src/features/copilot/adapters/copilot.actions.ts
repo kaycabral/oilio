@@ -7,7 +7,7 @@ import { goalToRow } from '@/shared/db/mappers/goal'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
-import { getOrgTier } from '@/shared/org/billing-read'
+import { getCurrentTier } from '@/shared/org/billing-read'
 import { requireCan } from '@/shared/org/membership'
 import { parseBRLInput } from '@cbrl/br/money'
 import { revalidatePath } from 'next/cache'
@@ -15,7 +15,7 @@ import { revalidatePath } from 'next/cache'
 export type GoalMutationResult = { ok: true } | { ok: false; error: string }
 
 async function assertCopilotCapability(orgId: string): Promise<GoalMutationResult | null> {
-  const tier = await getOrgTier(orgId)
+  const tier = await getCurrentTier(orgId)
   if (!hasCapability(tier, 'copilot.profit_goal')) {
     return {
       ok: false,

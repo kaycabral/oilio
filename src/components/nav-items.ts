@@ -8,6 +8,7 @@ import {
   CalendarDays,
   CreditCard,
   LayoutDashboard,
+  Lock,
   PackageOpen,
   PackagePlus,
   Receipt,
@@ -135,15 +136,9 @@ function hasCapability(membership: Membership, capability: NavCapability): boole
   }
 }
 
-function canSeeItem(
-  membership: Membership,
-  signals: NavOrgSignals,
-  tier: Tier,
-  item: GatedNavItem,
-): boolean {
+function canSeeItem(membership: Membership, signals: NavOrgSignals, item: GatedNavItem): boolean {
   if (item.requiresOrg === 'usesAgenda' && !signals.usesAgenda) return false
   if (item.requiresFlag !== undefined && !isFeatureEnabled(item.requiresFlag)) return false
-  if (item.requiresTier !== undefined && !tierHasCapability(tier, item.requiresTier)) return false
   return item.requires === undefined || hasCapability(membership, item.requires)
 }
 
@@ -154,14 +149,11 @@ export function getNavSections(
 ): NavSection[] {
   return ALL_NAV_SECTIONS.flatMap((section) => {
     const items = section.items
-      .filter((item) => canSeeItem(membership, signals, tier, item))
-      .map(
-        ({
-          requires: _requires,
-          requiresTier: _requiresTier,
-          requiresFlag: _requiresFlag,
-          ...item
-        }) => item,
+      .filter((item) => canSeeItem(membership, signals, item))
+      .map(({ requires: _requires, requiresTier, requiresFlag: _requiresFlag, ...item }) =>
+        requiresTier !== undefined && !tierHasCapability(tier, requiresTier)
+          ? { ...item, icon: Lock }
+          : item,
       )
     if (items.length === 0) return []
     return [{ label: section.label, items }]
@@ -227,7 +219,9 @@ export function getSearchShortcuts(
   signals: NavOrgSignals,
   tier: Tier,
 ): SearchShortcut[] {
-  return ALL_SEARCH_SHORTCUTS.filter((item) => canSeeItem(membership, signals, tier, item)).map(
-    ({ requires: _r, requiresTier: _t, requiresFlag: _f, requiresOrg: _o, ...item }) => item,
-  )
+  return ALL_SEARCH_SHORTCUTS.filter(
+    (item) =>
+      canSeeItem(membership, signals, item) &&
+      (item.requiresTier === undefined || tierHasCapability(tier, item.requiresTier)),
+  ).map(({ requires: _r, requiresTier: _t, requiresFlag: _f, requiresOrg: _o, ...item }) => item)
 }

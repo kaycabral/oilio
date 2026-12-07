@@ -1,8 +1,8 @@
 import { Breadcrumbs } from '@/components/breadcrumbs'
+import { LockedPage } from '@/features/billing/ui/LockedPage'
 import { loadEditPlanPage } from '@/features/plans/adapters/load-plans'
 import { PlanForm } from '@/features/plans/ui/PlanForm'
 import { Main, PageHeader } from '@cbrl/design'
-import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 
 export default async function EditPlanPage({ params }: { params: Promise<{ id: string }> }) {
@@ -10,7 +10,7 @@ export default async function EditPlanPage({ params }: { params: Promise<{ id: s
   const { id } = await params
   const data = await loadEditPlanPage(id)
 
-  if (data.locked) notFound()
+  if (data.locked) return <LockedPage capability="plans.recurring" />
 
   const { plan, catalogItems, categories } = data
 
