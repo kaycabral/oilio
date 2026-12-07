@@ -27,9 +27,11 @@ const SETTINGS_ENTRY_HASH = settingsHash('account')
 
 export function AppShell({
   user,
+  banner,
   children,
 }: {
   user: { name: string | null; secondary: string | null; avatarUrl: string | null }
+  banner?: React.ReactNode
   children: React.ReactNode
 }) {
   const pathname = usePathname()
@@ -49,6 +51,7 @@ export function AppShell({
             {content}
           </Link>
         )}
+        notice={banner}
         headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
         footer={
           <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />

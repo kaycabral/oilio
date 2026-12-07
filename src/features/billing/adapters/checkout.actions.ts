@@ -1,11 +1,12 @@
 'use server'
 
 import { type BillingCycle, type Tier } from '@/domain/billing/tiers'
+import { PAYMENT_RETURN_PARAM } from '@/features/billing/core/payment-return'
 import { settingsHash } from '@/features/settings/core/settings-sections'
 import { getStripe } from '@/shared/billing/stripe-client'
 import { stripePriceId } from '@/shared/billing/stripe-prices'
 import { formString } from '@/shared/form-data'
-import { getOrgBilling, isBillingEnabled } from '@/shared/org/billing-read'
+import { getOrgBilling } from '@/shared/org/billing-read'
 import { guardCapability } from '@/shared/org/membership'
 import { countBillableUnits } from '@/shared/org/unit-read'
 import { toRoute } from '@/shared/routes'
@@ -54,7 +55,6 @@ async function resolveStripeCustomer(orgId: string, ownerEmail: string | null): 
 export async function startCheckout(formData: FormData): Promise<CheckoutResult> {
   const r = await guardCapability('canManageBilling')
   if (!r.ok) return { ok: false, error: r.error }
-  if (!isBillingEnabled()) return { ok: false, error: 'Assinaturas indisponíveis no momento.' }
 
   const tier = parseTier(formString(formData, 'tier').trim())
   const cycle = parseCycle(formString(formData, 'cycle').trim())
@@ -78,7 +78,7 @@ export async function startCheckout(formData: FormData): Promise<CheckoutResult>
       allow_promotion_codes: true,
       client_reference_id: orgId,
       subscription_data: { metadata: { orgId } },
-      success_url: `${appUrl()}/agenda${settingsHash('billing')}`,
+      success_url: `${appUrl()}/agenda?${PAYMENT_RETURN_PARAM}=1`,
       cancel_url: `${appUrl()}/agenda${settingsHash('billing')}`,
     })
     if (!session.url) return { ok: false, error: 'Falha ao iniciar o checkout' }
@@ -89,6 +89,42 @@ export async function startCheckout(formData: FormData): Promise<CheckoutResult>
   }
 
   redirect(toRoute(checkoutUrl))
+}
+
+/** @remarks
+ * One tap from the payment-due banner. An open invoice of the current
+ * subscription goes to Stripe's own payment page; a live subscription without
+ * one goes to the billing portal (never a second subscription); with none to
+ * recover, a new Pro checkout at the org's last cycle. The payment method is
+ * always the customer's choice on Stripe's page.
+ */
+export async function payNow(): Promise<CheckoutResult> {
+  const r = await guardCapability('canManageBilling')
+  if (!r.ok) return { ok: false, error: r.error }
+  const orgId = r.ctx.membership.orgId
+  const billing = await getOrgBilling(orgId)
+
+  if (billing.stripeSubscriptionId && billing.stripeCustomerId) {
+    let invoiceUrl: string | null = null
+    try {
+      const open = await getStripe().invoices.list({
+        customer: billing.stripeCustomerId,
+        subscription: billing.stripeSubscriptionId,
+        status: 'open',
+        limit: 1,
+      })
+      invoiceUrl = open.data[0]?.hosted_invoice_url ?? null
+    } catch (err) {
+      logger.error('payNow invoice lookup failed', { scope: 'payNow', orgId, err })
+    }
+    if (invoiceUrl) redirect(toRoute(invoiceUrl))
+    if (billing.status !== 'canceled') return manageBilling()
+  }
+
+  const form = new FormData()
+  form.set('tier', 'pro')
+  form.set('cycle', billing.billingCycle ?? 'monthly')
+  return startCheckout(form)
 }
 
 export async function manageBilling(): Promise<CheckoutResult> {

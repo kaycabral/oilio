@@ -895,6 +895,7 @@ export async function seedOrgBilling(
           stripeSubscriptionId: `sub_seed_${orgId}`,
           currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
           cancelAtPeriodEnd: false,
+          paymentDueSince: null,
           createdAt: now,
           updatedAt: now,
         }),

@@ -25,6 +25,7 @@ vi.mock('@cbrl/supabase', () => ({
 vi.mock('@/shared/org/membership', () => ({
   getActiveOrgContext: mocks.getActiveOrgContext,
   listAccessibleOrgs: mocks.listAccessibleOrgs,
+  hasMembershipCapability: () => true,
 }))
 
 vi.mock('@/shared/org/org', () => ({
@@ -36,7 +37,11 @@ vi.mock('@/shared/identity/org-links', () => ({
 }))
 
 vi.mock('@/shared/org/billing-read', () => ({
-  getOrgTier: vi.fn(() => Promise.resolve('free')),
+  getOrgBilling: vi.fn(() => Promise.resolve({ tier: 'free', paymentDueSince: null })),
+}))
+
+vi.mock('@/features/billing/ui/PaymentDueBanner', () => ({
+  PaymentDueBanner: () => null,
 }))
 
 vi.mock('@/shared/org/active-unit', () => ({

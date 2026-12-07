@@ -35,6 +35,7 @@ const AT = '2026-06-01T00:00:00.000Z'
 const BILLING_DEFAULTS = {
   billing_cycle: null,
   cancel_at_period_end: false,
+  payment_due_since: null,
   current_period_end: null,
   stripe_customer_id: null,
   stripe_subscription_id: null,
@@ -211,6 +212,7 @@ describe('org billing mapper', () => {
     stripeSubscriptionId: 'sub_1',
     currentPeriodEnd: AT,
     cancelAtPeriodEnd: false,
+    paymentDueSince: null,
     createdAt: AT,
     updatedAt: AT,
   }

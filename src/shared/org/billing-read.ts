@@ -1,3 +1,4 @@
+import { type BillingStanding, billingStanding, effectiveTier } from '@/domain/billing/standing'
 import type { Tier } from '@/domain/billing/tiers'
 import type { StoredOrgBilling } from '@/domain/types/org-billing'
 import { sessionDb } from '@/shared/db/client'
@@ -17,26 +18,25 @@ export function freeOrgBilling(orgId: string): StoredOrgBilling {
     stripeSubscriptionId: null,
     currentPeriodEnd: null,
     cancelAtPeriodEnd: false,
+    paymentDueSince: null,
     createdAt: '',
     updatedAt: '',
   }
 }
 
-export function isBillingEnabled(): boolean {
-  return process.env.BILLING_ENABLED !== 'false'
-}
-
-export function complimentaryOrgBilling(orgId: string): StoredOrgBilling {
-  return { ...freeOrgBilling(orgId), tier: 'pro' }
-}
-
+/** @remarks The stored billing row as Stripe left it (tier as paid for, not as features follow). */
 export async function getOrgBilling(orgId: string): Promise<StoredOrgBilling> {
-  if (!isBillingEnabled()) return complimentaryOrgBilling(orgId)
   const db = await sessionDb()
   const row = must(await db.from('org_billing').select('*').eq('org_id', orgId).maybeSingle())
   return row ? orgBillingFromRow(row) : freeOrgBilling(orgId)
 }
 
+export async function getOrgBillingStanding(orgId: string): Promise<BillingStanding> {
+  return billingStanding((await getOrgBilling(orgId)).paymentDueSince, new Date())
+}
+
+/** @remarks The tier every feature gate follows: the paid tier pauses to Free after the grace period. */
 export async function getOrgTier(orgId: string): Promise<Tier> {
-  return (await getOrgBilling(orgId)).tier
+  const billing = await getOrgBilling(orgId)
+  return effectiveTier(billing.tier, billingStanding(billing.paymentDueSince, new Date()))
 }

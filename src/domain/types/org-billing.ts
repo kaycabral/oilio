@@ -24,6 +24,7 @@ export const StoredOrgBilling = z.object({
   stripeSubscriptionId: z.string().nullable(),
   currentPeriodEnd: z.string().nullable(),
   cancelAtPeriodEnd: z.boolean(),
+  paymentDueSince: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })

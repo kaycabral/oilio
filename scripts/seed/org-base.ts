@@ -44,11 +44,11 @@ import {
 import { unitToRow } from '@/shared/db/mappers/unit'
 import { must } from '@/shared/db/query'
 import { buildMembership, buildStoredCustomer, buildUser } from '@/shared/fixtures/domain-builders'
-import { memberIdOf, putUser, seedDb } from './db'
+import { memberIdOf, patchUserOrg, putUser, seedDb } from './db'
 import { activateBillingViaStripe, hasStripeTestKey } from './stripe-live'
 
-// Org + owner: the org row and the owner membership, then the owner's global
-// `users` identity.
+// Org + owner: the owner's global `users` identity first (orgs reference it),
+// then the org row and the owner membership.
 export async function seedOrgWithOwner(args: {
   org: StoredOrg
   owner: { uid: string; displayName: string; mobile: string }
@@ -56,20 +56,21 @@ export async function seedOrgWithOwner(args: {
 }): Promise<void> {
   const { org, owner, now } = args
   const db = seedDb()
+  await putUser(
+    buildUser(owner.uid, now, {
+      displayName: owner.displayName,
+      completionCompleted: true,
+      mobile: owner.mobile,
+      currentOrgId: null,
+    }),
+  )
   must(await db.from('orgs').insert(orgToRow(org)))
   must(
     await db
       .from('memberships')
       .insert(membershipToRow(buildMembership(org.id, owner.uid, now, { role: 'owner' }))),
   )
-  await putUser(
-    buildUser(owner.uid, now, {
-      displayName: owner.displayName,
-      completionCompleted: true,
-      mobile: owner.mobile,
-      currentOrgId: org.id,
-    }),
-  )
+  await patchUserOrg(owner.uid, org.id, now)
 }
 
 export async function seedUnit(unit: StoredUnit, _actorId: string): Promise<void> {
@@ -135,6 +136,7 @@ export async function seedOrgBilling(args: {
           stripeSubscriptionId: live?.stripeSubscriptionId ?? null,
           currentPeriodEnd: live?.currentPeriodEnd ?? null,
           cancelAtPeriodEnd: live?.cancelAtPeriodEnd ?? false,
+          paymentDueSince: null,
           createdAt: now,
           updatedAt: now,
         }),

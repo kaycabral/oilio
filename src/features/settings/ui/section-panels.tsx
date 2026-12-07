@@ -79,7 +79,6 @@ export function BillingPanelSection({ data }: { data: BillingSectionData }) {
       canManageBilling={data.canManageBilling}
       paymentMethod={data.paymentMethod}
       invoices={data.invoices}
-      billingPaused={data.billingPaused}
     />
   )
 }

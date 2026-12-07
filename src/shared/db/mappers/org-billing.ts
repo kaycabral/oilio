@@ -16,6 +16,7 @@ export function orgBillingFromRow(row: Tables<'org_billing'>): StoredOrgBilling 
     stripeSubscriptionId: row.stripe_subscription_id,
     currentPeriodEnd: isoOrNull(row.current_period_end),
     cancelAtPeriodEnd: row.cancel_at_period_end,
+    paymentDueSince: isoOrNull(row.payment_due_since),
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
   })
@@ -33,6 +34,7 @@ export function orgBillingToRow(billing: StoredOrgBilling): TablesInsert<'org_bi
     stripe_subscription_id: billing.stripeSubscriptionId ?? null,
     current_period_end: billing.currentPeriodEnd ?? null,
     cancel_at_period_end: billing.cancelAtPeriodEnd,
+    payment_due_since: billing.paymentDueSince ?? null,
     created_at: billing.createdAt,
     updated_at: billing.updatedAt,
   }
