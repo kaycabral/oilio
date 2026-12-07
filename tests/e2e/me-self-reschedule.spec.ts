@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures'
 import { rowRef } from './helpers/admin-db'
+import { nextBusinessDay } from './helpers/date'
 import {
   readRow,
   seedAppointment,
@@ -12,12 +13,7 @@ import {
 import { MeAppointmentsPage } from './pages'
 
 function nextWeekday(): { date: string; time: string } {
-  const d = new Date(Date.now() + 24 * 60 * 60_000)
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) {
-    d.setUTCDate(d.getUTCDate() + 1)
-  }
-  const date = d.toISOString().slice(0, 10)
-  return { date, time: '10:00' }
+  return { date: nextBusinessDay(), time: '10:00' }
 }
 
 test.describe('Me — reagendamento self-service do cliente', { tag: '@critical' }, () => {

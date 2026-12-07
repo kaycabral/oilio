@@ -28,13 +28,11 @@ test.describe('Unidade — horários com páginas mantidas (#85)', () => {
     const monday = form.getByRole('switch', { name: 'Segunda', exact: true })
     await expect(monday).toBeChecked()
 
-    await expect(async () => {
-      await form
-        .locator('label')
-        .filter({ hasText: /^Segunda$/ })
-        .click()
-      await expect(monday).not.toBeChecked({ timeout: 1000 })
-    }).toPass({ timeout: 10_000 })
+    await form
+      .locator('label')
+      .filter({ hasText: /^Segunda$/ })
+      .click()
+    await expect(monday).not.toBeChecked()
 
     const duplicated = await authedPage.evaluate(() => {
       const seen = new Map<string, number>()

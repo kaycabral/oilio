@@ -202,10 +202,15 @@ Test isolation via namespacing (UUID/timestamp prefix em todo ID gerado por seed
 ### Tempo, fuso e timeouts
 
 - **Fuso e locale fixos no config** (`timezoneId: 'America/Sao_Paulo'`, `locale: 'pt-BR'`). O runner de CI é UTC; sem isso, data renderizada no cliente diverge do servidor depois das 21h.
-- **Data de seed relativa ao "hoje" do fuso da unidade**, nunca `Date.now() + Nh` cru (vira o dia) nem data ISO fixa (vira passado). Spec que depende de horário específico usa `page.clock`.
+- **Data de seed relativa ao "hoje" do fuso da unidade** via `tests/e2e/helpers/date.ts` (`todayInOrg`, `addDays`, `nextBusinessDay`, `nextWeekday`), nunca `toISOString().slice(0, 10)` (data UTC: vira o dia depois das 21h) nem cópia local de "próximo dia útil". Spec que depende de horário específico usa `page.clock`.
 - **Um orçamento de assert**: `expect.timeout` global (10s). Não repetir `{ timeout: 5000 }`; override inline só com motivo, e nunca abaixo do padrão.
-- **Sem `toPass` com clique repetido.** Re-clicar até o dialog abrir esconde um handler que ainda não está pronto — conserte o gatilho (hidratação, re-render) na UI.
-- **Todo spec importa `test`/`expect` de `./fixtures`** (espera de hidratação em `goto`/`reload`), nunca de `@playwright/test` direto.
+- **Sem `toPass` repetindo ação.** Repetir clique/tecla/fill até a UI reagir esconde bug: ou a página não terminou de hidratar (o fixture já espera) ou a UI mostra dado velho (bug do app — conserte lá). Exemplo real: após "Iniciar atendimento", a agenda reabria o card ainda em "Iniciar" até o refresh chegar; virou `useSettledStatuses` no app, não retry no teste.
+- **Todo spec importa `test`/`expect` de `./fixtures`**, nunca de `@playwright/test` direto.
+
+### O que o fixture garante (toda página, inclusive de `browser.newContext()`)
+
+- **Hidratação completa em `goto`/`reload`**: espera o `html[data-hydrated]` **e** que todo controle (`button`, `a[href]`, `input`, `[role]`…) tenha handler do React. O marcador da raiz sozinho dispara antes do Suspense do `loading.tsx` hidratar — clique nesse intervalo se perde.
+- **Só o visível em `page.getByText` / `getByLabel` / `getByPlaceholder`**: com `cacheComponents`, rotas visitadas no client ficam montadas e ocultas (`<Activity>`); sem o filtro, o texto da página anterior estoura strict mode. `getByRole` já ignora oculto por padrão.
 
 ### Linguagem das descrições
 

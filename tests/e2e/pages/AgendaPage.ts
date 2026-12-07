@@ -46,12 +46,8 @@ export class AgendaPage {
 
   async openNewAppointmentDialog(): Promise<Locator> {
     const dialog = this.newAppointmentDialog()
-    await expect(async () => {
-      if (!(await dialog.isVisible())) {
-        await this.newAppointmentButton().click()
-      }
-      await expect(dialog).toBeVisible({ timeout: 2000 })
-    }).toPass({ timeout: 20_000 })
+    await this.newAppointmentButton().click()
+    await expect(dialog).toBeVisible()
     return dialog
   }
 
@@ -61,24 +57,16 @@ export class AgendaPage {
 
   async openAppointmentDialog(customerName: string | RegExp): Promise<Locator> {
     const dialog = this.editAppointmentDialog()
-    await expect(async () => {
-      if (!(await dialog.isVisible())) {
-        await this.appointmentCard(customerName).click()
-      }
-      await expect(dialog).toBeVisible({ timeout: 2000 })
-    }).toPass({ timeout: 20_000 })
+    await this.appointmentCard(customerName).click()
+    await expect(dialog).toBeVisible()
     return dialog
   }
 
   async openWithAction(customerName: string | RegExp, action: string | RegExp): Promise<Locator> {
     const dialog = this.editAppointmentDialog()
     const button = dialog.getByRole('button', { name: action, exact: typeof action === 'string' })
-    await expect(async () => {
-      if (await dialog.isVisible()) await this.page.keyboard.press('Escape')
-      await expect(dialog).toBeHidden({ timeout: 2000 })
-      await this.appointmentCard(customerName).click()
-      await expect(button).toBeVisible({ timeout: 2000 })
-    }).toPass({ timeout: 20_000 })
+    await this.appointmentCard(customerName).click()
+    await expect(button).toBeVisible()
     return dialog
   }
 

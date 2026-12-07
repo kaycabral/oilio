@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef, updateRows } from '../helpers/admin-db'
+import { addDays, nextBusinessDay } from '../helpers/date'
 import { readJson } from '../helpers/rest-json'
 import { CRON_SECRET } from '../helpers/secrets'
 import { readRow, rowsWhere, seedCustomer, seedSubscription } from '../helpers/session'
@@ -31,16 +32,10 @@ function cronNowForDate(localDate: string): string {
 }
 
 function nextWeekday(): string {
-  const d = new Date()
-  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1)
-  return d.toISOString().slice(0, 10)
+  return nextBusinessDay({ includeToday: true })
 }
 
-function shiftDate(dateISO: string, days: number): string {
-  const d = new Date(dateISO + 'T12:00:00Z')
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
-}
+const shiftDate = addDays
 
 test.describe.serial('Notification cron — subscription touches', () => {
   test('AC-07: D-1 creates subscription_expiring_tomorrow', async ({ org, baseURL }) => {

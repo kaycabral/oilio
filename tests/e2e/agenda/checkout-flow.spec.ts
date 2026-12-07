@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures'
+import { nextBusinessDay } from '../helpers/date'
 import {
   seedAppointment,
   seedCustomer,
@@ -10,14 +11,6 @@ import {
 import { AgendaPage } from '../pages'
 
 const PAST_DAY = '2026-09-08'
-
-function nextWeekday(): string {
-  const day = new Date()
-  do {
-    day.setUTCDate(day.getUTCDate() + 1)
-  } while (day.getUTCDay() === 0 || day.getUTCDay() === 6)
-  return day.toISOString().slice(0, 10)
-}
 
 async function seedVisit(org: SeededOrg, customerName: string, day: string): Promise<void> {
   const serviceId = await seedService(org.orgId, {
@@ -55,7 +48,7 @@ test.describe('Agenda — atender e cobrar sem sair da agenda', () => {
   })
 
   test('iniciar atendimento mantém a recepção na agenda', async ({ org, authedPage }) => {
-    const day = nextWeekday()
+    const day = nextBusinessDay()
     await seedVisit(org, 'Cliente Inicio', day)
     const agenda = new AgendaPage(authedPage)
     await agenda.goto(day)
@@ -103,13 +96,8 @@ test.describe('Agenda — atender e cobrar sem sair da agenda', () => {
     await dialog.getByRole('button', { name: /Finalizar atendimento/ }).click()
     await expect(dialog).toBeHidden()
 
-    const again = agenda.editAppointmentDialog()
-    await expect(async () => {
-      if (await again.isVisible()) await authedPage.keyboard.press('Escape')
-      await expect(again).toBeHidden({ timeout: 2000 })
-      await agenda.appointmentCard(/Cliente Recepcao/).click()
-      await expect(again.getByText(/aguardando cobrança/)).toBeVisible({ timeout: 2000 })
-    }).toPass({ timeout: 20_000 })
+    const again = await agenda.openAppointmentDialog(/Cliente Recepcao/)
+    await expect(again.getByText(/aguardando cobrança/)).toBeVisible()
     await expect(again.getByRole('button', { name: 'Cobrar', exact: true })).toHaveCount(0)
   })
 })
