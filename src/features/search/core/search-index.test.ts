@@ -67,6 +67,16 @@ describe('catalogEntries', () => {
     expect(plain(entry?.detail)).toBe('Serviço · R$ 90,00')
   })
 
+  it('shows inactive and unpriced items to a catalog manager only', () => {
+    const items = [
+      product({ id: 'x', active: false, priceCents: 0, measureUnit: undefined, stock: 2 }),
+    ]
+    expect(plain(catalogEntries(items, 'u1', true)[0]?.detail)).toBe(
+      'Inativo · Sem preço · Estoque 2',
+    )
+    expect(catalogEntries(items, 'u1', false)).toEqual([])
+  })
+
   it('drops inactive, archived and other-unit items and sorts by name', () => {
     const entries = catalogEntries(
       [
@@ -77,7 +87,7 @@ describe('catalogEntries', () => {
         product({ id: 'z', unitIds: ['u2'] }),
       ],
       'u1',
-      true,
+      false,
     )
     expect(entries.map((e) => e.id)).toEqual(['a', 'b'])
   })

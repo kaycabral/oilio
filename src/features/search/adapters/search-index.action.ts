@@ -11,7 +11,7 @@ import { listActiveCustomersInUnit } from '@/shared/org/customer-read'
 import { hasMembershipCapability, requireOrgCtx } from '@/shared/org/membership'
 import { withActionContext } from '@cbrl/log'
 
-/** @remarks What the global search can find for the signed-in member: the unit's catalog (price check) for whoever sells or manages it, and the unit's customers for the front desk. Loaded when the search opens. */
+/** @remarks What the global search can find for the signed-in member: the unit's catalog (price check) for whoever sells or manages it, inactive items included for managers, and the unit's customers for the front desk. Loaded when the search opens. */
 export const loadSearchIndex = withActionContext(async (): Promise<SearchEntry[]> => {
   const result = await requireOrgCtx()
   if (!result.ok) return []
@@ -24,7 +24,7 @@ export const loadSearchIndex = withActionContext(async (): Promise<SearchEntry[]
 
   const { activeUnitId } = await resolveActiveUnit(membership)
   const [items, customers] = await Promise.all([
-    seesCatalog ? listCatalogItems(orgId, { activeOnly: true }) : Promise.resolve([]),
+    seesCatalog ? listCatalogItems(orgId, { activeOnly: !canManageCatalog }) : Promise.resolve([]),
     seesCustomers ? listActiveCustomersInUnit(orgId, activeUnitId) : Promise.resolve([]),
   ])
   return [...catalogEntries(items, activeUnitId, canManageCatalog), ...customerEntries(customers)]

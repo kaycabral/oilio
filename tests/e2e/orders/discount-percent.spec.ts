@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures'
 import { rowRef, selectRows } from '../helpers/admin-db'
-import { addCatalogItemToOrder } from '../helpers/orders'
+import { addCatalogItemToOrder, saveOrderAndClose } from '../helpers/orders'
 import { readRow, seedProduct } from '../helpers/session'
 
 test.describe('Desconto em percentual no total da venda (#225)', () => {
@@ -34,7 +34,7 @@ test.describe('Desconto em percentual no total da venda (#225)', () => {
     await expect(authedPage.getByText('Desconto (10%)')).toBeVisible()
     await expect(authedPage.getByText(/-\s*R\$\s*4,00/)).toBeVisible()
 
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
+    await saveOrderAndClose(authedPage)
     await expect
       .poll(async () => (await selectRows('orders', { org_id: org.orgId })).length)
       .toBe(1)
@@ -45,7 +45,7 @@ test.describe('Desconto em percentual no total da venda (#225)', () => {
 
     await addCatalogItemToOrder(authedPage, 'Cal hidratada')
     await expect(authedPage.getByText(/-\s*R\$\s*5,00/)).toBeVisible()
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
+    await saveOrderAndClose(authedPage)
 
     await expect
       .poll(async () => {
@@ -54,13 +54,13 @@ test.describe('Desconto em percentual no total da venda (#225)', () => {
       })
       .toEqual([10, 500, 4500])
 
-    await authedPage.reload()
+    await authedPage.goto(`/orders/${orderId}`)
     await expect(authedPage.getByText('Desconto (10%)')).toBeVisible()
     await expect(authedPage.getByLabel('Desconto', { exact: true })).toHaveValue('10')
 
     await authedPage.getByRole('radio', { name: 'R$' }).click()
     await authedPage.getByLabel('Desconto', { exact: true }).fill('3,00')
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
+    await saveOrderAndClose(authedPage)
     await expect
       .poll(async () => {
         const row = await readRow('orders', rowRef(org.orgId, orderId))

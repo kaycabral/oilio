@@ -10,6 +10,7 @@ export default async function CatalogPage({
   searchParams: Promise<{
     kind?: string
     categoryId?: string
+    status?: string
     q?: string
     new?: string
     edit?: string
@@ -23,6 +24,7 @@ export default async function CatalogPage({
     categoryLabelById,
     kindFilter,
     categoryFilter,
+    statusFilter,
     searchQuery,
     createKind,
     canManage,
@@ -41,6 +43,7 @@ export default async function CatalogPage({
         categories={categories}
         kindFilter={kindFilter}
         categoryFilter={categoryFilter}
+        statusFilter={statusFilter}
         searchQuery={searchQuery}
         createKind={createKind}
         canManage={canManage}

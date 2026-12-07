@@ -9,8 +9,10 @@ import {
   CreditCard,
   LayoutDashboard,
   PackageOpen,
+  PackagePlus,
   Receipt,
   Repeat,
+  ScanBarcode,
   Target,
   Users,
   Wallet,
@@ -164,4 +166,68 @@ export function getNavSections(
     if (items.length === 0) return []
     return [{ label: section.label, items }]
   })
+}
+
+export type SearchShortcut = NavItem & { keywords: string }
+
+const ALL_SEARCH_SHORTCUTS: readonly (GatedNavItem & { keywords: string })[] = [
+  {
+    href: '/catalog/scan',
+    label: 'Bipar produtos',
+    icon: ScanBarcode,
+    match: 'exact',
+    keywords: 'bipe leitor scanner codigo de barras cadastrar contar estoque inventario',
+    requires: 'canManageCatalog',
+  },
+  {
+    href: '/catalog?new=product',
+    label: 'Novo produto',
+    icon: PackagePlus,
+    match: 'exact',
+    keywords: 'cadastrar criar adicionar item catalogo',
+    requires: 'canManageCatalog',
+  },
+  {
+    href: '/catalog?new=service',
+    label: 'Novo serviço',
+    icon: PackagePlus,
+    match: 'exact',
+    keywords: 'cadastrar criar adicionar item catalogo',
+    requires: 'canManageCatalog',
+  },
+  {
+    href: '/catalog?status=unpriced',
+    label: 'Itens sem preço',
+    icon: PackageOpen,
+    match: 'exact',
+    keywords: 'catalogo precificar preco produtos',
+    requires: 'canManageCatalog',
+  },
+  {
+    href: '/catalog?status=unnamed',
+    label: 'Itens sem nome',
+    icon: PackageOpen,
+    match: 'exact',
+    keywords: 'catalogo bipados aguardando nome produtos',
+    requires: 'canManageCatalog',
+  },
+  {
+    href: '/catalog?status=inactive',
+    label: 'Itens inativos',
+    icon: PackageOpen,
+    match: 'exact',
+    keywords: 'catalogo desativados produtos servicos',
+    requires: 'canManageCatalog',
+  },
+]
+
+/** @remarks Actions the global search offers next to the pages, gated like the navigation. */
+export function getSearchShortcuts(
+  membership: Membership,
+  signals: NavOrgSignals,
+  tier: Tier,
+): SearchShortcut[] {
+  return ALL_SEARCH_SHORTCUTS.filter((item) => canSeeItem(membership, signals, tier, item)).map(
+    ({ requires: _r, requiresTier: _t, requiresFlag: _f, requiresOrg: _o, ...item }) => item,
+  )
 }

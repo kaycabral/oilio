@@ -14,6 +14,11 @@ import {
   isOfferedInUnit,
   normalizeKindFilter,
 } from '@/features/catalog/core/catalog-item-form'
+import {
+  matchesStatus,
+  normalizeStatusFilter,
+  type CatalogStatusFilter,
+} from '@/features/catalog/core/catalog-status'
 import { getCatalogItemById, listCatalogItems } from '@/shared/db/catalog-item-read'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
@@ -34,6 +39,7 @@ export type CatalogPageData = {
   categoryLabelById: Map<string, string>
   kindFilter: 'all' | CatalogItemKind
   categoryFilter: string
+  statusFilter: CatalogStatusFilter | 'all'
   searchQuery: string
   createKind: CatalogItemKind
   canManage: boolean
@@ -53,6 +59,7 @@ export type CatalogCreateFormData = {
 export async function loadCatalogPage(rawParams: {
   kind?: string
   categoryId?: string
+  status?: string
   q?: string
   new?: string
   edit?: string
@@ -64,6 +71,7 @@ export async function loadCatalogPage(rawParams: {
 
   const kindFilter = normalizeKindFilter(rawParams.kind)
   const categoryFilter = rawParams.categoryId ?? ''
+  const statusFilter = normalizeStatusFilter(rawParams.status)
   const searchQuery = rawParams.q ?? ''
   const words = searchWords(searchQuery)
 
@@ -80,7 +88,9 @@ export async function loadCatalogPage(rawParams: {
   const categoryLabelById = new Map(categories.map((c) => [c.id, c.name]))
 
   const byKindAndCategory = filterCatalogItems(allItems, kindFilter, categoryFilter)
-  const filtered = byKindAndCategory.filter((it) => matchesSearch(words, catalogSearchFields(it)))
+  const filtered = byKindAndCategory.filter(
+    (it) => matchesStatus(it, statusFilter) && matchesSearch(words, catalogSearchFields(it)),
+  )
   const items = await attachCanDelete(filtered, (id) =>
     catalogItemHasActiveReference(ctx.membership.orgId, id),
   )
@@ -107,6 +117,7 @@ export async function loadCatalogPage(rawParams: {
     categoryLabelById,
     kindFilter,
     categoryFilter,
+    statusFilter,
     searchQuery,
     createKind,
     canManage,
