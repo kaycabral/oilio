@@ -1,10 +1,11 @@
 import { AppShell } from '@/components/app-shell'
 import { GateRedirect } from '@/components/gate-redirect'
+import { unitBillingBadge } from '@/domain/billing/unit-plan'
 import { PaymentDueBanner } from '@/features/billing/ui/PaymentDueBanner'
 import { getSessionUser } from '@/shared/auth/session'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
 import { needsUnitSelection, resolveActiveUnit } from '@/shared/org/active-unit'
-import { getUnitPlan } from '@/shared/org/billing-read'
+import { FREE_UNIT_PLAN, listUnitPlans } from '@/shared/org/billing-read'
 import {
   getActiveOrgContext,
   hasMembershipCapability,
@@ -49,7 +50,12 @@ async function SignedInApp({ children }: { children: React.ReactNode }) {
   const orgs = await listAccessibleOrgs(session.uid)
   const unitLocked = units.length < 2
 
-  const { tier, standing } = await getUnitPlan(ctx.membership.orgId, activeUnitId)
+  const unitPlans = await listUnitPlans(ctx.membership.orgId)
+  const { tier, standing } =
+    unitPlans.find((entry) => entry.unitId === activeUnitId)?.plan ?? FREE_UNIT_PLAN
+  const unitBilling = Object.fromEntries(
+    unitPlans.map((entry) => [entry.unitId, unitBillingBadge(entry.plan)]),
+  )
 
   return (
     <OrgProvider
@@ -60,6 +66,7 @@ async function SignedInApp({ children }: { children: React.ReactNode }) {
         tier,
         orgs,
         units,
+        unitBilling,
         activeUnitId,
         unitLocked,
       }}

@@ -1,6 +1,7 @@
 'use client'
 
 import { operatesCrossUnit } from '@/domain'
+import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
 import { settingsHash } from '@/features/settings/core/settings-sections'
 import { openSettings } from '@/features/settings/ui/open-settings'
@@ -67,13 +68,33 @@ export function OrgAvatar({
   )
 }
 
+function isUnitDue(badge: UnitBillingBadge | undefined): boolean {
+  return badge === 'due' || badge === 'paused'
+}
+
+/** @remarks A unit whose payment is pending, flagged to whoever manages billing. */
+export function UnitDueDot() {
+  return (
+    <span
+      className="bg-destructive size-2 shrink-0 rounded-full"
+      role="img"
+      aria-label="Pagamento pendente"
+    />
+  )
+}
+
 export function useOrgUnitContext() {
-  const { org, orgs, units, activeUnitId, unitLocked } = useOrg()
+  const { org, orgs, units, activeUnitId, unitLocked, membership, unitBilling } = useOrg()
   const activeUnit = units.find((u) => u.id === activeUnitId) ?? null
+  const dueUnitIds = membership.permissions.canManageBilling
+    ? units.filter((u) => isUnitDue(unitBilling?.[u.id])).map((u) => u.id)
+    : []
   return {
     orgId: org.id,
     orgName: org.name,
     unitLabel: activeUnit?.name ?? 'Sem unidade',
+    dueUnitIds,
+    otherUnitDue: dueUnitIds.some((id) => id !== activeUnitId),
     canSwitchOrg: orgs.length >= 2,
     canSwitchUnit: !unitLocked && units.length >= 2,
   }
@@ -81,7 +102,7 @@ export function useOrgUnitContext() {
 
 export function OrgUnitMenuItems() {
   const { org, orgs, units, activeUnitId, membership, setActiveUnit, setActiveOrg } = useOrg()
-  const { canSwitchOrg, canSwitchUnit } = useOrgUnitContext()
+  const { canSwitchOrg, canSwitchUnit, dueUnitIds } = useOrgUnitContext()
   const actions = useContext(OrgMenuContext)
   const [pending, startTransition] = useTransition()
   const unitsUnlimited = useCapability('units.unlimited')
@@ -116,6 +137,7 @@ export function OrgUnitMenuItems() {
                 <DropdownMenuRadioItem key={u.id} value={u.id} disabled={pending || !canSwitchUnit}>
                   <Store aria-hidden="true" />
                   <span className="truncate">{u.name}</span>
+                  {dueUnitIds.includes(u.id) ? <UnitDueDot /> : null}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>

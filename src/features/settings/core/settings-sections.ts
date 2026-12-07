@@ -22,7 +22,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     key: 'organizations',
     href: '/organizations',
-    label: 'Negócio',
+    label: 'Dados do negócio',
     description: 'O negócio selecionado e as unidades dele.',
     keywords: [
       'empresa',
