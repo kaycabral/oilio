@@ -54,7 +54,7 @@ test.describe('PWA — UserMenu sobrevive ao reload no tablet', { tag: '@critica
     })
   }
 
-  test.fixme(
+  test(
     'menu de conta sobrevive à divergência innerWidth-vs-CSS no limiar (repro do device)',
     {
       annotation: {
@@ -70,14 +70,12 @@ test.describe('PWA — UserMenu sobrevive ao reload no tablet', { tag: '@critica
       await authedPage.goto('/agenda')
       await expect(authedPage).toHaveURL(/\/agenda$/)
 
-      const reached = authedPage
-        .getByRole('menuitem', { name: /Configurações/ })
-        .or(authedPage.getByRole('dialog', { name: /Configurações/ }))
-      await expect(async () => {
-        await authedPage.keyboard.press('Escape')
-        await openAccountEntry(authedPage)
-        await expect(reached).toBeVisible({ timeout: 3000 })
-      }).toPass({ timeout: 25_000 })
+      await openAccountEntry(authedPage)
+      await expect(
+        authedPage
+          .getByRole('menuitem', { name: /Configurações/ })
+          .or(authedPage.getByRole('dialog', { name: /Configurações/ })),
+      ).toBeVisible()
     },
   )
 })
