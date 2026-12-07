@@ -837,16 +837,44 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
-                },"products": {
+                },"product_enrichment_queue": {
                   Row: {
-                    "brand": string | null,"category": string | null,"cest": string | null,"created_at": string,"description": string | null,"gtin14": string,"measures": Json | null,"name": string,"ncm": string | null,"photo_url": string | null,"source": Database["public"]['Enums']["product_source"],"updated_at": string,"utrib": string | null
+                    "attempts": number,"gtin14": string,"next_attempt_at": string,"requested_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand"?: string | null,"category"?: string | null,"cest"?: string | null,"created_at"?: string,"description"?: string | null,"gtin14": string,"measures"?: Json | null,"name": string,"ncm"?: string | null,"photo_url"?: string | null,"source": Database["public"]['Enums']["product_source"],"updated_at"?: string,"utrib"?: string | null
+                    "attempts"?: number,"gtin14": string,"next_attempt_at"?: string,"requested_at"?: string
                   }
                   Update: {
-                    "brand"?: string | null,"category"?: string | null,"cest"?: string | null,"created_at"?: string,"description"?: string | null,"gtin14"?: string,"measures"?: Json | null,"name"?: string,"ncm"?: string | null,"photo_url"?: string | null,"source"?: Database["public"]['Enums']["product_source"],"updated_at"?: string,"utrib"?: string | null
+                    "attempts"?: number,"gtin14"?: string,"next_attempt_at"?: string,"requested_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"product_observations": {
+                  Row: {
+                    "brand": string | null,"category": string | null,"found": boolean,"gtin14": string,"name": string | null,"ncm": string | null,"observed_at": string,"photo_url": string | null,"source": string,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brand"?: string | null,"category"?: string | null,"found": boolean,"gtin14": string,"name"?: string | null,"ncm"?: string | null,"observed_at"?: string,"photo_url"?: string | null,"source": string,"url"?: string | null
+                  }
+                  Update: {
+                    "brand"?: string | null,"category"?: string | null,"found"?: boolean,"gtin14"?: string,"name"?: string | null,"ncm"?: string | null,"observed_at"?: string,"photo_url"?: string | null,"source"?: string,"url"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"products": {
+                  Row: {
+                    "brand": string | null,"category": string | null,"cest": string | null,"created_at": string,"description": string | null,"gtin14": string,"measures": Json | null,"name": string,"name_leftovers": (string)[],"name_score": number,"ncm": string | null,"photo_url": string | null,"source": Database["public"]['Enums']["product_source"],"updated_at": string,"utrib": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brand"?: string | null,"category"?: string | null,"cest"?: string | null,"created_at"?: string,"description"?: string | null,"gtin14": string,"measures"?: Json | null,"name": string,"name_leftovers"?: (string)[],"name_score"?: number,"ncm"?: string | null,"photo_url"?: string | null,"source": Database["public"]['Enums']["product_source"],"updated_at"?: string,"utrib"?: string | null
+                  }
+                  Update: {
+                    "brand"?: string | null,"category"?: string | null,"cest"?: string | null,"created_at"?: string,"description"?: string | null,"gtin14"?: string,"measures"?: Json | null,"name"?: string,"name_leftovers"?: (string)[],"name_score"?: number,"ncm"?: string | null,"photo_url"?: string | null,"source"?: Database["public"]['Enums']["product_source"],"updated_at"?: string,"utrib"?: string | null
                   }
                   Relationships: [
                     
@@ -1097,6 +1125,9 @@ isOneToOne: false
               "customer_id": string,"user_id": string
             }[]
                            },
+"request_product_enrichment":
+{ Args: { "p_gtin14": string,"p_org_id": string }; Returns: boolean
+                           },
 "restore_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: undefined
                            },
@@ -1110,6 +1141,8 @@ isOneToOne: false
 "gtin14": string,
 "measures": Json | null,
 "name": string,
+"name_leftovers": (string)[],
+"name_score": number,
 "ncm": string | null,
 "photo_url": string | null,
 "source": Database["public"]['Enums']["product_source"],

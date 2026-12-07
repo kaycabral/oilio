@@ -15,6 +15,8 @@ const ROW: Tables<'products'> = {
   utrib: 'UN',
   category: 'cabelo',
   source: 'external',
+  name_score: 0,
+  name_leftovers: [],
   created_at: '2026-06-01T00:00:00.000Z',
   updated_at: '2026-06-02T00:00:00.000Z',
 }

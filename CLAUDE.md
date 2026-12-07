@@ -57,6 +57,7 @@ Bounded context da base soberana de `Product` (cross-org, identificada por GTIN;
 4. **Constraints são do banco** (UNIQUE no GTIN-14, NOT NULL, enum), provadas no pgTAP contra o Postgres do stack local. 1 GTIN = 1 produto.
 5. **Migrations** junto com as do app, em `supabase/migrations/`.
 6. **Testes**: unit (`src/product/**/*.test.ts`, floor 100% de cobertura no `vitest.config.ts`); constraints provadas no pgTAP.
+7. **Enriquecimento** roda num serviço privado (fora deste repo). Aqui só: a fila `product_enrichment_queue` (RPC `request_product_enrichment`, exige `canManageCatalog`), o gatilho `/api/cron/enrich-products` (env `PRODUCT_ENRICH_URL` e `PRODUCT_ENRICH_TOKEN`) e a troca dos nomes provisórios do bipe. Não documentar fontes nem regras do enriquecimento neste repo.
 
 ## Arquitetura — feature slices
 

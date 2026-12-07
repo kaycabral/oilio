@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { buildMembership } from '@/shared/fixtures/domain-builders'
-import { getNavSections, type NavOrgSignals } from './nav-items'
+import { getNavSections, getSearchShortcuts, type NavOrgSignals } from './nav-items'
 
 import type { Role } from '@/domain'
 import type { Tier } from '@/domain/billing/tiers'
@@ -124,5 +124,21 @@ describe('getNavSections', () => {
         expect(item).not.toHaveProperty('requiresFlag')
       }
     })
+  })
+})
+
+describe('getSearchShortcuts', () => {
+  function shortcutsFor(role: Role) {
+    return getSearchShortcuts(buildMembership('t1', 'u1', NOW, { role }), withAgenda, 'pro')
+  }
+
+  it('offers the catalog actions, without the gate fields, to whoever manages the catalog', () => {
+    const shortcuts = shortcutsFor('owner')
+    expect(shortcuts.map((s) => s.label)).toContain('Bipar produtos')
+    expect(shortcuts.find((s) => s.href === '/catalog/scan')).not.toHaveProperty('requires')
+  })
+
+  it('hides them from a member without catalog permission', () => {
+    expect(shortcutsFor('receptionist')).toEqual([])
   })
 })
