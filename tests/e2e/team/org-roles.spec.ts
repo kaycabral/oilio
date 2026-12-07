@@ -27,7 +27,8 @@ test.describe('Cargos e permissões', () => {
     await expect(editor).toBeHidden()
     await expect(roles.getByRole('listitem').filter({ hasText: roleName })).toBeVisible()
 
-    await authedPage.goto('/agenda#settings/team')
+    const settings = authedPage.getByRole('dialog', { name: 'Configurações' })
+    await settings.getByRole('button', { name: 'Equipe', exact: true }).click()
     await openMember(authedPage, memberName)
     const dialog = authedPage.getByRole('dialog', { name: memberName, exact: true })
     await dialog.getByRole('radio', { name: new RegExp(`^${roleName}`) }).click()
@@ -45,8 +46,8 @@ test.describe('Cargos e permissões', () => {
       })
       .toBe(true)
 
-    await authedPage.goto('/agenda#settings/roles')
-    const row = authedPage
+    await settings.getByRole('button', { name: 'Cargos e permissões', exact: true }).click()
+    const row = settings
       .getByRole('list', { name: 'Cargos' })
       .getByRole('listitem')
       .filter({ hasText: roleName })
