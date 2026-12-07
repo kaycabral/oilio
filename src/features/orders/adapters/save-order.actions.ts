@@ -3,6 +3,7 @@
 import {
   computeOrderTotals,
   coverageOf,
+  MAX_ITEM_QUANTITY,
   ORDER_COVERAGES,
   type Membership,
   type Order,
@@ -54,7 +55,7 @@ const SaveOrderInput = z.object({
     z.object({
       kind: z.enum(['service', 'product']),
       refId: z.string().min(1),
-      quantity: z.number().int().min(1).max(999),
+      quantity: z.number().positive().max(MAX_ITEM_QUANTITY),
       attributedUserId: z.string().min(1),
       displayedPriceCents: z.number().int().min(0),
       coverage: z.enum(ORDER_COVERAGES).optional(),

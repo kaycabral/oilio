@@ -1,7 +1,7 @@
 'use client'
 
 import type { CatalogItem, CatalogItemKind, Category, MemberOperation, StoredUnit } from '@/domain'
-import { isCatalogProduct, isCatalogService } from '@/domain'
+import { isCatalogProduct, isCatalogService, measureUnitOf } from '@/domain'
 import { formatCents } from '@/features/catalog/core/catalog-item-format'
 import {
   CategoryPicker,
@@ -123,6 +123,7 @@ export function CatalogItemFormFields({
         isService={isService}
         durationDefault={serviceItem?.durationMinutes ?? 30}
         stockDefault={productItem?.stock ?? 0}
+        measureUnitDefault={productItem ? measureUnitOf(productItem) : undefined}
         initialPrice={item != null ? formatCents(item.priceCents) : ''}
       />
 

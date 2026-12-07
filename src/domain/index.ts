@@ -244,6 +244,22 @@ export {
   isValidGoalPeriod,
 } from './types/goal'
 export {
+  DEFAULT_MEASURE_UNIT,
+  MAX_ITEM_QUANTITY,
+  MEASURE_UNITS,
+  MEASURE_UNIT_NAME,
+  MEASURE_UNIT_SYMBOL,
+  MeasureUnit,
+  QUANTITY_FRACTION_DIGITS,
+  allowsFraction,
+  formatQuantity,
+  formatQuantityWithUnit,
+  measureUnitOf,
+  normalizeItemQuantity,
+  parseQuantityInput,
+  roundQuantity,
+} from './types/measure-unit'
+export {
   ORDER_COVERAGES,
   ORDER_ITEM_KINDS,
   ORDER_STATUSES,

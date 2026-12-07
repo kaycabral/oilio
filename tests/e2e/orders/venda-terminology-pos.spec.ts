@@ -71,7 +71,7 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
 
     await chooseOption(authedPage, 'Item do catálogo', 'Parafuso')
 
-    const qty = authedPage.getByRole('spinbutton', { name: 'Quantidade' })
+    const qty = authedPage.getByRole('textbox', { name: 'Quantidade' })
     await expect(qty).toHaveValue('1')
     await authedPage.getByRole('button', { name: 'Aumentar quantidade' }).click()
     await authedPage.getByRole('button', { name: 'Aumentar quantidade' }).click()
@@ -94,7 +94,7 @@ test.describe('Venda — terminologia neutra + POS (brief 0030, #1058)', () => {
     await authedPage.getByRole('link', { name: 'Nova venda' }).click()
     await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
-    const qty = authedPage.getByRole('spinbutton', { name: 'Quantidade' })
+    const qty = authedPage.getByRole('textbox', { name: 'Quantidade' })
     const inc = authedPage.getByRole('button', { name: 'Aumentar quantidade' })
 
     await chooseOption(authedPage, 'Item do catálogo', 'Corte')

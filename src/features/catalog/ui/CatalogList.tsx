@@ -2,7 +2,7 @@
 
 import { RowActions, type RowAction } from '@/components/RowActions'
 import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
-import { isCatalogService } from '@/domain'
+import { formatQuantityWithUnit, isCatalogService, measureUnitOf } from '@/domain'
 import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
 import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-catalog'
 import { catalogItemDeleteDescription } from '@/features/catalog/core/catalog-item-format'
@@ -174,7 +174,9 @@ export function CatalogList({
           const categoryLabel = it.categoryId
             ? (categoryLabelById.get(it.categoryId) ?? 'Sem categoria')
             : '—'
-          const detail = isCatalogService(it) ? `${it.durationMinutes} min` : `Estoque: ${it.stock}`
+          const detail = isCatalogService(it)
+            ? `${it.durationMinutes} min`
+            : `Estoque: ${formatQuantityWithUnit(it.stock, measureUnitOf(it))}`
 
           const actions: RowAction[] = []
           if (canManage)

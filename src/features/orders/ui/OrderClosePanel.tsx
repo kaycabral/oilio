@@ -1,6 +1,13 @@
 'use client'
 
-import { hasSaleItem, PAYMENT_METHODS, type Order, type PaymentMethod } from '@/domain'
+import {
+  formatQuantityWithUnit,
+  hasSaleItem,
+  measureUnitOf,
+  PAYMENT_METHODS,
+  type Order,
+  type PaymentMethod,
+} from '@/domain'
 import {
   closeOrderFormAction,
   undoCloseOrderFormAction,
@@ -127,7 +134,7 @@ export function OrderClosePanel({
           renderItem={(item) => ({
             title: item.name,
             description: memberByUserId[item.attributedUserId]?.name ?? '—',
-            trailing: `${item.quantity} × ${formatBRLFromCents(item.unitPriceCents)}`,
+            trailing: `${formatQuantityWithUnit(item.quantity, measureUnitOf(item))} × ${formatBRLFromCents(item.unitPriceCents)}`,
           })}
         />
         <dl className="text-ui grid gap-1">

@@ -1,14 +1,19 @@
 import {
   type CatalogItem,
+  type MeasureUnit,
   type Order,
   type OrderItem,
   type OrderItemKind,
   type PaymentMethod,
+  DEFAULT_MEASURE_UNIT,
+  MAX_ITEM_QUANTITY,
   PAYMENT_METHODS,
   computeOrderTotals,
   isCatalogProduct,
   isCatalogService,
   lawfulPriceCents,
+  measureUnitOf,
+  normalizeItemQuantity,
   resolveCatalogItemForUnit,
 } from '@/domain'
 import { formString } from '@/shared/form-data'
@@ -28,7 +33,7 @@ export function parseItemForm(formData: FormData): ParsedItem | string {
   if (!refId) return kindRaw === 'service' ? 'Serviço é obrigatório' : 'Produto é obrigatório'
 
   const qty = Number(formData.get('quantity'))
-  if (!Number.isFinite(qty) || qty <= 0 || qty > 999) return 'Quantidade inválida'
+  if (!Number.isFinite(qty) || qty <= 0 || qty > MAX_ITEM_QUANTITY) return 'Quantidade inválida'
   if (kindRaw === 'service' && qty !== 1) {
     return 'Serviço sempre tem quantidade 1 — adicione outro item se precisar'
   }
@@ -46,10 +51,30 @@ export function parseItemForm(formData: FormData): ParsedItem | string {
   return {
     kind: kindRaw,
     refId,
-    quantity: Math.floor(qty),
+    quantity: qty,
     attributedUserId,
     displayedPriceCents,
   }
+}
+
+function catalogItemProblem(item: CatalogItem | null, kind: OrderItemKind): string | null {
+  const isService = kind === 'service'
+  if (!item) return isService ? 'Serviço não encontrado' : 'Produto não encontrado'
+  if (isService && !isCatalogService(item)) return 'Item não é um serviço'
+  if (!isService && !isCatalogProduct(item)) return 'Item não é um produto'
+  if (!item.active || item.archivedAt) {
+    return isService ? 'Serviço descontinuado' : 'Produto descontinuado'
+  }
+  return null
+}
+
+function quantityProblem(parsed: ParsedItem, measureUnit: MeasureUnit | null): string {
+  if (parsed.kind === 'service') {
+    return 'Serviço sempre tem quantidade 1 — adicione outro item se precisar'
+  }
+  return measureUnit && measureUnit !== 'un' && !Number.isInteger(parsed.quantity)
+    ? 'Quantidade inválida para a unidade do produto'
+    : 'Quantidade inválida'
 }
 
 export function snapshotCatalogItem(
@@ -57,22 +82,23 @@ export function snapshotCatalogItem(
   parsed: ParsedItem,
   unitId: string,
 ): Omit<OrderItem, 'id'> | string {
-  if (parsed.kind === 'service') {
-    if (!item) return 'Serviço não encontrado'
-    if (!isCatalogService(item)) return 'Item não é um serviço'
-    if (!item.active || item.archivedAt) return 'Serviço descontinuado'
-  } else {
-    if (!item) return 'Produto não encontrado'
-    if (!isCatalogProduct(item)) return 'Item não é um produto'
-    if (!item.active || item.archivedAt) return 'Produto descontinuado'
-  }
+  const problem = catalogItemProblem(item, parsed.kind)
+  if (problem !== null || !item) return problem ?? 'Item não encontrado'
+  const measureUnit = isCatalogProduct(item) ? measureUnitOf(item) : null
+  const quantity = normalizeItemQuantity(
+    parsed.quantity,
+    measureUnit ?? DEFAULT_MEASURE_UNIT,
+    parsed.kind === 'service',
+  )
+  if (quantity === null) return quantityProblem(parsed, measureUnit)
   const resolved = resolveCatalogItemForUnit(item, unitId)
   const unitPriceCents = lawfulPriceCents(parsed.displayedPriceCents, resolved.priceCents)
   return {
     kind: parsed.kind,
     refId: item.id,
     name: item.name,
-    quantity: parsed.quantity,
+    quantity,
+    ...(measureUnit ? { measureUnit } : {}),
     unitPriceCents,
     commission: resolved.commission,
     attributedUserId: parsed.attributedUserId,

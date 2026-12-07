@@ -1,4 +1,5 @@
 import { CatalogItem, isCatalogProduct } from '@/domain/types/catalog-item'
+import { DEFAULT_MEASURE_UNIT, measureUnitOf } from '@/domain/types/measure-unit'
 import type { Tables, TablesInsert } from '@/shared/db/database.types'
 import { iso, isoOrNull, toJsonOrNull, toJsonValue } from '@/shared/db/mappers/json'
 
@@ -11,6 +12,7 @@ function kindFields(row: CatalogItemRow): Record<string, unknown> {
     return {
       sku: row.sku,
       stock: row.stock,
+      measureUnit: row.measure_unit,
       gtin14: row.gtin14,
       ...(row.reconciliation_pending === null
         ? {}
@@ -71,6 +73,7 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
       duration_minutes: null,
       sku: item.sku,
       stock: item.stock,
+      measure_unit: measureUnitOf(item),
       gtin14: item.gtin14,
       reconciliation_pending: item.reconciliationPending ?? null,
       reconciliation_last_attempt: item.reconciliationLastAttempt ?? null,
@@ -82,6 +85,7 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
     duration_minutes: item.durationMinutes,
     sku: null,
     stock: null,
+    measure_unit: DEFAULT_MEASURE_UNIT,
     gtin14: null,
     reconciliation_pending: null,
     reconciliation_last_attempt: null,

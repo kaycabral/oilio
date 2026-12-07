@@ -46,6 +46,7 @@ import {
   type Charge,
   type Commission,
   type Goal,
+  type MeasureUnit,
   type Membership,
   type MembershipPermissions,
   type Order,
@@ -1173,6 +1174,7 @@ export async function seedProduct(
     priceCents?: number
     stock?: number
     sku?: string
+    measureUnit?: MeasureUnit
     unitIds?: string[]
   } = {},
 ): Promise<string> {
@@ -1199,6 +1201,7 @@ export async function seedProduct(
     archivedAt: null,
     sku,
     stock,
+    ...(opts.measureUnit ? { measureUnit: opts.measureUnit } : {}),
     gtin14: null,
     createdAt: now,
     updatedAt: now,

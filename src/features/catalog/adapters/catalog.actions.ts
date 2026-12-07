@@ -7,9 +7,13 @@ import {
   type MemberOperation,
   type Membership,
   type ServicePriceVisibility,
+  MeasureUnit,
+  allowsFraction,
   isCatalogService,
   normalizeCatalogItemKind,
   normalizeServicePriceVisibility,
+  parseQuantityInput,
+  roundQuantity,
 } from '@/domain'
 import {
   deleteCatalogItemRow,
@@ -163,13 +167,20 @@ async function parseCatalogItemForm(
   }
 
   const sku = formString(formData, 'sku').trim() || null
-  const stock = Number(formData.get('stock'))
-  if (!Number.isFinite(stock) || stock < 0) return 'Estoque inválido'
+  const measureUnitParsed = MeasureUnit.safeParse(formString(formData, 'measureUnit') || 'un')
+  if (!measureUnitParsed.success) return 'Unidade de medida inválida'
+  const measureUnit = measureUnitParsed.data
+  const stock = parseQuantityInput(formString(formData, 'stock'))
+  if (stock === null || stock < 0) return 'Estoque inválido'
+  if (!allowsFraction(measureUnit) && !Number.isInteger(roundQuantity(stock))) {
+    return 'Estoque deve ser inteiro para essa unidade'
+  }
   return {
     kind: 'product',
     ...common,
     sku,
-    stock: Math.round(stock),
+    stock: roundQuantity(stock),
+    measureUnit,
     gtin14: null,
   }
 }
