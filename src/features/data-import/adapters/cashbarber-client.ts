@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { logger } from '@cbrl/log'
 import { z } from 'zod'
 
 import { CashBarberCustomer } from '../core/cashbarber-customer'
@@ -24,6 +25,7 @@ const LoginResponse = z
     mfa_enrollment_required: z.boolean().optional(),
     password_expired: z.boolean().optional(),
     password_change_required: z.boolean().optional(),
+    message: z.unknown().optional(),
   })
   .loose()
 
@@ -51,11 +53,14 @@ export async function loginCashBarber(email: string, password: string): Promise<
   } catch {
     throw new CashBarberError('unavailable')
   }
+  const raw: unknown = await response.json().catch(() => null)
+  const shape = raw && typeof raw === 'object' ? Object.keys(raw).join(',') : typeof raw
+  if (!response.ok) logger.warn('cashbarber login refused', { status: response.status, shape })
   if (response.status === 401 || response.status === 422) {
     throw new CashBarberError('invalid_credentials')
   }
   if (!response.ok) throw new CashBarberError('unavailable')
-  const parsed = LoginResponse.safeParse(await response.json().catch(() => null))
+  const parsed = LoginResponse.safeParse(raw)
   if (!parsed.success) throw new CashBarberError('unavailable')
   const body = parsed.data
   if (body.mfa_required === true || body.mfa_enrollment_required === true) {
@@ -64,9 +69,40 @@ export async function loginCashBarber(email: string, password: string): Promise<
   if (body.password_expired === true || body.password_change_required === true) {
     throw new CashBarberError('password_change')
   }
-  const token = body.token
-  if (!token) throw new CashBarberError('unavailable')
+  if (body.token) return body.token
+
+  const cookies = response.headers
+    .getSetCookie()
+    .map((c) => c.split(';')[0] ?? '')
+    .filter(Boolean)
+  const fromCookie = cookies.map((c) => JWT.exec(c)?.[0]).find((t) => t !== undefined)
+  const token = fromCookie ?? (await refreshWithCookies(cookies))
+  if (!token) {
+    logger.warn('cashbarber login without token', {
+      status: response.status,
+      shape,
+      message: typeof body.message === 'string' ? body.message.slice(0, 120) : null,
+      cookies: cookies.map((c) => c.split('=')[0]).join(','),
+    })
+    throw new CashBarberError('unavailable')
+  }
   return token
+}
+
+const JWT = /eyJ[\w-]+\.[\w-]+\.[\w-]+/
+
+async function refreshWithCookies(cookies: readonly string[]): Promise<string | null> {
+  if (cookies.length === 0) return null
+  const response = await call('/api/auth/refresh', {
+    method: 'POST',
+    headers: { Cookie: cookies.join('; ') },
+  }).catch(() => null)
+  if (!response?.ok) {
+    logger.warn('cashbarber refresh refused', { status: response?.status ?? 0 })
+    return null
+  }
+  const text = await response.text()
+  return JWT.exec(text)?.[0] ?? null
 }
 
 async function getJson(token: string, path: string): Promise<unknown> {
@@ -74,7 +110,13 @@ async function getJson(token: string, path: string): Promise<unknown> {
     method: 'GET',
     headers: { Authorization: `Bearer ${token}` },
   })
-  if (!response.ok) throw new CashBarberError('unavailable')
+  if (!response.ok) {
+    logger.warn('cashbarber read refused', {
+      status: response.status,
+      path: path.replace(/\d+/g, ':id'),
+    })
+    throw new CashBarberError('unavailable')
+  }
   return response.json()
 }
 

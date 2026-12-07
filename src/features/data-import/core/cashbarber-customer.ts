@@ -24,21 +24,19 @@ export type CashBarberCustomer = z.infer<typeof CashBarberCustomer>
 export type ImportedCustomer = {
   externalId: string
   name: string
-  mobile: string | null
+  mobile: string
   email: string | null
   birthDate: string | null
   taxId: string | null
   address: Address | null
 }
 
-export type CustomerSkipReason = 'no_name' | 'placeholder'
+export type CustomerSkipReason = 'no_name' | 'no_whatsapp'
 
 export type NormalizedCustomer =
   | { ok: true; customer: ImportedCustomer }
   | { ok: false; externalId: string; reason: CustomerSkipReason }
 
-const PLACEHOLDER_NAMES = new Set(['cliente avulso', 'avulso', 'teste', 'teste suporte', 'cliente'])
-const PLACEHOLDER_BIRTH_DATES = new Set(['2000-01-01', '1900-01-01'])
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function clean(value: string | null | undefined): string | null {
@@ -47,16 +45,13 @@ function clean(value: string | null | undefined): string | null {
   return trimmed.length === 0 ? null : trimmed
 }
 
-function foldName(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-}
-
 function normalizeMobile(raw: string | null): string | null {
   if (!raw) return null
-  const mobile = normalizeBrazilMobile(raw)
+  const digits = raw.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')
+  const withNinth = /^\d{2}[6-9]\d{7}$/.test(digits)
+    ? `${digits.slice(0, 2)}9${digits.slice(2)}`
+    : digits
+  const mobile = normalizeBrazilMobile(withNinth)
   if (!mobile) return null
   const local = mobile.slice(4)
   if (/^9(\d)\1{7}$/.test(local)) return null
@@ -71,9 +66,7 @@ function normalizeEmail(raw: string | null): string | null {
 
 function normalizeBirthDate(raw: string | null, today: Date): string | null {
   if (!raw) return null
-  const day = raw.slice(0, 10)
-  if (PLACEHOLDER_BIRTH_DATES.has(day)) return null
-  const parsed = parseBirthDate(day, today)
+  const parsed = parseBirthDate(raw.slice(0, 10), today)
   return parsed.ok ? parsed.value : null
 }
 
@@ -100,13 +93,14 @@ export function normalizeCashBarberCustomer(
   const externalId = String(raw.id)
   const name = clean(raw.cli_name)
   if (!name || name.length < 2) return { ok: false, externalId, reason: 'no_name' }
-  if (PLACEHOLDER_NAMES.has(foldName(name))) return { ok: false, externalId, reason: 'placeholder' }
+  const mobile = normalizeMobile(clean(raw.cli_telefone))
+  if (!mobile) return { ok: false, externalId, reason: 'no_whatsapp' }
   return {
     ok: true,
     customer: {
       externalId,
       name: name.slice(0, 120),
-      mobile: normalizeMobile(clean(raw.cli_telefone)),
+      mobile,
       email: normalizeEmail(clean(raw.email)),
       birthDate: normalizeBirthDate(clean(raw.cli_data_nascimento), today),
       taxId: raw.cli_cpf ? normalizeCpf(raw.cli_cpf) : null,

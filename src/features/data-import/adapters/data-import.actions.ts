@@ -7,6 +7,7 @@ import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { type RequireCtxResult, requireOrgCtx } from '@/shared/org/membership'
+import { logger } from '@cbrl/log'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
@@ -39,6 +40,12 @@ const LOGIN_ERRORS: Record<CashBarberLoginFailure, string> = {
   password_change:
     'O Cash Barber está pedindo uma senha nova. Troque a senha por lá e tente de novo aqui.',
   unavailable: 'Não conseguimos falar com o Cash Barber agora. Tente de novo em alguns minutos.',
+}
+
+function describeError(error: unknown): string {
+  if (error instanceof z.ZodError) return error.issues.map((i) => i.path.join('.')).join(';')
+  if (error instanceof Error) return error.name
+  return 'unknown'
 }
 
 function field(formData: FormData, name: string): string {
@@ -74,6 +81,9 @@ export async function previewCashBarberImport(
     raw = await fetchCashBarberCustomers(token)
   } catch (error) {
     const reason = error instanceof CashBarberError ? error.reason : 'unavailable'
+    if (!(error instanceof CashBarberError)) {
+      logger.warn('cashbarber import failed', { error: describeError(error) })
+    }
     return { status: 'error', error: LOGIN_ERRORS[reason], email }
   }
 

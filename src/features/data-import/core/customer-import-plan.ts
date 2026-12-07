@@ -27,7 +27,7 @@ export type CustomerImportSummary = {
   fill: number
   link: number
   unchanged: number
-  skipped: Record<CustomerSkipReason | 'duplicate', number>
+  skipped: Record<CustomerSkipReason | 'shared_whatsapp' | 'duplicate', number>
 }
 
 export type CustomerImportPlan = {
@@ -38,7 +38,7 @@ export type CustomerImportPlan = {
 function addsSomething(existing: ExistingCustomer, incoming: ImportedCustomer): boolean {
   return (
     (!existing.name && incoming.name.length > 0) ||
-    (!existing.mobile && incoming.mobile !== null) ||
+    !existing.mobile ||
     (!existing.email && incoming.email !== null) ||
     (!existing.birthDate && incoming.birthDate !== null) ||
     (!existing.taxId && incoming.taxId !== null) ||
@@ -84,10 +84,28 @@ class CustomerIndex {
     return (
       this.byExternal.get(incoming.externalId) ??
       (incoming.taxId ? this.byTaxId.get(incoming.taxId) : undefined) ??
-      (incoming.mobile ? this.byMobile.get(incoming.mobile) : undefined) ??
+      this.byMobile.get(incoming.mobile) ??
       (incoming.email ? this.byEmail.get(incoming.email) : undefined)
     )
   }
+}
+
+function findSharedMobiles(normalized: readonly NormalizedCustomer[]): Set<string> {
+  const seen = new Set<string>()
+  const shared = new Set<string>()
+  for (const entry of normalized) {
+    if (!entry.ok) continue
+    if (seen.has(entry.customer.mobile)) shared.add(entry.customer.mobile)
+    seen.add(entry.customer.mobile)
+  }
+  return shared
+}
+
+function existingOp(match: ExistingCustomer, incoming: ImportedCustomer): 'fill' | 'link' | null {
+  const alreadyLinked = match.externalId === incoming.externalId
+  if (match.claimed) return alreadyLinked ? null : 'link'
+  if (alreadyLinked && !addsSomething(match, incoming)) return null
+  return 'fill'
 }
 
 export function planCustomerImport(
@@ -103,8 +121,10 @@ export function planCustomerImport(
     fill: 0,
     link: 0,
     unchanged: 0,
-    skipped: { no_name: 0, placeholder: 0, duplicate: 0 },
+    skipped: { no_name: 0, no_whatsapp: 0, shared_whatsapp: 0, duplicate: 0 },
   }
+
+  const sharedMobiles = findSharedMobiles(normalized)
 
   for (const entry of normalized) {
     if (!entry.ok) {
@@ -112,6 +132,10 @@ export function planCustomerImport(
       continue
     }
     const incoming = entry.customer
+    if (sharedMobiles.has(incoming.mobile)) {
+      summary.skipped.shared_whatsapp += 1
+      continue
+    }
     const match = index.match(incoming)
 
     if (!match) {
@@ -138,26 +162,15 @@ export function planCustomerImport(
       continue
     }
 
-    if (match.claimed) {
-      if (match.externalId === incoming.externalId) {
-        summary.unchanged += 1
-        continue
-      }
-      ops.push({ op: 'link', customerId: match.customerId, ...incoming })
-      index.put(match, incoming.externalId)
-      summary.link += 1
-      continue
-    }
-
-    if (!addsSomething(match, incoming) && match.externalId === incoming.externalId) {
+    const op = existingOp(match, incoming)
+    if (!op) {
       summary.unchanged += 1
       continue
     }
-    ops.push({ op: 'fill', customerId: match.customerId, ...incoming })
-    const absorbed = absorb(match, incoming)
-    Object.assign(match, absorbed)
+    ops.push({ op, customerId: match.customerId, ...incoming })
+    Object.assign(match, absorb(match, incoming))
     index.put(match, incoming.externalId)
-    summary.fill += 1
+    summary[op] += 1
   }
 
   return { ops, summary }

@@ -10,7 +10,7 @@ import {
 } from '@/domain'
 import { createNotification } from '@/features/notifications/adapters/create-notification'
 import type { OilioClient } from '@/shared/db/client'
-import { must, uniqueIds } from '@/shared/db/query'
+import { chunkIds, must, uniqueIds } from '@/shared/db/query'
 import { z } from 'zod'
 
 const decodeAgenda = (value: unknown) => UnitAgendaConfig.parse(value)
@@ -82,7 +82,12 @@ async function generateBirthdayNotifications(
   const customers = must(await db.from('customers').select('id, user_id').eq('org_id', orgId))
   const userIds = uniqueIds(customers.map((c) => c.user_id))
   if (userIds.length === 0) return 0
-  const users = must(await db.from('users').select('uid, birth_date').in('uid', userIds))
+  const pages = await Promise.all(
+    chunkIds(userIds).map(async (ids) =>
+      must(await db.from('users').select('uid, birth_date').in('uid', ids)),
+    ),
+  )
+  const users = pages.flat()
   const birthDateByUid = new Map(users.map((u) => [u.uid, u.birth_date] as const))
   let created = 0
 

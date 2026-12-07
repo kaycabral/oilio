@@ -77,23 +77,29 @@ describe('planCustomerImport', () => {
     expect(plan.summary.unchanged).toBe(1)
   })
 
-  it('merges duplicates inside the source into one customer', () => {
+  it('imports none of the customers that share a WhatsApp in the source', () => {
     const plan = planCustomerImport(
       [incoming(), incoming({ externalId: '2', taxId: null, email: null })],
       [],
     )
-    expect(plan.summary).toMatchObject({ create: 1, skipped: { duplicate: 1 } })
+    expect(plan.ops).toEqual([])
+    expect(plan.summary).toMatchObject({ create: 0, skipped: { shared_whatsapp: 2 } })
   })
 
   it('counts skipped customers by reason', () => {
     const plan = planCustomerImport(
       [
-        { ok: false, externalId: '8', reason: 'placeholder' },
+        { ok: false, externalId: '8', reason: 'no_whatsapp' },
         { ok: false, externalId: '9', reason: 'no_name' },
       ],
       [],
     )
-    expect(plan.summary.skipped).toEqual({ no_name: 1, placeholder: 1, duplicate: 0 })
+    expect(plan.summary.skipped).toEqual({
+      no_name: 1,
+      no_whatsapp: 1,
+      shared_whatsapp: 0,
+      duplicate: 0,
+    })
     expect(plan.ops).toEqual([])
   })
 })

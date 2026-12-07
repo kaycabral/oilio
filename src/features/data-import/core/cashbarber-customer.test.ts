@@ -55,19 +55,29 @@ describe('normalizeCashBarberCustomer', () => {
     })
   })
 
-  it('skips placeholder customers', () => {
-    expect(normalizeCashBarberCustomer(raw({ cli_name: 'Cliente Avulso' }), TODAY)).toMatchObject({
-      ok: false,
-      reason: 'placeholder',
-    })
+  it('keeps the name and the birth date exactly as registered', () => {
+    expect(
+      normalizeCashBarberCustomer(
+        raw({ cli_name: 'cliente avulso', cli_data_nascimento: '2000-01-01' }),
+        TODAY,
+      ),
+    ).toMatchObject({ ok: true, customer: { name: 'cliente avulso', birthDate: '2000-01-01' } })
+  })
+
+  it('skips customers without a valid WhatsApp', () => {
+    for (const phone of [null, '(92) 4002-8922', '(99) 99999-9999']) {
+      expect(normalizeCashBarberCustomer(raw({ cli_telefone: phone }), TODAY)).toMatchObject({
+        ok: false,
+        reason: 'no_whatsapp',
+      })
+    }
   })
 
   it('drops values that are not real data', () => {
     const result = normalizeCashBarberCustomer(
       raw({
-        cli_telefone: '(99) 99999-9999',
         email: 'not-an-email',
-        cli_data_nascimento: '2000-01-01',
+        cli_data_nascimento: '2026-13-40',
         cli_cpf: '111.111.111-11',
         cli_cep: null,
         cli_logradouro: null,
@@ -77,13 +87,13 @@ describe('normalizeCashBarberCustomer', () => {
     )
     expect(result).toMatchObject({
       ok: true,
-      customer: { mobile: null, email: null, birthDate: null, taxId: null, address: null },
+      customer: { email: null, birthDate: null, taxId: null, address: null },
     })
   })
 
-  it('keeps no WhatsApp when the number lacks the ninth digit', () => {
+  it('adds the ninth digit to a mobile in the old format', () => {
     expect(
-      normalizeCashBarberCustomer(raw({ cli_telefone: '(92) 9123-4567' }), TODAY),
-    ).toMatchObject({ ok: true, customer: { mobile: null } })
+      normalizeCashBarberCustomer(raw({ cli_telefone: '(92) 8157-9191' }), TODAY),
+    ).toMatchObject({ ok: true, customer: { mobile: '5592981579191' } })
   })
 })

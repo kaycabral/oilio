@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { sessionDb } from '@/shared/db/client'
-import { must } from '@/shared/db/query'
+import { chunkIds, must } from '@/shared/db/query'
 import { z } from 'zod'
 
 import type { ExistingCustomer } from '../core/customer-import-plan'
@@ -14,17 +14,17 @@ export async function loadExistingCustomers(orgId: string): Promise<ExistingCust
     await db.from('customers').select('id, user_id').eq('org_id', orgId).is('deactivated_at', null),
   )
   const userIds = customers.map((c) => c.user_id)
-  const users =
-    userIds.length === 0
-      ? []
-      : must(
-          await db
-            .from('users')
-            .select(
-              'uid, display_name, mobile, email, birth_date, tax_identity, address, claimed_at',
-            )
-            .in('uid', userIds),
-        )
+  const pages = await Promise.all(
+    chunkIds(userIds).map(async (ids) =>
+      must(
+        await db
+          .from('users')
+          .select('uid, display_name, mobile, email, birth_date, tax_identity, address, claimed_at')
+          .in('uid', ids),
+      ),
+    ),
+  )
+  const users = pages.flat()
   const links = must(
     await db
       .from('import_links')

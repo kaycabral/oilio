@@ -35,7 +35,7 @@ function plural(n: number, one: string, many: string): string {
 }
 
 function SummaryList({ summary }: { summary: CustomerImportSummary }) {
-  const skipped = summary.skipped.no_name + summary.skipped.placeholder + summary.skipped.duplicate
+  const skipped = Object.values(summary.skipped).reduce((a, b) => a + b, 0)
   return (
     <ul className="text-ui space-y-1">
       <li>{plural(summary.create, 'novo', 'novos')}</li>
