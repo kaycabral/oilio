@@ -1,7 +1,7 @@
 import { EMPTY_ADDRESS } from '@/domain'
 import { describe, expect, it } from 'vitest'
 
-import { formatAddressLines, formatCustomerCpf, parseCustomerProfile } from './customer-profile'
+import { formatCustomerCpf, parseCustomerProfile } from './customer-profile'
 
 const ADDRESS = {
   postalCode: '69000-000',
@@ -64,29 +64,5 @@ describe('formatting', () => {
   it('formats the CPF', () => {
     expect(formatCustomerCpf('52998224725')).toBe('529.982.247-25')
     expect(formatCustomerCpf(null)).toBeNull()
-  })
-
-  it('formats the address in readable lines, skipping what is missing', () => {
-    expect(
-      formatAddressLines({
-        postalCode: '69000000',
-        state: 'AM',
-        city: 'Manaus',
-        neighborhood: 'Centro',
-        street: 'Rua A',
-        number: '10',
-        complement: 'Casa 2',
-      }),
-    ).toEqual(['Rua A, 10 · Casa 2', 'Centro, Manaus - AM', 'CEP 69000-000'])
-    expect(
-      formatAddressLines({
-        ...EMPTY_ADDRESS,
-        city: 'Manaus',
-        state: 'AM',
-        number: null,
-        complement: null,
-      }),
-    ).toEqual(['Manaus - AM'])
-    expect(formatAddressLines(null)).toEqual([])
   })
 })

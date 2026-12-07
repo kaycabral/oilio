@@ -1,5 +1,5 @@
 import { type Address } from '@/domain'
-import { formatPostalCode, normalizePostalCode } from '@cbrl/br/postal-code'
+import { normalizePostalCode } from '@cbrl/br/postal-code'
 import { formatCpf, normalizeCpf } from '@cbrl/br/tax-id'
 
 export type CustomerProfile = {
@@ -61,14 +61,4 @@ export function parseCustomerProfile(
 
 export function formatCustomerCpf(taxId: string | null): string | null {
   return taxId ? formatCpf(taxId) : null
-}
-
-export function formatAddressLines(address: Address | null): string[] {
-  if (!address) return []
-  const streetLine = [address.street, address.number].filter(Boolean).join(', ')
-  const first = [streetLine, address.complement].filter(Boolean).join(' · ')
-  const cityState = [address.city, address.state].filter(Boolean).join(' - ')
-  const second = [address.neighborhood, cityState].filter(Boolean).join(', ')
-  const cep = address.postalCode ? `CEP ${formatPostalCode(address.postalCode)}` : ''
-  return [first, second, cep].filter((line) => line.length > 0)
 }

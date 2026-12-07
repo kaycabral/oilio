@@ -9,7 +9,9 @@ import { useQuotaGuard } from '@/features/billing/ui/QuotaGate'
 import {
   deleteCustomer,
   getCustomerDeletionImpactAction,
+  getCustomerProfile,
 } from '@/features/customers/adapters/customers.actions'
+import type { CustomerProfile } from '@/features/customers/core/customer-profile'
 import { isBirthdayToday } from '@/shared/birthday'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
@@ -17,8 +19,8 @@ import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Avatar, AvatarFallback, AvatarImage, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { UserPlus, Users } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { CustomerDialog } from './CustomerDialog'
 
 function buildImpact(c: Customer): () => Promise<DeletionImpact> {
@@ -74,7 +76,19 @@ export function CustomersList({
   })
   const [createOpen, setCreateOpen] = useState(false)
   const guardCreate = useQuotaGuard('customers')
-  const [editing, setEditing] = useState<Customer | null>(null)
+  const [editing, setEditing] = useState<{
+    customer: Customer
+    profile: CustomerProfile
+  } | null>(null)
+
+  async function openEdit(customer: Customer) {
+    const result = await getCustomerProfile(customer.id)
+    if (!result.ok) {
+      toast.error(result.error)
+      return
+    }
+    setEditing({ customer, profile: result.profile })
+  }
 
   const header = (
     <>
@@ -101,9 +115,10 @@ export function CustomersList({
       <CustomerDialog open={createOpen} onOpenChange={setCreateOpen} />
       {editing ? (
         <CustomerDialog
-          key={editing.id}
+          key={editing.customer.id}
           open
-          customer={editing}
+          customer={editing.customer}
+          profile={editing.profile}
           onOpenChange={(open) => {
             if (!open) setEditing(null)
           }}
@@ -112,7 +127,6 @@ export function CustomersList({
       <List
         items={pageItems}
         getKey={(c) => c.id}
-        linkComponent={Link}
         isFiltered={isFiltered}
         header={header}
         pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
@@ -129,7 +143,7 @@ export function CustomersList({
         renderItem={(c) => {
           const actions: RowAction[] = []
           if (!c.hasAccount) {
-            actions.push({ kind: 'button', label: 'Editar', onClick: () => setEditing(c) })
+            actions.push({ kind: 'button', label: 'Editar', onClick: () => void openEdit(c) })
           }
           if (canDelete) {
             actions.push({
@@ -159,8 +173,6 @@ export function CustomersList({
                 c.name
               ),
             description: c.mobile ? formatBrazilPhone(c.mobile) : undefined,
-            href: `/customers/${c.id}`,
-            linkLabel: c.name,
             actions: (
               <>
                 <RowActions actions={actions} label={`Ações de ${c.name}`} />

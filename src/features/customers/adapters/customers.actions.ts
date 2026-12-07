@@ -1,8 +1,9 @@
 'use server'
 
-import { isUnitPubliclyLive, parseBirthDate } from '@/domain'
+import { Address, isUnitPubliclyLive, parseBirthDate, TaxIdentity } from '@/domain'
 import {
   parseCustomerProfile,
+  type CustomerProfile,
   type CustomerProfileInput,
 } from '@/features/customers/core/customer-profile'
 import { generateInviteToken } from '@/features/invites/adapters/invite-token'
@@ -284,6 +285,33 @@ export async function updateCustomerProfile(
     return { ok: false, error: messageForCategory(classifyError(error)) }
   }
 
-  revalidatePath(`/customers/${customerId}`)
+  revalidatePath('/customers')
   return { ok: true }
+}
+
+export async function getCustomerProfile(
+  customerId: string,
+): Promise<{ ok: true; profile: CustomerProfile } | { ok: false; error: string }> {
+  const r = await guardCapability('canManageCustomers')
+  if (!r.ok) return r
+  const userId = await getCustomerUserId(r.ctx.membership.orgId, customerId)
+  if (userId === null) return { ok: false, error: 'Cliente não encontrado' }
+
+  const db = await sessionDb()
+  const { data, error } = await db
+    .from('users')
+    .select('email, tax_identity, address')
+    .eq('uid', userId)
+    .maybeSingle()
+  if (error) return { ok: false, error: messageForCategory(classifyError(error)) }
+  const tax = TaxIdentity.safeParse(data?.tax_identity ?? null)
+  const address = Address.safeParse(data?.address ?? null)
+  return {
+    ok: true,
+    profile: {
+      email: data?.email ?? null,
+      taxId: tax.success && tax.data.kind === 'individual' ? tax.data.taxId : null,
+      address: address.success ? address.data : null,
+    },
+  }
 }
