@@ -11,9 +11,11 @@ import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
+import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Badge, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
-import { Handshake, Package, PackageOpen, Plus } from 'lucide-react'
+import { Badge, Button, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
+import { Handshake, Package, PackageOpen, Plus, ScanBarcode } from 'lucide-react'
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
 export function CatalogList({
@@ -81,6 +83,16 @@ export function CatalogList({
   const header = (
     <PageHeader
       title="Catálogo"
+      actions={
+        canManage ? (
+          <Button asChild variant="outline">
+            <Link href={toRoute('/catalog/scan')}>
+              <ScanBarcode aria-hidden />
+              Bipar produtos
+            </Link>
+          </Button>
+        ) : undefined
+      }
       primaryAction={
         createForm ? { label: 'Novo item', icon: Plus, onSelect: openCreateDialog } : undefined
       }
