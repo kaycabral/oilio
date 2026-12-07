@@ -18,12 +18,12 @@ import {
   type DraftItem,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
-import { formatOrderNumber, quoteSentLabel } from '@/features/orders/core/quote'
+import { formatOrderNumber, quoteSentLabel, sendDisabledReason } from '@/features/orders/core/quote'
 import type { OrgMember } from '@/shared/org/membership'
 import { Badge, Button, DialogFooter, FieldError, Typography } from '@cbrl/design'
 import { CalendarDays, ShoppingBag } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo, useState, useTransition, type ComponentProps, type ReactNode } from 'react'
+import { useId, useMemo, useState, useTransition, type ComponentProps, type ReactNode } from 'react'
 import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { OrderAddItemForm } from './OrderAddItemForm'
 import { CancelOrderAction } from './OrderCancelAction'
@@ -71,8 +71,6 @@ export const ORDER_STATUS_TONE: Record<OrderStatus, BadgeVariant> = {
   cancelled: 'destructive',
 }
 
-const FORM_ID = 'order-dialog-form'
-
 export type OrderDialogHandlers = {
   confirmRequested: boolean
   onConfirmRequestedChange: (confirm: boolean) => void
@@ -102,12 +100,6 @@ function Section({
       {children}
     </section>
   )
-}
-
-function sendDisabledReason(dirty: boolean, hasSaleLine: boolean): string | null {
-  if (dirty) return 'Salve a venda antes de enviar'
-  if (!hasSaleLine) return 'Adicione itens à venda antes de enviar'
-  return null
 }
 
 function OrderStatusRow({
@@ -253,6 +245,7 @@ function dialogHeading(
 }
 
 function OrderDialogFooter({
+  formId,
   order,
   draft,
   editable,
@@ -269,6 +262,7 @@ function OrderDialogFooter({
   onConfirmRequestedChange,
   onRefresh,
 }: {
+  formId: string
   order: Order | null
   draft: OrderDraft
   editable: boolean
@@ -297,7 +291,7 @@ function OrderDialogFooter({
   const save = (variant: 'default' | 'outline') => (
     <Button
       type="submit"
-      form={FORM_ID}
+      form={formId}
       variant={variant}
       className="max-md:hidden"
       disabled={!canSubmit}
@@ -379,6 +373,7 @@ export function OrderDialog({
 }: OrderDetailProps & OrderDialogHandlers) {
   const { order, customer, members, commissions, canCancel } = props
   const close = useOrderDialogClose()
+  const formId = useId()
   const editable = order === null || order.status === 'open'
   const [saving, startSaving] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -409,7 +404,7 @@ export function OrderDialog({
     description,
     submit:
       editable && !confirming
-        ? { label: 'Salvar', form: FORM_ID, disabled: !canSubmit, pending: saving }
+        ? { label: 'Salvar', form: formId, disabled: !canSubmit, pending: saving }
         : undefined,
     onDismiss: dismissHandler(confirming, dirty, onConfirmRequestedChange, setDiscardOpen),
   })
@@ -437,7 +432,7 @@ export function OrderDialog({
         }}
       />
       <form
-        id={FORM_ID}
+        id={formId}
         className="hidden"
         onSubmit={(e) => {
           e.preventDefault()
@@ -505,6 +500,7 @@ export function OrderDialog({
       )}
 
       <OrderDialogFooter
+        formId={formId}
         order={order}
         draft={draft}
         editable={editable}

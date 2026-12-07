@@ -66,7 +66,7 @@ test.describe('Comissão por membro (brief 0030, #1057)', { tag: '@critical' }, 
     const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
-    await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 
     const generated = authedPage.getByRole('heading', { name: 'Comissões geradas' })
     await expect(generated).toBeVisible()
@@ -124,7 +124,7 @@ test.describe('Comissão por membro (brief 0030, #1057)', { tag: '@critical' }, 
     const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
-    await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 
     await authedPage.goto('/reports/commissions')
     await expect(authedPage.getByRole('heading', { name: 'Por membro' })).toBeVisible()

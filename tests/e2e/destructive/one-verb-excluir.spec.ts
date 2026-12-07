@@ -54,9 +54,7 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
     await expect(dialog.getByText(/removido em definitivo/i)).toBeVisible()
     await dialog.getByRole('button', { name: 'Excluir' }).click()
 
-    await expect(listItem(authedPage, new RegExp(`Plano Livre ${ts}`))).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, new RegExp(`Plano Livre ${ts}`))).toBeHidden()
   })
 
   test('cenário 2: plano com assinante → "Excluir" soft-delete + cópia de fim de ciclo', async ({
@@ -83,9 +81,7 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
     await expect(dialog.getByText(/novas adesões ficam bloqueadas/i)).toBeVisible()
     await dialog.getByRole('button', { name: 'Excluir' }).click()
 
-    await expect(listItem(authedPage, new RegExp(`Plano Vínculo ${ts}`))).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, new RegExp(`Plano Vínculo ${ts}`))).toBeHidden()
   })
 
   test('bug 1: plano arquivado não aparece no seletor de nova assinatura', async ({
@@ -187,7 +183,7 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
     await dialog.getByRole('button', { name: 'Excluir' }).click()
 
     const itemRow = listItem(authedPage, new RegExp(`Item Cat1 ${ts}`))
-    await expect(itemRow.getByText('Sem categoria')).toBeVisible({ timeout: 5000 })
+    await expect(itemRow.getByText('Sem categoria')).toBeVisible()
   })
 
   test.describe('unidade arquivada', () => {
@@ -256,9 +252,7 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
     await expect(confirm).toBeEnabled()
     await confirm.click()
 
-    await expect(listItem(authedPage, new RegExp(name))).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, new RegExp(name))).toBeHidden()
 
     await expect(dialog).toBeHidden()
     await authedPage.goto('/subscriptions?status=all')
@@ -307,8 +301,6 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
     await dialog.getByRole('textbox').fill(name)
     await confirm.click()
 
-    await expect(listItem(authedPage, new RegExp(name))).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, new RegExp(name))).toBeHidden()
   })
 })

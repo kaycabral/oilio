@@ -21,22 +21,20 @@ test.describe('Plans — baseline (#17)', { tag: '@critical' }, () => {
     await authedPage.locator('input[name="limitQuantity"]').fill('4')
     await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
     await expect(authedPage).toHaveURL(/\/plans$/)
-    await expect(authedPage.getByText(name, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(name, { exact: true })).toBeVisible()
 
     await rowAction(authedPage, new RegExp(ts), 'Editar')
     await expect(authedPage).toHaveURL(/\/plans\/.+/)
     await authedPage.locator('input[name="name"]').filter({ visible: true }).fill(edited)
     await authedPage.locator('form').getByRole('button', { name: 'Salvar' }).click()
     await expect(authedPage).toHaveURL(/\/plans$/)
-    await expect(authedPage.getByText(edited, { exact: true })).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(edited, { exact: true })).toBeVisible()
 
     await rowAction(authedPage, new RegExp(ts), 'Excluir')
     const dialog = authedPage.getByRole('alertdialog')
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, new RegExp(ts))).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, new RegExp(ts))).toBeHidden()
   })
 
   test('dado degenerado (plano legado sem id/usageLimit) renderiza e exclui', async ({
@@ -51,9 +49,7 @@ test.describe('Plans — baseline (#17)', { tag: '@critical' }, () => {
 
     await rowAction(authedPage, /Plano Legado/, 'Excluir')
     await authedPage.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, /Plano Legado/)).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, /Plano Legado/)).toBeHidden()
   })
 
   test('em uso: 1 verbo "Excluir" vira soft-delete (some da ativa, vínculo segue)', async ({
@@ -75,9 +71,7 @@ test.describe('Plans — baseline (#17)', { tag: '@critical' }, () => {
     await expect(dialog.getByText(/fim do ciclo vigente/i)).toBeVisible()
     await dialog.getByRole('button', { name: 'Excluir' }).click()
 
-    await expect(listItem(authedPage, /Plano Em Uso/)).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, /Plano Em Uso/)).toBeHidden()
   })
 
   test('livre: "Excluir" hard-delete remove de vez (sem assinaturas)', async ({
@@ -91,6 +85,6 @@ test.describe('Plans — baseline (#17)', { tag: '@critical' }, () => {
 
     await rowAction(authedPage, /Plano Livre/, 'Excluir')
     await authedPage.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, /Plano Livre/)).toBeHidden({ timeout: 5000 })
+    await expect(listItem(authedPage, /Plano Livre/)).toBeHidden()
   })
 })

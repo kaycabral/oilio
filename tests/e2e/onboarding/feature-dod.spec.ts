@@ -122,9 +122,7 @@ test.describe('Feature 0008 — Definition of Done (onboarding just-in-time)', (
       await new UnitsPage(authedPage).saveEdit()
 
       await authedPage.goto(`/units/${unitId}`)
-      await expect(authedPage.getByText(/no ar — clientes já podem agendar/i)).toBeVisible({
-        timeout: 5000,
-      })
+      await expect(authedPage.getByText(/no ar — clientes já podem agendar/i)).toBeVisible()
 
       const booking = new PublicBookingPage(page, slug)
       const after = await page.goto(`/${slug}/unidade-1`)

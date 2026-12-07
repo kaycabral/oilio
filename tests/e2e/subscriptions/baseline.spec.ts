@@ -38,9 +38,7 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     await chooseOptionByIndex(authedPage, 'Cliente', 0)
     await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
     await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
-    await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible({
-      timeout: 5000,
-    })
+    await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
     await expect(authedPage.getByText('Aguardando 1ª cobrança')).toBeHidden()
 
     const subscriptionId = authedPage.url().split('/subscriptions/')[1]!.split(/[/?#]/)[0]!
@@ -52,7 +50,7 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     expect(paidCharges).toHaveLength(1)
 
     await authedPage.goto('/subscriptions')
-    await expect(authedPage.getByText(planLabel)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(planLabel)).toBeVisible()
 
     await rowAction(authedPage, planLabel, 'Ver detalhes')
     await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
@@ -72,9 +70,7 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     await chooseOptionByIndex(authedPage, 'Cliente', 0)
     await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
     await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
-    await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible({
-      timeout: 5000,
-    })
+    await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
 
     const activeUnitId = org.unitIds[0]
     const subscriptionId = authedPage.url().split('/subscriptions/')[1]!.split(/[/?#]/)[0]!
@@ -99,13 +95,11 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     await chooseOptionByIndex(authedPage, 'Cliente', 0)
     await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
     await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
-    await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible({
-      timeout: 5000,
-    })
+    await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
 
     await deactivateCustomer(org, customerId)
     await authedPage.goto('/subscriptions')
     await expect(authedPage.getByRole('heading', { name: 'Assinaturas' })).toBeVisible()
-    await expect(authedPage.getByText(planLabel, { exact: false })).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(planLabel, { exact: false })).toBeVisible()
   })
 })

@@ -121,3 +121,9 @@ export function publicQuoteTotals(quote: PublicQuote): {
   const discountCents = Math.min(quote.discountCents, subtotalCents)
   return { subtotalCents, discountCents, totalCents: subtotalCents - discountCents }
 }
+
+export function sendDisabledReason(dirty: boolean, hasSaleLine: boolean): string | null {
+  if (dirty) return 'Salve a venda antes de enviar'
+  if (!hasSaleLine) return 'Adicione itens à venda antes de enviar'
+  return null
+}

@@ -59,9 +59,7 @@ test.describe('Publish self-booking — happy path (#988)', { tag: '@critical' }
     await new UnitsPage(authedPage).saveEdit()
 
     await authedPage.goto(`/units/${unitId}`)
-    await expect(authedPage.getByText(/no ar — clientes já podem agendar/i)).toBeVisible({
-      timeout: 5000,
-    })
+    await expect(authedPage.getByText(/no ar — clientes já podem agendar/i)).toBeVisible()
 
     const booking = new PublicBookingPage(page, slug)
     const after = await page.goto(`/${slug}/unidade-1`)

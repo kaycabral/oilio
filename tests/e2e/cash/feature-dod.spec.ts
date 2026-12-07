@@ -44,7 +44,7 @@ async function startAndCloseWithCash(authedPage: Page): Promise<void> {
   await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
   const dialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
   await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
-  await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+  await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 }
 
 test.describe('Caixa 0015 — Definition of Done', () => {

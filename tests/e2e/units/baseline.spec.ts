@@ -53,7 +53,7 @@ test.describe('Units — baseline (#17)', () => {
     await expect(authedPage).toHaveURL(/#settings\/units$/)
     await expect(
       authedPage.getByRole('list', { name: 'Unidades' }).getByText(name, { exact: true }),
-    ).toBeVisible({ timeout: 5000 })
+    ).toBeVisible()
 
     await rowAction(authedPage, new RegExp(ts), 'Editar')
     const editDialog = authedPage.getByRole('dialog', { name: 'Editar unidade' })
@@ -63,15 +63,13 @@ test.describe('Units — baseline (#17)', () => {
     await expect(authedPage).toHaveURL(/#settings\/units$/)
     await expect(
       authedPage.getByRole('list', { name: 'Unidades' }).getByText(edited, { exact: true }),
-    ).toBeVisible({ timeout: 5000 })
+    ).toBeVisible()
 
     await rowAction(authedPage, new RegExp(ts), 'Excluir')
     const delDialog = authedPage.getByRole('alertdialog')
     await delDialog.getByRole('textbox').fill(edited)
     await delDialog.getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, new RegExp(ts))).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, new RegExp(ts))).toBeHidden()
   })
 
   test('unidade mínima (sem endereço/horário configurados) renderiza e exclui', async ({
@@ -91,9 +89,7 @@ test.describe('Units — baseline (#17)', () => {
     const legadaDialog = authedPage.getByRole('alertdialog')
     await legadaDialog.getByRole('textbox').fill('Unidade Legada')
     await legadaDialog.getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, /Unidade Legada/)).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, /Unidade Legada/)).toBeHidden()
   })
 
   test('em uso: 1 verbo "Excluir" vira soft-delete (some da ativa)', async ({ authedPage }) => {
@@ -109,7 +105,7 @@ test.describe('Units — baseline (#17)', () => {
     await dialog.getByRole('textbox').fill('Unidade 1')
     await dialog.getByRole('button', { name: 'Excluir' }).click()
 
-    await expect(listItem(authedPage, /Unidade 1/)).toBeHidden({ timeout: 5000 })
+    await expect(listItem(authedPage, /Unidade 1/)).toBeHidden()
   })
 
   test('livre: "Excluir" hard-delete remove de vez (sem referências)', async ({ authedPage }) => {
@@ -141,14 +137,12 @@ test.describe('Units — baseline (#17)', () => {
     await expect(authedPage).toHaveURL(/#settings\/units$/)
     await expect(
       authedPage.getByRole('list', { name: 'Unidades' }).getByText(name, { exact: true }),
-    ).toBeVisible({ timeout: 5000 })
+    ).toBeVisible()
 
     await rowAction(authedPage, new RegExp(ts), 'Excluir')
     const livreDialog = authedPage.getByRole('alertdialog')
     await livreDialog.getByRole('textbox').fill(name)
     await livreDialog.getByRole('button', { name: 'Excluir' }).click()
-    await expect(listItem(authedPage, new RegExp(ts))).toBeHidden({
-      timeout: 5000,
-    })
+    await expect(listItem(authedPage, new RegExp(ts))).toBeHidden()
   })
 })

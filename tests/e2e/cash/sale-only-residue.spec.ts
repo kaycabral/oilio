@@ -72,7 +72,7 @@ test.describe('Caixa 0031 — só venda automática, gaveta removida', () => {
 
     await startOrder(authedPage)
     await closeWithCash(authedPage)
-    await expect(authedPage.getByText(/Fechada em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 
     await authedPage.goto('/reports?period=month')
     await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()
@@ -83,7 +83,7 @@ test.describe('Caixa 0031 — só venda automática, gaveta removida', () => {
     await authedPage.getByRole('link', { name: /Cliente Residuo/ }).click()
     await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
     await authedPage.getByRole('button', { name: /Desfazer fechamento/ }).click()
-    await expect(authedPage.getByText(/Aberta em/)).toBeVisible({ timeout: 5000 })
+    await expect(authedPage.getByText(/Aberta em/)).toBeVisible()
 
     await authedPage.goto('/reports?period=month')
     await expect(

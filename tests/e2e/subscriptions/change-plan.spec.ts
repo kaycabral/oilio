@@ -22,9 +22,6 @@ test.describe('Subscriptions — troca de plano (AC-07)', { tag: '@critical' }, 
     const subUrl = authedPage.url()
     await expect(authedPage.getByRole('group', { name: 'Plano atual', exact: true })).toContainText(
       planA,
-      {
-        timeout: 5000,
-      },
     )
 
     await authedPage.goto(`/plans/${planAId}`)
@@ -36,7 +33,7 @@ test.describe('Subscriptions — troca de plano (AC-07)', { tag: '@critical' }, 
 
     await authedPage.goto(subUrl)
     const summary = authedPage.getByRole('group', { name: 'Plano atual', exact: true })
-    await expect(summary).toContainText(planA, { timeout: 5000 })
+    await expect(summary).toContainText(planA)
     await expect(summary).not.toContainText('EDITADO')
 
     await chooseOption(authedPage, 'Plano de destino', new RegExp(planB))
