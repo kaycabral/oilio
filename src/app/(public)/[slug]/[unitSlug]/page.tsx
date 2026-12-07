@@ -1,7 +1,9 @@
 import { resolveScopeForSession } from '@/features/booking/adapters/subscription-scope.repo'
 import { resolveCoveredServiceIds } from '@/features/self-book/adapters/covered-services'
 import { getPublicUnitBundle } from '@/features/self-book/adapters/public-org'
+import { closeIfSelfBookingQuotaReached } from '@/features/self-book/adapters/self-booking-quota'
 import { PlanCoverageBanner } from '@/features/self-book/ui/PlanCoverageBanner'
+import { SelfBookingClosed } from '@/features/self-book/ui/SelfBookingClosed'
 import { UnitCatalog } from '@/features/self-book/ui/UnitCatalog'
 import { getSessionUser } from '@/shared/auth/session'
 import type { Metadata } from 'next'
@@ -55,6 +57,10 @@ async function PublicUnitCatalogPageContent({ params, searchParams }: PageProps)
     memberOperationId: memberOperationId ?? undefined,
   })
   if (!bundle) notFound()
+
+  if (await closeIfSelfBookingQuotaReached(bundle.org.id, bundle.unit.id)) {
+    return <SelfBookingClosed unitName={bundle.unit.name} mobile={bundle.unit.mobile} />
+  }
 
   const scope = await resolveScopeForSession(bundle.org.id)
   if (scope?.unitAllowlist && !scope.unitAllowlist.has(bundle.unit.id)) notFound()

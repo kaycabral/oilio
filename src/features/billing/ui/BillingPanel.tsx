@@ -69,6 +69,7 @@ type BillingPanelProps = {
   canManageBilling: boolean
   paymentMethod: PaymentMethodSummary | null
   invoices: InvoiceSummary[]
+  onlineBooking?: { used: number; quota: number; missed: number } | null
 }
 
 function formatDate(iso: string | null): string | null {
@@ -103,6 +104,7 @@ export function BillingPanel({
   canManageBilling,
   paymentMethod,
   invoices,
+  onlineBooking = null,
 }: BillingPanelProps) {
   const [pending, startTransition] = useTransition()
   const [cycle, setCycle] = useState<BillingCycle>(billingCycle ?? 'annual')
@@ -135,6 +137,7 @@ export function BillingPanel({
         onCycle={setCycle}
         onSubscribe={subscribe}
         pending={pending}
+        onlineBooking={onlineBooking}
       />
     )
   }
@@ -245,12 +248,14 @@ function SubscribeCard({
   onCycle,
   onSubscribe,
   pending,
+  onlineBooking,
 }: {
   canManageBilling: boolean
   cycle: BillingCycle
   onCycle: (c: BillingCycle) => void
   onSubscribe: (t: Exclude<Tier, 'free'>) => void
   pending: boolean
+  onlineBooking: { used: number; quota: number; missed: number } | null
 }) {
   return (
     <SettingsGroup title="Assinar um plano">
@@ -260,6 +265,7 @@ function SubscribeCard({
       >
         <Badge variant="outline">Ativo</Badge>
       </SettingsItem>
+      {onlineBooking ? <OnlineBookingItem usage={onlineBooking} /> : null}
       {canManageBilling ? (
         <>
           <SettingsItem label="Ciclo">
@@ -338,5 +344,20 @@ function CancellationZone({ tier, periodEnd }: { tier: Tier; periodEnd: string |
         </AlertDialog>
       </SettingsItem>
     </SettingsGroup>
+  )
+}
+
+function OnlineBookingItem({ usage }: { usage: { used: number; quota: number; missed: number } }) {
+  const missed =
+    usage.missed > 0
+      ? ` · ${usage.missed} ${usage.missed === 1 ? 'tentativa recusada' : 'tentativas recusadas'} pelo limite. Com o Pro, a agenda online não tem limite.`
+      : ''
+  return (
+    <SettingsItem
+      label="Agenda online"
+      description={`${Math.min(usage.used, usage.quota)} de ${usage.quota} agendamentos este mês${missed}`}
+    >
+      {usage.used >= usage.quota ? <Badge variant="destructive">Esgotada</Badge> : null}
+    </SettingsItem>
   )
 }

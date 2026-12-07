@@ -31,6 +31,7 @@ import { must } from '@/shared/db/query'
 import { formString } from '@/shared/form-data'
 import { getUserDoc } from '@/shared/org/membership'
 import { channelOf, emitClientFunnelEvent } from '@/shared/product'
+import type { PostgrestError } from '@supabase/supabase-js'
 
 export type WizardBookingResult =
   | { ok: true; bookingId: string; orgId: string; unitSlug: string }
@@ -162,6 +163,18 @@ async function enforceWizardBookingLimits(args: {
 
 const SLOT_GONE = 'Esse horário não está mais disponível. Volte e escolha outro.'
 
+const SELF_BOOKING_CLOSED =
+  'A agenda online desta unidade está indisponível. Fale com a unidade pelo WhatsApp.'
+
+function bookingFailure(error: PostgrestError, onSlotTaken: () => void): WizardBookingResult {
+  if (error.message === 'self_booking_quota_reached') {
+    return { ok: false, error: SELF_BOOKING_CLOSED }
+  }
+  if (!isSlotTaken(error)) throw error
+  onSlotTaken()
+  return { ok: false, error: SLOT_GONE }
+}
+
 export async function createWizardBooking(formData: FormData): Promise<WizardBookingResult> {
   const slug = formString(formData, 'slug').trim()
   const unitSlug = formString(formData, 'unitSlug').trim()
@@ -236,19 +249,19 @@ export async function createWizardBooking(formData: FormData): Promise<WizardBoo
     p_attribution: attribution,
   })
   if (error) {
-    if (!isSlotTaken(error)) throw error
-    logDoubleBookBlocked(
-      {
-        orgId: org.id,
-        id: bookingId,
-        memberOperationId,
-        unitId: unit.id,
-        startAt: startAtDate.toISOString(),
-      },
-      `public:${session.uid}`,
-      'self_book_wizard',
+    return bookingFailure(error, () =>
+      logDoubleBookBlocked(
+        {
+          orgId: org.id,
+          id: bookingId,
+          memberOperationId,
+          unitId: unit.id,
+          startAt: startAtDate.toISOString(),
+        },
+        `public:${session.uid}`,
+        'self_book_wizard',
+      ),
     )
-    return { ok: false, error: SLOT_GONE }
   }
   const booked = data[0]
   if (!booked) return { ok: false, error: SLOT_GONE }

@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"appointments": {
                   Row: {
-                    "attribution": Json | null,"cancellation_policy_snapshot": Json | null,"commission_snapshot": Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id": string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking": Json | null,"unit_id": string,"updated_at": string
+                    "attribution": Json | null,"cancellation_policy_snapshot": Json | null,"channel": string,"commission_snapshot": Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id": string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking": Json | null,"unit_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"commission_snapshot"?: Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id"?: string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking"?: Json | null,"unit_id": string,"updated_at": string
+                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"channel"?: string,"commission_snapshot"?: Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id"?: string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking"?: Json | null,"unit_id": string,"updated_at": string
                   }
                   Update: {
-                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"commission_snapshot"?: Json | null,"created_at"?: string,"customer_id"?: string,"customer_user_id"?: string,"end_at"?: string,"id"?: string,"member_id"?: string,"member_operation_id"?: string,"member_operator_user_id"?: string | null,"org_id"?: string,"service_duration_minutes_snapshot"?: number,"service_id"?: string,"service_price_cents_snapshot"?: number,"start_at"?: string,"status"?: string,"tracking"?: Json | null,"unit_id"?: string,"updated_at"?: string
+                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"channel"?: string,"commission_snapshot"?: Json | null,"created_at"?: string,"customer_id"?: string,"customer_user_id"?: string,"end_at"?: string,"id"?: string,"member_id"?: string,"member_operation_id"?: string,"member_operator_user_id"?: string | null,"org_id"?: string,"service_duration_minutes_snapshot"?: number,"service_id"?: string,"service_price_cents_snapshot"?: number,"start_at"?: string,"status"?: string,"tracking"?: Json | null,"unit_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -879,6 +879,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"self_booking_blocked": {
+                  Row: {
+                    "blocked_at": string,"id": number,"org_id": string,"unit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_at"?: string,"id"?: never,"org_id": string,"unit_id": string
+                  }
+                  Update: {
+                    "blocked_at"?: string,"id"?: never,"org_id"?: string,"unit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "self_booking_blocked_unit_fk"
+      columns: ["org_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"stripe_webhook_events": {
                   Row: {
                     "event_id": string,"processed_at": string
@@ -1120,6 +1140,9 @@ isOneToOne: false
               "category_id": string,"category_name": string,"duration_minutes": number,"id": string,"name": string,"price_cents": number,"required_resources": (string)[]
             }[]
                            },
+"record_self_booking_blocked":
+{ Args: { "p_org_id": string,"p_unit_id": string }; Returns: undefined
+                           },
 "register_customer":
 { Args: { "p_acquisition"?: Json,"p_birth_date"?: string,"p_email"?: string,"p_mobile": string,"p_name": string,"p_org_id": string }; Returns: {
               "customer_id": string,"user_id": string
@@ -1158,6 +1181,11 @@ isOneToOne: false
 "self_book_appointment":
 { Args: { "p_appointment_id": string,"p_attribution"?: Json,"p_member_operation_id": string,"p_org_id": string,"p_service_id": string,"p_start_at": string,"p_unit_id": string }; Returns: {
               "customer_created": boolean,"customer_id": string
+            }[]
+                           },
+"self_booking_status":
+{ Args: { "p_org_id": string,"p_unit_id": string }; Returns: {
+              "quota": number,"quota_reached": boolean,"used": number
             }[]
                            },
 "set_member_units":
