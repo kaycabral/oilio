@@ -12,10 +12,12 @@ test.describe('Unidades — WhatsApp', () => {
       const units = new UnitsPage(authedPage)
       await units.gotoList()
       await rowAction(authedPage, /Unidade 1/, 'Editar')
-      await expect(authedPage).toHaveURL(/\/units\/.+/)
-      await expect(authedPage.getByRole('textbox', { name: 'WhatsApp' })).toHaveValue(
-        '(11) 90000-0000',
-      )
+      await expect(authedPage).toHaveURL(/#settings\/units$/)
+      await expect(
+        authedPage
+          .getByRole('dialog', { name: 'Editar unidade' })
+          .getByRole('textbox', { name: 'WhatsApp' }),
+      ).toHaveValue('(11) 90000-0000')
     })
 
     test('/units/new persiste WhatsApp normalizado e aparece na listagem', async ({
@@ -32,10 +34,12 @@ test.describe('Unidades — WhatsApp', () => {
 
       await enterUnitsAfterCreate(authedPage)
       await rowAction(authedPage, /Filial Centro/, 'Editar')
-      await expect(authedPage).toHaveURL(/\/units\/.+/)
-      await expect(authedPage.getByRole('textbox', { name: 'WhatsApp' })).toHaveValue(
-        '(11) 95555-4444',
-      )
+      await expect(authedPage).toHaveURL(/#settings\/units$/)
+      await expect(
+        authedPage
+          .getByRole('dialog', { name: 'Editar unidade' })
+          .getByRole('textbox', { name: 'WhatsApp' }),
+      ).toHaveValue('(11) 95555-4444')
     })
 
     test('wizard bloqueia o avanço enquanto o WhatsApp não normaliza', async ({ authedPage }) => {

@@ -207,7 +207,7 @@ export async function updateUnit(unitId: string, formData: FormData): Promise<Un
   )
   if (!updated.ok) return { ok: false, error: updated.error }
   revalidatePath('/', 'layout')
-  redirect(toRoute(settingsUrl('units')))
+  return { ok: true }
 }
 
 export type SlugCheck =

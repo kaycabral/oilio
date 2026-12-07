@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures'
 import { checkStable, fillStable } from '../helpers/hydration'
 import { expectHttpNotFound } from '../helpers/not-found'
 import { linkMemberOperationToServices, seedService } from '../helpers/session'
-import { PublicBookingPage, orgSlug } from '../pages'
+import { PublicBookingPage, UnitsPage, orgSlug } from '../pages'
 
 const INTERNAL_ROUTES = ['/dashboard', '/catalog', '/customers', '/plans'] as const
 
@@ -115,12 +115,11 @@ test.describe('Feature 0008 — Definition of Done (onboarding just-in-time)', (
         }),
       )
 
-      await authedPage.goto(`/units/${unitId}`)
+      await new UnitsPage(authedPage).openEdit(unitId)
       await fillStable(authedPage.locator('input[name="postalCode"]'), '01310100')
       await authedPage.locator('input[name="number"]').fill('123')
       await checkStable(authedPage.getByRole('switch', { name: 'Segunda', exact: true }))
-      await authedPage.getByRole('button', { name: 'Salvar' }).click()
-      await authedPage.waitForURL(/\/orders#settings\/units$/)
+      await new UnitsPage(authedPage).saveEdit()
 
       await authedPage.goto(`/units/${unitId}`)
       await expect(authedPage.getByText(/no ar — clientes já podem agendar/i)).toBeVisible({

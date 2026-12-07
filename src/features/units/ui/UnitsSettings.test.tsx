@@ -14,7 +14,18 @@ const loadOrganizationsSection = vi.fn<
 vi.mock('@/features/settings/adapters/settings-loaders', () => ({
   loadOrganizationsSection: () => loadOrganizationsSection(),
 }))
-vi.mock('@/features/units/adapters/units.actions', () => ({ deleteUnit: vi.fn() }))
+vi.mock('@/features/units/adapters/units.actions', () => ({
+  deleteUnit: vi.fn(),
+  updateUnit: vi.fn(),
+  checkUnitSlugAvailability: vi.fn(() => Promise.resolve({ ok: true, available: true })),
+}))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('@/hooks/use-cep-lookup', () => ({
+  useCepLookup: () => ({ loading: false, data: null, error: null }),
+}))
+vi.mock('@/shared/org/org-context', () => ({
+  useOrg: () => ({ org: { slug: 'barbearia-x' } }),
+}))
 
 const FIXED_AGENDA: UnitAgendaConfig = {
   mode: 'fixed',
@@ -60,21 +71,12 @@ const centro = buildUnit()
 const norte = buildUnit({ id: 'unit-2', name: 'Unidade Norte', slug: 'norte' })
 
 describe('UnitsSettings', () => {
-  it('marks the active unit and selects another one on tap', async () => {
-    const onSelect = vi.fn()
-    render(
-      <UnitsSettings
-        units={[centro, norte]}
-        activeUnitId="unit-1"
-        manage={false}
-        onSelect={onSelect}
-        onCreate={null}
-      />,
-    )
-    expect(screen.getByLabelText('Unidade atual')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Usar' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Unidade Norte' }))
-    expect(onSelect).toHaveBeenCalledWith('unit-2')
+  it('lists units without marking or switching the active one', () => {
+    render(<UnitsSettings units={[centro, norte]} manage={false} onCreate={null} />)
+    expect(screen.getByText('Unidade Centro')).toBeInTheDocument()
+    expect(screen.getByText('Unidade Norte')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Unidade atual')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Unidade Norte' })).not.toBeInTheDocument()
   })
 
   it('shows management details and actions to a manager', async () => {
@@ -82,15 +84,7 @@ describe('UnitsSettings', () => {
       ok: true,
       data: { units: [{ ...centro, canDelete: true }], canManage: true, canDelete: true },
     })
-    render(
-      <UnitsSettings
-        units={[centro]}
-        activeUnitId="unit-1"
-        manage
-        onSelect={null}
-        onCreate={vi.fn()}
-      />,
-    )
+    render(<UnitsSettings units={[centro]} manage onCreate={vi.fn()} />)
     expect(await screen.findByText(/Horário fixo · Informal/)).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Ações da unidade Unidade Centro' }),
@@ -98,16 +92,21 @@ describe('UnitsSettings', () => {
     expect(screen.getByRole('button', { name: '+ Nova unidade' })).toBeInTheDocument()
   })
 
-  it('hides create and management from a member who cannot manage', () => {
-    render(
-      <UnitsSettings
-        units={[]}
-        activeUnitId={null}
-        manage={false}
-        onSelect={null}
-        onCreate={null}
-      />,
+  it('opens the edit dialog from the row menu', async () => {
+    loadOrganizationsSection.mockResolvedValue({
+      ok: true,
+      data: { units: [{ ...centro, canDelete: true }], canManage: true, canDelete: true },
+    })
+    render(<UnitsSettings units={[centro]} manage onCreate={null} />)
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ações da unidade Unidade Centro' }),
     )
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Editar' }))
+    expect(await screen.findByRole('dialog', { name: 'Editar unidade' })).toBeInTheDocument()
+  })
+
+  it('hides create and management from a member who cannot manage', () => {
+    render(<UnitsSettings units={[]} manage={false} onCreate={null} />)
     expect(screen.getByText(/Nenhuma unidade ainda/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '+ Nova unidade' })).not.toBeInTheDocument()
   })

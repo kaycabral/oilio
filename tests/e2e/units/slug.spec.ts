@@ -13,10 +13,12 @@ test.describe('Unidades — @/nome de usuário', () => {
       const units = new UnitsPage(authedPage)
       await units.gotoList()
       await rowAction(authedPage, /Unidade 1/, 'Editar')
-      await expect(authedPage).toHaveURL(/\/units\/.+/)
-      await expect(authedPage.getByRole('textbox', { name: 'Nome de usuário' })).toHaveValue(
-        'unidade-1',
-      )
+      await expect(authedPage).toHaveURL(/#settings\/units$/)
+      await expect(
+        authedPage
+          .getByRole('dialog', { name: 'Editar unidade' })
+          .getByRole('textbox', { name: 'Nome de usuário' }),
+      ).toHaveValue('unidade-1')
     })
 
     test('wizard auto-deriva o @ do nome, mostra preview do link e persiste', async ({
@@ -40,10 +42,12 @@ test.describe('Unidades — @/nome de usuário', () => {
 
       await enterUnitsAfterCreate(authedPage)
       await rowAction(authedPage, /Filial Centro Velho/, 'Editar')
-      await expect(authedPage).toHaveURL(/\/units\/.+/)
-      await expect(authedPage.getByRole('textbox', { name: 'Nome de usuário' })).toHaveValue(
-        'filial-centro-velho',
-      )
+      await expect(authedPage).toHaveURL(/#settings\/units$/)
+      await expect(
+        authedPage
+          .getByRole('dialog', { name: 'Editar unidade' })
+          .getByRole('textbox', { name: 'Nome de usuário' }),
+      ).toHaveValue('filial-centro-velho')
     })
 
     test('wizard trava o Continuar do passo Identidade com @ inválido', async ({ authedPage }) => {
@@ -72,15 +76,15 @@ test.describe('Unidades — @/nome de usuário', () => {
       const firstUnitId = org.unitIds[0]!
       await setActiveUnitCookie(context, firstUnitId, baseURL ?? undefined)
       const units = new UnitsPage(authedPage)
-      await units.gotoById(firstUnitId)
-      const usernameInput = authedPage.getByRole('textbox', { name: 'Nome de usuário' })
+      const dialog = await units.openEdit(firstUnitId)
+      const usernameInput = dialog.getByRole('textbox', { name: 'Nome de usuário' })
       await fillStable(usernameInput, 'unidade-2')
-      await expect(authedPage.getByText(/já está em uso por outra unidade/i)).toBeVisible()
-      await expect(authedPage.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+      await expect(dialog.getByText(/já está em uso por outra unidade/i)).toBeVisible()
+      await expect(dialog.getByRole('button', { name: 'Salvar', exact: true })).toBeDisabled()
 
       await fillStable(usernameInput, 'unidade-renomeada')
-      await expect(authedPage.getByText(/disponível/i)).toBeVisible()
-      await expect(authedPage.getByText(/já está em uso por outra unidade/i)).toHaveCount(0)
+      await expect(dialog.getByText(/disponível/i)).toBeVisible()
+      await expect(dialog.getByText(/já está em uso por outra unidade/i)).toHaveCount(0)
     })
   })
 })
