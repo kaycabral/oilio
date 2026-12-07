@@ -2,6 +2,7 @@
 
 import { RowActions, type RowAction } from '@/components/RowActions'
 import { isCompanyUnitFiscal, type Unit, type UnitHoursMode } from '@/domain'
+import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
 import {
   loadOrganizationsSection,
   type OrganizationsSectionData,
@@ -11,6 +12,7 @@ import { UnitEditDialog } from '@/features/units/ui/UnitEditDialog'
 import {
   AppBarActions,
   AppBarButton,
+  Badge,
   Button,
   SettingsEmpty,
   SettingsGroup,
@@ -86,10 +88,12 @@ export function UnitsSettings({
   units,
   manage,
   onCreate,
+  billing,
 }: {
   units: readonly Unit[]
   manage: boolean
   onCreate: (() => void) | null
+  billing?: Readonly<Record<string, UnitBillingBadge>>
 }) {
   const managed = useManagedUnits(manage, units)
   const deletable = new Map(managed?.units.map((u) => [u.id, u.canDelete]))
@@ -127,6 +131,7 @@ export function UnitsSettings({
             canManage={managed?.canManage ?? false}
             canDelete={managed?.canDelete ?? false}
             removable={deletable.get(unit.id) ?? false}
+            billing={billing?.[unit.id]}
           />
         ))}
       </SettingsGroup>
@@ -150,19 +155,34 @@ function UnitRow({
   canManage,
   canDelete,
   removable,
+  billing,
 }: {
   unit: Unit
   onEdit: () => void
   canManage: boolean
   canDelete: boolean
   removable: boolean
+  billing: UnitBillingBadge | undefined
 }) {
   const actions = unitActions({ unit, canManage, canDelete, removable, onEdit })
   return (
     <SettingsItem as="li" label={unit.name} description={canManage ? unitDetails(unit) : undefined}>
+      {billing ? <UnitBillingStatus badge={billing} /> : null}
       {actions.length > 0 ? (
         <RowActions actions={actions} label={`Ações da unidade ${unit.name}`} />
       ) : null}
     </SettingsItem>
   )
+}
+
+const BILLING_LABEL: Record<UnitBillingBadge, string> = {
+  free: 'Grátis',
+  paid: 'Pro',
+  due: 'Pagamento pendente',
+  paused: 'Pausada',
+}
+
+function UnitBillingStatus({ badge }: { badge: UnitBillingBadge }) {
+  const alert = badge === 'due' || badge === 'paused'
+  return <Badge variant={alert ? 'destructive' : 'outline'}>{BILLING_LABEL[badge]}</Badge>
 }

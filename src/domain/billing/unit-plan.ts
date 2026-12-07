@@ -55,3 +55,12 @@ export function orgTier(plans: readonly UnitPlan[]): Tier {
       'free',
     )
 }
+
+/** @remarks How a unit's billing reads in the units list and the unit switcher. */
+export type UnitBillingBadge = 'free' | 'paid' | 'due' | 'paused'
+
+export function unitBillingBadge(plan: UnitPlan): UnitBillingBadge {
+  if (plan.paused) return 'paused'
+  if (plan.standing.phase !== 'ok') return 'due'
+  return plan.tier === 'free' ? 'free' : 'paid'
+}

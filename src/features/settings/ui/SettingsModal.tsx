@@ -175,14 +175,16 @@ export function SettingsModal() {
       key: s.key,
       label: s.label,
       icon: SECTION_ICONS[s.key],
-      group: 'oilio',
+      group: BUSINESS_KEYS.has(s.key) ? 'business' : 'oilio',
       keywords: s.keywords,
     }))
     if (units.visible) {
       const at = app.findIndex((s) => s.key === 'organizations') + 1
       app.splice(at, 0, UNITS_SECTION)
     }
-    return [ACCOUNT_SECTION, APPEARANCE_SECTION, ...app]
+    const business = app.filter((s) => s.group === 'business')
+    const rest = app.filter((s) => s.group !== 'business')
+    return [ACCOUNT_SECTION, APPEARANCE_SECTION, ...business, ...rest]
   }, [membership, units.visible])
   const visibleKeys = useMemo(() => sections.map((s) => s.key), [sections])
   const { section, open, close } = useHashSection<SettingsModalKey>(
@@ -261,7 +263,7 @@ export function SettingsModal() {
       sections={sections}
       value={section}
       onValueChange={open}
-      groupLabels={{ account: 'Conta', oilio: 'App' }}
+      groupLabels={{ account: 'Conta', business: 'Negócio', oilio: 'App' }}
       appearance="appearance"
       workspaces={{
         items: orgContext.orgs.map((o) => ({
@@ -298,7 +300,12 @@ export function SettingsModal() {
       ) : null}
       {section === 'appearance' ? <AppearanceSettings /> : null}
       {section === 'units' ? (
-        <UnitsSettings units={units.list} manage={units.manage} onCreate={units.create} />
+        <UnitsSettings
+          units={units.list}
+          manage={units.manage}
+          onCreate={units.create}
+          billing={membership.permissions.canManageBilling ? orgContext.unitBilling : undefined}
+        />
       ) : null}
       {isLoadedSection(section) ? (
         <AppSection section={section} loaded={loaded} reload={reload} />
@@ -307,11 +314,13 @@ export function SettingsModal() {
   )
 }
 
+const BUSINESS_KEYS: ReadonlySet<SettingsModalKey> = new Set(['organizations', 'roles'])
+
 const UNITS_SECTION: SettingsDialogSection<SettingsModalKey> = {
   key: 'units',
   label: 'Unidades',
   icon: Store,
-  group: 'oilio',
+  group: 'business',
   keywords: ['unidade', 'filial', 'loja'],
 }
 
