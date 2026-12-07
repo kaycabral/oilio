@@ -66,7 +66,16 @@ describe('buildCatalogOptions', () => {
   it('merges services + products and sorts by name (pt-BR)', () => {
     const options = buildCatalogOptions(
       [{ id: 's1', name: 'Corte', priceCents: 8000 }],
-      [{ id: 'p1', name: 'Ácido', priceCents: 3000, sku: 'ACD-1', measureUnit: 'kg' }],
+      [
+        {
+          id: 'p1',
+          name: 'Ácido',
+          priceCents: 3000,
+          sku: 'ACD-1',
+          gtin14: '07891234567890',
+          measureUnit: 'kg',
+        },
+      ],
     )
     expect(options.map((o) => o.name)).toEqual(['Ácido', 'Corte'])
     expect(options[0]).toEqual({
@@ -75,6 +84,7 @@ describe('buildCatalogOptions', () => {
       priceCents: 3000,
       kind: 'product',
       code: 'ACD-1',
+      barcode: '07891234567890',
       measureUnit: 'kg',
     })
     expect(options[1]?.code).toBeNull()

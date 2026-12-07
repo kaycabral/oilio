@@ -18,6 +18,7 @@ export type CatalogOption = {
   priceCents: number
   kind: OrderItemKind
   code: string | null
+  barcode: string | null
   measureUnit: MeasureUnit
 }
 
@@ -48,7 +49,10 @@ export function statusLine(
 
 export function buildCatalogOptions(
   services: Pick<CatalogServiceItem, 'id' | 'name' | 'priceCents'>[],
-  products: Pick<CatalogProductItem, 'id' | 'name' | 'priceCents' | 'sku' | 'measureUnit'>[],
+  products: Pick<
+    CatalogProductItem,
+    'id' | 'name' | 'priceCents' | 'sku' | 'gtin14' | 'measureUnit'
+  >[],
 ): CatalogOption[] {
   return [
     ...services.map((s) => ({
@@ -57,6 +61,7 @@ export function buildCatalogOptions(
       priceCents: s.priceCents,
       kind: 'service' as const,
       code: null,
+      barcode: null,
       measureUnit: DEFAULT_MEASURE_UNIT,
     })),
     ...products.map((p) => ({
@@ -65,6 +70,7 @@ export function buildCatalogOptions(
       priceCents: p.priceCents,
       kind: 'product' as const,
       code: p.sku,
+      barcode: p.gtin14,
       measureUnit: measureUnitOf(p),
     })),
   ].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))

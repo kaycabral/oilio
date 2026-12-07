@@ -1,5 +1,8 @@
 import {
+  catalogSearchFields,
+  matchesSearch,
   normalizeCatalogItemKind,
+  searchWords,
   type CatalogItem,
   type CatalogItemKind,
   type Category,
@@ -62,7 +65,7 @@ export async function loadCatalogPage(rawParams: {
   const kindFilter = normalizeKindFilter(rawParams.kind)
   const categoryFilter = rawParams.categoryId ?? ''
   const searchQuery = rawParams.q ?? ''
-  const searchTerm = searchQuery.trim().toLowerCase()
+  const words = searchWords(searchQuery)
 
   const [catalogItems, allCategories, createForm, { activeUnitId }] = await Promise.all([
     listCatalogItems(ctx.membership.orgId),
@@ -77,9 +80,7 @@ export async function loadCatalogPage(rawParams: {
   const categoryLabelById = new Map(categories.map((c) => [c.id, c.name]))
 
   const byKindAndCategory = filterCatalogItems(allItems, kindFilter, categoryFilter)
-  const filtered = searchTerm
-    ? byKindAndCategory.filter((it) => it.name.toLowerCase().includes(searchTerm))
-    : byKindAndCategory
+  const filtered = byKindAndCategory.filter((it) => matchesSearch(words, catalogSearchFields(it)))
   const items = await attachCanDelete(filtered, (id) =>
     catalogItemHasActiveReference(ctx.membership.orgId, id),
   )

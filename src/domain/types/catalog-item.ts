@@ -76,6 +76,11 @@ export function isCatalogService(item: CatalogItem): item is CatalogServiceItem 
   return item.kind === 'service'
 }
 
+/** @remarks What a catalog search matches: the name and, for a product, its own code and barcode. */
+export function catalogSearchFields(item: CatalogItem): (string | null)[] {
+  return isCatalogProduct(item) ? [item.name, item.sku, item.gtin14] : [item.name]
+}
+
 export function isCatalogProduct(item: CatalogItem): item is CatalogProductItem {
   return item.kind === 'product'
 }
