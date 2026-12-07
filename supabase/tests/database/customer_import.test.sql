@@ -3,7 +3,7 @@
 -- existing one, never touches a customer with their own account, and importing
 -- the same source again completes instead of duplicating.
 BEGIN;
-SELECT plan(20);
+SELECT plan(23);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, mobile, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, NULL, true, now(), now(), now()),
@@ -98,6 +98,27 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('manager');
 SELECT throws_ok($$SELECT public.update_customer_profile('org', 'c_claimed', 'x@t', '', NULL)$$,
   '42501', NULL, 'a customer with their own account keeps their own data');
+
+RESET ROLE;
+INSERT INTO public.users (uid, email, display_name, email_verified, mobile, tax_identity, completion_completed, created_at, updated_at) VALUES
+  ('with_cpf', NULL, 'Has CPF', false, '5583944440000', '{"kind":"individual","taxId":"52998224725"}', false, now(), now());
+INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES
+  ('org', 'c_with_cpf', 'with_cpf', now(), now());
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act_as('manager');
+SELECT throws_ok($$SELECT public.update_customer_profile('org', 'c_walkin', '', '52998224725', NULL)$$,
+  '23505', NULL, 'a CPF belongs to one customer of the establishment');
+
+SELECT pg_temp.act_as('owner');
+INSERT INTO public.data_imports (org_id, id, source, entity, status, plan, summary, created_by)
+VALUES ('org', 'imp4', 'cashbarber', 'customers', 'preview', '[
+  {"op":"create","externalId":"9","name":"Has CPF","mobile":"5583955550000","email":"cpf@t","birthDate":null,"taxId":"52998224725","address":null}
+]', '{}', 'owner');
+SELECT is(public.apply_customer_import('org', 'imp4'),
+  '{"created":0,"filled":1,"linked":0,"skipped":0}'::jsonb, 'an imported customer with a known CPF completes that customer');
+RESET ROLE;
+SELECT is((SELECT email FROM public.users WHERE uid = 'with_cpf'), 'cpf@t', 'the customer found by CPF gets the blanks filled');
 
 SELECT * FROM finish();
 ROLLBACK;

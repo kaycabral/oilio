@@ -11,6 +11,7 @@ import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { sessionDb } from '@/shared/db/client'
 import {
   CUSTOMERS_ORG_MOBILE_UNIQUE,
+  CUSTOMERS_ORG_TAX_ID_UNIQUE,
   isForeignKeyViolation,
   isInsufficientPrivilege,
   isUniqueViolation,
@@ -279,6 +280,12 @@ export async function updateCustomerProfile(
     p_address: toJsonOrNull(parsed.profile.address),
   })
   if (error) {
+    if (isUniqueViolation(error, CUSTOMERS_ORG_TAX_ID_UNIQUE)) {
+      return {
+        ok: false,
+        error: 'Esse CPF já está cadastrado em outro cliente deste estabelecimento.',
+      }
+    }
     if (isInsufficientPrivilege(error)) {
       return { ok: false, error: 'Esse cliente tem conta própria e mantém os próprios dados.' }
     }

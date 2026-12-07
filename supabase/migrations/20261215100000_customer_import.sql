@@ -89,6 +89,16 @@ LANGUAGE sql STABLE SET search_path = '' AS $$
   ) THEN NULL ELSE mobile END
 $$;
 
+CREATE FUNCTION private.org_customer_with_tax_id(org text, tax_id text, except_user text)
+RETURNS text
+LANGUAGE sql STABLE SET search_path = '' AS $$
+  SELECT c.id FROM public.customers c JOIN public.users u ON u.uid = c.user_id
+  WHERE c.org_id = org AND c.deactivated_at IS NULL AND tax_id IS NOT NULL
+    AND u.tax_identity->>'kind' = 'individual' AND u.tax_identity->>'taxId' = tax_id
+    AND (except_user IS NULL OR c.user_id <> except_user)
+  ORDER BY c.created_at LIMIT 1
+$$;
+
 CREATE FUNCTION public.apply_customer_import(p_org_id text, p_import_id text)
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
@@ -137,6 +147,10 @@ BEGIN
       target_customer := entry->>'customerId';
     END IF;
 
+    IF target_customer IS NULL THEN
+      target_customer := private.org_customer_with_tax_id(p_org_id, nullif(entry->>'taxId', ''), NULL);
+    END IF;
+
     IF target_customer IS NULL AND mobile_in IS NOT NULL THEN
       SELECT c.id INTO target_customer FROM public.customers c JOIN public.users u ON u.uid = c.user_id
       WHERE c.org_id = p_org_id AND c.deactivated_at IS NULL AND u.mobile = mobile_in
@@ -169,7 +183,9 @@ BEGIN
           mobile = coalesce(u.mobile, private.import_target_mobile(p_org_id, mobile_in, target_user)),
           email = coalesce(u.email, nullif(entry->>'email', '')),
           birth_date = coalesce(u.birth_date, nullif(entry->>'birthDate', '')::date),
-          tax_identity = coalesce(u.tax_identity, tax_in),
+          tax_identity = coalesce(u.tax_identity, CASE
+            WHEN private.org_customer_with_tax_id(p_org_id, tax_in->>'taxId', target_user) IS NULL
+            THEN tax_in END),
           address = coalesce(u.address, nullif(entry->'address', 'null'::jsonb)),
           updated_at = now()
         WHERE u.uid = target_user;
@@ -196,9 +212,11 @@ $$;
 REVOKE ALL ON FUNCTION public.apply_customer_import(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.apply_customer_import(text, text) TO authenticated;
 REVOKE ALL ON FUNCTION private.import_target_mobile(text, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.org_customer_with_tax_id(text, text, text) FROM PUBLIC;
 
 -- The establishment completes the profile of a customer it registered: e-mail,
--- CPF and address. A customer with an account manages their own profile.
+-- CPF and address. A customer with an account manages their own profile. A CPF
+-- identifies one person, so within an establishment it belongs to one customer.
 CREATE FUNCTION public.update_customer_profile(
   p_org_id text, p_customer_id text, p_email text, p_tax_id text, p_address jsonb)
 RETURNS void
@@ -219,6 +237,14 @@ BEGIN
   END IF;
   IF target_claimed IS NOT NULL THEN
     RAISE EXCEPTION 'customer manages their own profile' USING ERRCODE = '42501';
+  END IF;
+
+  IF nullif(p_tax_id, '') IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtext('customer-tax-id:' || p_org_id || ':' || p_tax_id));
+    IF private.org_customer_with_tax_id(p_org_id, p_tax_id, target) IS NOT NULL THEN
+      RAISE EXCEPTION 'duplicate key value violates unique constraint "customers_org_tax_id_unique"'
+        USING ERRCODE = '23505';
+    END IF;
   END IF;
 
   UPDATE public.users SET
