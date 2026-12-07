@@ -42,7 +42,7 @@ import { useFormValidity } from '@/hooks/use-form-validity'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Button, Dialog, DialogFooter, Input, Label, SheetDialogContent } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useEffect, useId, useMemo, useState, useTransition } from 'react'
 import {
   addMinutes,
   BlockReasonField,
@@ -58,7 +58,6 @@ import { AppointmentStatusActions, type AppointmentCheckout } from './Appointmen
 import { AppointmentTimeFields } from './AppointmentTimeFields'
 import { CustomerField } from './CustomerField'
 
-const MAIN_FORM_ID = 'appointment-dialog-main-form'
 const NO_BLOCKS: readonly BlockSegment[] = []
 const NO_PLANS: Record<string, CustomerPlanSummary> = {}
 
@@ -117,6 +116,7 @@ export function AppointmentDialog({
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+  const mainFormId = useId()
   const [error, setError] = useState<string | null>(null)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [mode, setMode] = useState<DialogMode>('appointment')
@@ -375,10 +375,10 @@ export function AppointmentDialog({
       <SheetDialogContent
         title={copy.title}
         description={copy.description}
-        submit={{ label: submitLabel, disabled: !isValid, pending, form: MAIN_FORM_ID }}
+        submit={{ label: submitLabel, disabled: !isValid, pending, form: mainFormId }}
       >
         <form
-          id={MAIN_FORM_ID}
+          id={mainFormId}
           ref={formRef}
           action={onSubmit}
           onInput={refresh}
@@ -505,7 +505,7 @@ export function AppointmentDialog({
           </Button>
           <Button
             type="submit"
-            form={MAIN_FORM_ID}
+            form={mainFormId}
             className="max-md:hidden"
             disabled={!isValid}
             pending={pending}

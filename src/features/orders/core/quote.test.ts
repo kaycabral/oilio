@@ -8,6 +8,7 @@ import {
   publicQuoteTotals,
   quotePath,
   quoteSentLabel,
+  sendDisabledReason,
 } from './quote'
 
 function plain(text: string | null): string | null {
@@ -129,5 +130,13 @@ describe('PublicQuote / publicQuoteTotals', () => {
 
   it('rejects a cancelled status', () => {
     expect(PublicQuote.safeParse({ ...raw, status: 'cancelled' }).success).toBe(false)
+  })
+})
+
+describe('sendDisabledReason', () => {
+  it('asks to save first, then to add a sale line', () => {
+    expect(sendDisabledReason(true, true)).toBe('Salve a venda antes de enviar')
+    expect(sendDisabledReason(false, false)).toBe('Adicione itens à venda antes de enviar')
+    expect(sendDisabledReason(false, true)).toBeNull()
   })
 })
