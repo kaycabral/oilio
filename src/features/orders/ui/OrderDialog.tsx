@@ -11,7 +11,7 @@ import {
 } from '@/domain'
 import { buildCatalogOptions, statusLine } from '@/features/orders/core/order-detail-format'
 import {
-  discountCentsOf,
+  draftDiscountCents,
   draftHasSaleItem,
   draftTotals,
   type DraftItem,
@@ -372,7 +372,7 @@ export function OrderDialog({
 
   const { title, description } = dialogHeading(order, customer, localDraft.customer, confirming)
   const totals = draftTotals(draft)
-  const discountCents = discountCentsOf(draft.discount)
+  const discountCents = draftDiscountCents(draft.discount, draft.discountMode, totals.subtotalCents)
   const draftValid = discountCents !== null && discountCents <= totals.subtotalCents
   const canSubmit = editable && !saving && draftValid && dirty
   const [discardOpen, setDiscardOpen] = useState(false)
@@ -458,6 +458,7 @@ export function OrderDialog({
               draft={draft}
               editable={editable}
               onDiscountChange={edit.setDiscount}
+              onDiscountModeChange={edit.setDiscountMode}
               paymentField={
                 <PaymentOrCoverage
                   draft={draft}

@@ -1,6 +1,6 @@
 -- Order close / undo RPCs (20261201190000_finance_rpc.sql).
 BEGIN;
-SELECT plan(25);
+SELECT plan(27);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -123,6 +123,11 @@ SELECT results_eq($$ SELECT stock FROM public.catalog_items WHERE id = 'prod-san
   $$ VALUES (7.5::numeric) $$, 'stock drops by the exact decimal quantity');
 SELECT lives_ok($$ SELECT public.undo_close_order('org-a', 'ord-sand') $$, 'the decimal sale is undone');
 RESET ROLE;
+
+SELECT throws_ok($$ UPDATE public.orders SET discount_percent = 120 WHERE id = 'ord-1' $$,
+  '23514', NULL, 'a percentage discount stays within 100');
+SELECT lives_ok($$ UPDATE public.orders SET discount_percent = 7.5 WHERE id = 'ord-1' $$,
+  'a fractional percentage discount is accepted');
 
 INSERT INTO public.fixed_costs (org_id, id, unit_id, series_id, name, category, amount_cents, effective_from, created_at, updated_at) VALUES
   ('org-a', 'fc-1', 'unit-a', 'fc-1', 'Aluguel', 'expense_admin', 100000, '2026-01-01', now(), now());

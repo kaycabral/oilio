@@ -1,5 +1,6 @@
 'use client'
 
+import type { DiscountMode } from '@/domain'
 import {
   draftChanges,
   hasDraftChanges,
@@ -46,6 +47,7 @@ export function useOrderDraft(props: OrderDetailProps, editable: boolean) {
         customer: localDraft.customer,
         items: localDraft.items,
         discount: original.discount,
+        discountMode: original.discountMode,
       }),
     [original, localDraft.customer, localDraft.items],
   )
@@ -69,6 +71,8 @@ export function useOrderDraft(props: OrderDetailProps, editable: boolean) {
     reset: () => setDraft(originalRef.current),
     setCustomer: (customer: OrderDraft['customer']) => setDraft((d) => ({ ...d, customer })),
     setDiscount: (discount: string) => setDraft((d) => ({ ...d, discount })),
+    setDiscountMode: (discountMode: DiscountMode) =>
+      setDraft((d) => ({ ...d, discountMode, discount: '' })),
     addItem: (item: DraftItem) => setDraft((d) => ({ ...d, items: [...d.items, item] })),
     removeItem: (key: string) =>
       setDraft((d) => ({ ...d, items: d.items.filter((i) => i.key !== key) })),

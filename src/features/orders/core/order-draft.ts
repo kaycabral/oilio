@@ -1,7 +1,11 @@
 import {
   computeOrderTotals,
   coverageOf,
+  formatPercent,
+  parsePercentInput,
+  percentDiscountCents,
   type Customer,
+  type DiscountMode,
   type MeasureUnit,
   type Order,
   type OrderCoverage,
@@ -33,6 +37,7 @@ export type OrderDraft = {
   customer: DraftCustomer
   items: DraftItem[]
   discount: string
+  discountMode: DiscountMode
 }
 
 function customerOf(order: Order | null, customer: Customer | null): DraftCustomer {
@@ -56,13 +61,41 @@ export function initialDraft(order: Order | null, customer: Customer | null): Or
       coverage: coverageOf(item),
       commission: item.commission,
     })),
-    discount: order && order.discountCents > 0 ? formatAmountFromCents(order.discountCents) : '',
+    ...draftDiscountOf(order),
   }
 }
 
-export function discountCentsOf(discount: string): number | null {
+function draftDiscountOf(order: Order | null): Pick<OrderDraft, 'discount' | 'discountMode'> {
+  if (order?.discountPercent) {
+    return { discount: formatPercent(order.discountPercent), discountMode: 'percent' }
+  }
+  return {
+    discount: order && order.discountCents > 0 ? formatAmountFromCents(order.discountCents) : '',
+    discountMode: 'amount',
+  }
+}
+
+/** @remarks The discount in cents for what the seller typed: an amount as is, a percentage on the subtotal. Empty is no discount; null is an invalid entry. */
+export function draftDiscountCents(
+  discount: string,
+  mode: DiscountMode,
+  subtotalCents: number,
+): number | null {
   if (discount.trim() === '') return 0
-  return parseBRLInput(discount)
+  if (mode === 'amount') return parseBRLInput(discount)
+  const percent = parsePercentInput(discount)
+  return percent === null ? null : percentDiscountCents(subtotalCents, percent)
+}
+
+function discountChange(next: OrderDraft): NonNullable<DraftChanges['discount']> {
+  const value = next.discount.trim()
+  return value === '' ? { mode: 'amount', value: '0' } : { mode: next.discountMode, value }
+}
+
+function discountKey(discount: string, mode: DiscountMode): string {
+  if (discount.trim() === '') return 'none'
+  if (mode === 'amount') return `amount:${parseBRLInput(discount) ?? discount.trim()}`
+  return `percent:${parsePercentInput(discount) ?? discount.trim()}`
 }
 
 /** @remarks Lines without a resolved coverage count as sale; a discount that is invalid or above the subtotal is left out (the field shows the error). */
@@ -77,7 +110,7 @@ export function draftTotals(draft: OrderDraft): {
     coverage: item.coverage ?? 'sale',
   }))
   const { subtotalCents } = computeOrderTotals(lines, 0)
-  const typed = discountCentsOf(draft.discount) ?? 0
+  const typed = draftDiscountCents(draft.discount, draft.discountMode, subtotalCents) ?? 0
   const discountCents = typed <= subtotalCents ? typed : 0
   return { ...computeOrderTotals(lines, discountCents), discountCents }
 }
@@ -114,7 +147,7 @@ export type DraftChanges = {
     displayedPriceCents: number
     coverage?: OrderCoverage
   }[]
-  discount: string | null
+  discount: { mode: DiscountMode; value: string } | null
 }
 
 export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChanges {
@@ -130,8 +163,9 @@ export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChang
     if (after.coverage && after.coverage !== before.coverage) change.coverage = after.coverage
     if (change.attributedUserId || change.coverage) updatedItems.push(change)
   }
-  const originalDiscount = discountCentsOf(original.discount)
-  const nextDiscount = discountCentsOf(next.discount)
+  const discountChanged =
+    discountKey(original.discount, original.discountMode) !==
+    discountKey(next.discount, next.discountMode)
   return {
     customer: customerChange(original.customer, next.customer),
     removedItemIds: original.items
@@ -148,7 +182,7 @@ export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChang
         displayedPriceCents: i.unitPriceCents,
         ...(i.coverage ? { coverage: i.coverage } : {}),
       })),
-    discount: nextDiscount === originalDiscount ? null : next.discount.trim() || '0',
+    discount: discountChanged ? discountChange(next) : null,
   }
 }
 
