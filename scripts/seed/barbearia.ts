@@ -336,6 +336,14 @@ export async function seedBarbearia(): Promise<void> {
   // `member_operator`). Mirrors the production invite-accept path, where a
   // member-operation row is created iff the invite role is `member_operator`.
   await ensureAuthIdentity({ uid: RECEP, email: 'recep@cbrl.local', displayName: 'Paula Recepção' })
+  await putUser(
+    buildUser(RECEP, now, {
+      displayName: 'Paula Recepção',
+      completionCompleted: true,
+      mobile: '5511977770000',
+      currentOrgId: ORG_ID,
+    }),
+  )
   must(
     await seedDb()
       .from('memberships')
@@ -344,14 +352,6 @@ export async function seedBarbearia(): Promise<void> {
           buildMembership(ORG_ID, RECEP, now, { role: 'receptionist', invitedBy: OWNER.uid }),
         ),
       ),
-  )
-  await putUser(
-    buildUser(RECEP, now, {
-      displayName: 'Paula Recepção',
-      completionCompleted: true,
-      mobile: '5511977770000',
-      currentOrgId: ORG_ID,
-    }),
   )
 
   // — Customers: 4 named (one logs in) + ~36 generated with varied birthdays —
