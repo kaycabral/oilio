@@ -79,7 +79,8 @@ test.describe('Cobrança por unidade (#240)', { tag: '@critical' }, () => {
     await expect(
       authedPage.getByRole('region', { name: 'Aviso' }).getByText('Recursos do Pro pausados.'),
     ).toBeVisible()
-    await expect(authedPage.getByRole('link', { name: 'Relatórios' })).toHaveCount(0)
+    await authedPage.goto('/reports')
+    await expect(authedPage.getByText('Relatórios são um recurso do Pro')).toBeVisible()
 
     await setActiveUnitCookie(context, baseURL, String(paid))
     await authedPage.goto('/agenda')

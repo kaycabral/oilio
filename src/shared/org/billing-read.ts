@@ -6,6 +6,8 @@ import { sessionDb } from '@/shared/db/client'
 import { orgBillingFromRow } from '@/shared/db/mappers/org-billing'
 import { unitBillingFromRow } from '@/shared/db/mappers/unit-billing'
 import { must } from '@/shared/db/query'
+import { ACTIVE_UNIT_COOKIE_NAME } from '@/shared/org/active-unit'
+import { cookies } from 'next/headers'
 import 'server-only'
 
 export function freeOrgBilling(orgId: string): StoredOrgBilling {
@@ -88,4 +90,15 @@ export async function getUnitPlan(orgId: string, unitId: string | null): Promise
 /** @remarks The tier org-wide features follow: the best plan among the units still running. */
 export async function getOrgTier(orgId: string): Promise<Tier> {
   return orgTier((await listUnitPlans(orgId)).map((e) => e.plan))
+}
+
+/** @remarks
+ * The tier of the unit the user is working in (per-unit billing, #240): limits
+ * and Pro features follow the active unit, falling back to the first running unit.
+ */
+export async function getCurrentTier(orgId: string): Promise<Tier> {
+  const plans = await listUnitPlans(orgId)
+  const cookieUnitId = (await cookies()).get(ACTIVE_UNIT_COOKIE_NAME)?.value
+  const entry = plans.find((e) => e.unitId === cookieUnitId) ?? plans[0]
+  return entry?.plan.tier ?? 'free'
 }

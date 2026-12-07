@@ -4,6 +4,7 @@ import type { Membership, Org, Unit, User } from '@/domain'
 import { hasCapability, type Capability } from '@/domain/billing/capabilities'
 import type { Tier } from '@/domain/billing/tiers'
 import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
+import type { FreeQuota } from '@/shared/billing/free-quota'
 import { setActiveOrg as setActiveOrgAction } from '@/shared/org/active-org-actions'
 import { setActiveUnit as setActiveUnitAction } from '@/shared/org/active-unit-actions'
 import { useRouter } from 'next/navigation'
@@ -27,6 +28,7 @@ export type OrgContextValue = {
   orgs: OrgOption[]
   units: Unit[]
   unitBilling?: Readonly<Record<string, UnitBillingBadge>>
+  reachedQuotas?: readonly FreeQuota[]
   activeUnitId: string | null
   unitLocked: boolean
   switching: boolean
@@ -106,4 +108,8 @@ export function useOrg(): OrgContextValue {
 export function useCapability(capability: Capability): boolean {
   const { tier } = useOrg()
   return hasCapability(tier, capability)
+}
+
+export function useQuotaReached(quota: FreeQuota): boolean {
+  return useOrg().reachedQuotas?.includes(quota) ?? false
 }

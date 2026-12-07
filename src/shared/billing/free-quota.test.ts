@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  getOrgTier: vi.fn<() => Promise<'free' | 'pro' | 'max'>>(),
+  getCurrentTier: vi.fn<() => Promise<'free' | 'pro' | 'max'>>(),
   rows: vi.fn<(table: string) => Record<string, unknown>[]>(),
 }))
 
@@ -10,7 +10,7 @@ vi.mock('@/shared/db/client', async () => {
   const { fakeDb } = await import('@/shared/db/test/fake-db')
   return { sessionDb: () => Promise.resolve(fakeDb((q) => mocks.rows(q.table))) }
 })
-vi.mock('@/shared/org/billing-read', () => ({ getOrgTier: mocks.getOrgTier }))
+vi.mock('@/shared/org/billing-read', () => ({ getCurrentTier: mocks.getCurrentTier }))
 
 import { FREE_LIMITS, assertFreeQuota } from './free-quota'
 
@@ -23,14 +23,14 @@ beforeEach(() => {
 describe('assertFreeQuota', () => {
   it('never limits a paid tier (and skips the count)', async () => {
     for (const tier of ['pro', 'max'] as const) {
-      mocks.getOrgTier.mockResolvedValue(tier)
+      mocks.getCurrentTier.mockResolvedValue(tier)
       expect(await assertFreeQuota('org-1', 'customers')).toBeNull()
     }
     expect(mocks.rows).not.toHaveBeenCalled()
   })
 
   it('allows a Free org below the limit', async () => {
-    mocks.getOrgTier.mockResolvedValue('free')
+    mocks.getCurrentTier.mockResolvedValue('free')
     mocks.rows.mockReturnValue(rowsOf(FREE_LIMITS.categories - 1))
     expect(await assertFreeQuota('org-1', 'categories')).toBeNull()
   })
@@ -44,7 +44,7 @@ describe('assertFreeQuota', () => {
   ] as const)(
     'blocks a Free org at the %s limit with an upgrade message',
     async (quota, table, text) => {
-      mocks.getOrgTier.mockResolvedValue('free')
+      mocks.getCurrentTier.mockResolvedValue('free')
       mocks.rows.mockReturnValue(rowsOf(FREE_LIMITS[quota]))
       const error = await assertFreeQuota('org-1', quota)
       expect(mocks.rows).toHaveBeenCalledWith(table)

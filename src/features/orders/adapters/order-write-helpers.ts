@@ -23,7 +23,7 @@ import { orderToRow } from '@/shared/db/mappers/order'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 
-import { getOrgTier, getUnitPlan } from '@/shared/org/billing-read'
+import { getCurrentTier, getUnitPlan } from '@/shared/org/billing-read'
 import { getCustomerById } from '@/shared/org/customer-read'
 import { getMemberOperationByUserId } from '@/shared/org/member-operation-read'
 import {
@@ -205,7 +205,7 @@ export async function resolveSubscriptionConsumption(
 
   if (coveredQty === 0) return { subscriptionToConsume: null, stockDecrements }
 
-  const tier = await getOrgTier(orgId)
+  const tier = await getCurrentTier(orgId)
   if (!hasCapability(tier, 'plans.recurring')) {
     return { subscriptionToConsume: null, stockDecrements }
   }

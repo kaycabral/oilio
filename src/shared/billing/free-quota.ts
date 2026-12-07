@@ -1,6 +1,6 @@
 import { isAtLeast } from '@/domain/billing/tiers'
 import { sessionDb } from '@/shared/db/client'
-import { getOrgTier } from '@/shared/org/billing-read'
+import { getCurrentTier } from '@/shared/org/billing-read'
 import 'server-only'
 
 export const FREE_LIMITS = {
@@ -73,8 +73,17 @@ async function countUsed(orgId: string, quota: FreeQuota): Promise<number> {
 }
 
 export async function assertFreeQuota(orgId: string, quota: FreeQuota): Promise<string | null> {
-  const tier = await getOrgTier(orgId)
+  const tier = await getCurrentTier(orgId)
   if (isAtLeast(tier, 'pro')) return null
   const used = await countUsed(orgId, quota)
   return used >= FREE_LIMITS[quota] ? QUOTA_ERROR[quota] : null
+}
+
+/** @remarks The Free limits already used up, so the app can lock a create before its form opens. */
+export async function listReachedFreeQuotas(orgId: string): Promise<FreeQuota[]> {
+  const tier = await getCurrentTier(orgId)
+  if (isAtLeast(tier, 'pro')) return []
+  const quotas = Object.keys(FREE_LIMITS).filter((q): q is FreeQuota => q in FREE_LIMITS)
+  const used = await Promise.all(quotas.map((q) => countUsed(orgId, q)))
+  return quotas.filter((q, i) => (used[i] ?? 0) >= FREE_LIMITS[q])
 }

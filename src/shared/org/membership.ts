@@ -16,7 +16,7 @@ import { getPublicOrgNamesByIds } from '@/shared/db/public-org'
 import { must } from '@/shared/db/query'
 import { getUserById, getUsersByIds } from '@/shared/db/users'
 import { track } from '@/shared/lib/track'
-import { getOrgTier } from '@/shared/org/billing-read'
+import { getCurrentTier } from '@/shared/org/billing-read'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import type { Route } from 'next'
 import { redirect } from 'next/navigation'
@@ -169,7 +169,7 @@ export async function requireCapabilityPage(
 export async function requireCapability(capability: Capability): Promise<RequireCtxResult> {
   const base = await requireOrgCtx()
   if (!base.ok) return base
-  const tier = await getOrgTier(base.ctx.membership.orgId)
+  const tier = await getCurrentTier(base.ctx.membership.orgId)
   if (!hasCapability(tier, capability)) {
     return {
       ok: false,
@@ -183,7 +183,7 @@ async function assertRecurringTier(r: {
   ok: true
   ctx: RequiredOrgCtx
 }): Promise<RequireCtxResult> {
-  const tier = await getOrgTier(r.ctx.membership.orgId)
+  const tier = await getCurrentTier(r.ctx.membership.orgId)
   if (!hasCapability(tier, 'plans.recurring')) {
     track('capability_denied', {
       org_id: r.ctx.membership.orgId,

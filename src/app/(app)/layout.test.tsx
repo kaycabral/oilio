@@ -36,6 +36,10 @@ vi.mock('@/shared/identity/org-links', () => ({
   listLinkedOrgIds: mocks.listLinkedOrgIds,
 }))
 
+vi.mock('@/shared/billing/free-quota', () => ({
+  listReachedFreeQuotas: vi.fn(() => Promise.resolve([])),
+}))
+
 vi.mock('@/shared/org/billing-read', () => ({
   FREE_UNIT_PLAN: {
     tier: 'free',

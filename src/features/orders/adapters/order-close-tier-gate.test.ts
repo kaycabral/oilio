@@ -2,14 +2,14 @@ import type { Order, OrderItem } from '@/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  getOrgTier: vi.fn<() => Promise<'free' | 'pro' | 'max'>>(),
+  getCurrentTier: vi.fn<() => Promise<'free' | 'pro' | 'max'>>(),
   getUnitPlan: vi.fn<() => Promise<{ tier: 'free' | 'pro' | 'max' }>>(),
   loadActiveSubscriptionForCustomer: vi.fn(),
   listOrgMembers: vi.fn<() => Promise<Array<{ userId: string; name: string; role?: string }>>>(),
 }))
 
 vi.mock('@/shared/org/billing-read', () => ({
-  getOrgTier: mocks.getOrgTier,
+  getCurrentTier: mocks.getCurrentTier,
   getUnitPlan: mocks.getUnitPlan,
 }))
 vi.mock('./order-financial-read', () => ({
@@ -64,7 +64,7 @@ describe('order close — conditional tier gate (brief 0088 AC-02)', () => {
   })
 
   it('Free: passa do gate (1 plano incluso) e resolve a assinatura ativa do cliente', async () => {
-    mocks.getOrgTier.mockResolvedValue('free')
+    mocks.getCurrentTier.mockResolvedValue('free')
 
     await resolveSubscriptionConsumption('org-1', orderWith([coveredItem()]), false)
 
@@ -72,7 +72,7 @@ describe('order close — conditional tier gate (brief 0088 AC-02)', () => {
   })
 
   it('Pro: passa do gate e resolve a assinatura ativa do cliente (fluxo completo no integration)', async () => {
-    mocks.getOrgTier.mockResolvedValue('pro')
+    mocks.getCurrentTier.mockResolvedValue('pro')
     mocks.loadActiveSubscriptionForCustomer.mockResolvedValue(null)
 
     await resolveSubscriptionConsumption('org-1', orderWith([coveredItem()]), false)

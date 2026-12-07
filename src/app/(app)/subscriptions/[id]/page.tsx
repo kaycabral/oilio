@@ -1,4 +1,5 @@
 import { Breadcrumbs } from '@/components/breadcrumbs'
+import { LockedPage } from '@/features/billing/ui/LockedPage'
 import { loadSubscriptionDetail } from '@/features/subscriptions/adapters/load-subscriptions'
 import { SubscriptionDetail } from '@/features/subscriptions/ui/SubscriptionDetail'
 import { Main } from '@cbrl/design'
@@ -15,7 +16,7 @@ export default async function SubscriptionDetailPage({
   const data = await loadSubscriptionDetail(id)
   if (!data) notFound()
 
-  if (data.locked) notFound()
+  if (data.locked) return <LockedPage capability="plans.recurring" />
 
   return (
     <Main width="narrow">

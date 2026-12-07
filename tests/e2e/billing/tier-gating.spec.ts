@@ -1,28 +1,21 @@
 import { expect, test } from '../fixtures'
-import { expectNotFound } from '../helpers/not-found'
-
-const GATED_ROUTES = ['/copilot', '/reports'] as const
-
-const GATED_NAV_LABELS = ['Relatórios', 'Copiloto'] as const
 
 const FREE_QUOTA_NAV_LABELS = ['Planos', 'Assinaturas'] as const
 
 test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () => {
-  test.describe('Free Negócio — off-plan surfaces hidden + 404', () => {
+  test.describe('Free Negócio — off-plan surfaces locked', () => {
     test.use({ orgInput: { tier: 'free' } })
 
-    for (const route of GATED_ROUTES) {
-      test(`${route} responde 404 no acesso direto (B1)`, async ({ authedPage }) => {
-        await expectNotFound(authedPage, route)
-        await expect(authedPage.getByRole('link', { name: 'Fazer upgrade' })).toHaveCount(0)
-      })
-    }
+    test('/reports mostra o cadeado e o caminho para o Pro', async ({ authedPage }) => {
+      const res = await authedPage.goto('/reports')
+      expect(res?.status()).toBe(200)
+      await expect(authedPage.getByText('Relatórios são um recurso do Pro')).toBeVisible()
+      await expect(authedPage.getByRole('link', { name: 'Fazer upgrade' })).toBeVisible()
+    })
 
-    test('a nav esconde toda superfície fora do plano (B2)', async ({ authedPage }) => {
+    test('a nav mostra as superfícies fora do plano com cadeado', async ({ authedPage }) => {
       await authedPage.goto('/agenda')
-      for (const label of GATED_NAV_LABELS) {
-        await expect(authedPage.getByRole('link', { name: label })).toHaveCount(0)
-      }
+      await expect(authedPage.getByRole('link', { name: 'Relatórios' }).first()).toBeVisible()
       await expect(authedPage.getByRole('link', { name: 'Vendas' })).toBeVisible()
       await expect(authedPage.getByRole('link', { name: 'Clientes' })).toBeVisible()
     })
@@ -51,7 +44,7 @@ test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () =
 
     test('nav mostra as superfícies e as rotas abrem', async ({ authedPage }) => {
       await authedPage.goto('/agenda')
-      for (const label of GATED_NAV_LABELS) {
+      for (const label of ['Relatórios', 'Copiloto']) {
         await expect(authedPage.getByRole('link', { name: label })).toBeVisible()
       }
 

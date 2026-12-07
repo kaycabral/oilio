@@ -9,6 +9,7 @@ import {
 import { RowActions, type RowAction } from '@/components/RowActions'
 import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
 import { formatQuantityWithUnit, isCatalogService, measureUnitOf } from '@/domain'
+import { useQuotaGuard } from '@/features/billing/ui/QuotaGate'
 import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
 import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-catalog'
 import { catalogItemDeleteDescription } from '@/features/catalog/core/catalog-item-format'
@@ -59,6 +60,7 @@ export function CatalogList({
   const { setParams } = useListUrlControls()
   const router = useRouter()
   const [createOpen, setCreateOpen] = useState(openCreate)
+  const guardCreate = useQuotaGuard('catalogItems')
   const [createKey, setCreateKey] = useState(0)
 
   const [editing, setEditing] = useState<WithCanDelete<CatalogItem> | null>(editItem)
@@ -104,7 +106,9 @@ export function CatalogList({
         ) : undefined
       }
       primaryAction={
-        createForm ? { label: 'Novo item', icon: Plus, onSelect: openCreateDialog } : undefined
+        createForm
+          ? { label: 'Novo item', icon: Plus, onSelect: guardCreate(openCreateDialog) }
+          : undefined
       }
       toolbar={
         <>
@@ -199,7 +203,9 @@ export function CatalogList({
           title: 'Nenhum item no catálogo',
           description:
             'Cadastre serviços e produtos em um único lugar. Use o filtro para alternar entre os tipos.',
-          ...(createForm ? { action: { label: 'Novo item', onClick: openCreateDialog } } : {}),
+          ...(createForm
+            ? { action: { label: 'Novo item', onClick: guardCreate(openCreateDialog) } }
+            : {}),
           ...(canManage
             ? {
                 suggestionsLabel: 'Outras formas de começar',

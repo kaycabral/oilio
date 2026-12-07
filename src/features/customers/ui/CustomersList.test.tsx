@@ -18,6 +18,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('@/shared/org/org-context', () => ({
+  useQuotaReached: () => false,
   useOrg: () => ({
     org: { slug: 'barbearia', name: 'Barbearia' },
     user: { uid: 'u-owner' },
