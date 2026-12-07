@@ -157,7 +157,7 @@ test.describe('Seletor de contexto (unidade + org)', () => {
 
       await expect(authedPage).toHaveURL(/#settings\/organizations$/)
       await expect(
-        authedPage.getByRole('dialog').getByRole('region', { name: 'Negócio' }),
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Dados do negócio' }),
       ).toBeVisible()
       await expect(authedPage.getByText('Agora em Estúdio Recém-Criado')).toBeVisible()
       await authedPage.keyboard.press('Escape')

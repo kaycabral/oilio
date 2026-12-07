@@ -26,6 +26,7 @@ import {
   OrgAvatar,
   OrgMenuProvider,
   OrgUnitMenuItems,
+  UnitDueDot,
   useOrgUnitContext,
 } from './org-unit-menu-items'
 
@@ -102,7 +103,7 @@ function SidebarUserMenu({
   secondary: string | null
   avatarUrl: string | null
 }) {
-  const { orgId, orgName, unitLabel } = useOrgUnitContext()
+  const { orgId, orgName, unitLabel, otherUnitDue } = useOrgUnitContext()
   return (
     <UserMenu
       name={name}
@@ -116,7 +117,10 @@ function SidebarUserMenu({
           <OrgAvatar orgId={orgId} name={orgName} />
           <div className="flex min-w-0 flex-1 flex-col text-left">
             <span className="text-ui truncate font-medium">{orgName}</span>
-            <span className="text-muted-foreground truncate text-xs">{unitLabel}</span>
+            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              <span className="truncate">{unitLabel}</span>
+              {otherUnitDue ? <UnitDueDot /> : null}
+            </span>
           </div>
           <ChevronsUpDown aria-hidden="true" className="text-muted-foreground ml-auto" />
         </SidebarMenuButton>

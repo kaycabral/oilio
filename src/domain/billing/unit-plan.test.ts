@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { StoredUnitBilling } from '../types/unit-billing'
-import { orgTier, unitPlan } from './unit-plan'
+import { orgTier, unitBillingBadge, unitPlan } from './unit-plan'
 
 const since = '2026-12-01T12:00:00.000Z'
 const at = (days: number) => new Date(Date.parse(since) + days * 24 * 60 * 60 * 1000)
@@ -130,5 +130,17 @@ describe('orgTier', () => {
         { tier: 'max', standing: ok, paused: false },
       ]),
     ).toBe('max')
+  })
+})
+
+describe('unitBillingBadge', () => {
+  const ok = { phase: 'ok' as const, restrictsAt: null, daysLeft: 0 }
+  const due = { phase: 'notice' as const, restrictsAt: since, daysLeft: 3 }
+
+  it('reads paused, due, Free and paid units', () => {
+    expect(unitBillingBadge({ tier: 'free', standing: due, paused: true })).toBe('paused')
+    expect(unitBillingBadge({ tier: 'pro', standing: due, paused: false })).toBe('due')
+    expect(unitBillingBadge({ tier: 'free', standing: ok, paused: false })).toBe('free')
+    expect(unitBillingBadge({ tier: 'pro', standing: ok, paused: false })).toBe('paid')
   })
 })

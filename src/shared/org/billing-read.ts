@@ -72,7 +72,7 @@ export async function listUnitPlans(orgId: string, now = new Date()): Promise<Un
   })
 }
 
-const FREE_PLAN: UnitPlan = {
+export const FREE_UNIT_PLAN: UnitPlan = {
   tier: 'free',
   standing: { phase: 'ok', restrictsAt: null, daysLeft: 0 },
   paused: false,
@@ -80,9 +80,9 @@ const FREE_PLAN: UnitPlan = {
 
 /** @remarks The plan the unit runs on; an unknown or archived unit is Free. */
 export async function getUnitPlan(orgId: string, unitId: string | null): Promise<UnitPlan> {
-  if (!unitId) return FREE_PLAN
+  if (!unitId) return FREE_UNIT_PLAN
   const entry = (await listUnitPlans(orgId)).find((e) => e.unitId === unitId)
-  return entry?.plan ?? FREE_PLAN
+  return entry?.plan ?? FREE_UNIT_PLAN
 }
 
 /** @remarks The tier org-wide features follow: the best plan among the units still running. */

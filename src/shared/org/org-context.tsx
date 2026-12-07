@@ -3,6 +3,7 @@
 import type { Membership, Org, Unit, User } from '@/domain'
 import { hasCapability, type Capability } from '@/domain/billing/capabilities'
 import type { Tier } from '@/domain/billing/tiers'
+import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
 import { setActiveOrg as setActiveOrgAction } from '@/shared/org/active-org-actions'
 import { setActiveUnit as setActiveUnitAction } from '@/shared/org/active-unit-actions'
 import { useRouter } from 'next/navigation'
@@ -25,6 +26,7 @@ export type OrgContextValue = {
   tier: Tier
   orgs: OrgOption[]
   units: Unit[]
+  unitBilling?: Readonly<Record<string, UnitBillingBadge>>
   activeUnitId: string | null
   unitLocked: boolean
   switching: boolean
