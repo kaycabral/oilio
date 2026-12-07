@@ -6,9 +6,9 @@ import { settingsHash } from '@/features/settings/core/settings-sections'
 import { getStripe } from '@/shared/billing/stripe-client'
 import { stripePriceId } from '@/shared/billing/stripe-prices'
 import { formString } from '@/shared/form-data'
-import { getOrgBilling } from '@/shared/org/billing-read'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
+import { getOrgBilling, getUnitBilling } from '@/shared/org/billing-read'
 import { guardCapability } from '@/shared/org/membership'
-import { countBillableUnits } from '@/shared/org/unit-read'
 import { toRoute } from '@/shared/routes'
 import { requireEnv } from '@cbrl/env'
 import { logger } from '@cbrl/log'
@@ -64,20 +64,22 @@ export async function startCheckout(formData: FormData): Promise<CheckoutResult>
   if (!priceId) return { ok: false, error: 'Plano sem cobrança (Grátis não requer checkout)' }
 
   const orgId = r.ctx.membership.orgId
+  const { activeUnitId: unitId } = await resolveActiveUnit(r.ctx.membership)
+  if (!unitId) return { ok: false, error: 'Escolha a unidade antes de assinar.' }
 
   let checkoutUrl: string
   try {
     const customerId = await resolveStripeCustomer(orgId, r.ctx.session.email)
-    const quantity = Math.max(1, await countBillableUnits(orgId))
 
     const stripe = getStripe()
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer: customerId,
-      line_items: [{ price: priceId, quantity }],
+      line_items: [{ price: priceId, quantity: 1 }],
       allow_promotion_codes: true,
       client_reference_id: orgId,
-      subscription_data: { metadata: { orgId } },
+      metadata: { orgId, unitId },
+      subscription_data: { metadata: { orgId, unitId } },
       success_url: `${appUrl()}/agenda?${PAYMENT_RETURN_PARAM}=1`,
       cancel_url: `${appUrl()}/agenda${settingsHash('billing')}`,
     })
@@ -92,30 +94,32 @@ export async function startCheckout(formData: FormData): Promise<CheckoutResult>
 }
 
 /** @remarks
- * One tap from the payment-due banner. An open invoice of the current
- * subscription goes to Stripe's own payment page; a live subscription without
- * one goes to the billing portal (never a second subscription); with none to
- * recover, a new Pro checkout at the org's last cycle. The payment method is
- * always the customer's choice on Stripe's page.
+ * One tap from the payment-due banner, for the active unit. An open invoice of
+ * the unit's subscription goes to Stripe's own payment page; a live
+ * subscription without one goes to the billing portal (never a second
+ * subscription); with none to recover, a new Pro checkout at the unit's last
+ * cycle. The payment method is always the customer's choice on Stripe's page.
  */
 export async function payNow(): Promise<CheckoutResult> {
   const r = await guardCapability('canManageBilling')
   if (!r.ok) return { ok: false, error: r.error }
   const orgId = r.ctx.membership.orgId
-  const billing = await getOrgBilling(orgId)
+  const { activeUnitId: unitId } = await resolveActiveUnit(r.ctx.membership)
+  if (!unitId) return { ok: false, error: 'Escolha a unidade antes de pagar.' }
+  const [billing, org] = await Promise.all([getUnitBilling(orgId, unitId), getOrgBilling(orgId)])
 
-  if (billing.stripeSubscriptionId && billing.stripeCustomerId) {
+  if (billing?.stripeSubscriptionId && org.stripeCustomerId) {
     let invoiceUrl: string | null = null
     try {
       const open = await getStripe().invoices.list({
-        customer: billing.stripeCustomerId,
+        customer: org.stripeCustomerId,
         subscription: billing.stripeSubscriptionId,
         status: 'open',
         limit: 1,
       })
       invoiceUrl = open.data[0]?.hosted_invoice_url ?? null
     } catch (err) {
-      logger.error('payNow invoice lookup failed', { scope: 'payNow', orgId, err })
+      logger.error('payNow invoice lookup failed', { scope: 'payNow', orgId, unitId, err })
     }
     if (invoiceUrl) redirect(toRoute(invoiceUrl))
     if (billing.status !== 'canceled') return manageBilling()
@@ -123,7 +127,7 @@ export async function payNow(): Promise<CheckoutResult> {
 
   const form = new FormData()
   form.set('tier', 'pro')
-  form.set('cycle', billing.billingCycle ?? 'monthly')
+  form.set('cycle', billing?.billingCycle ?? 'monthly')
   return startCheckout(form)
 }
 

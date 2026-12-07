@@ -99,6 +99,7 @@ import {
   subscriptionPlanUnitAllowlistRows,
 } from '@/shared/db/mappers/subscription-plan'
 import { unitPiiToRow, unitToRow } from '@/shared/db/mappers/unit'
+import { unitBillingToRow } from '@/shared/db/mappers/unit-billing'
 import { userFromRow, userToRow } from '@/shared/db/mappers/user'
 import { must } from '@/shared/db/query'
 import { buildStoredCustomer, buildUser } from '@/shared/fixtures/domain-builders'
@@ -247,6 +248,10 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
     await seedUnitDoc(orgId, unitId, unitDoc)
     const unitPii: UnitPii = { mobile: '5511900000000', email: null }
     await upsertUnitsPii(orgId, unitId, unitPii)
+  }
+
+  if (tier !== 'free') {
+    await seedUnitsBilling(orgId, unitIds, { tier })
   }
 
   const operationalServiceId =
@@ -903,6 +908,32 @@ export async function seedOrgBilling(
         { onConflict: 'org_id' },
       ),
   )
+}
+
+/** @remarks A paid Pro subscription for each unit (per-unit billing, #240). */
+export async function seedUnitsBilling(
+  orgId: string,
+  unitIds: readonly string[],
+  opts: { tier: 'pro'; billingCycle?: 'monthly' | 'annual' },
+): Promise<void> {
+  const now = new Date().toISOString()
+  const rows = unitIds.map((unitId) =>
+    unitBillingToRow({
+      orgId,
+      unitId,
+      tier: opts.tier,
+      status: 'active',
+      billingCycle: opts.billingCycle ?? 'monthly',
+      stripeSubscriptionId: `sub_seed_${unitId}`,
+      currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      cancelAtPeriodEnd: false,
+      paymentDueSince: null,
+      createdAt: now,
+      updatedAt: now,
+    }),
+  )
+  if (rows.length === 0) return
+  must(await adminDb().from('unit_billing').upsert(rows, { onConflict: 'org_id,unit_id' }))
 }
 
 export async function readOrgLink(

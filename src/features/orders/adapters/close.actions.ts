@@ -67,7 +67,11 @@ export async function closeOrder(orderId: string, formData: FormData): Promise<C
   const consumption = await resolveSubscriptionConsumption(orgId, loaded.order, sale)
   if (typeof consumption === 'string') return { ok: false, error: consumption }
 
-  const accrual = await resolveCommissionAccrual({ orgId, paymentMethod })
+  const accrual = await resolveCommissionAccrual({
+    orgId,
+    unitId: loaded.order.unitId,
+    paymentMethod,
+  })
 
   const db = await sessionDb()
   const { data, error } = await db.rpc('close_order', {

@@ -125,21 +125,6 @@ export async function seedBarbearia(): Promise<void> {
     now,
   })
 
-  // Assinatura Oilio: the showcase org is on Avançado so the gated paid surfaces
-  // (planos, comissões, copiloto, relatórios, multi-unidade) are unlocked — it
-  // has 3 units below. Without this, gating (brief 0072) would lock the rich
-  // demo down to Free. The isolation orgs below stay Free on purpose, to also
-  // exercise the gate. (3 units → unitQuantity 3.)
-  await seedOrgBilling({
-    orgId: ORG_ID,
-    orgName: 'Barbearia do Zé',
-    tier: 'pro',
-    billingCycle: 'monthly',
-    unitQuantity: 3,
-    actorId: OWNER.uid,
-    now,
-  })
-
   // — Units: appointment (Centro/Zona Sul) + always_open (Expresso) —
   // Centro/Zona Sul are appointment units publicly live for self-booking (real
   // address + open hours → `isUnitPubliclyLive`, no publish flag) so the public
@@ -173,10 +158,23 @@ export async function seedBarbearia(): Promise<void> {
     OWNER.uid,
   )
 
+  const allUnits = [UNIT_CENTRO, UNIT_ZONA_SUL, UNIT_EXPRESSO]
+
+  // Assinatura Oilio: the showcase org pays Pro for each of its 3 units, so the
+  // gated paid surfaces (planos, comissões, copiloto, relatórios) are unlocked.
+  // The isolation orgs below stay Free on purpose, to also exercise the gate.
+  await seedOrgBilling({
+    orgId: ORG_ID,
+    orgName: 'Barbearia do Zé',
+    tier: 'pro',
+    billingCycle: 'monthly',
+    unitIds: allUnits,
+    actorId: OWNER.uid,
+    now,
+  })
+
   // — Category + catalog (4 services, 2 products) —
   await seedCategory(buildCategory(CAT_CABELO, ORG_ID, now, { name: 'Cabelo' }), OWNER.uid)
-
-  const allUnits = [UNIT_CENTRO, UNIT_ZONA_SUL, UNIT_EXPRESSO]
   await seedCatalogItem(
     buildServiceItem(SVC_CORTE, ORG_ID, now, {
       name: 'Corte',

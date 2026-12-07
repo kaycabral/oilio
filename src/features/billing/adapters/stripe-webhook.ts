@@ -1,10 +1,13 @@
 import { nextPaymentDueSince } from '@/domain/billing/standing'
-import type { OrgBillingStatus, StoredOrgBilling } from '@/domain/types/org-billing'
+import type { OrgBillingStatus } from '@/domain/types/org-billing'
+import type { StoredUnitBilling } from '@/domain/types/unit-billing'
 import { tierFromPriceId } from '@/shared/billing/stripe-prices'
 import type { OilioClient } from '@/shared/db/client'
 import { orgBillingFromRow, orgBillingToRow } from '@/shared/db/mappers/org-billing'
+import { unitBillingFromRow, unitBillingToRow } from '@/shared/db/mappers/unit-billing'
 import { must } from '@/shared/db/query'
 import { freeOrgBilling } from '@/shared/org/billing-read'
+import { logger } from '@cbrl/log'
 import 'server-only'
 import type Stripe from 'stripe'
 
@@ -22,34 +25,17 @@ export function isHandledEvent(type: Stripe.Event['type']): boolean {
   return HANDLED_EVENTS.has(type)
 }
 
-async function orgIdFromCustomer(
-  db: OilioClient,
-  customerId: string | null,
-): Promise<string | null> {
-  if (!customerId) return null
-  const row = must(
-    await db
-      .from('org_billing')
-      .select('org_id')
-      .eq('stripe_customer_id', customerId)
-      .maybeSingle(),
-  )
-  return row?.org_id ?? null
-}
-
-async function loadBilling(db: OilioClient, orgId: string): Promise<StoredOrgBilling> {
-  const row = must(await db.from('org_billing').select('*').eq('org_id', orgId).maybeSingle())
-  return row ? orgBillingFromRow(row) : freeOrgBilling(orgId)
-}
-
-async function saveBilling(db: OilioClient, billing: StoredOrgBilling): Promise<void> {
-  must(await db.from('org_billing').upsert(orgBillingToRow(billing), { onConflict: 'org_id' }))
-}
+type UnitRef = { orgId: string; unitId: string }
 
 function customerId(
   value: string | Stripe.Customer | Stripe.DeletedCustomer | null,
 ): string | null {
   if (value === null) return null
+  return typeof value === 'string' ? value : value.id
+}
+
+function subscriptionId(value: string | Stripe.Subscription | null | undefined): string | null {
+  if (!value) return null
   return typeof value === 'string' ? value : value.id
 }
 
@@ -74,44 +60,108 @@ function mapStatus(status: Stripe.Subscription.Status): OrgBillingStatus {
   }
 }
 
-function fieldsFromSubscription(sub: Stripe.Subscription): Partial<StoredOrgBilling> {
+async function unitBySubscription(db: OilioClient, subId: string | null): Promise<UnitRef | null> {
+  if (!subId) return null
+  const row = must(
+    await db
+      .from('unit_billing')
+      .select('org_id, unit_id')
+      .eq('stripe_subscription_id', subId)
+      .maybeSingle(),
+  )
+  return row ? { orgId: row.org_id, unitId: row.unit_id } : null
+}
+
+function refFromMetadata(metadata: Stripe.Metadata | null | undefined): UnitRef | null {
+  const orgId = metadata?.orgId
+  const unitId = metadata?.unitId
+  return orgId && unitId ? { orgId, unitId } : null
+}
+
+async function loadUnitBilling(db: OilioClient, ref: UnitRef): Promise<StoredUnitBilling | null> {
+  const row = must(
+    await db
+      .from('unit_billing')
+      .select('*')
+      .eq('org_id', ref.orgId)
+      .eq('unit_id', ref.unitId)
+      .maybeSingle(),
+  )
+  return row ? unitBillingFromRow(row) : null
+}
+
+/** @remarks Merges `changes` into the unit's billing row (created on first write). */
+async function applyChanges(
+  db: OilioClient,
+  ref: UnitRef,
+  changes: Partial<StoredUnitBilling>,
+): Promise<void> {
+  const existing = await loadUnitBilling(db, ref)
+  const now = new Date().toISOString()
+  const status = changes.status ?? existing?.status ?? 'incomplete'
+  const next: StoredUnitBilling = {
+    tier: 'pro',
+    billingCycle: null,
+    stripeSubscriptionId: null,
+    currentPeriodEnd: null,
+    cancelAtPeriodEnd: false,
+    createdAt: now,
+    ...existing,
+    ...changes,
+    orgId: ref.orgId,
+    unitId: ref.unitId,
+    status,
+    paymentDueSince: nextPaymentDueSince(existing?.paymentDueSince ?? null, status, now),
+    updatedAt: now,
+  }
+  must(
+    await db.from('unit_billing').upsert(unitBillingToRow(next), { onConflict: 'org_id,unit_id' }),
+  )
+}
+
+/** @remarks Keeps the org's Stripe customer on `org_billing` (one customer per org). */
+async function bindCustomer(db: OilioClient, orgId: string, stripeCustomerId: string | null) {
+  if (!stripeCustomerId) return
+  const row = must(await db.from('org_billing').select('*').eq('org_id', orgId).maybeSingle())
+  const existing = row ? orgBillingFromRow(row) : freeOrgBilling(orgId)
+  if (existing.stripeCustomerId === stripeCustomerId) return
+  const now = new Date().toISOString()
+  must(
+    await db.from('org_billing').upsert(
+      orgBillingToRow({
+        ...existing,
+        stripeCustomerId,
+        createdAt: existing.createdAt || now,
+        updatedAt: now,
+      }),
+      { onConflict: 'org_id' },
+    ),
+  )
+}
+
+function fieldsFromSubscription(sub: Stripe.Subscription): Partial<StoredUnitBilling> {
   const item = sub.items.data[0]
   const priceId = item?.price.id
   const resolved = priceId ? tierFromPriceId(priceId) : null
 
-  const fields: Partial<StoredOrgBilling> = {
+  const fields: Partial<StoredUnitBilling> = {
     status: mapStatus(sub.status),
-    stripeCustomerId: customerId(sub.customer),
     stripeSubscriptionId: sub.id,
-    unitQuantity: item?.quantity ?? 1,
     currentPeriodEnd: toIso(item?.current_period_end),
     cancelAtPeriodEnd: sub.cancel_at_period_end,
   }
-  if (resolved) {
+  if (resolved && resolved.tier !== 'free') {
     fields.tier = resolved.tier
     fields.billingCycle = resolved.cycle
   }
   return fields
 }
 
-/** @remarks Merges `changes` into the org's billing row (created on first write). */
-async function applyChanges(
+async function refForSubscription(
   db: OilioClient,
-  orgId: string,
-  changes: Partial<StoredOrgBilling>,
-): Promise<void> {
-  const existing = await loadBilling(db, orgId)
-  const now = new Date().toISOString()
-  const status = changes.status ?? existing.status
-  await saveBilling(db, {
-    ...existing,
-    ...changes,
-    paymentDueSince: nextPaymentDueSince(existing.paymentDueSince, status, now),
-    id: orgId,
-    orgId,
-    createdAt: existing.createdAt || now,
-    updatedAt: now,
-  })
+  sub: Stripe.Subscription,
+): Promise<UnitRef | null> {
+  return (await unitBySubscription(db, sub.id)) ?? refFromMetadata(sub.metadata)
 }
 
 async function handleSubscriptionChange(
@@ -119,14 +169,15 @@ async function handleSubscriptionChange(
   sub: Stripe.Subscription,
   canceled: boolean,
 ): Promise<void> {
-  const orgId = sub.metadata.orgId || (await orgIdFromCustomer(db, customerId(sub.customer)))
-  if (!orgId) return
-  const changes = fieldsFromSubscription(sub)
-  if (canceled) {
-    changes.tier = 'free'
-    changes.status = 'canceled'
+  const ref = await refForSubscription(db, sub)
+  if (!ref) {
+    logger.warn('subscription without a unit', { scope: 'stripeWebhook', subscriptionId: sub.id })
+    return
   }
-  await applyChanges(db, orgId, changes)
+  const changes = fieldsFromSubscription(sub)
+  if (canceled) changes.status = 'canceled'
+  await applyChanges(db, ref, changes)
+  await bindCustomer(db, ref.orgId, customerId(sub.customer))
 }
 
 async function handleCheckoutCompleted(
@@ -134,54 +185,43 @@ async function handleCheckoutCompleted(
   session: Stripe.Checkout.Session,
   retrieveSubscription: (id: string) => Promise<Stripe.Subscription>,
 ): Promise<void> {
-  const orgId = await orgIdFromSession(db, session)
-  if (!orgId) return
-
-  const subId =
-    typeof session.subscription === 'string' ? session.subscription : session.subscription?.id
+  const subId = subscriptionId(session.subscription)
   if (!subId) return
-
   const sub = await retrieveSubscription(subId)
-  const existing = await loadBilling(db, orgId)
-  const subFields = fieldsFromSubscription(sub)
-  await applyChanges(db, orgId, {
-    ...subFields,
-    tier: subFields.tier ?? existing.tier,
-    billingCycle: subFields.billingCycle ?? existing.billingCycle,
-    status: subFields.status ?? 'active',
-    stripeCustomerId: subFields.stripeCustomerId ?? existing.stripeCustomerId,
-  })
+  const ref = refFromMetadata(session.metadata) ?? (await refForSubscription(db, sub))
+  if (!ref) {
+    logger.warn('checkout without a unit', { scope: 'stripeWebhook', sessionId: session.id })
+    return
+  }
+  await applyChanges(db, ref, fieldsFromSubscription(sub))
+  await bindCustomer(db, ref.orgId, customerId(sub.customer) ?? customerId(session.customer))
+}
+
+function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
+  return subscriptionId(invoice.parent?.subscription_details?.subscription)
 }
 
 async function handlePaymentFailed(db: OilioClient, invoice: Stripe.Invoice): Promise<void> {
-  const orgId = await orgIdFromCustomer(db, customerId(invoice.customer))
-  if (!orgId) return
-  await applyChanges(db, orgId, { status: 'past_due' })
-}
-
-async function orgIdFromSession(
-  db: OilioClient,
-  session: Stripe.Checkout.Session,
-): Promise<string | null> {
-  return (
-    session.client_reference_id ||
-    session.metadata?.orgId ||
-    (await orgIdFromCustomer(db, customerId(session.customer)))
-  )
+  const ref = await unitBySubscription(db, invoiceSubscriptionId(invoice))
+  if (!ref) return
+  await applyChanges(db, ref, { status: 'past_due' })
 }
 
 async function handleAsyncPaymentFailed(
   db: OilioClient,
   session: Stripe.Checkout.Session,
 ): Promise<void> {
-  const orgId = await orgIdFromSession(db, session)
-  if (!orgId) return
-  await applyChanges(db, orgId, { status: 'past_due' })
+  const ref =
+    refFromMetadata(session.metadata) ??
+    (await unitBySubscription(db, subscriptionId(session.subscription)))
+  if (!ref) return
+  await applyChanges(db, ref, { status: 'past_due' })
 }
 
 /** @remarks
- * Applies a verified Stripe event to `org_billing`. `db` is the service
- * client the webhook route owns (the table has no user writers).
+ * Applies a verified Stripe event to the billing of the unit the subscription
+ * pays for (`unit_billing`). `db` is the service client the webhook route owns
+ * (the table has no user writers).
  */
 export async function handleStripeEvent(
   event: Stripe.Event,

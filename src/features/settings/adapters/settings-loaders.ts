@@ -2,7 +2,7 @@
 
 import type { MessageTemplate } from '@/domain'
 import { operatesCrossUnit } from '@/domain'
-import type { BillingCycle, Tier } from '@/domain/billing/tiers'
+import { loadUnitBillingView, type UnitBillingView } from '@/features/billing/adapters/load-billing'
 import {
   loadOrganizationsData,
   type OrganizationsData,
@@ -11,16 +11,11 @@ import { listMessageTemplates } from '@/features/notifications/adapters/message-
 import { loadRolesSnapshot, type RolesSnapshot } from '@/features/roles/adapters/load-roles'
 import { loadTeamSnapshot, type TeamSnapshot } from '@/features/team/adapters/load-team'
 import { getSessionUser } from '@/shared/auth/session'
-import type { InvoiceSummary, PaymentMethodSummary } from '@/shared/billing/billing-details'
-import { getDefaultPaymentMethod, listRecentInvoices } from '@/shared/billing/billing-details'
 import type { LinkedEstablishment } from '@/shared/identity/org-links'
 import { listMyCustomerEstablishments } from '@/shared/identity/org-links'
 import { track } from '@/shared/lib/track'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
-import { getOrgBilling } from '@/shared/org/billing-read'
-import { getActiveOrgContext, hasMembershipCapability } from '@/shared/org/membership'
-import { getOrg } from '@/shared/org/org'
-import { countBillableUnits, listUnitsForOrg } from '@/shared/org/unit-read'
+import { getActiveOrgContext } from '@/shared/org/membership'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 
 export type SettingsLoadResult<T> = { ok: true; data: T } | { ok: false; redirectTo: string }
@@ -130,21 +125,7 @@ export async function loadNotificationsSection(): Promise<
   return { ok: true, data: { templates, canManage } }
 }
 
-export type BillingSectionData = {
-  tier: Tier
-  status: string
-  billingCycle: BillingCycle | null
-  unitQuantity: number
-  unitCount: number
-  billableUnitCount: number
-  orgName: string | null
-  currentPeriodEnd: string | null
-  cancelAtPeriodEnd: boolean
-  hasStripeCustomer: boolean
-  canManageBilling: boolean
-  paymentMethod: PaymentMethodSummary | null
-  invoices: InvoiceSummary[]
-}
+export type BillingSectionData = UnitBillingView
 
 export async function loadBillingSection(): Promise<SettingsLoadResult<BillingSectionData>> {
   const auth = await requireMemberContext()
@@ -160,36 +141,5 @@ export async function loadBillingSection(): Promise<SettingsLoadResult<BillingSe
     section: 'billing',
   })
 
-  const [billing, units, billableUnitCount, org] = await Promise.all([
-    getOrgBilling(ctx.membership.orgId),
-    listUnitsForOrg(ctx.membership.orgId),
-    countBillableUnits(ctx.membership.orgId),
-    getOrg(ctx.membership.orgId),
-  ])
-
-  const [paymentMethod, invoices] = billing.stripeCustomerId
-    ? await Promise.all([
-        getDefaultPaymentMethod(billing.stripeCustomerId),
-        listRecentInvoices(billing.stripeCustomerId),
-      ])
-    : [null, []]
-
-  return {
-    ok: true,
-    data: {
-      tier: billing.tier,
-      status: billing.status,
-      billingCycle: billing.billingCycle,
-      unitQuantity: billing.unitQuantity,
-      unitCount: units.length,
-      billableUnitCount,
-      orgName: org?.name ?? null,
-      currentPeriodEnd: billing.currentPeriodEnd,
-      cancelAtPeriodEnd: billing.cancelAtPeriodEnd,
-      hasStripeCustomer: billing.stripeCustomerId !== null,
-      canManageBilling: hasMembershipCapability(ctx.membership, 'canManageBilling'),
-      paymentMethod,
-      invoices,
-    },
-  }
+  return { ok: true, data: await loadUnitBillingView(ctx.membership) }
 }

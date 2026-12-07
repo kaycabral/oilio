@@ -22,7 +22,7 @@ import {
   parseAppointmentConfig,
   parseUnitForm,
 } from '@/features/units/core/unit-form'
-import { syncStripeSubscriptionQuantity } from '@/shared/billing/stripe-sync'
+import { endUnitSubscription } from '@/shared/billing/stripe-sync'
 import { getUnitAdditionCost, type UnitAdditionCost } from '@/shared/billing/unit-cost-preview'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { sessionDb } from '@/shared/db/client'
@@ -155,7 +155,6 @@ export async function createUnit(formData: FormData): Promise<UnitMutationResult
     )
   })
   if (!created.ok) return { ok: false, error: created.error }
-  await syncStripeSubscriptionQuantity(orgId)
   if (canAccessUnit(r.ctx.membership, unitId)) {
     await setActiveUnitCookie(unitId)
     await rememberLastUnit(r.ctx.membership.userId, orgId, unitId)
@@ -294,6 +293,7 @@ export async function deleteUnit(unitId: string): Promise<UnitMutationResult> {
     return archiveUnit(unitId)
   }
 
+  await endUnitSubscription(orgId, unitId)
   try {
     const db = await sessionDb()
     must(await db.from('units').delete().eq('org_id', orgId).eq('id', unitId))
@@ -307,7 +307,6 @@ export async function deleteUnit(unitId: string): Promise<UnitMutationResult> {
     }
     return { ok: false as const, error: messageForCategory(classifyError(err)) }
   }
-  await syncStripeSubscriptionQuantity(orgId)
   revalidatePath('/', 'layout')
   return { ok: true }
 }
@@ -327,7 +326,7 @@ export async function archiveUnit(unitId: string, archived = true): Promise<Unit
     saveUnit({ ...storedOf(existing), archivedAt, updatedAt: new Date().toISOString() }, null),
   )
   if (!res.ok) return { ok: false, error: res.error }
-  await syncStripeSubscriptionQuantity(r.ctx.membership.orgId)
+  if (archived) await endUnitSubscription(orgId, unitId)
   revalidatePath('/', 'layout')
   return { ok: true }
 }

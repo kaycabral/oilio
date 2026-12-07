@@ -15,16 +15,6 @@ export async function listUnitsForOrg(orgId: string): Promise<Unit[]> {
 }
 
 /** @remarks Active units minus those on a billing hold: the Stripe subscription quantity. */
-export async function countBillableUnits(orgId: string): Promise<number> {
-  const db = await sessionDb()
-  const [units, holds] = await Promise.all([
-    db.from('units').select('id').eq('org_id', orgId).is('archived_at', null),
-    db.from('unit_billing_holds').select('unit_id').eq('org_id', orgId),
-  ])
-  const held = new Set(must(holds).map((h) => h.unit_id))
-  return must(units).filter((u) => !held.has(u.id)).length
-}
-
 export async function listStoredUnitsForOrg(orgId: string): Promise<StoredUnit[]> {
   const db = await sessionDb()
   const rows = must(await db.from('units').select('*').eq('org_id', orgId).order('name'))

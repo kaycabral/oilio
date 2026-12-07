@@ -284,19 +284,13 @@ describe('UnitCreateDialog — review step (AC-14..19)', () => {
       ok: true,
       cost: {
         charged: true,
-        preview: {
-          prorationCents: 1650,
-          newMonthlyDeltaCents: 2990,
-          newTotalMonthlyCents: 7980,
-          currency: 'brl',
-        },
+        preview: { monthlyCents: 12400, currency: 'brl' },
       },
     })
     await goToReview()
-    expect(screen.getByText('Custo adicional desta unidade')).toBeVisible()
-    expect(screen.getByText(/16,50/)).toBeVisible()
-    expect(screen.getByText(/29,90\/mês/)).toBeVisible()
-    expect(screen.getByText(/79,80\/mês/)).toBeVisible()
+    expect(screen.getByText('Esta unidade tem assinatura própria do Pro')).toBeVisible()
+    expect(screen.getByText(/124,00\/mês/)).toBeVisible()
+    expect(screen.getByText(/14 dias para pagar a nova unidade/)).toBeVisible()
     const cta = screen.getByRole('button', { name: 'Confirmar e criar unidade' })
     expect(cta).toBeDisabled()
     await userEvent.click(
@@ -311,7 +305,7 @@ describe('UnitCreateDialog — review step (AC-14..19)', () => {
       cost: { charged: true, preview: null },
     })
     await goToReview()
-    expect(screen.getByText(/o valor exato aparecerá na fatura/)).toBeVisible()
+    expect(screen.getByText(/o valor aparece na hora de pagar/)).toBeVisible()
     expect(screen.getByRole('button', { name: 'Confirmar e criar unidade' })).toBeDisabled()
     expect(
       screen.getByRole('checkbox', { name: /Entendi e concordo com a cobrança adicional/ }),

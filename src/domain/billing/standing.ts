@@ -37,15 +37,14 @@ export function effectiveTier(tier: Tier, standing: BillingStanding): Tier {
 }
 
 /** @remarks
- * A failed charge starts the grace clock (kept from the first failure); a paid
- * subscription stops it. A cancellation keeps it: the debt is still open.
+ * Any unpaid state (a failed charge, a cancellation, an incomplete checkout)
+ * starts the grace clock, kept from the first one; a paid subscription stops it.
  */
 export function nextPaymentDueSince(
   current: string | null,
   status: OrgBillingStatus,
   now: string,
 ): string | null {
-  if (status === 'past_due') return current ?? now
   if (status === 'active' || status === 'trialing') return null
-  return current
+  return current ?? now
 }

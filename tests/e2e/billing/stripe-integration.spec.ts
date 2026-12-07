@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import {
   readStripeBinding,
+  readUnitBilling,
   releaseStripeCustomer,
   signedWebhook,
   stripeMock,
@@ -85,7 +86,7 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
       expect((await readStripeBinding(org.orgId)).stripeCustomerId).toBeNull()
     })
 
-    test('webhook assinado de checkout concluído ativa o Pro com a assinatura do Stripe', async ({
+    test('webhook assinado de checkout concluído ativa o Pro na unidade paga', async ({
       authedPage,
       org,
       request,
@@ -106,7 +107,7 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
             object: 'checkout.session',
             client_reference_id: org.orgId,
             customer: null,
-            metadata: {},
+            metadata: { orgId: org.orgId, unitId: String(org.unitIds[0]) },
             mode: 'subscription',
             subscription: `sub_e2e_${org.orgId}`,
           },
@@ -120,7 +121,10 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
       expect(res.status()).toBe(200)
       expect(await res.json()).toEqual({ received: true })
 
-      expect((await readStripeBinding(org.orgId)).tier).toBe('pro')
+      expect(await readUnitBilling(org.orgId, String(org.unitIds[0]))).toEqual({
+        status: 'active',
+        stripeSubscriptionId: `sub_e2e_${org.orgId}`,
+      })
       await authedPage.goto('/settings/billing')
       await expect(authedPage.getByText('Plano Pro')).toBeVisible()
       await expect(authedPage.getByText('Cancela no fim do ciclo')).toBeVisible()
@@ -136,7 +140,7 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
         headers: { 'content-type': 'application/json', 'stripe-signature': 't=1,v1=forged' },
       })
       expect(res.status()).toBe(400)
-      expect((await readStripeBinding(org.orgId)).tier).toBeNull()
+      expect(await readUnitBilling(org.orgId, String(org.unitIds[0]))).toBeNull()
     })
   })
 })

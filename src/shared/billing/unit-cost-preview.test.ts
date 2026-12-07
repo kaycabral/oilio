@@ -1,161 +1,68 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  getOrgBilling: vi.fn(),
-  countBillableUnits: vi.fn(),
+  listUnitPlans: vi.fn(),
   retrieve: vi.fn(),
-  createPreview: vi.fn(),
+  stripePriceId: vi.fn<(tier: string, cycle: string) => string | null>(),
 }))
 
 vi.mock('@/shared/billing/stripe-client', () => ({
-  getStripe: () => ({
-    subscriptions: { retrieve: mocks.retrieve },
-    invoices: { createPreview: mocks.createPreview },
-  }),
+  getStripe: () => ({ prices: { retrieve: mocks.retrieve } }),
 }))
-vi.mock('@/shared/org/billing-read', () => ({ getOrgBilling: mocks.getOrgBilling }))
-vi.mock('@/shared/org/unit-read', () => ({ countBillableUnits: mocks.countBillableUnits }))
-vi.mock('@/shared/billing/stripe-prices', () => ({
-  stripePriceId: vi.fn(() => 'price_units'),
-}))
+vi.mock('@/shared/org/billing-read', () => ({ listUnitPlans: mocks.listUnitPlans }))
+vi.mock('@/shared/billing/stripe-prices', () => ({ stripePriceId: mocks.stripePriceId }))
+vi.mock('@cbrl/log', () => ({ logger: { error: vi.fn() } }))
 
 import { getUnitAdditionCost } from './unit-cost-preview'
 
-function billing(over: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    orgId: 'org-1',
-    tier: 'pro',
-    billingCycle: 'monthly',
-    unitQuantity: 1,
-    stripeSubscriptionId: 'sub_1',
-    ...over,
-  }
-}
-
-function prorationLine(amount: number): Record<string, unknown> {
-  return { amount, parent: { subscription_item_details: { proration: true } } }
-}
-
-function recurringLine(amount: number): Record<string, unknown> {
-  return { amount, parent: { subscription_item_details: { proration: false } } }
-}
+const unit = (billingCycle: string | null) => ({
+  unitId: 'u1',
+  billing: billingCycle ? { billingCycle } : null,
+  plan: { tier: 'pro', paused: false },
+})
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.stripePriceId.mockImplementation((_tier, cycle) => `price_${cycle}`)
 })
 
 describe('getUnitAdditionCost', () => {
-  it('is not charged for an org without a Stripe subscription (free tier)', async () => {
-    mocks.getOrgBilling.mockResolvedValue(billing({ stripeSubscriptionId: null }))
-    mocks.countBillableUnits.mockResolvedValue(0)
+  it('is free for the first unit of an org', async () => {
+    mocks.listUnitPlans.mockResolvedValue([])
     await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: false })
-    expect(mocks.createPreview).not.toHaveBeenCalled()
+    expect(mocks.retrieve).not.toHaveBeenCalled()
   })
 
-  it('is not charged when the next unit is covered by the LIVE Stripe quantity', async () => {
-    mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.countBillableUnits.mockResolvedValue(0)
-    mocks.retrieve.mockResolvedValue({
-      id: 'sub_1',
-      items: { data: [{ id: 'si_1', price: { id: 'price_units' }, quantity: 1 }] },
-    })
-    await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: false })
-    expect(mocks.createPreview).not.toHaveBeenCalled()
-  })
-
-  it('charges when Stripe quantity is behind the local billing row (stale webhook)', async () => {
-    mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 2 }))
-    mocks.countBillableUnits.mockResolvedValue(1)
-    mocks.retrieve.mockResolvedValue({
-      id: 'sub_1',
-      items: { data: [{ id: 'si_1', price: { id: 'price_units' }, quantity: 1 }] },
-    })
-    mocks.createPreview
-      .mockResolvedValueOnce({ currency: 'brl', lines: { data: [recurringLine(4990)] } })
-      .mockResolvedValueOnce({
-        currency: 'brl',
-        lines: { data: [prorationLine(1650), recurringLine(7980)] },
-      })
-    const result = await getUnitAdditionCost('org-1')
-    expect(result.charged).toBe(true)
-  })
-
-  it('targets the units subscription item by price id, not items[0]', async () => {
-    mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.countBillableUnits.mockResolvedValue(1)
-    mocks.retrieve.mockResolvedValue({
-      id: 'sub_1',
-      items: {
-        data: [
-          { id: 'si_addon', price: { id: 'price_addon' }, quantity: 1 },
-          { id: 'si_units', price: { id: 'price_units' }, quantity: 1 },
-        ],
-      },
-    })
-    mocks.createPreview
-      .mockResolvedValueOnce({ currency: 'brl', lines: { data: [recurringLine(4990)] } })
-      .mockResolvedValueOnce({
-        currency: 'brl',
-        lines: { data: [prorationLine(1650), recurringLine(7980)] },
-      })
-    await getUnitAdditionCost('org-1')
-    expect(mocks.createPreview).toHaveBeenNthCalledWith(2, {
-      subscription: 'sub_1',
-      subscription_details: {
-        items: [{ id: 'si_units', quantity: 2 }],
-        proration_behavior: 'create_prorations',
-      },
-    })
-  })
-
-  it('previews delta-proration, monthly delta and new total for an additional unit', async () => {
-    mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.countBillableUnits.mockResolvedValue(1)
-    mocks.retrieve.mockResolvedValue({
-      id: 'sub_1',
-      items: { data: [{ id: 'si_1', price: { id: 'price_units' }, quantity: 1 }] },
-    })
-    mocks.createPreview
-      .mockResolvedValueOnce({
-        currency: 'brl',
-        lines: { data: [prorationLine(500), recurringLine(4990)] },
-      })
-      .mockResolvedValueOnce({
-        currency: 'brl',
-        lines: { data: [prorationLine(500), prorationLine(1650), recurringLine(7980)] },
-      })
+  it('costs one monthly Pro plan next to an existing unit', async () => {
+    mocks.listUnitPlans.mockResolvedValue([unit(null)])
+    mocks.retrieve.mockResolvedValue({ unit_amount: 12400, currency: 'brl' })
 
     await expect(getUnitAdditionCost('org-1')).resolves.toEqual({
       charged: true,
-      preview: {
-        prorationCents: 1650,
-        newMonthlyDeltaCents: 2990,
-        newTotalMonthlyCents: 7980,
-        currency: 'brl',
-      },
+      preview: { monthlyCents: 12400, currency: 'brl' },
     })
-    expect(mocks.createPreview).toHaveBeenNthCalledWith(2, {
-      subscription: 'sub_1',
-      subscription_details: {
-        items: [{ id: 'si_1', quantity: 2 }],
-        proration_behavior: 'create_prorations',
-      },
+    expect(mocks.retrieve).toHaveBeenCalledWith('price_monthly')
+  })
+
+  it('follows the cycle the org already pays and shows it per month', async () => {
+    mocks.listUnitPlans.mockResolvedValue([unit('annual')])
+    mocks.retrieve.mockResolvedValue({ unit_amount: 120000, currency: 'brl' })
+
+    await expect(getUnitAdditionCost('org-1')).resolves.toEqual({
+      charged: true,
+      preview: { monthlyCents: 10000, currency: 'brl' },
     })
   })
 
-  it('degrades to a null preview when Stripe is unavailable and the local row says charged (AC-17)', async () => {
-    mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.countBillableUnits.mockResolvedValue(1)
-    mocks.retrieve.mockRejectedValue(new Error('stripe down'))
-
+  it('is charged without an amount when the price is unknown or Stripe fails', async () => {
+    mocks.listUnitPlans.mockResolvedValue([unit(null)])
+    mocks.stripePriceId.mockReturnValueOnce(null)
     await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: true, preview: null })
-  })
 
-  it('stays uncharged on Stripe failure when the local row says covered', async () => {
-    mocks.getOrgBilling.mockResolvedValue(billing({ unitQuantity: 1 }))
-    mocks.countBillableUnits.mockResolvedValue(0)
-    mocks.retrieve.mockRejectedValue(new Error('stripe down'))
+    mocks.retrieve.mockResolvedValueOnce({ unit_amount: null, currency: 'brl' })
+    await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: true, preview: null })
 
-    await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: false })
+    mocks.retrieve.mockRejectedValueOnce(new Error('stripe down'))
+    await expect(getUnitAdditionCost('org-1')).resolves.toEqual({ charged: true, preview: null })
   })
 })

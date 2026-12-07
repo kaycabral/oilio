@@ -66,18 +66,6 @@ export async function seedCbrl(): Promise<void> {
     now,
   })
 
-  // Assinatura Oilio: cbrl dogfoods its own product on Avançado (single unit →
-  // unitQuantity 1), so every paid surface is unlocked while it operates.
-  await seedOrgBilling({
-    orgId: ORG_ID,
-    orgName: 'cbrl',
-    tier: 'pro',
-    billingCycle: 'monthly',
-    unitQuantity: 1,
-    actorId: OWNER.uid,
-    now,
-  })
-
   // — Single unit (the company HQ), where every fixed cost is anchored —
   await seedUnit(
     buildUnit(UNIT_MATRIZ, ORG_ID, now, {
@@ -88,6 +76,18 @@ export async function seedCbrl(): Promise<void> {
     }),
     OWNER.uid,
   )
+
+  // Assinatura Oilio: cbrl dogfoods its own product on Pro, so every paid
+  // surface is unlocked while it operates.
+  await seedOrgBilling({
+    orgId: ORG_ID,
+    orgName: 'cbrl',
+    tier: 'pro',
+    billingCycle: 'monthly',
+    unitIds: [UNIT_MATRIZ],
+    actorId: OWNER.uid,
+    now,
+  })
 
   // — Catalog = the Oilio plans cbrl sells (subscription plans) —
   const proMensal = buildSubscriptionPlan(PLAN_PRO_MENSAL, ORG_ID, now, {

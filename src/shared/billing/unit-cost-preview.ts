@@ -1,80 +1,37 @@
 import { getStripe } from '@/shared/billing/stripe-client'
 import { stripePriceId } from '@/shared/billing/stripe-prices'
-import { getOrgBilling } from '@/shared/org/billing-read'
-import { countBillableUnits } from '@/shared/org/unit-read'
+import { listUnitPlans } from '@/shared/org/billing-read'
 import { logger } from '@cbrl/log'
 import 'server-only'
-import type Stripe from 'stripe'
 
 export type UnitCostPreview = {
-  prorationCents: number
-  newMonthlyDeltaCents: number
-  newTotalMonthlyCents: number
+  monthlyCents: number
   currency: string
 }
 
 export type UnitAdditionCost =
   { charged: false } | { charged: true; preview: UnitCostPreview | null }
 
-function isProrationLine(line: Stripe.InvoiceLineItem): boolean {
-  return line.parent?.subscription_item_details?.proration === true
-}
-
-function recurringTotalCents(invoice: Stripe.Response<Stripe.Invoice>): number {
-  return invoice.lines.data
-    .filter((line) => !isProrationLine(line))
-    .reduce((sum, line) => sum + line.amount, 0)
-}
-
+/** @remarks
+ * Every unit of a multi-unit org has its own Pro subscription (#240): a new
+ * unit next to an existing one costs one more Pro plan, paid from the unit's
+ * payment notice. The first unit of an org costs nothing.
+ */
 export async function getUnitAdditionCost(orgId: string): Promise<UnitAdditionCost> {
-  const billing = await getOrgBilling(orgId)
-  if (!billing.stripeSubscriptionId) return { charged: false }
+  const units = await listUnitPlans(orgId)
+  if (units.length === 0) return { charged: false }
 
-  const nextQuantity = (await countBillableUnits(orgId)) + 1
-  const projectedCharged = nextQuantity > billing.unitQuantity
+  const cycle = units.find((u) => u.billing?.billingCycle)?.billing?.billingCycle ?? 'monthly'
+  const priceId = stripePriceId('pro', cycle)
+  if (!priceId) return { charged: true, preview: null }
 
   try {
-    const stripe = getStripe()
-    const subscription = await stripe.subscriptions.retrieve(billing.stripeSubscriptionId)
-    const unitPriceId = billing.billingCycle
-      ? stripePriceId(billing.tier, billing.billingCycle)
-      : null
-    const item =
-      subscription.items.data.find((i) => i.price.id === unitPriceId) ?? subscription.items.data[0]
-    if (!item) return { charged: true, preview: null }
-
-    const currentQuantity = item.quantity ?? billing.unitQuantity
-    if (nextQuantity <= currentQuantity) return { charged: false }
-
-    const [current, next] = await Promise.all([
-      stripe.invoices.createPreview({ subscription: subscription.id }),
-      stripe.invoices.createPreview({
-        subscription: subscription.id,
-        subscription_details: {
-          items: [{ id: item.id, quantity: nextQuantity }],
-          proration_behavior: 'create_prorations',
-        },
-      }),
-    ])
-
-    const prorationTotal = (invoice: Stripe.Response<Stripe.Invoice>): number =>
-      invoice.lines.data.filter(isProrationLine).reduce((sum, line) => sum + line.amount, 0)
-
-    const prorationCents = prorationTotal(next) - prorationTotal(current)
-    const newTotalMonthlyCents = recurringTotalCents(next)
-    const newMonthlyDeltaCents = newTotalMonthlyCents - recurringTotalCents(current)
-
-    return {
-      charged: true,
-      preview: {
-        prorationCents,
-        newMonthlyDeltaCents,
-        newTotalMonthlyCents,
-        currency: next.currency,
-      },
-    }
+    const price = await getStripe().prices.retrieve(priceId)
+    if (price.unit_amount === null) return { charged: true, preview: null }
+    const monthlyCents = cycle === 'annual' ? Math.round(price.unit_amount / 12) : price.unit_amount
+    return { charged: true, preview: { monthlyCents, currency: price.currency } }
   } catch (err) {
     logger.error('failed', { scope: 'getUnitAdditionCost', orgId, err })
-    return projectedCharged ? { charged: true, preview: null } : { charged: false }
+    return { charged: true, preview: null }
   }
 }
