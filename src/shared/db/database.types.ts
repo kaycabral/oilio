@@ -1246,6 +1246,9 @@ isOneToOne: false
 "update_customer":
 { Args: { "p_birth_date"?: string,"p_customer_id": string,"p_mobile": string,"p_name": string,"p_org_id": string }; Returns: undefined
                            },
+"update_customer_profile":
+{ Args: { "p_address": Json,"p_customer_id": string,"p_email": string,"p_org_id": string,"p_tax_id": string }; Returns: undefined
+                           },
 "update_org_role":
 { Args: { "p_description": string,"p_name": string,"p_org_id": string,"p_permissions": Json,"p_role_id": string }; Returns: undefined
                            }

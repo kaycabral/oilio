@@ -1,6 +1,10 @@
 'use server'
 
 import { isUnitPubliclyLive, parseBirthDate } from '@/domain'
+import {
+  parseCustomerProfile,
+  type CustomerProfileInput,
+} from '@/features/customers/core/customer-profile'
 import { generateInviteToken } from '@/features/invites/adapters/invite-token'
 import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { sessionDb } from '@/shared/db/client'
@@ -10,6 +14,7 @@ import {
   isInsufficientPrivilege,
   isUniqueViolation,
 } from '@/shared/db/errors'
+import { toJsonOrNull } from '@/shared/db/mappers/json'
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
@@ -250,5 +255,35 @@ export async function deleteCustomer(customerId: string): Promise<CustomerMutati
     return { ok: false, error: messageForCategory(classifyError(err)) }
   }
   revalidatePath('/customers')
+  return { ok: true }
+}
+
+export async function updateCustomerProfile(
+  customerId: string,
+  input: CustomerProfileInput,
+): Promise<CustomerMutationResult> {
+  const r = await guardCapability('canManageCustomers')
+  if (!r.ok) return r
+  if (!customerId) return { ok: false, error: 'Cliente inválido' }
+
+  const parsed = parseCustomerProfile(input)
+  if (!parsed.ok) return parsed
+
+  const db = await sessionDb()
+  const { error } = await db.rpc('update_customer_profile', {
+    p_org_id: r.ctx.membership.orgId,
+    p_customer_id: customerId,
+    p_email: parsed.profile.email ?? '',
+    p_tax_id: parsed.profile.taxId ?? '',
+    p_address: toJsonOrNull(parsed.profile.address),
+  })
+  if (error) {
+    if (isInsufficientPrivilege(error)) {
+      return { ok: false, error: 'Esse cliente tem conta própria e mantém os próprios dados.' }
+    }
+    return { ok: false, error: messageForCategory(classifyError(error)) }
+  }
+
+  revalidatePath(`/customers/${customerId}`)
   return { ok: true }
 }

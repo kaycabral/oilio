@@ -23,10 +23,12 @@ export function AddressFields({
   defaults,
   simplified = false,
   numberRequired = false,
+  optional = false,
 }: {
   defaults?: Address | null
   simplified?: boolean
   numberRequired?: boolean
+  optional?: boolean
 }) {
   const uid = useId()
   const [postalCode, setPostalCode] = useState(defaults?.postalCode ?? '')
@@ -53,7 +55,7 @@ export function AddressFields({
       <FieldLegend>Endereço</FieldLegend>
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor={`${uid}-addr-cep`} required>
+          <FieldLabel htmlFor={`${uid}-addr-cep`} required={!optional}>
             CEP
           </FieldLabel>
           <Input
@@ -63,7 +65,7 @@ export function AddressFields({
             onChange={(e) => setPostalCode(e.target.value)}
             inputMode="numeric"
             placeholder="00000-000"
-            required
+            required={!optional}
             maxLength={9}
           />
           {(() => {
@@ -103,6 +105,7 @@ export function AddressFields({
               setStreet={setStreet}
               defaults={defaults ?? null}
               numberRequired={numberRequired}
+              fieldsRequired={!optional}
             />
           )
         })()}
@@ -193,6 +196,7 @@ function FullBody({
   setStreet,
   defaults,
   numberRequired,
+  fieldsRequired,
 }: {
   state: string
   setState: (v: string) => void
@@ -204,13 +208,14 @@ function FullBody({
   setStreet: (v: string) => void
   defaults: Address | null
   numberRequired: boolean
+  fieldsRequired: boolean
 }) {
   const uid = useId()
   return (
     <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <Field>
-          <FieldLabel htmlFor={`${uid}-addr-state`} required>
+          <FieldLabel htmlFor={`${uid}-addr-state`} required={fieldsRequired}>
             Estado
           </FieldLabel>
           <Input
@@ -218,11 +223,11 @@ function FullBody({
             name="state"
             value={state}
             onChange={(e) => setState(e.target.value)}
-            required
+            required={fieldsRequired}
           />
         </Field>
         <Field className="md:col-span-3">
-          <FieldLabel htmlFor={`${uid}-addr-city`} required>
+          <FieldLabel htmlFor={`${uid}-addr-city`} required={fieldsRequired}>
             Cidade
           </FieldLabel>
           <Input
@@ -230,13 +235,13 @@ function FullBody({
             name="city"
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            required
+            required={fieldsRequired}
           />
         </Field>
       </div>
 
       <Field>
-        <FieldLabel htmlFor={`${uid}-addr-neighborhood`} required>
+        <FieldLabel htmlFor={`${uid}-addr-neighborhood`} required={fieldsRequired}>
           Bairro
         </FieldLabel>
         <Input
@@ -244,12 +249,12 @@ function FullBody({
           name="neighborhood"
           value={neighborhood}
           onChange={(e) => setNeighborhood(e.target.value)}
-          required
+          required={fieldsRequired}
         />
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={`${uid}-addr-street`} required>
+        <FieldLabel htmlFor={`${uid}-addr-street`} required={fieldsRequired}>
           Logradouro
         </FieldLabel>
         <Input
@@ -257,7 +262,7 @@ function FullBody({
           name="street"
           value={street}
           onChange={(e) => setStreet(e.target.value)}
-          required
+          required={fieldsRequired}
         />
       </Field>
 

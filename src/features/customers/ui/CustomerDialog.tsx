@@ -1,12 +1,15 @@
 'use client'
 
+import { AddressFields } from '@/components/address-fields'
 import { PhoneInput } from '@/components/PhoneInput'
 import { isUnitPubliclyLive, type Customer } from '@/domain'
 import {
   issueCustomerInvite,
   registerWalkInCustomer,
   updateCustomer,
+  updateCustomerProfile,
 } from '@/features/customers/adapters/customers.actions'
+import { formatCustomerCpf, type CustomerProfile } from '@/features/customers/core/customer-profile'
 import { buildClientInviteWhatsapp } from '@/shared/invite/client-invite'
 import { useOrg } from '@/shared/org/org-context'
 import { resolveBaseUrlClient } from '@/shared/site-url-client'
@@ -35,10 +38,12 @@ export function CustomerDialog({
   open,
   onOpenChange,
   customer,
+  profile,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   customer?: Customer
+  profile?: CustomerProfile
 }) {
   const isEdit = customer !== undefined
   const [name, setName] = useState(customer?.name ?? '')
@@ -50,6 +55,8 @@ export function CustomerDialog({
   const nameId = useId()
   const mobileId = useId()
   const birthId = useId()
+  const emailId = useId()
+  const taxId = useId()
 
   const { org, user, units, activeUnitId } = useOrg()
   const activeUnit = units.find((u) => u.id === activeUnitId) ?? null
@@ -71,7 +78,7 @@ export function CustomerDialog({
     onOpenChange(next)
   }
 
-  function onSubmit(): void {
+  function onSubmit(data: FormData): void {
     setError(null)
     startTransition(async () => {
       const input = { name, mobile, birthDate }
@@ -81,6 +88,29 @@ export function CustomerDialog({
       if (!res.ok) {
         setError(res.error)
         return
+      }
+      if (isEdit && profile) {
+        const text = (key: string) => {
+          const value = data.get(key)
+          return typeof value === 'string' ? value : ''
+        }
+        const saved = await updateCustomerProfile(customer.id, {
+          email: text('email'),
+          taxId: text('taxId'),
+          address: {
+            postalCode: text('postalCode'),
+            state: text('state'),
+            city: text('city'),
+            neighborhood: text('neighborhood'),
+            street: text('street'),
+            number: text('number'),
+            complement: text('complement'),
+          },
+        })
+        if (!saved.ok) {
+          setError(saved.error)
+          return
+        }
       }
       toast.success(isEdit ? 'Cliente atualizado' : 'Cliente cadastrado')
       handleOpenChange(false)
@@ -208,6 +238,36 @@ export function CustomerDialog({
           max={todayIso()}
         />
       </Field>
+
+      {isEdit && profile ? (
+        <>
+          <Field>
+            <FieldLabel htmlFor={emailId}>E-mail</FieldLabel>
+            <Input
+              id={emailId}
+              name="email"
+              type="email"
+              autoComplete="off"
+              inputMode="email"
+              placeholder="Opcional"
+              defaultValue={profile.email ?? ''}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={taxId}>CPF</FieldLabel>
+            <Input
+              id={taxId}
+              name="taxId"
+              autoComplete="off"
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              maxLength={14}
+              defaultValue={formatCustomerCpf(profile.taxId) ?? ''}
+            />
+          </Field>
+          <AddressFields defaults={profile.address} optional />
+        </>
+      ) : null}
 
       {error ? <FieldError>{error}</FieldError> : null}
     </CreateDialog>

@@ -3,7 +3,7 @@
 -- existing one, never touches a customer with their own account, and importing
 -- the same source again completes instead of duplicating.
 BEGIN;
-SELECT plan(17);
+SELECT plan(20);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, mobile, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, NULL, true, now(), now(), now()),
@@ -79,6 +79,25 @@ INSERT INTO public.data_imports (org_id, id, source, entity, status, plan, summa
 VALUES ('org', 'imp3', 'cashbarber', 'customers', 'preview', '[]', '{}', 'owner');
 SELECT public.discard_data_import('org', 'imp3');
 SELECT is((SELECT status FROM public.data_imports WHERE id = 'imp3'), 'discarded', 'the owner discards a preview');
+
+SELECT pg_temp.act_as('manager');
+SELECT public.update_customer_profile('org', 'c_walkin', 'novo@email.t', '52998224725',
+  '{"postalCode":"69000000","state":"AM","city":"Manaus","neighborhood":"Centro","street":"Rua A","number":"10","complement":null}');
+RESET ROLE;
+SELECT is((SELECT row(email, tax_identity->>'taxId', address->>'city')::text FROM public.users WHERE uid = 'walkin'),
+  row('novo@email.t', '52998224725', 'Manaus')::text, 'whoever manages customers edits e-mail, CPF and address');
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act_as('manager');
+SELECT public.update_customer_profile('org', 'c_walkin', '', '', NULL);
+RESET ROLE;
+SELECT is((SELECT row(email, tax_identity, address)::text FROM public.users WHERE uid = 'walkin'),
+  row(NULL::text, NULL::jsonb, NULL::jsonb)::text, 'empty values clear the profile');
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act_as('manager');
+SELECT throws_ok($$SELECT public.update_customer_profile('org', 'c_claimed', 'x@t', '', NULL)$$,
+  '42501', NULL, 'a customer with their own account keeps their own data');
 
 SELECT * FROM finish();
 ROLLBACK;

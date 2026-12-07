@@ -17,6 +17,7 @@ import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Avatar, AvatarFallback, AvatarImage, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { UserPlus, Users } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
 import { CustomerDialog } from './CustomerDialog'
 
@@ -111,6 +112,7 @@ export function CustomersList({
       <List
         items={pageItems}
         getKey={(c) => c.id}
+        linkComponent={Link}
         isFiltered={isFiltered}
         header={header}
         pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
@@ -157,6 +159,8 @@ export function CustomersList({
                 c.name
               ),
             description: c.mobile ? formatBrazilPhone(c.mobile) : undefined,
+            href: `/customers/${c.id}`,
+            linkLabel: c.name,
             actions: (
               <>
                 <RowActions actions={actions} label={`Ações de ${c.name}`} />

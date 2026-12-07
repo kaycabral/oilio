@@ -196,3 +196,39 @@ $$;
 REVOKE ALL ON FUNCTION public.apply_customer_import(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.apply_customer_import(text, text) TO authenticated;
 REVOKE ALL ON FUNCTION private.import_target_mobile(text, text, text) FROM PUBLIC;
+
+-- The establishment completes the profile of a customer it registered: e-mail,
+-- CPF and address. A customer with an account manages their own profile.
+CREATE FUNCTION public.update_customer_profile(
+  p_org_id text, p_customer_id text, p_email text, p_tax_id text, p_address jsonb)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  target text;
+  target_claimed timestamptz;
+BEGIN
+  IF NOT private.can(p_org_id, 'canManageCustomers') THEN
+    RAISE EXCEPTION 'canManageCustomers required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT c.user_id, u.claimed_at INTO target, target_claimed
+  FROM public.customers c JOIN public.users u ON u.uid = c.user_id
+  WHERE c.org_id = p_org_id AND c.id = p_customer_id AND c.deactivated_at IS NULL;
+  IF target IS NULL THEN
+    RAISE EXCEPTION 'customer not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF target_claimed IS NOT NULL THEN
+    RAISE EXCEPTION 'customer manages their own profile' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.users SET
+    email = nullif(btrim(p_email), ''),
+    tax_identity = CASE WHEN nullif(p_tax_id, '') IS NULL THEN NULL
+      ELSE jsonb_build_object('kind', 'individual', 'taxId', p_tax_id) END,
+    address = nullif(p_address, 'null'::jsonb),
+    updated_at = now()
+  WHERE uid = target;
+END
+$$;
+REVOKE ALL ON FUNCTION public.update_customer_profile(text, text, text, text, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.update_customer_profile(text, text, text, text, jsonb) TO authenticated;
