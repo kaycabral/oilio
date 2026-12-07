@@ -27,9 +27,11 @@ const SETTINGS_ENTRY_HASH = settingsHash('account')
 
 export function AppShell({
   user,
+  banner,
   children,
 }: {
   user: { name: string | null; secondary: string | null; avatarUrl: string | null }
+  banner?: React.ReactNode
   children: React.ReactNode
 }) {
   const pathname = usePathname()
@@ -73,6 +75,7 @@ export function AppShell({
           />
         }
       >
+        {banner}
         {switching ? <RouteSkeleton pathname={pathname} /> : children}
         <SettingsModal />
         <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />

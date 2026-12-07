@@ -72,7 +72,6 @@ type BillingPanelProps = {
   canManageBilling: boolean
   paymentMethod: PaymentMethodSummary | null
   invoices: InvoiceSummary[]
-  billingPaused?: boolean
 }
 
 function formatDate(iso: string | null): string | null {
@@ -116,7 +115,6 @@ export function BillingPanel({
   canManageBilling,
   paymentMethod,
   invoices,
-  billingPaused = false,
 }: BillingPanelProps) {
   const [pending, startTransition] = useTransition()
   const [cycle, setCycle] = useState<BillingCycle>(billingCycle ?? 'annual')
@@ -139,17 +137,6 @@ export function BillingPanel({
       const res = await manageBilling()
       if (!res.ok) toast.error(res.error)
     })
-  }
-
-  if (billingPaused) {
-    return (
-      <SettingsGroup title="Plano">
-        <SettingsItem
-          label="Período de teste"
-          description="Você tem acesso a todos os recursos do Oilio sem custo durante o período de teste."
-        />
-      </SettingsGroup>
-    )
   }
 
   if (!isPaid) {

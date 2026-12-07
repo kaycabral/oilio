@@ -15,13 +15,13 @@ const mocks = vi.hoisted(() => ({
   customersSearch: vi.fn<() => Promise<{ data: Array<{ id: string }> }>>(),
   checkoutCreate: vi.fn<(arg: Record<string, unknown>) => Promise<{ url: string | null }>>(),
   portalCreate: vi.fn(),
+  invoicesList: vi.fn<() => Promise<{ data: Array<{ hosted_invoice_url: string | null }> }>>(),
   requireEnv: vi.fn(() => 'https://app.oilio.test'),
 }))
 
 vi.mock('@/shared/org/membership', () => ({ guardCapability: mocks.guardCapability }))
 vi.mock('@/shared/org/billing-read', () => ({
   getOrgBilling: mocks.getOrgBilling,
-  isBillingEnabled: () => process.env.BILLING_ENABLED !== 'false',
 }))
 vi.mock('@/shared/org/unit-read', () => ({ countBillableUnits: mocks.countBillableUnits }))
 vi.mock('@/shared/billing/stripe-prices', () => ({ stripePriceId: mocks.stripePriceId }))
@@ -31,6 +31,7 @@ vi.mock('@/shared/billing/stripe-client', () => ({
   getStripe: () => ({
     customers: { create: mocks.customersCreate, search: mocks.customersSearch },
     checkout: { sessions: { create: mocks.checkoutCreate } },
+    invoices: { list: mocks.invoicesList },
     billingPortal: { sessions: { create: mocks.portalCreate } },
   }),
 }))
@@ -40,7 +41,7 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
-import { manageBilling, startCheckout } from './checkout.actions'
+import { manageBilling, payNow, startCheckout } from './checkout.actions'
 
 function form(fields: Record<string, string>): FormData {
   const fd = new FormData()
@@ -204,7 +205,7 @@ describe('startCheckout', () => {
       allow_promotion_codes: true,
       client_reference_id: 'org-1',
       subscription_data: { metadata: { orgId: 'org-1' } },
-      success_url: 'https://app.oilio.test/agenda#settings/billing',
+      success_url: 'https://app.oilio.test/agenda?pagamento=1',
       cancel_url: 'https://app.oilio.test/agenda#settings/billing',
     })
     expect(arg).not.toHaveProperty('payment_method_types')
@@ -236,6 +237,48 @@ describe('startCheckout', () => {
     const res = await startCheckout(form({ tier: 'pro', cycle: 'monthly' }))
 
     expect(res).toEqual({ ok: false, error: 'Falha ao iniciar o checkout' })
+  })
+})
+
+describe('payNow', () => {
+  it('is gated on canManageBilling', async () => {
+    mocks.guardCapability.mockResolvedValue({ ok: false, error: 'Apenas o dono' })
+
+    expect(await payNow()).toEqual({ ok: false, error: 'Apenas o dono' })
+    expect(mocks.getOrgBilling).not.toHaveBeenCalled()
+  })
+
+  it('sends a past-due subscription to its open invoice on Stripe', async () => {
+    mocks.guardCapability.mockResolvedValue(ownerCtx())
+    mocks.getOrgBilling.mockResolvedValue(
+      billing({ tier: 'pro', stripeCustomerId: 'cus_1', stripeSubscriptionId: 'sub_1' }),
+    )
+    mocks.invoicesList.mockResolvedValue({
+      data: [{ hosted_invoice_url: 'https://invoice.stripe/i' }],
+    })
+
+    await expect(payNow()).rejects.toThrow('NEXT_REDIRECT:https://invoice.stripe/i')
+    expect(mocks.invoicesList).toHaveBeenCalledWith({
+      customer: 'cus_1',
+      subscription: 'sub_1',
+      status: 'open',
+      limit: 1,
+    })
+    expect(mocks.checkoutCreate).not.toHaveBeenCalled()
+  })
+
+  it('opens a Pro checkout at the last cycle when there is no subscription to recover', async () => {
+    mocks.guardCapability.mockResolvedValue(ownerCtx())
+    mocks.getOrgBilling.mockResolvedValue(
+      billing({ stripeCustomerId: 'cus_1', stripeSubscriptionId: null, billingCycle: 'annual' }),
+    )
+    mocks.stripePriceId.mockReturnValue('price_pro_annual')
+    mocks.countBillableUnits.mockResolvedValue(2)
+    mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/x' })
+
+    await expect(payNow()).rejects.toThrow('NEXT_REDIRECT:https://checkout.stripe/x')
+    expect(mocks.stripePriceId).toHaveBeenCalledWith('pro', 'annual')
+    expect(mocks.checkoutCreate.mock.calls[0]?.[0]).not.toHaveProperty('payment_method_types')
   })
 })
 

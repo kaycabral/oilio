@@ -657,14 +657,14 @@ isOneToOne: false
                   ]
                 },"org_billing": {
                   Row: {
-                    "billing_cycle": string | null,"cancel_at_period_end": boolean,"created_at": string,"current_period_end": string | null,"id": string,"org_id": string,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"tier": string,"unit_quantity": number,"updated_at": string
+                    "billing_cycle": string | null,"cancel_at_period_end": boolean,"created_at": string,"current_period_end": string | null,"id": string,"org_id": string,"payment_due_since": string | null,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"tier": string,"unit_quantity": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_cycle"?: string | null,"cancel_at_period_end"?: boolean,"created_at": string,"current_period_end"?: string | null,"id": string,"org_id": string,"status": string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier": string,"unit_quantity"?: number,"updated_at": string
+                    "billing_cycle"?: string | null,"cancel_at_period_end"?: boolean,"created_at": string,"current_period_end"?: string | null,"id": string,"org_id": string,"payment_due_since"?: string | null,"status": string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier": string,"unit_quantity"?: number,"updated_at": string
                   }
                   Update: {
-                    "billing_cycle"?: string | null,"cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"org_id"?: string,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier"?: string,"unit_quantity"?: number,"updated_at"?: string
+                    "billing_cycle"?: string | null,"cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"org_id"?: string,"payment_due_since"?: string | null,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier"?: string,"unit_quantity"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {

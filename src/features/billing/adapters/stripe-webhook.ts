@@ -1,3 +1,4 @@
+import { nextPaymentDueSince } from '@/domain/billing/standing'
 import type { OrgBillingStatus, StoredOrgBilling } from '@/domain/types/org-billing'
 import { tierFromPriceId } from '@/shared/billing/stripe-prices'
 import type { OilioClient } from '@/shared/db/client'
@@ -101,9 +102,11 @@ async function applyChanges(
 ): Promise<void> {
   const existing = await loadBilling(db, orgId)
   const now = new Date().toISOString()
+  const status = changes.status ?? existing.status
   await saveBilling(db, {
     ...existing,
     ...changes,
+    paymentDueSince: nextPaymentDueSince(existing.paymentDueSince, status, now),
     id: orgId,
     orgId,
     createdAt: existing.createdAt || now,

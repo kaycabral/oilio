@@ -9,7 +9,7 @@ vi.mock('@/shared/db/client', async () => {
   return { sessionDb: () => Promise.resolve(fakeDb(() => mocks.readRows())) }
 })
 
-import { freeOrgBilling, getOrgBilling, getOrgTier } from './billing-read'
+import { freeOrgBilling, getOrgBilling, getOrgBillingStanding, getOrgTier } from './billing-read'
 
 function billingRow(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -24,6 +24,7 @@ function billingRow(over: Record<string, unknown> = {}): Record<string, unknown>
     stripe_subscription_id: 'sub_123',
     current_period_end: '2026-08-01T00:00:00.000Z',
     cancel_at_period_end: false,
+    payment_due_since: null,
     created_at: '2026-06-01T00:00:00.000Z',
     updated_at: '2026-07-01T00:00:00.000Z',
     ...over,
@@ -115,20 +116,17 @@ describe('getOrgTier', () => {
   })
 })
 
-describe('BILLING_ENABLED=false (billing paused)', () => {
-  it('grants every org the complimentary Pro tier without touching the DB', async () => {
-    vi.stubEnv('BILLING_ENABLED', 'false')
-    try {
-      const billing = await getOrgBilling('org-1')
-      expect(billing).toMatchObject({
-        tier: 'pro',
-        stripeCustomerId: null,
-        stripeSubscriptionId: null,
-      })
-      expect(await getOrgTier('org-1')).toBe('pro')
-      expect(mocks.readRows).not.toHaveBeenCalled()
-    } finally {
-      vi.unstubAllEnvs()
-    }
+describe('getOrgTier with a payment due', () => {
+  const daysAgo = (d: number) => new Date(Date.now() - d * 24 * 60 * 60 * 1000).toISOString()
+
+  it('keeps the paid tier during the grace period', async () => {
+    mocks.readRows.mockResolvedValue([billingRow({ payment_due_since: daysAgo(10) })])
+    expect(await getOrgTier('org-1')).toBe('pro')
+  })
+
+  it('pauses to Free once the grace period ends', async () => {
+    mocks.readRows.mockResolvedValue([billingRow({ payment_due_since: daysAgo(15) })])
+    expect(await getOrgTier('org-1')).toBe('free')
+    expect((await getOrgBillingStanding('org-1')).phase).toBe('restricted')
   })
 })

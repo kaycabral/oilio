@@ -135,6 +135,7 @@ export async function seedOrgBilling(args: {
           stripeSubscriptionId: live?.stripeSubscriptionId ?? null,
           currentPeriodEnd: live?.currentPeriodEnd ?? null,
           cancelAtPeriodEnd: live?.cancelAtPeriodEnd ?? false,
+          paymentDueSince: null,
           createdAt: now,
           updatedAt: now,
         }),

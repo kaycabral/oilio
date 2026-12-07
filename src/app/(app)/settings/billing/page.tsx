@@ -2,7 +2,7 @@ import { BillingPanel } from '@/features/billing/ui/BillingPanel'
 import { settingsSectionMeta } from '@/features/settings/core/settings-sections'
 import { getDefaultPaymentMethod, listRecentInvoices } from '@/shared/billing/billing-details'
 import { track } from '@/shared/lib/track'
-import { getOrgBilling, isBillingEnabled } from '@/shared/org/billing-read'
+import { getOrgBilling } from '@/shared/org/billing-read'
 import { hasMembershipCapability, requireCapabilityPage } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
 import { countBillableUnits, listUnitsForOrg } from '@/shared/org/unit-read'
@@ -50,7 +50,6 @@ export default async function BillingPage() {
         canManageBilling={hasMembershipCapability(ctx.membership, 'canManageBilling')}
         paymentMethod={paymentMethod}
         invoices={invoices}
-        billingPaused={!isBillingEnabled()}
       />
     </SettingsSection>
   )
