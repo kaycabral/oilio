@@ -5,23 +5,27 @@ import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
 import { settingsHash } from '@/features/settings/core/settings-sections'
 import { openSettings } from '@/features/settings/ui/open-settings'
+import {
+  recentUnits,
+  searchUnits,
+  UNIT_MENU_INLINE_LIMIT,
+} from '@/features/units/core/unit-switcher'
 import { UnitCreateDialog } from '@/features/units/ui/UnitCreateDialog'
+import { useRecentUnitIds } from '@/features/units/ui/use-recent-units'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import {
   Avatar,
   AvatarFallback,
+  DropdownMenuDrill,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   initials,
-  USER_MENU_WIDTH,
+  SearchInput,
 } from '@cbrl/design'
-import { ArrowLeftRight, Plus, Store } from 'lucide-react'
+import { Plus, Store } from 'lucide-react'
 import { createContext, useContext, useState, useTransition, type ReactNode } from 'react'
 
 type OrgMenuActions = { openNewOrg: () => void; openNewUnit: () => void }
@@ -109,11 +113,13 @@ export function OrgUnitMenuItems() {
   const canCreateOrg = actions !== null && membership.permissions.canManageOperators
   const canCreateUnit = actions !== null && operatesCrossUnit(membership)
   const unitNeedsUpgrade = !unitsUnlimited && units.length > 0
+  const { recentIds, remember } = useRecentUnitIds(org.id)
 
   if (!canSwitchOrg && !canSwitchUnit && !canCreateOrg && !canCreateUnit) return null
 
   function onSelectUnit(unitId: string) {
     if (unitId === activeUnitId) return
+    remember(unitId)
     startTransition(() => {
       void setActiveUnit(unitId)
     })
@@ -132,15 +138,14 @@ export function OrgUnitMenuItems() {
         <>
           <DropdownMenuLabel>Unidades</DropdownMenuLabel>
           {units.length > 0 ? (
-            <DropdownMenuRadioGroup value={activeUnitId ?? ''} onValueChange={onSelectUnit}>
-              {units.map((u) => (
-                <DropdownMenuRadioItem key={u.id} value={u.id} disabled={pending || !canSwitchUnit}>
-                  <Store aria-hidden="true" />
-                  <span className="truncate">{u.name}</span>
-                  {dueUnitIds.includes(u.id) ? <UnitDueDot /> : null}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
+            <UnitChoices
+              units={units}
+              recentIds={recentIds}
+              activeUnitId={activeUnitId}
+              dueUnitIds={dueUnitIds}
+              disabled={pending || !canSwitchUnit}
+              onSelect={onSelectUnit}
+            />
           ) : null}
           {canCreateUnit ? (
             <NewUnitItem needsUpgrade={unitNeedsUpgrade} onOpen={() => actions?.openNewUnit()} />
@@ -149,22 +154,16 @@ export function OrgUnitMenuItems() {
         </>
       ) : null}
       {canSwitchOrg ? (
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger disabled={pending}>
-            <ArrowLeftRight aria-hidden="true" />
-            Trocar negócio
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className={USER_MENU_WIDTH}>
-            <DropdownMenuRadioGroup value={org.id} onValueChange={onSelectOrg}>
-              {orgs.map((t) => (
-                <DropdownMenuRadioItem key={t.id} value={t.id}>
-                  <OrgAvatar orgId={t.id} name={t.name} size="sm" />
-                  <span className="truncate">{t.name}</span>
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+        <DropdownMenuDrill label="Trocar negócio" value={org.name}>
+          <DropdownMenuRadioGroup value={org.id} onValueChange={onSelectOrg}>
+            {orgs.map((t) => (
+              <DropdownMenuRadioItem key={t.id} value={t.id} disabled={pending}>
+                <OrgAvatar orgId={t.id} name={t.name} size="sm" />
+                <span className="truncate">{t.name}</span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuDrill>
       ) : null}
       {canCreateOrg ? (
         <DropdownMenuItem variant="highlight" onSelect={() => actions?.openNewOrg()}>
@@ -173,6 +172,66 @@ export function OrgUnitMenuItems() {
         </DropdownMenuItem>
       ) : null}
       {canSwitchOrg || canCreateOrg ? <DropdownMenuSeparator /> : null}
+    </>
+  )
+}
+
+type MenuUnit = { id: string; name: string }
+
+function UnitChoices({
+  units,
+  recentIds,
+  activeUnitId,
+  dueUnitIds,
+  disabled,
+  onSelect,
+}: {
+  units: readonly MenuUnit[]
+  recentIds: readonly string[]
+  activeUnitId: string | null
+  dueUnitIds: readonly string[]
+  disabled: boolean
+  onSelect: (unitId: string) => void
+}) {
+  const [query, setQuery] = useState('')
+  const compact = units.length > UNIT_MENU_INLINE_LIMIT
+  const shown = compact ? recentUnits(units, recentIds, activeUnitId) : units
+  const found = searchUnits(units, query)
+  const radio = (list: readonly MenuUnit[]) => (
+    <DropdownMenuRadioGroup value={activeUnitId ?? ''} onValueChange={onSelect}>
+      {list.map((u) => (
+        <DropdownMenuRadioItem key={u.id} value={u.id} disabled={disabled}>
+          <Store aria-hidden="true" />
+          <span className="truncate">{u.name}</span>
+          {dueUnitIds.includes(u.id) ? <UnitDueDot /> : null}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  )
+  if (!compact) return radio(shown)
+  return (
+    <>
+      {radio(shown)}
+      <DropdownMenuDrill label="Todas as unidades" value={`${units.length} unidades`}>
+        <div className="p-1">
+          <SearchInput
+            aria-label="Buscar unidade"
+            placeholder="Buscar unidade"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onClear={() => setQuery('')}
+            clearLabel="Limpar busca"
+            onKeyDown={(event) => event.stopPropagation()}
+          />
+        </div>
+        {found.length > 0 ? (
+          radio(found)
+        ) : (
+          <DropdownMenuLabel className="text-muted-foreground font-normal">
+            Nenhuma unidade encontrada
+          </DropdownMenuLabel>
+        )}
+      </DropdownMenuDrill>
     </>
   )
 }

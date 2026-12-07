@@ -66,24 +66,8 @@ export function AppShell({
         footer={
           <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
         }
-        mobileAccount={{
-          name: user.name,
-          secondary: user.secondary,
-          avatarUrl: user.avatarUrl,
-          label: 'Configurações',
-          onOpen: () => {
-            openSettings('account')
-          },
-        }}
-        account={
-          <UserMenu
-            name={user.name}
-            secondary={user.secondary}
-            avatarUrl={user.avatarUrl}
-            settings={{ hash: SETTINGS_ENTRY_HASH, label: 'Configurações' }}
-            context={<OrgUnitMenuItems />}
-            align="end"
-          />
+        drawerFooter={
+          <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
         }
       >
         {switching ? <RouteSkeleton pathname={pathname} /> : children}

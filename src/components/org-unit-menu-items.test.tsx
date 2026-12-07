@@ -1,0 +1,86 @@
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@cbrl/design'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { OrgUnitMenuItems } from './org-unit-menu-items'
+
+const NAMES = ['Centro', 'Aldeota', 'Meireles', 'Benfica', 'Fátima', 'Cocó', 'Papicu', 'Varjota']
+
+const setActiveUnit = vi.fn(() => Promise.resolve())
+const setActiveOrg = vi.fn(() => Promise.resolve())
+let ctx: Record<string, unknown> = {}
+
+vi.mock('@/shared/org/org-context', () => ({
+  useOrg: () => ctx,
+  useCapability: () => true,
+}))
+
+function orgContext(unitCount: number, orgCount = 1) {
+  const units = NAMES.slice(0, unitCount).map((name, i) => ({ id: `u${i}`, name }))
+  const orgs = [
+    { id: 'o1', name: 'Barbearia do Zé' },
+    { id: 'o2', name: 'Zé Tattoo Studio' },
+  ].slice(0, orgCount)
+  return {
+    org: orgs[0],
+    orgs,
+    units,
+    activeUnitId: 'u0',
+    unitLocked: false,
+    unitBilling: {},
+    membership: { role: 'owner', unitIds: null, permissions: {} },
+    setActiveUnit,
+    setActiveOrg,
+  }
+}
+
+function renderMenu() {
+  render(
+    <DropdownMenu open>
+      <DropdownMenuTrigger>Conta</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <OrgUnitMenuItems />
+      </DropdownMenuContent>
+    </DropdownMenu>,
+  )
+}
+
+describe('OrgUnitMenuItems', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    setActiveUnit.mockClear()
+    setActiveOrg.mockClear()
+  })
+
+  it('até 5 unidades lista todas direto no menu', () => {
+    ctx = orgContext(3)
+    renderMenu()
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(3)
+    expect(screen.queryByRole('menuitem', { name: /Todas as unidades/ })).not.toBeInTheDocument()
+  })
+
+  it('com mais de 5 mostra 3 recentes e busca as demais em "Todas as unidades"', async () => {
+    const user = userEvent.setup()
+    ctx = orgContext(8)
+    renderMenu()
+    expect(screen.getAllByRole('menuitemradio').map((el) => el.textContent)).toEqual([
+      'Centro',
+      'Aldeota',
+      'Benfica',
+    ])
+    await user.click(screen.getByRole('menuitem', { name: /Todas as unidades/ }))
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar unidade' }), 'fati')
+    await user.click(screen.getByRole('menuitemradio', { name: 'Fátima' }))
+    expect(setActiveUnit).toHaveBeenCalledWith('u4')
+    expect(JSON.parse(window.localStorage.getItem('oilio:recent-units:o1') ?? '[]')).toEqual(['u4'])
+  })
+
+  it('troca de negócio entrando na lista de negócios', async () => {
+    const user = userEvent.setup()
+    ctx = orgContext(2, 2)
+    renderMenu()
+    await user.click(screen.getByRole('menuitem', { name: /^Trocar negócio/ }))
+    await user.click(screen.getByRole('menuitemradio', { name: /Zé Tattoo Studio/ }))
+    expect(setActiveOrg).toHaveBeenCalledWith('o2')
+  })
+})
