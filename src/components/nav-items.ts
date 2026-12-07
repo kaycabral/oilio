@@ -152,7 +152,7 @@ export function getNavSections(
       .filter((item) => canSeeItem(membership, signals, item))
       .map(({ requires: _requires, requiresTier, requiresFlag: _requiresFlag, ...item }) =>
         requiresTier !== undefined && !tierHasCapability(tier, requiresTier)
-          ? { ...item, icon: Lock }
+          ? { ...item, trailingIcon: Lock }
           : item,
       )
     if (items.length === 0) return []

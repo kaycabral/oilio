@@ -2,6 +2,7 @@
 
 import { useOrgMenuActions } from '@/components/org-unit-menu-items'
 import { operatesCrossUnit } from '@/domain'
+import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import {
   loadBillingSection,
   loadImportSection,
@@ -26,7 +27,6 @@ import {
   type SettingsSectionKey,
 } from '@/features/settings/core/settings-sections'
 import { AccountProfile } from '@/features/settings/ui/AccountProfile'
-import { openSettings } from '@/features/settings/ui/open-settings'
 import {
   BillingPanelSection,
   ImportPanel,
@@ -343,13 +343,14 @@ function useUnits() {
   const manage = operatesCrossUnit(membership)
   const canCreate = orgActions !== null && manage
   const needsUpgrade = !unitsUnlimited && units.length > 0
+  const { upgrade } = useUpgradeCheckout()
   return {
     list: units,
     visible: manage,
     manage,
     create: canCreate
       ? () => {
-          if (needsUpgrade) openSettings('billing')
+          if (needsUpgrade) upgrade()
           else orgActions.openNewUnit()
         }
       : null,
