@@ -69,7 +69,7 @@ export function OrderAddItemForm({
         value: optionKey(o),
         label: o.name,
         detail: `${o.kind === 'service' ? 'Serviço' : 'Produto'} · ${formatBRLFromCents(o.priceCents)}${o.measureUnit === DEFAULT_MEASURE_UNIT ? '' : `/${MEASURE_UNIT_SYMBOL[o.measureUnit]}`}`,
-        keywords: o.code ? [o.code] : [],
+        keywords: [o.code, o.barcode].filter((k): k is string => k !== null),
       })),
     [catalogOptions],
   )

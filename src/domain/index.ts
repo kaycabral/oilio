@@ -211,6 +211,7 @@ export {
   CatalogProductItem,
   CatalogServiceItem,
   PublicCatalogItem,
+  catalogSearchFields,
   isCatalogProduct,
   isCatalogService,
   normalizeCatalogItemKind,
@@ -391,6 +392,7 @@ export type {
   AppointmentForOverlap,
   AppointmentInterval,
 } from './utils/appointment-overlap'
+export { matchesSearch, normalizeSearch, searchWords } from './utils/search'
 
 export {
   isItemCoveredBySubscription,

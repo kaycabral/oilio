@@ -4,13 +4,19 @@ import { RouteSkeleton } from '@/components/skeletons/page-skeletons'
 import { UserMenu } from '@/components/user-menu'
 import { unitUsesAgenda } from '@/domain'
 import { NotificationBell } from '@/features/notifications/ui/NotificationBell'
+import { GlobalSearch } from '@/features/search/ui/GlobalSearch'
 import { openSettings } from '@/features/settings/ui/open-settings'
 import { SettingsModal, settingsHash } from '@/features/settings/ui/SettingsModal'
 import { useNewVersionNotice } from '@/hooks/use-new-version-notice'
 import { isFeatureEnabled } from '@/shared/flags'
 import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
-import { AppShell as BaseAppShell, InstallApp, SidebarMenuButton } from '@cbrl/design'
+import {
+  AppShell as BaseAppShell,
+  InstallApp,
+  SidebarMenuButton,
+  useCommandShortcut,
+} from '@cbrl/design'
 import { ChevronsUpDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -38,6 +44,7 @@ export function AppShell({
   const { membership, units, tier, switching } = useOrg()
   const usesAgenda = units.some((u) => unitUsesAgenda(u))
   const sections = getNavSections(membership, { usesAgenda }, tier)
+  const [searchOpen, setSearchOpen] = useCommandShortcut()
   useSettingsShortcut()
   useNewVersionNotice()
 
@@ -52,6 +59,7 @@ export function AppShell({
           </Link>
         )}
         notice={banner}
+        search={{ label: 'Procurar', shortcut: 'Ctrl+K', onSelect: () => setSearchOpen(true) }}
         headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
         footer={
           <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
@@ -78,6 +86,7 @@ export function AppShell({
       >
         {switching ? <RouteSkeleton pathname={pathname} /> : children}
         <SettingsModal />
+        <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} sections={sections} />
         <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />
       </BaseAppShell>
     </OrgMenuProvider>

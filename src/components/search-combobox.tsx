@@ -1,5 +1,6 @@
 'use client'
 
+import { matchesSearch, normalizeSearch, searchWords } from '@/domain'
 import {
   Command,
   CommandEmpty,
@@ -26,13 +27,7 @@ export type SearchComboboxOption = {
 
 const MAX_RESULTS = 50
 
-export function normalizeSearch(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim()
-}
+export { normalizeSearch }
 
 /** @remarks Options matching every word of `query` (accent- and case-insensitive) in the label, detail or keywords; digits also match digits-only keywords, so "9999" finds "(11) 99999-0000". Capped at `limit`. */
 export function filterOptions(
@@ -40,20 +35,13 @@ export function filterOptions(
   query: string,
   limit = MAX_RESULTS,
 ): SearchComboboxOption[] {
-  const words = normalizeSearch(query).split(/\s+/).filter(Boolean)
+  const words = searchWords(query)
   if (words.length === 0) return options.slice(0, limit)
   const matches: SearchComboboxOption[] = []
   for (const option of options) {
-    const haystack = normalizeSearch(
-      [option.label, option.detail ?? '', ...(option.keywords ?? [])].join(' '),
-    )
-    const digits = haystack.replace(/\D/g, '')
-    const hit = words.every((w) => {
-      if (haystack.includes(w)) return true
-      const wordDigits = w.replace(/\D/g, '')
-      return wordDigits.length > 0 && wordDigits === w && digits.includes(wordDigits)
-    })
-    if (hit) matches.push(option)
+    if (matchesSearch(words, [option.label, option.detail, ...(option.keywords ?? [])])) {
+      matches.push(option)
+    }
     if (matches.length >= limit) break
   }
   return matches
