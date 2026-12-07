@@ -1,25 +1,36 @@
+import {
+  FREE_QUOTAS,
+  type FreeLimits,
+  type FreeQuota,
+  quotaReachedMessage,
+} from '@/domain/billing/free-quotas'
 import { isAtLeast } from '@/domain/billing/tiers'
 import { sessionDb } from '@/shared/db/client'
+import { must } from '@/shared/db/query'
 import { getCurrentTier } from '@/shared/org/billing-read'
+import { cache } from 'react'
 import 'server-only'
 
-export const FREE_LIMITS = {
-  customers: 100,
-  catalogItems: 20,
-  categories: 5,
-  plans: 1,
-  subscriptions: 5,
-} as const
+export type { FreeQuota } from '@/domain/billing/free-quotas'
 
-export type FreeQuota = keyof typeof FREE_LIMITS
-
-const QUOTA_ERROR: Record<FreeQuota, string> = {
-  customers: `O plano Grátis permite até ${FREE_LIMITS.customers} clientes. Faça upgrade para o Pro para cadastrar mais.`,
-  catalogItems: `O plano Grátis permite até ${FREE_LIMITS.catalogItems} serviços e produtos. Faça upgrade para o Pro para cadastrar mais.`,
-  categories: `O plano Grátis permite até ${FREE_LIMITS.categories} categorias. Faça upgrade para o Pro para criar mais.`,
-  plans: `O plano Grátis permite ${FREE_LIMITS.plans} plano de assinatura. Faça upgrade para o Pro para criar mais.`,
-  subscriptions: `O plano Grátis permite até ${FREE_LIMITS.subscriptions} assinantes ativos. Faça upgrade para o Pro para adicionar mais.`,
-}
+/** @remarks The Free limits from `free_quotas`, read once per request. */
+export const loadFreeLimits = cache(async (): Promise<FreeLimits> => {
+  const db = await sessionDb()
+  const rows = must(await db.from('free_quotas').select('quota, max_count'))
+  const byQuota = new Map(rows.map((row) => [row.quota, row.max_count]))
+  const read = (quota: FreeQuota): number => {
+    const limit = byQuota.get(quota)
+    if (limit === undefined) throw new Error(`Missing free quota: ${quota}`)
+    return limit
+  }
+  return {
+    customers: read('customers'),
+    catalogItems: read('catalogItems'),
+    categories: read('categories'),
+    plans: read('plans'),
+    subscriptions: read('subscriptions'),
+  }
+})
 
 async function countUsed(orgId: string, quota: FreeQuota): Promise<number> {
   const db = await sessionDb()
@@ -35,7 +46,8 @@ async function countUsed(orgId: string, quota: FreeQuota): Promise<number> {
           .from('customers')
           .select('id', { count: 'exact', head: true })
           .eq('org_id', orgId)
-          .is('archived_at', null),
+          .is('archived_at', null)
+          .is('deactivated_at', null),
       )
     case 'catalogItems':
       return count(
@@ -75,15 +87,23 @@ async function countUsed(orgId: string, quota: FreeQuota): Promise<number> {
 export async function assertFreeQuota(orgId: string, quota: FreeQuota): Promise<string | null> {
   const tier = await getCurrentTier(orgId)
   if (isAtLeast(tier, 'pro')) return null
-  const used = await countUsed(orgId, quota)
-  return used >= FREE_LIMITS[quota] ? QUOTA_ERROR[quota] : null
+  const [used, limits] = await Promise.all([countUsed(orgId, quota), loadFreeLimits()])
+  return used >= limits[quota] ? quotaReachedMessage(quota, limits[quota]) : null
 }
 
 /** @remarks The Free limits already used up, so the app can lock a create before its form opens. */
 export async function listReachedFreeQuotas(orgId: string): Promise<FreeQuota[]> {
   const tier = await getCurrentTier(orgId)
   if (isAtLeast(tier, 'pro')) return []
-  const quotas = Object.keys(FREE_LIMITS).filter((q): q is FreeQuota => q in FREE_LIMITS)
-  const used = await Promise.all(quotas.map((q) => countUsed(orgId, q)))
-  return quotas.filter((q, i) => (used[i] ?? 0) >= FREE_LIMITS[q])
+  const [used, limits] = await Promise.all([
+    Promise.all(FREE_QUOTAS.map((q) => countUsed(orgId, q))),
+    loadFreeLimits(),
+  ])
+  return FREE_QUOTAS.filter((q, i) => (used[i] ?? 0) >= limits[q])
+}
+
+/** @remarks The upgrade message for a limit, with the current value from `free_quotas`. */
+export async function freeQuotaMessage(quota: FreeQuota): Promise<string> {
+  const limits = await loadFreeLimits()
+  return quotaReachedMessage(quota, limits[quota])
 }

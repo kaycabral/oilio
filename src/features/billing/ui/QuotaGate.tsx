@@ -1,34 +1,22 @@
 'use client'
 
-import type { FreeQuota } from '@/shared/billing/free-quota'
-import { useQuotaReached } from '@/shared/org/org-context'
-import { toRoute } from '@/shared/routes'
+import { type FreeQuota, quotaReachedMessage } from '@/domain/billing/free-quotas'
+import { useOrg, useQuotaReached } from '@/shared/org/org-context'
 import { Button } from '@cbrl/design'
 import { Lock } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { toast } from 'sonner'
-
-const QUOTA_LABEL: Record<FreeQuota, string> = {
-  customers: 'Limite de clientes do Grátis atingido',
-  catalogItems: 'Limite de itens do Grátis atingido',
-  categories: 'Limite de categorias do Grátis atingido',
-  plans: 'Limite de planos do Grátis atingido',
-  subscriptions: 'Limite de assinantes do Grátis atingido',
-}
+import { useUpgradeDialog } from './UpgradeDialog'
 
 /** @remarks For create triggers built from config: opens the form, or the way to Pro when the limit is used up. */
 export function useQuotaGuard(quota: FreeQuota): (open: () => void) => () => void {
   const reached = useQuotaReached(quota)
-  const router = useRouter()
+  const upgrade = useUpgradeDialog()
   return (open) => () => {
     if (!reached) {
       open()
       return
     }
-    toast(QUOTA_LABEL[quota], { description: 'Assine o Pro para cadastrar mais.' })
-    router.push(toRoute('/settings/billing'))
+    upgrade({ quota })
   }
 }
 
@@ -38,13 +26,20 @@ export function useQuotaGuard(quota: FreeQuota): (open: () => void) => () => voi
  */
 export function QuotaGate({ quota, children }: { quota: FreeQuota; children: ReactNode }) {
   const reached = useQuotaReached(quota)
+  const upgrade = useUpgradeDialog()
+  const { freeLimits } = useOrg()
   if (!reached) return children
+  const limit = freeLimits?.[quota]
   return (
-    <Button asChild variant="secondary" size="sm">
-      <Link href={toRoute('/settings/billing')} title={QUOTA_LABEL[quota]}>
-        <Lock aria-hidden />
-        {QUOTA_LABEL[quota]}
-      </Link>
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      onClick={() => upgrade({ quota })}
+      title={limit === undefined ? undefined : quotaReachedMessage(quota, limit)}
+    >
+      <Lock aria-hidden />
+      Assine o Pro para cadastrar mais
     </Button>
   )
 }

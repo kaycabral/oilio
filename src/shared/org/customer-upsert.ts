@@ -1,6 +1,11 @@
 import { type Attribution } from '@/domain'
+import { freeQuotaMessage } from '@/shared/billing/free-quota'
 import { sessionDb } from '@/shared/db/client'
-import { CUSTOMERS_ORG_MOBILE_UNIQUE, isUniqueViolation } from '@/shared/db/errors'
+import {
+  CUSTOMERS_ORG_MOBILE_UNIQUE,
+  isFreeQuotaRefusal,
+  isUniqueViolation,
+} from '@/shared/db/errors'
 import { toJsonOrNull } from '@/shared/db/mappers/json'
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
@@ -49,6 +54,9 @@ export async function upsertCustomerWithUser(
   if (error) {
     if (isUniqueViolation(error, CUSTOMERS_ORG_MOBILE_UNIQUE)) {
       return { ok: false, error: WHATSAPP_IN_USE_ERROR }
+    }
+    if (isFreeQuotaRefusal(error)) {
+      return { ok: false, error: await freeQuotaMessage('customers') }
     }
     return { ok: false, error: messageForCategory(classifyError(error)) }
   }

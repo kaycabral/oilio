@@ -12,7 +12,14 @@ vi.mock('@/shared/db/client', async () => {
 })
 vi.mock('@/shared/org/billing-read', () => ({ getCurrentTier: mocks.getCurrentTier }))
 
-import { FREE_LIMITS, assertFreeQuota } from './free-quota'
+import { assertFreeQuota } from './free-quota'
+
+const LIMITS = { customers: 7, catalogItems: 20, categories: 5, plans: 1, subscriptions: 5 }
+const LIMIT_ROWS = Object.entries(LIMITS).map(([quota, max_count]) => ({ quota, max_count }))
+
+function countRows(n: number) {
+  return (table: string) => (table === 'free_quotas' ? LIMIT_ROWS : rowsOf(n))
+}
 
 const rowsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `r${i}` }))
 
@@ -31,12 +38,12 @@ describe('assertFreeQuota', () => {
 
   it('allows a Free org below the limit', async () => {
     mocks.getCurrentTier.mockResolvedValue('free')
-    mocks.rows.mockReturnValue(rowsOf(FREE_LIMITS.categories - 1))
+    mocks.rows.mockImplementation(countRows(LIMITS.categories - 1))
     expect(await assertFreeQuota('org-1', 'categories')).toBeNull()
   })
 
   it.each([
-    ['customers', 'customers', '100 clientes'],
+    ['customers', 'customers', '7 clientes'],
     ['catalogItems', 'catalog_items', '20 serviços e produtos'],
     ['categories', 'categories', '5 categorias'],
     ['plans', 'subscription_plans', '1 plano'],
@@ -45,7 +52,7 @@ describe('assertFreeQuota', () => {
     'blocks a Free org at the %s limit with an upgrade message',
     async (quota, table, text) => {
       mocks.getCurrentTier.mockResolvedValue('free')
-      mocks.rows.mockReturnValue(rowsOf(FREE_LIMITS[quota]))
+      mocks.rows.mockImplementation(countRows(LIMITS[quota]))
       const error = await assertFreeQuota('org-1', quota)
       expect(mocks.rows).toHaveBeenCalledWith(table)
       expect(error).toContain(text)

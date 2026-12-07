@@ -38,6 +38,19 @@ vi.mock('@/shared/identity/org-links', () => ({
 
 vi.mock('@/shared/billing/free-quota', () => ({
   listReachedFreeQuotas: vi.fn(() => Promise.resolve([])),
+  loadFreeLimits: vi.fn(() =>
+    Promise.resolve({
+      customers: 100,
+      catalogItems: 20,
+      categories: 5,
+      plans: 1,
+      subscriptions: 5,
+    }),
+  ),
+}))
+
+vi.mock('@/features/billing/ui/UpgradeDialog', () => ({
+  UpgradeDialogProvider: ({ children }: { children: React.ReactNode }) => children,
 }))
 
 vi.mock('@/shared/org/billing-read', () => ({

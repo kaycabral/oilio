@@ -11,6 +11,10 @@ vi.mock('@/features/customers/adapters/customers.actions', () => ({
   getCustomerDeletionImpactAction: vi.fn(),
 }))
 
+vi.mock('@/features/billing/ui/UpgradeDialog', () => ({
+  useUpgradeDialog: () => vi.fn(),
+}))
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
   usePathname: () => '/customers',
