@@ -1,14 +1,13 @@
 import { BrandMark } from '@/components/brand-mark'
 import { PRIVACY_PATH, TERMS_PATH } from '@/components/legal/paths'
-import { MARKETING_CONTAINER } from '@/components/marketing/container'
-import { Typography, cn } from '@cbrl/design'
+import { SITE_CONTAINER, Typography, cn } from '@cbrl/design'
 
 export function MarketingFooter() {
   return (
     <footer className="border-border/60 mt-24 border-t">
       <div
         className={cn(
-          MARKETING_CONTAINER,
+          SITE_CONTAINER,
           'text-muted-foreground flex flex-col items-center justify-between gap-4 py-10 text-sm sm:flex-row',
         )}
       >
