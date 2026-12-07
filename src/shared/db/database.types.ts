@@ -619,14 +619,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "appointment_id": string | null,"closed_at": string | null,"created_at": string,"customer_id": string | null,"discount_cents": number,"discount_percent": number | null,"id": string,"items": NonNullable<Json>,"org_id": string,"payment_method": string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
+                    "appointment_id": string | null,"closed_at": string | null,"created_at": string,"customer_id": string | null,"discount_cents": number,"discount_percent": number | null,"id": string,"items": NonNullable<Json>,"number": number,"org_id": string,"payment_method": string | null,"sent_at": string | null,"share_token": string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "appointment_id"?: string | null,"closed_at"?: string | null,"created_at": string,"customer_id"?: string | null,"discount_cents": number,"discount_percent"?: number | null,"id": string,"items": NonNullable<Json>,"org_id": string,"payment_method"?: string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
+                    "appointment_id"?: string | null,"closed_at"?: string | null,"created_at": string,"customer_id"?: string | null,"discount_cents": number,"discount_percent"?: number | null,"id": string,"items": NonNullable<Json>,"number"?: number,"org_id": string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
                   }
                   Update: {
-                    "appointment_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"discount_cents"?: number,"discount_percent"?: number | null,"id"?: string,"items"?: NonNullable<Json>,"org_id"?: string,"payment_method"?: string | null,"status"?: string,"subtotal_cents"?: number,"total_cents"?: number,"unit_id"?: string,"updated_at"?: string
+                    "appointment_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"discount_cents"?: number,"discount_percent"?: number | null,"id"?: string,"items"?: NonNullable<Json>,"number"?: number,"org_id"?: string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status"?: string,"subtotal_cents"?: number,"total_cents"?: number,"unit_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1045,6 +1045,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "appointment_id": string,"order_discount_cents": number,"order_items": Json,"org_id": string,"org_slug": string,"professional_name": string,"service_active": boolean,"service_category_id": string,"service_name": string,"unit_agenda": Json,"unit_id": string,"unit_name": string,"unit_slug": string,"unit_timezone": string
             }[]
+                           },
+"public_order_quote":
+{ Args: { "p_token": string }; Returns: Json
                            },
 "public_unit_blocks":
 { Args: { "p_org_id": string,"p_unit_id": string }; Returns: {

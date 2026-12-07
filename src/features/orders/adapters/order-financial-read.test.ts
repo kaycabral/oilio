@@ -19,6 +19,8 @@ const ORDER_ROW = {
   appointment_id: null,
   status: 'open',
   closed_at: null,
+  sent_at: null,
+  number: 1,
   payment_method: null,
   discount_cents: 0,
   subtotal_cents: 0,

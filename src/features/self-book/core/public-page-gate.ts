@@ -23,6 +23,7 @@ export const APP_TOP_LEVEL_SEGMENTS: ReadonlySet<string> = new Set([
   'plans',
   'pricing',
   'privacy',
+  'q',
   'reports',
   'select-unit',
   'settings',

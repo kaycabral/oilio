@@ -48,6 +48,8 @@ const orderCommonFields = {
   items: z.array(OrderItem),
   discountCents: NonNegativeInt,
   discountPercent: z.number().gt(0).max(100).nullable().optional(),
+  number: z.number().int().positive().optional(),
+  sentAt: z.string().nullable().optional(),
   subtotalCents: NonNegativeInt,
   totalCents: NonNegativeInt,
   createdAt: z.string(),
