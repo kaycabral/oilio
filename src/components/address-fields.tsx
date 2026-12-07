@@ -24,11 +24,13 @@ export function AddressFields({
   simplified = false,
   numberRequired = false,
   optional = false,
+  compact = false,
 }: {
   defaults?: Address | null
   simplified?: boolean
   numberRequired?: boolean
   optional?: boolean
+  compact?: boolean
 }) {
   const uid = useId()
   const [postalCode, setPostalCode] = useState(defaults?.postalCode ?? '')
@@ -48,7 +50,8 @@ export function AddressFields({
   }, [lookup.data])
 
   const hasLookupData = Boolean(state || city || neighborhood || street)
-  const showRest = simplified ? hasLookupData : true
+  const revealsOnLookup = simplified || compact
+  const showRest = revealsOnLookup ? hasLookupData || (compact && Boolean(lookup.error)) : true
 
   return (
     <FieldSet>
@@ -106,6 +109,7 @@ export function AddressFields({
               defaults={defaults ?? null}
               numberRequired={numberRequired}
               fieldsRequired={!optional}
+              compact={compact}
             />
           )
         })()}
@@ -197,6 +201,7 @@ function FullBody({
   defaults,
   numberRequired,
   fieldsRequired,
+  compact,
 }: {
   state: string
   setState: (v: string) => void
@@ -209,8 +214,25 @@ function FullBody({
   defaults: Address | null
   numberRequired: boolean
   fieldsRequired: boolean
+  compact: boolean
 }) {
   const uid = useId()
+  if (compact) {
+    return (
+      <CompactBody
+        uid={uid}
+        state={state}
+        setState={setState}
+        city={city}
+        setCity={setCity}
+        neighborhood={neighborhood}
+        setNeighborhood={setNeighborhood}
+        street={street}
+        setStreet={setStreet}
+        defaults={defaults}
+      />
+    )
+  }
   return (
     <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -286,6 +308,91 @@ function FullBody({
             name="complement"
             defaultValue={defaults?.complement ?? ''}
             placeholder="Opcional (sala, andar, etc.)"
+          />
+        </Field>
+      </div>
+    </>
+  )
+}
+
+function CompactBody({
+  uid,
+  state,
+  setState,
+  city,
+  setCity,
+  neighborhood,
+  setNeighborhood,
+  street,
+  setStreet,
+  defaults,
+}: {
+  uid: string
+  state: string
+  setState: (v: string) => void
+  city: string
+  setCity: (v: string) => void
+  neighborhood: string
+  setNeighborhood: (v: string) => void
+  street: string
+  setStreet: (v: string) => void
+  defaults: Address | null
+}) {
+  return (
+    <>
+      <div className="grid grid-cols-4 gap-4">
+        <Field className="col-span-3">
+          <FieldLabel htmlFor={`${uid}-addr-street`}>Logradouro</FieldLabel>
+          <Input
+            id={`${uid}-addr-street`}
+            name="street"
+            value={street}
+            onChange={(e) => setStreet(e.target.value)}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${uid}-addr-number`}>Número</FieldLabel>
+          <Input id={`${uid}-addr-number`} name="number" defaultValue={defaults?.number ?? ''} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor={`${uid}-addr-neighborhood`}>Bairro</FieldLabel>
+          <Input
+            id={`${uid}-addr-neighborhood`}
+            name="neighborhood"
+            value={neighborhood}
+            onChange={(e) => setNeighborhood(e.target.value)}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${uid}-addr-complement`}>Complemento</FieldLabel>
+          <Input
+            id={`${uid}-addr-complement`}
+            name="complement"
+            defaultValue={defaults?.complement ?? ''}
+            placeholder="Opcional"
+          />
+        </Field>
+      </div>
+      <div className="grid grid-cols-4 gap-4">
+        <Field className="col-span-3">
+          <FieldLabel htmlFor={`${uid}-addr-city`}>Cidade</FieldLabel>
+          <Input
+            id={`${uid}-addr-city`}
+            name="city"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${uid}-addr-state`}>UF</FieldLabel>
+          <Input
+            id={`${uid}-addr-state`}
+            name="state"
+            value={state}
+            maxLength={2}
+            onChange={(e) => setState(e.target.value)}
           />
         </Field>
       </div>

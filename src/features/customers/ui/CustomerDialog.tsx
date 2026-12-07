@@ -25,6 +25,7 @@ import {
   Input,
   WhatsappIcon,
 } from '@cbrl/design'
+import { Plus } from 'lucide-react'
 import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -50,6 +51,7 @@ export function CustomerDialog({
   const [mobile, setMobile] = useState(customer?.mobile ? formatBrazilPhone(customer.mobile) : '')
   const [birthDate, setBirthDate] = useState(customer?.birthDate ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [addressOpen, setAddressOpen] = useState(Boolean(profile?.address))
   const [formKey, setFormKey] = useState(0)
   const [pending, startTransition] = useTransition()
   const nameId = useId()
@@ -191,81 +193,99 @@ export function CustomerDialog({
         />
       </Field>
 
-      <Field>
-        <FieldLabel htmlFor={mobileId} required>
-          WhatsApp
-        </FieldLabel>
-        <PhoneInput
-          key={formKey}
-          id={mobileId}
-          name="whatsapp"
-          required
-          defaultValue={mobile}
-          onValueChange={setMobile}
-        />
-        {isEdit ? null : (
-          <FieldDescription className="flex flex-wrap items-center gap-x-1">
-            {canInvite ? (
-              <>
-                Prefere que o cliente preencha?
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto p-0"
-                  disabled={!mobileValid || pending}
-                  onClick={onInvite}
-                >
-                  <WhatsappIcon className="size-3.5" />
-                  Enviar convite pelo WhatsApp
-                </Button>
-              </>
-            ) : (
-              'Convite por link indisponível: ative o agendamento público desta unidade.'
-            )}
-          </FieldDescription>
-        )}
-      </Field>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor={mobileId} required>
+            WhatsApp
+          </FieldLabel>
+          <PhoneInput
+            key={formKey}
+            id={mobileId}
+            name="whatsapp"
+            required
+            defaultValue={mobile}
+            onValueChange={setMobile}
+          />
+          {isEdit ? null : (
+            <FieldDescription className="flex flex-wrap items-center gap-x-1">
+              {canInvite ? (
+                <>
+                  Prefere que o cliente preencha?
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0"
+                    disabled={!mobileValid || pending}
+                    onClick={onInvite}
+                  >
+                    <WhatsappIcon className="size-3.5" />
+                    Enviar convite pelo WhatsApp
+                  </Button>
+                </>
+              ) : (
+                'Convite por link indisponível: ative o agendamento público desta unidade.'
+              )}
+            </FieldDescription>
+          )}
+        </Field>
 
-      <Field>
-        <FieldLabel htmlFor={birthId}>Data de nascimento</FieldLabel>
-        <DateField
-          id={birthId}
-          name="birthDate"
-          value={birthDate}
-          onValueChange={setBirthDate}
-          captionLayout="dropdown"
-          max={todayIso()}
-        />
-      </Field>
+        <Field>
+          <FieldLabel htmlFor={birthId}>Nascimento</FieldLabel>
+          <DateField
+            id={birthId}
+            name="birthDate"
+            value={birthDate}
+            onValueChange={setBirthDate}
+            captionLayout="dropdown"
+            max={todayIso()}
+          />
+        </Field>
+      </div>
 
       {isEdit && profile ? (
         <>
-          <Field>
-            <FieldLabel htmlFor={emailId}>E-mail</FieldLabel>
-            <Input
-              id={emailId}
-              name="email"
-              type="email"
-              autoComplete="off"
-              inputMode="email"
-              placeholder="Opcional"
-              defaultValue={profile.email ?? ''}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={taxId}>CPF</FieldLabel>
-            <Input
-              id={taxId}
-              name="taxId"
-              autoComplete="off"
-              inputMode="numeric"
-              placeholder="000.000.000-00"
-              maxLength={14}
-              defaultValue={formatCustomerCpf(profile.taxId) ?? ''}
-            />
-          </Field>
-          <AddressFields defaults={profile.address} optional />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor={emailId}>E-mail</FieldLabel>
+              <Input
+                id={emailId}
+                name="email"
+                type="email"
+                autoComplete="off"
+                inputMode="email"
+                placeholder="Opcional"
+                defaultValue={profile.email ?? ''}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={taxId}>CPF</FieldLabel>
+              <Input
+                id={taxId}
+                name="taxId"
+                autoComplete="off"
+                inputMode="numeric"
+                placeholder="000.000.000-00"
+                maxLength={14}
+                defaultValue={formatCustomerCpf(profile.taxId) ?? ''}
+              />
+            </Field>
+          </div>
+          {addressOpen ? (
+            <AddressFields defaults={profile.address} optional compact />
+          ) : (
+            <div className="flex">
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto p-0"
+                onClick={() => setAddressOpen(true)}
+              >
+                <Plus />
+                Adicionar endereço
+              </Button>
+            </div>
+          )}
         </>
       ) : null}
 
