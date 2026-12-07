@@ -3,8 +3,11 @@
 import {
   computeOrderTotals,
   coverageOf,
+  DISCOUNT_MODES,
   MAX_ITEM_QUANTITY,
   ORDER_COVERAGES,
+  parsePercentInput,
+  percentDiscountCents,
   type Membership,
   type Order,
   type OrderCoverage,
@@ -61,7 +64,7 @@ const SaveOrderInput = z.object({
       coverage: z.enum(ORDER_COVERAGES).optional(),
     }),
   ),
-  discount: z.string().nullable(),
+  discount: z.object({ mode: z.enum(DISCOUNT_MODES), value: z.string() }).nullable(),
 })
 
 export type SaveOrderInput = z.infer<typeof SaveOrderInput>
@@ -248,14 +251,34 @@ async function resolveCoverage(
   return { items, notices, autoset }
 }
 
-function discountOf(order: Order, discount: string | null, items: OrderItem[]): number | Fail {
-  if (discount === null) return order.discountCents
-  const cents = discount.trim() === '' ? 0 : parseBRLInput(discount)
-  if (cents === null || cents < 0) return { error: 'Desconto inválido' }
-  if (cents > computeOrderTotals(items, 0).subtotalCents) {
-    return { error: 'Desconto não pode ser maior que o subtotal da venda' }
+type ResolvedDiscount = { cents: number; percent: number | null }
+
+const DISCOUNT_ABOVE_SUBTOTAL = 'Desconto não pode ser maior que o subtotal da venda'
+
+/** @remarks A percentage is kept as typed and re-applied to the current subtotal on every save, so "10%" stays 10% when lines change; an amount stays fixed. */
+function discountOf(
+  order: Order,
+  discount: SaveOrderInput['discount'],
+  items: OrderItem[],
+): ResolvedDiscount | Fail {
+  const subtotalCents = computeOrderTotals(items, 0).subtotalCents
+  if (discount === null) {
+    const percent = order.discountPercent ?? null
+    return percent === null
+      ? { cents: order.discountCents, percent: null }
+      : { cents: percentDiscountCents(subtotalCents, percent), percent }
   }
-  return cents
+  const value = discount.value.trim()
+  if (value === '' || value === '0') return { cents: 0, percent: null }
+  if (discount.mode === 'percent') {
+    const percent = parsePercentInput(value)
+    if (percent === null) return { error: 'Percentual de desconto inválido (até 100%)' }
+    return { cents: percentDiscountCents(subtotalCents, percent), percent }
+  }
+  const cents = parseBRLInput(value)
+  if (cents === null || cents < 0) return { error: 'Desconto inválido' }
+  if (cents > subtotalCents) return { error: DISCOUNT_ABOVE_SUBTOTAL }
+  return { cents, percent: null }
 }
 
 function trackCoverage(ctx: Ctx, before: Order, after: Coverage, input: SaveOrderInput): void {
@@ -307,13 +330,14 @@ async function buildOrder(
   const addedCoverage = new Map(added.map((item, i) => [item.id, input.addedItems[i]?.coverage]))
   const coverage = await resolveCoverage(ctx, draft, input, addedCoverage)
   if (isFail(coverage)) return coverage
-  const discountCents = discountOf(before, input.discount, coverage.items)
-  if (isFail(discountCents)) return discountCents
-  const totals = computeOrderTotals(coverage.items, discountCents)
+  const discount = discountOf(before, input.discount, coverage.items)
+  if (isFail(discount)) return discount
+  const totals = computeOrderTotals(coverage.items, discount.cents)
   const order: Order = {
     ...draft,
     items: coverage.items,
-    discountCents,
+    discountCents: discount.cents,
+    discountPercent: discount.percent,
     subtotalCents: totals.subtotalCents,
     totalCents: totals.totalCents,
     updatedAt: new Date().toISOString(),
@@ -378,6 +402,7 @@ export async function saveOrder(input: SaveOrderInput): Promise<SaveOrderResult>
     ? await patchOpenOrder(ctx.orgId, order.id, {
         items: order.items,
         discountCents: order.discountCents,
+        discountPercent: order.discountPercent ?? null,
         subtotalCents: order.subtotalCents,
         totalCents: order.totalCents,
         customerId: order.customerId,

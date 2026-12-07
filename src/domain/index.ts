@@ -392,6 +392,14 @@ export type {
   AppointmentForOverlap,
   AppointmentInterval,
 } from './utils/appointment-overlap'
+export {
+  DISCOUNT_MODES,
+  MAX_DISCOUNT_PERCENT,
+  formatPercent,
+  parsePercentInput,
+  percentDiscountCents,
+} from './utils/discount'
+export type { DiscountMode } from './utils/discount'
 export { matchesSearch, normalizeSearch, searchWords } from './utils/search'
 
 export {

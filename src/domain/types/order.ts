@@ -47,6 +47,7 @@ const orderCommonFields = {
   appointmentId: z.string().nullable(),
   items: z.array(OrderItem),
   discountCents: NonNegativeInt,
+  discountPercent: z.number().gt(0).max(100).nullable().optional(),
   subtotalCents: NonNegativeInt,
   totalCents: NonNegativeInt,
   createdAt: z.string(),

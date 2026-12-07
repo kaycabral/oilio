@@ -1,8 +1,8 @@
 import type { Customer, Order, OrderItem } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import {
-  discountCentsOf,
   draftChanges,
+  draftDiscountCents,
   draftHasSaleItem,
   draftTotals,
   hasDraftChanges,
@@ -30,7 +30,7 @@ function item(overrides: Partial<OrderItem> = {}): OrderItem {
 
 function order(
   items: OrderItem[],
-  overrides: Partial<Pick<Order, 'customerId' | 'discountCents'>> = {},
+  overrides: Partial<Pick<Order, 'customerId' | 'discountCents' | 'discountPercent'>> = {},
 ): Order {
   return {
     id: 'o1',
@@ -89,6 +89,7 @@ describe('initialDraft', () => {
       customer: { mode: 'none' },
       items: [],
       discount: '',
+      discountMode: 'amount',
     })
   })
 
@@ -105,6 +106,13 @@ describe('initialDraft', () => {
     })
     expect(draft.items[0]).toMatchObject({ persistedId: 'i1', coverage: 'subscription' })
     expect(draft.discount).toBe('10,00')
+    expect(draft.discountMode).toBe('amount')
+  })
+
+  it('restores a percentage discount as typed', () => {
+    const draft = initialDraft(order([item()], { discountCents: 450, discountPercent: 7.5 }), null)
+    expect(draft.discount).toBe('7,5')
+    expect(draft.discountMode).toBe('percent')
   })
 
   it('treats a removed customer as none', () => {
@@ -120,6 +128,7 @@ describe('draftTotals', () => {
       customer: { mode: 'none' },
       items: [...initialDraft(order([item({ coverage: 'subscription' })]), null).items, newLine()],
       discount: '10',
+      discountMode: 'amount',
     }
     expect(draftTotals(draft)).toEqual({
       subtotalCents: 6000,
@@ -130,14 +139,42 @@ describe('draftTotals', () => {
   })
 
   it('leaves out a discount above the subtotal', () => {
-    const draft: OrderDraft = { customer: { mode: 'none' }, items: [newLine()], discount: '99' }
+    const draft: OrderDraft = {
+      customer: { mode: 'none' },
+      items: [newLine()],
+      discount: '99',
+      discountMode: 'amount',
+    }
     expect(draftTotals(draft)).toEqual({ subtotalCents: 6000, discountCents: 0, totalCents: 6000 })
   })
 
+  it('applies a percentage to the current subtotal', () => {
+    const draft: OrderDraft = {
+      customer: { mode: 'none' },
+      items: [newLine()],
+      discount: '10',
+      discountMode: 'percent',
+    }
+    expect(draftTotals(draft)).toEqual({
+      subtotalCents: 6000,
+      discountCents: 600,
+      totalCents: 5400,
+    })
+    const more = { ...draft, items: [newLine(), newLine({ key: 'n2' })] }
+    expect(draftTotals(more).discountCents).toBe(1200)
+  })
+
   it('reads an invalid discount as zero', () => {
-    expect(discountCentsOf('abc')).toBeNull()
-    expect(discountCentsOf('  ')).toBe(0)
-    const draft: OrderDraft = { customer: { mode: 'none' }, items: [newLine()], discount: 'abc' }
+    expect(draftDiscountCents('abc', 'amount', 6000)).toBeNull()
+    expect(draftDiscountCents('  ', 'amount', 6000)).toBe(0)
+    expect(draftDiscountCents('150', 'percent', 6000)).toBeNull()
+    expect(draftDiscountCents('12,5', 'percent', 6000)).toBe(750)
+    const draft: OrderDraft = {
+      customer: { mode: 'none' },
+      items: [newLine()],
+      discount: 'abc',
+      discountMode: 'amount',
+    }
     expect(draftTotals(draft).totalCents).toBe(6000)
   })
 })
@@ -158,6 +195,7 @@ describe('draftChanges', () => {
         newLine(),
       ],
       discount: '5,00',
+      discountMode: 'amount',
     }
     const changes = draftChanges(original, next)
     expect(changes).toEqual({
@@ -173,7 +211,7 @@ describe('draftChanges', () => {
           displayedPriceCents: 3000,
         },
       ],
-      discount: '5,00',
+      discount: { mode: 'amount', value: '5,00' },
     })
     expect(hasDraftChanges(changes)).toBe(true)
   })
@@ -186,7 +224,15 @@ describe('draftChanges', () => {
       discount: '',
     })
     expect(changes.customer).toEqual({ mode: 'none' })
-    expect(changes.discount).toBe('0')
+    expect(changes.discount).toEqual({ mode: 'amount', value: '0' })
+  })
+
+  it('reports a switch to a percentage, but not a reformatted same value', () => {
+    const base = initialDraft(order([item()], { discountCents: 1000 }), null)
+    expect(draftChanges(base, { ...base, discount: '10' }).discount).toBeNull()
+    expect(
+      draftChanges(base, { ...base, discount: '10', discountMode: 'percent' }).discount,
+    ).toEqual({ mode: 'percent', value: '10' })
   })
 
   it('keeps the same customer and registers a new one', () => {
@@ -218,7 +264,9 @@ describe('coverage preview', () => {
 
   it('keys on customer and lines, not the discount', () => {
     const changes = draftChanges(saved, draft)
-    expect(previewKey(changes)).toBe(previewKey({ ...changes, discount: '5' }))
+    expect(previewKey(changes)).toBe(
+      previewKey({ ...changes, discount: { mode: 'percent', value: '5' } }),
+    )
     expect(previewKey(changes)).not.toBe(previewKey(draftChanges(saved, saved)))
     expect(hasPreviewInput(draft)).toBe(true)
     expect(hasPreviewInput({ ...draft, items: [] })).toBe(false)

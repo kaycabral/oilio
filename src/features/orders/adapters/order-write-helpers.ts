@@ -250,6 +250,7 @@ const ORDER_NOT_OPEN = 'Venda já foi fechada ou cancelada'
 export type OrderPatch = {
   items?: OrderItem[]
   discountCents?: number
+  discountPercent?: number | null
   subtotalCents?: number
   totalCents?: number
   customerId?: string | null
@@ -277,6 +278,7 @@ export async function patchOpenOrder(
     .update({
       ...(patch.items === undefined ? {} : { items: toJsonValue(patch.items) }),
       ...(patch.discountCents === undefined ? {} : { discount_cents: patch.discountCents }),
+      ...(patch.discountPercent === undefined ? {} : { discount_percent: patch.discountPercent }),
       ...(patch.subtotalCents === undefined ? {} : { subtotal_cents: patch.subtotalCents }),
       ...(patch.totalCents === undefined ? {} : { total_cents: patch.totalCents }),
       ...(patch.customerId === undefined ? {} : { customer_id: patch.customerId }),
