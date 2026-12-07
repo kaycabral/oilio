@@ -1,13 +1,10 @@
-import { EMPTY_BUSINESS_HOURS } from '@/domain'
 import * as unitsActions from '@/features/units/adapters/units.actions'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { UnitCreateWizard, wizardSteps } from './UnitCreateWizard'
+import { UnitCreateDialog, wizardSteps } from './UnitCreateDialog'
 
 vi.setConfig({ testTimeout: 20_000 })
-
-const WEEKDAY_RANGE = { open: '09:00', close: '18:00' }
 
 vi.mock('@/features/units/adapters/units.actions', () => ({
   createUnit: vi.fn(),
@@ -68,9 +65,9 @@ describe('wizardSteps', () => {
   })
 })
 
-describe('UnitCreateWizard — shell (AC-01)', () => {
+describe('UnitCreateDialog — shell (AC-01)', () => {
   it('opens on step 1 with the stepper counter and only the identity panel visible', () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     expect(screen.getByText('Passo 1 de 4')).toBeVisible()
     expect(screen.getByRole('textbox', { name: 'Nome' })).toBeVisible()
     const cep = screen.getByRole('textbox', { name: 'CEP', hidden: true })
@@ -80,27 +77,27 @@ describe('UnitCreateWizard — shell (AC-01)', () => {
   })
 })
 
-describe('UnitCreateWizard — step gating (AC-02)', () => {
+describe('UnitCreateDialog — step gating (AC-02)', () => {
   it('blocks Continuar while required fields of the current step are empty', () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled()
   })
 
   it('hints the first pending field of the step', async () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     expect(await screen.findByText(/Preencha “Nome” para continuar/)).toBeInTheDocument()
   })
 
   it('unblocks Continuar when the step becomes valid', async () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     await fillIdentity()
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled()
   })
 })
 
-describe('UnitCreateWizard — back navigation preserves state (AC-03)', () => {
+describe('UnitCreateDialog — back navigation preserves state (AC-03)', () => {
   it('keeps typed values when navigating back to a previous step', async () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     await fillIdentity()
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('textbox', { name: 'CEP' })).toBeVisible()
@@ -111,7 +108,7 @@ describe('UnitCreateWizard — back navigation preserves state (AC-03)', () => {
   })
 
   it('navigates back via a done step in the stepper', async () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     await fillIdentity()
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await userEvent.click(screen.getByRole('button', { name: /Identidade/ }))
@@ -120,14 +117,14 @@ describe('UnitCreateWizard — back navigation preserves state (AC-03)', () => {
   })
 
   it('keeps future steps disabled in the stepper', () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Revisão' })).toBeDisabled()
   })
 })
 
-describe('UnitCreateWizard — single form submit (AC-04)', () => {
+describe('UnitCreateDialog — single form submit (AC-04)', () => {
   it('keeps hidden panels mounted so every step field stays in the document', () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     expect(screen.getByRole('textbox', { name: 'Nome', hidden: true })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'CEP', hidden: true })).toBeInTheDocument()
     expect(screen.getByLabelText(/granularidade dos horários/i)).toBeInTheDocument()
@@ -142,11 +139,7 @@ describe('UnitCreateWizard — single form submit (AC-04)', () => {
       street: 'Avenida Paulista',
     }
     vi.mocked(unitsActions.createUnit).mockResolvedValueOnce({ ok: true })
-    render(
-      <UnitCreateWizard
-        defaults={{ businessHours: { ...EMPTY_BUSINESS_HOURS, monday: [WEEKDAY_RANGE] } }}
-      />,
-    )
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
 
     await fillIdentity()
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
@@ -170,9 +163,9 @@ describe('UnitCreateWizard — single form submit (AC-04)', () => {
   })
 })
 
-describe('UnitCreateWizard — conscious mode choice (AC-06..09, #1401)', () => {
+describe('UnitCreateDialog — conscious mode choice (AC-06..09, #1401)', () => {
   it('renders the 3 modes as radio cards with no preselection', () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     for (const name of [/Por agendamento/, /Ordem de chegada/, /Sempre aberto/]) {
       expect(screen.getByRole('radio', { name, hidden: true })).toHaveAttribute(
         'data-state',
@@ -185,7 +178,7 @@ describe('UnitCreateWizard — conscious mode choice (AC-06..09, #1401)', () => 
   })
 
   it('grows the stepper from 4 to 5 steps when appointment mode is chosen, and back', async () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     expect(screen.getByText('Passo 1 de 4')).toBeVisible()
     await userEvent.click(screen.getByRole('radio', { name: /Por agendamento/, hidden: true }))
     expect(screen.getByText('Passo 1 de 5')).toBeVisible()
@@ -194,7 +187,7 @@ describe('UnitCreateWizard — conscious mode choice (AC-06..09, #1401)', () => 
   })
 
   it('hides the weekly grid in always_open mode and before any choice', async () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     expect(screen.queryByLabelText('Segunda')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: /Sempre aberto/, hidden: true }))
     expect(screen.queryByLabelText('Segunda')).not.toBeInTheDocument()
@@ -203,23 +196,23 @@ describe('UnitCreateWizard — conscious mode choice (AC-06..09, #1401)', () => 
   })
 })
 
-describe('UnitCreateWizard — @/username field (AC-10..12, #1402)', () => {
+describe('UnitCreateDialog — @/username field (AC-10..12, #1402)', () => {
   it('presents the field as Nome de usuário with the @ prefix and no "slug" copy', () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     expect(screen.getByRole('textbox', { name: 'Nome de usuário' })).toBeInTheDocument()
     expect(screen.getByText('@')).toBeInTheDocument()
     expect(screen.queryByText(/slug/i)).not.toBeInTheDocument()
   })
 
   it('previews the real public link in the org→unit hierarchy as the user types the name', async () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     expect(screen.getByText(/\/barbearia-x\/sua-unidade$/)).toBeInTheDocument()
     await userEvent.type(screen.getByRole('textbox', { name: 'Nome' }), 'Filial Centro')
     expect(screen.getByText(/\/barbearia-x\/filial-centro$/)).toBeInTheDocument()
   })
 
   it('auto-derives the @ from the name while untouched (AC-11)', async () => {
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     await userEvent.type(screen.getByRole('textbox', { name: 'Nome' }), 'Filial Centro Velho')
     expect(screen.getByRole('textbox', { name: 'Nome de usuário' })).toHaveValue(
       'filial-centro-velho',
@@ -232,7 +225,7 @@ describe('UnitCreateWizard — @/username field (AC-10..12, #1402)', () => {
       available: false,
       reason: 'taken',
     })
-    render(<UnitCreateWizard />)
+    render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     await fillIdentity()
     expect(
       await screen.findByText('Este @ já está em uso por outra unidade desta empresa.'),
@@ -249,11 +242,7 @@ async function goToReview(modeName: RegExp = /Ordem de chegada/) {
     neighborhood: 'Bela Vista',
     street: 'Avenida Paulista',
   }
-  render(
-    <UnitCreateWizard
-      defaults={{ businessHours: { ...EMPTY_BUSINESS_HOURS, monday: [WEEKDAY_RANGE] } }}
-    />,
-  )
+  render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
   await fillIdentity()
   await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
   await userEvent.type(screen.getByRole('textbox', { name: 'CEP' }), '01310-100')
@@ -268,13 +257,13 @@ async function goToReview(modeName: RegExp = /Ordem de chegada/) {
   }
 }
 
-describe('UnitCreateWizard — review step (AC-14..19)', () => {
+describe('UnitCreateDialog — review step (AC-14..19)', () => {
   it('shows the per-section summary with Editar navigation preserving state (AC-18)', async () => {
     await goToReview()
     expect(screen.getByText('Filial Centro')).toBeInTheDocument()
     expect(screen.getByText(/@filial-centro/)).toBeInTheDocument()
     expect(screen.getByText(/Avenida Paulista, 123/)).toBeInTheDocument()
-    expect(screen.getByText(/Ordem de chegada \/ balcão · 1 dia/)).toBeInTheDocument()
+    expect(screen.getByText(/Ordem de chegada \/ balcão · 6 dias/)).toBeInTheDocument()
 
     const editButtons = screen.getAllByRole('button', { name: 'Editar' })
     expect(editButtons.length).toBeGreaterThanOrEqual(3)
@@ -341,15 +330,15 @@ describe('UnitCreateWizard — review step (AC-14..19)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
 
     expect(screen.queryByText(/Slots de \d+ min/)).not.toBeInTheDocument()
-    expect(screen.getByText(/Ordem de chegada \/ balcão · 1 dia/)).toBeInTheDocument()
+    expect(screen.getByText(/Ordem de chegada \/ balcão · 6 dias/)).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Nome', hidden: true })).toHaveValue('Filial Centro')
   })
 })
 
-describe('UnitCreateWizard — telemetry (AC-21)', () => {
+describe('UnitCreateDialog — telemetry (AC-21)', () => {
   it('tracks opened on mount and step_completed on each advance', async () => {
     vi.mocked(unitsActions.trackUnitWizardEvent).mockClear()
-    const { unmount } = render(<UnitCreateWizard />)
+    const { unmount } = render(<UnitCreateDialog open onOpenChange={vi.fn()} />)
     await waitFor(() =>
       expect(unitsActions.trackUnitWizardEvent).toHaveBeenCalledWith({ event: 'opened' }),
     )
@@ -387,12 +376,22 @@ describe('UnitCreateWizard — telemetry (AC-21)', () => {
   })
 })
 
-describe('UnitCreateWizard — dirty tracking (AC-05)', () => {
-  it('reports dirty once the user types anything', async () => {
-    const onDirtyChange = vi.fn()
-    render(<UnitCreateWizard onDirtyChange={onDirtyChange} />)
-    expect(onDirtyChange).not.toHaveBeenCalled()
+describe('UnitCreateDialog — discard guard (AC-05)', () => {
+  it('closes right away while nothing was typed', async () => {
+    const onOpenChange = vi.fn()
+    render(<UnitCreateDialog open onOpenChange={onOpenChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('asks before discarding typed data', async () => {
+    const onOpenChange = vi.fn()
+    render(<UnitCreateDialog open onOpenChange={onOpenChange} />)
     await userEvent.type(screen.getByRole('textbox', { name: 'Nome' }), 'F')
-    expect(onDirtyChange).toHaveBeenCalledWith(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Descartar unidade?')
+    expect(onOpenChange).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 })

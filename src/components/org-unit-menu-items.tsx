@@ -4,7 +4,7 @@ import { operatesCrossUnit } from '@/domain'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
 import { settingsHash } from '@/features/settings/core/settings-sections'
 import { openSettings } from '@/features/settings/ui/open-settings'
-import { UnitFormDialog } from '@/features/units/ui/UnitFormDialog'
+import { UnitCreateDialog } from '@/features/units/ui/UnitCreateDialog'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import {
   Avatar,
@@ -42,7 +42,7 @@ export function OrgMenuProvider({ children }: { children: ReactNode }) {
           openSettings('organizations')
         }}
       />
-      <UnitFormDialog open={creatingUnit} onOpenChange={setCreatingUnit} />
+      {creatingUnit ? <UnitCreateDialog open onOpenChange={setCreatingUnit} /> : null}
     </OrgMenuContext.Provider>
   )
 }

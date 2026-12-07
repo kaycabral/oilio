@@ -18,30 +18,34 @@ const CONSTRAINT_ATTRS = [
 ]
 
 export function useStepValidity<T extends HTMLElement = HTMLElement>(): {
-  panelRef: React.RefObject<T | null>
+  panelRef: (node: T | null) => void
   isValid: boolean
   firstInvalidLabel: string | null
   refresh: () => void
 } {
-  const panelRef = useRef<T | null>(null)
+  const nodeRef = useRef<T | null>(null)
+  const [panel, setPanel] = useState<T | null>(null)
+  const panelRef = useCallback((node: T | null) => {
+    nodeRef.current = node
+    setPanel(node)
+  }, [])
   const [isValid, setIsValid] = useState(false)
   const [firstInvalidLabel, setFirstInvalidLabel] = useState<string | null>(null)
 
   const refresh = useCallback(() => {
-    const panel = panelRef.current
-    if (!panel) {
+    const node = nodeRef.current
+    if (!node) {
       setIsValid(false)
       setFirstInvalidLabel(null)
       return
     }
-    const invalid = firstInvalidField(panel)
+    const invalid = firstInvalidField(node)
     setIsValid(invalid === null)
     setFirstInvalidLabel(invalid ? fieldLabel(invalid) : null)
   }, [])
 
   useEffect(() => {
     refresh()
-    const panel = panelRef.current
     if (!panel) return
     const observer = new MutationObserver(refresh)
     observer.observe(panel, {
@@ -51,7 +55,7 @@ export function useStepValidity<T extends HTMLElement = HTMLElement>(): {
       attributeFilter: CONSTRAINT_ATTRS,
     })
     return () => observer.disconnect()
-  }, [refresh])
+  }, [panel, refresh])
 
   return { panelRef, isValid, firstInvalidLabel, refresh }
 }
