@@ -2,7 +2,8 @@
 
 import { getStripe } from '@/shared/billing/stripe-client'
 import { track } from '@/shared/lib/track'
-import { getOrgBilling } from '@/shared/org/billing-read'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
+import { getUnitBilling } from '@/shared/org/billing-read'
 import { guardCapability } from '@/shared/org/membership'
 import { logger } from '@cbrl/log'
 
@@ -13,8 +14,9 @@ export async function cancelSubscription(): Promise<CancelResult> {
   if (!r.ok) return { ok: false, error: r.error }
 
   const orgId = r.ctx.membership.orgId
-  const billing = await getOrgBilling(orgId)
-  if (!billing.stripeSubscriptionId) {
+  const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
+  const billing = activeUnitId ? await getUnitBilling(orgId, activeUnitId) : null
+  if (!billing?.stripeSubscriptionId || billing.status === 'canceled') {
     return { ok: false, error: 'Nenhuma assinatura ativa para cancelar.' }
   }
 

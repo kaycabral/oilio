@@ -34,10 +34,7 @@ function props(over: Partial<Props> = {}): Props {
     tier: 'max',
     status: 'active',
     billingCycle: 'monthly',
-    unitQuantity: 3,
-    unitCount: 3,
-    billableUnitCount: 3,
-    orgName: 'Barbearia do Zé',
+    unitName: 'Centro',
     currentPeriodEnd: '2026-08-01T00:00:00.000Z',
     cancelAtPeriodEnd: false,
     hasStripeCustomer: true,
@@ -73,28 +70,20 @@ describe('BillingPanel — plan card', () => {
     expect(screen.getByText('weird_state')).toBeInTheDocument()
   })
 
-  it('renders the context line with org name, units and renewal date', () => {
-    render(<BillingPanel {...props({ unitCount: 2, billableUnitCount: 2 })} />)
-    expect(
-      screen.getByText(/Barbearia do Zé · 2 unidades · renova em/, { exact: false }),
-    ).toBeInTheDocument()
+  it('renders the context line with the unit and its renewal date', () => {
+    render(<BillingPanel {...props()} />)
+    expect(screen.getByText(/Unidade Centro · renova em/, { exact: false })).toBeInTheDocument()
+  })
+
+  it('leaves the unit out when there is none', () => {
+    render(<BillingPanel {...props({ unitName: null })} />)
+    expect(screen.queryByText(/Unidade/, { exact: false })).not.toBeInTheDocument()
   })
 
   it('shows the cancel-at-period-end badge and an "acesso até" context', () => {
     render(<BillingPanel {...props({ cancelAtPeriodEnd: true })} />)
     expect(screen.getByText('Cancela no fim do ciclo')).toBeInTheDocument()
     expect(screen.getByText(/acesso até/, { exact: false })).toBeInTheDocument()
-  })
-
-  it('notes the billed quantity when it differs from the billable unit count', () => {
-    render(<BillingPanel {...props({ unitCount: 5, billableUnitCount: 5, unitQuantity: 4 })} />)
-    expect(screen.getByText(/Stripe cobra 4 unidades/, { exact: false })).toBeInTheDocument()
-  })
-
-  it('shows units on a billing hold as not yet billed, without a quantity note', () => {
-    render(<BillingPanel {...props({ unitCount: 2, billableUnitCount: 1, unitQuantity: 1 })} />)
-    expect(screen.getByText(/2 unidades \(1 cobrada\)/, { exact: false })).toBeInTheDocument()
-    expect(screen.queryByText(/Stripe cobra/, { exact: false })).not.toBeInTheDocument()
   })
 })
 

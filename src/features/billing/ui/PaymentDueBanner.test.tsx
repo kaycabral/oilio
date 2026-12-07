@@ -18,6 +18,7 @@ import { PaymentDueBanner, type PaymentDueBannerProps } from './PaymentDueBanner
 
 const base: PaymentDueBannerProps = {
   orgId: 'org-1',
+  unitId: 'unit-1',
   phase: 'notice',
   restrictsAt: '2026-12-20T15:00:00.000Z',
   daysLeft: 14,

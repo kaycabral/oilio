@@ -10,7 +10,7 @@ vi.mock('@/shared/org/membership', () => ({
 }))
 vi.mock('@/shared/lib/track', () => ({ track: mocks.track }))
 vi.mock('@cbrl/log', () => ({ logger: { error: vi.fn(), info: vi.fn() } }))
-vi.mock('@/shared/billing/stripe-sync', () => ({ syncStripeSubscriptionQuantity: vi.fn() }))
+vi.mock('@/shared/billing/stripe-sync', () => ({ endUnitSubscription: vi.fn() }))
 vi.mock('@/shared/billing/unit-cost-preview', () => ({ getUnitAdditionCost: vi.fn() }))
 vi.mock('@/shared/db/catalog-item-read', () => ({ listCatalogItems: vi.fn() }))
 vi.mock('@/shared/db/client', () => ({ sessionDb: vi.fn() }))

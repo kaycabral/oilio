@@ -169,43 +169,30 @@ function CostBlock({
   accepted,
   onAcceptedChange,
 }: {
-  preview: {
-    prorationCents: number
-    newMonthlyDeltaCents: number
-    newTotalMonthlyCents: number
-  } | null
+  preview: { monthlyCents: number } | null
   accepted: boolean
   onAcceptedChange: (accepted: boolean) => void
 }) {
   return (
     <Banner tone="info">
       <div className="flex flex-col gap-3">
-        <BannerTitle>Custo adicional desta unidade</BannerTitle>
+        <BannerTitle>Esta unidade tem assinatura própria do Pro</BannerTitle>
         {preview ? (
           <dl className="flex flex-col gap-1 text-xs">
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Cobrado hoje (proporcional)</dt>
-              <dd className="font-medium">{formatBRLFromCents(preview.prorationCents)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">A partir do próximo ciclo</dt>
-              <dd className="font-medium">
-                + {formatBRLFromCents(preview.newMonthlyDeltaCents)}/mês
-              </dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">Nova mensalidade total</dt>
-              <dd className="font-medium">
-                {formatBRLFromCents(preview.newTotalMonthlyCents)}/mês
-              </dd>
+              <dt className="text-muted-foreground">Assinatura da unidade</dt>
+              <dd className="font-medium">+ {formatBRLFromCents(preview.monthlyCents)}/mês</dd>
             </div>
           </dl>
         ) : (
           <p className="text-muted-foreground flex items-start gap-2 text-xs">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            Esta unidade adiciona custo à sua assinatura; o valor exato aparecerá na fatura.
+            Cada unidade tem a própria assinatura do Pro; o valor aparece na hora de pagar.
           </p>
         )}
+        <p className="text-muted-foreground text-xs">
+          Você tem 14 dias para pagar a nova unidade pelo aviso no app.
+        </p>
         <FieldLabel className="flex cursor-pointer items-start gap-2 font-normal">
           <Checkbox
             checked={accepted}

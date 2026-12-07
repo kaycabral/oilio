@@ -923,6 +923,26 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"unit_billing": {
+                  Row: {
+                    "billing_cycle": string | null,"cancel_at_period_end": boolean,"created_at": string,"current_period_end": string | null,"org_id": string,"payment_due_since": string | null,"status": string,"stripe_subscription_id": string | null,"tier": string,"unit_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_cycle"?: string | null,"cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"org_id": string,"payment_due_since"?: string | null,"status": string,"stripe_subscription_id"?: string | null,"tier"?: string,"unit_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "billing_cycle"?: string | null,"cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"org_id"?: string,"payment_due_since"?: string | null,"status"?: string,"stripe_subscription_id"?: string | null,"tier"?: string,"unit_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "unit_billing_unit_fk"
+      columns: ["org_id","unit_id"]
+isOneToOne: true
+      referencedRelation: "units"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"unit_billing_holds": {
                   Row: {
                     "created_at": string,"org_id": string,"reason": string | null,"unit_id": string

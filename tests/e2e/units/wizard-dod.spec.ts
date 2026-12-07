@@ -93,10 +93,9 @@ test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '
         whatsapp: `119${ts.slice(-8)}`,
       })
 
-      await expect(dialog.getByText('Custo adicional desta unidade')).toBeVisible()
-      await expect(dialog.getByText('Cobrado hoje (proporcional)')).toBeVisible()
-      await expect(dialog.getByText('Nova mensalidade total')).toBeVisible()
-      await expect(dialog.getByText(/o valor exato aparecerá na fatura/)).toHaveCount(0)
+      await expect(dialog.getByText('Esta unidade tem assinatura própria do Pro')).toBeVisible()
+      await expect(dialog.getByText('Assinatura da unidade')).toBeVisible()
+      await expect(dialog.getByText(/14 dias para pagar a nova unidade/)).toBeVisible()
       const cta = dialog.getByRole('button', { name: 'Confirmar e criar unidade' })
       await expect(cta).toBeDisabled()
 

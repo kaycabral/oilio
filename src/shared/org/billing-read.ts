@@ -1,8 +1,10 @@
-import { type BillingStanding, billingStanding, effectiveTier } from '@/domain/billing/standing'
 import type { Tier } from '@/domain/billing/tiers'
+import { orgTier, type UnitPlan, unitPlan } from '@/domain/billing/unit-plan'
 import type { StoredOrgBilling } from '@/domain/types/org-billing'
+import type { StoredUnitBilling } from '@/domain/types/unit-billing'
 import { sessionDb } from '@/shared/db/client'
 import { orgBillingFromRow } from '@/shared/db/mappers/org-billing'
+import { unitBillingFromRow } from '@/shared/db/mappers/unit-billing'
 import { must } from '@/shared/db/query'
 import 'server-only'
 
@@ -24,19 +26,66 @@ export function freeOrgBilling(orgId: string): StoredOrgBilling {
   }
 }
 
-/** @remarks The stored billing row as Stripe left it (tier as paid for, not as features follow). */
+/** @remarks The org's billing row: its Stripe customer (subscriptions live per unit). */
 export async function getOrgBilling(orgId: string): Promise<StoredOrgBilling> {
   const db = await sessionDb()
   const row = must(await db.from('org_billing').select('*').eq('org_id', orgId).maybeSingle())
   return row ? orgBillingFromRow(row) : freeOrgBilling(orgId)
 }
 
-export async function getOrgBillingStanding(orgId: string): Promise<BillingStanding> {
-  return billingStanding((await getOrgBilling(orgId)).paymentDueSince, new Date())
+export async function getUnitBilling(
+  orgId: string,
+  unitId: string,
+): Promise<StoredUnitBilling | null> {
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('unit_billing')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('unit_id', unitId)
+      .maybeSingle(),
+  )
+  return row ? unitBillingFromRow(row) : null
 }
 
-/** @remarks The tier every feature gate follows: the paid tier pauses to Free after the grace period. */
+export type UnitPlanEntry = { unitId: string; billing: StoredUnitBilling | null; plan: UnitPlan }
+
+/** @remarks The plan of every active unit of the org, from one read of each table. */
+export async function listUnitPlans(orgId: string, now = new Date()): Promise<UnitPlanEntry[]> {
+  const db = await sessionDb()
+  const [units, billings, holds] = await Promise.all([
+    db.from('units').select('id').eq('org_id', orgId).is('archived_at', null),
+    db.from('unit_billing').select('*').eq('org_id', orgId),
+    db.from('unit_billing_holds').select('unit_id').eq('org_id', orgId),
+  ])
+  const unitIds = must(units).map((u) => u.id)
+  const byUnit = new Map(must(billings).map((row) => [row.unit_id, unitBillingFromRow(row)]))
+  const held = new Set(must(holds).map((h) => h.unit_id))
+  return unitIds.map((unitId) => {
+    const billing = byUnit.get(unitId) ?? null
+    return {
+      unitId,
+      billing,
+      plan: unitPlan({ billing, held: held.has(unitId), activeUnitCount: unitIds.length, now }),
+    }
+  })
+}
+
+const FREE_PLAN: UnitPlan = {
+  tier: 'free',
+  standing: { phase: 'ok', restrictsAt: null, daysLeft: 0 },
+  paused: false,
+}
+
+/** @remarks The plan the unit runs on; an unknown or archived unit is Free. */
+export async function getUnitPlan(orgId: string, unitId: string | null): Promise<UnitPlan> {
+  if (!unitId) return FREE_PLAN
+  const entry = (await listUnitPlans(orgId)).find((e) => e.unitId === unitId)
+  return entry?.plan ?? FREE_PLAN
+}
+
+/** @remarks The tier org-wide features follow: the best plan among the units still running. */
 export async function getOrgTier(orgId: string): Promise<Tier> {
-  const billing = await getOrgBilling(orgId)
-  return effectiveTier(billing.tier, billingStanding(billing.paymentDueSince, new Date()))
+  return orgTier((await listUnitPlans(orgId)).map((e) => e.plan))
 }

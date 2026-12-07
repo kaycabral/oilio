@@ -54,8 +54,9 @@ describe('nextPaymentDueSince', () => {
     expect(nextPaymentDueSince(since, 'trialing', now)).toBeNull()
   })
 
-  it('keeps the open debt through a cancellation or an incomplete checkout', () => {
+  it('starts or keeps the clock on a cancellation or an incomplete checkout', () => {
     expect(nextPaymentDueSince(since, 'canceled', now)).toBe(since)
-    expect(nextPaymentDueSince(null, 'incomplete', now)).toBeNull()
+    expect(nextPaymentDueSince(null, 'canceled', now)).toBe(now)
+    expect(nextPaymentDueSince(null, 'incomplete', now)).toBe(now)
   })
 })

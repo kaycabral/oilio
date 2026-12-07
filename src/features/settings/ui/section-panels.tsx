@@ -64,21 +64,5 @@ export function NotificationsPanel({ data }: { data: NotificationsSectionData })
 }
 
 export function BillingPanelSection({ data }: { data: BillingSectionData }) {
-  return (
-    <BillingPanel
-      tier={data.tier}
-      status={data.status}
-      billingCycle={data.billingCycle}
-      unitQuantity={data.unitQuantity}
-      unitCount={data.unitCount}
-      billableUnitCount={data.billableUnitCount}
-      orgName={data.orgName}
-      currentPeriodEnd={data.currentPeriodEnd}
-      cancelAtPeriodEnd={data.cancelAtPeriodEnd}
-      hasStripeCustomer={data.hasStripeCustomer}
-      canManageBilling={data.canManageBilling}
-      paymentMethod={data.paymentMethod}
-      invoices={data.invoices}
-    />
-  )
+  return <BillingPanel {...data} />
 }

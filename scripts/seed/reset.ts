@@ -51,6 +51,7 @@ const FILTER_COLUMN: { [T in TableName]: keyof Tables[T]['Row'] & string } = {
   stripe_webhook_events: 'event_id',
   subscription_plans: 'id',
   subscriptions: 'id',
+  unit_billing: 'unit_id',
   unit_billing_holds: 'unit_id',
   units: 'id',
   users: 'uid',

@@ -35,8 +35,12 @@ SELECT results_eq($$ SELECT current_org_id = (SELECT org_id FROM public.orgs WHE
 SELECT throws_ok($$ SELECT public.create_org('Outra', 'outra', 'barbershop') $$, 'P0001',
   'second_org_requires_paid_plan', 'a free owner gets one org');
 RESET ROLE;
-INSERT INTO public.org_billing (org_id, id, tier, status, created_at, updated_at)
-SELECT org_id, org_id, 'pro', 'active', now(), now() FROM public.orgs WHERE owner_user_id = 'founder';
+INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, created_at, updated_at)
+SELECT org_id, 'founder-unit', 'Matriz', 'founder-unit', 'America/Sao_Paulo', 'fixed', 'informal',
+       '{"postalCode":"1","state":"SP","city":"SP","neighborhood":"C","street":"R"}', '{}', '{}', now(), now()
+FROM public.orgs WHERE owner_user_id = 'founder';
+INSERT INTO public.unit_billing (org_id, unit_id, status, stripe_subscription_id)
+SELECT org_id, 'founder-unit', 'active', 'sub_founder' FROM public.orgs WHERE owner_user_id = 'founder';
 SELECT pg_temp.as_user('founder');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$ SELECT public.create_org('Outra', 'outra', 'barbershop') $$,
