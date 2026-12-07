@@ -1,5 +1,6 @@
 'use client'
 
+import type { SearchShortcut } from '@/components/nav-items'
 import { matchesSearch, searchWords } from '@/domain'
 import { loadSearchIndex } from '@/features/search/adapters/search-index.action'
 import { searchEntries, type SearchEntry } from '@/features/search/core/search-index'
@@ -24,15 +25,17 @@ function navLinks(sections: readonly NavSection[]): NavItem[] {
   return sections.flatMap((section) => flatten(section.items))
 }
 
-/** @remarks ⌘K / Ctrl+K search (the sidebar "Procurar" row opens it too): pages, plus the unit's products and services with price and stock, and customers. The index loads on every open so prices and stock are current. */
+/** @remarks ⌘K / Ctrl+K search (the sidebar "Procurar" row opens it too): quick actions, pages, plus the unit's products and services with price and stock, and customers. The index loads on every open so prices and stock are current. */
 export function GlobalSearch({
   open,
   onOpenChange,
   sections,
+  shortcuts,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   sections: readonly NavSection[]
+  shortcuts: readonly SearchShortcut[]
 }) {
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -62,6 +65,11 @@ export function GlobalSearch({
     const words = searchWords(query)
     return navLinks(sections).filter((link) => matchesSearch(words, [link.label]))
   }, [sections, query])
+  const actions = useMemo(() => {
+    const words = searchWords(query)
+    if (words.length === 0) return shortcuts.filter((s) => !s.href.includes('?status='))
+    return shortcuts.filter((s) => matchesSearch(words, [s.label, s.keywords]))
+  }, [shortcuts, query])
   const found = useMemo(() => searchEntries(entries, query), [entries, query])
 
   function close() {
@@ -92,6 +100,16 @@ export function GlobalSearch({
       />
       <CommandList>
         <CommandEmpty>{loading && hasQuery ? 'Carregando…' : 'Nada encontrado.'}</CommandEmpty>
+        {actions.length > 0 ? (
+          <CommandGroup heading="Ações">
+            {actions.map(({ href, label, icon: Icon }) => (
+              <CommandItem key={href} value={`action:${href}`} onSelect={() => go(href)}>
+                <Icon aria-hidden />
+                {label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ) : null}
         {found.item.length > 0 ? (
           <CommandGroup heading="Produtos e serviços">
             {found.item.map((entry) => (

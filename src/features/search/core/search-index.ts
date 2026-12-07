@@ -26,7 +26,14 @@ export type SearchEntry = {
 export const MAX_SEARCH_RESULTS_PER_KIND = 8
 
 function itemDetail(item: CatalogItem, priceCents: number): string {
+  const detail = baseDetail(item, priceCents)
+  return item.active ? detail : `Inativo · ${detail}`
+}
+
+function baseDetail(item: CatalogItem, priceCents: number): string {
   if (!isCatalogProduct(item)) return `Serviço · ${formatBRLFromCents(priceCents)}`
+  if (priceCents === 0)
+    return `Sem preço · Estoque ${formatQuantityWithUnit(item.stock, measureUnitOf(item))}`
   const unit = measureUnitOf(item)
   const price =
     unit === 'un'
@@ -35,14 +42,14 @@ function itemDetail(item: CatalogItem, priceCents: number): string {
   return `${price} · Estoque ${formatQuantityWithUnit(item.stock, unit)}`
 }
 
-/** @remarks Active items offered in the unit, priced for it (a price check); the entry opens the item in the catalog only for a member who manages it. */
+/** @remarks Items offered in the unit, priced for it (a price check). A member who manages the catalog also finds inactive items (a scanned product waits inactive until priced) and opens them in the catalog; anyone else sees only active items, read-only. */
 export function catalogEntries(
   items: readonly CatalogItem[],
   unitId: string | null,
   canManageCatalog: boolean,
 ): SearchEntry[] {
   return items
-    .filter((item) => item.active && !item.archivedAt)
+    .filter((item) => (canManageCatalog || item.active) && !item.archivedAt)
     .filter((item) => unitId === null || item.unitIds.includes(unitId))
     .map((item) => {
       const { priceCents } = unitId ? resolveCatalogItemForUnit(item, unitId) : item

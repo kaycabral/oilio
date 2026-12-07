@@ -21,7 +21,7 @@ import { ChevronsUpDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
-import { getNavSections } from './nav-items'
+import { getNavSections, getSearchShortcuts } from './nav-items'
 import {
   OrgAvatar,
   OrgMenuProvider,
@@ -44,6 +44,7 @@ export function AppShell({
   const { membership, units, tier, switching } = useOrg()
   const usesAgenda = units.some((u) => unitUsesAgenda(u))
   const sections = getNavSections(membership, { usesAgenda }, tier)
+  const shortcuts = getSearchShortcuts(membership, { usesAgenda }, tier)
   const [searchOpen, setSearchOpen] = useCommandShortcut()
   useSettingsShortcut()
   useNewVersionNotice()
@@ -86,7 +87,12 @@ export function AppShell({
       >
         {switching ? <RouteSkeleton pathname={pathname} /> : children}
         <SettingsModal />
-        <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} sections={sections} />
+        <GlobalSearch
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+          sections={sections}
+          shortcuts={shortcuts}
+        />
         <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />
       </BaseAppShell>
     </OrgMenuProvider>
