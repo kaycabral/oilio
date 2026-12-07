@@ -28,18 +28,22 @@ function membership(role: Role, unit: string | null = null): Membership {
 }
 
 describe('visibleSettingsSections', () => {
-  it('shows every section to a cross-unit manager', () => {
-    for (const role of ['owner', 'manager'] as const) {
-      const keys = visibleSettingsSections(membership(role), FLAG_ON).map((s) => s.key)
-      expect(keys).toEqual([
-        'organizations',
-        'team',
-        'roles',
-        'billing',
-        'notifications',
-        'privacy',
-      ])
-    }
+  it('shows every section to the owner', () => {
+    const keys = visibleSettingsSections(membership('owner'), FLAG_ON).map((s) => s.key)
+    expect(keys).toEqual([
+      'organizations',
+      'team',
+      'roles',
+      'billing',
+      'notifications',
+      'import',
+      'privacy',
+    ])
+  })
+
+  it('keeps Importar for the owner only', () => {
+    const keys = visibleSettingsSections(membership('manager'), FLAG_ON).map((s) => s.key)
+    expect(keys).toEqual(['organizations', 'team', 'roles', 'billing', 'notifications', 'privacy'])
   })
 
   it('hides Negócios from a manager locked to one unit, keeping Equipe', () => {

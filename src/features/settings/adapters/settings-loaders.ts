@@ -7,6 +7,10 @@ import {
   loadOrganizationsData,
   type OrganizationsData,
 } from '@/features/company/adapters/load-organizations'
+import {
+  type AppliedImport,
+  listAppliedImports,
+} from '@/features/data-import/adapters/list-applied-imports'
 import { listMessageTemplates } from '@/features/notifications/adapters/message-templates'
 import { loadRolesSnapshot, type RolesSnapshot } from '@/features/roles/adapters/load-roles'
 import { loadTeamSnapshot, type TeamSnapshot } from '@/features/team/adapters/load-team'
@@ -123,6 +127,25 @@ export async function loadNotificationsSection(): Promise<
   const canManage = auth.ctx.membership.permissions.canManageOperators
   const templates = await listMessageTemplates(auth.ctx.membership.orgId)
   return { ok: true, data: { templates, canManage } }
+}
+
+export type ImportSectionData = {
+  history: AppliedImport[]
+}
+
+export async function loadImportSection(): Promise<SettingsLoadResult<ImportSectionData>> {
+  const auth = await requireMemberContext()
+  if (!auth.ok) return auth
+  if (auth.ctx.membership.role !== 'owner') return { ok: false, redirectTo: '/agenda' }
+
+  track('settings_section_viewed', {
+    org_id: auth.ctx.membership.orgId,
+    user_id: auth.session.uid,
+    section: 'import',
+  })
+
+  const history = await listAppliedImports(auth.ctx.membership.orgId)
+  return { ok: true, data: { history } }
 }
 
 export type BillingSectionData = UnitBillingView

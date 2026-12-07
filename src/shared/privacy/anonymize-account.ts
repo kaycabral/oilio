@@ -18,6 +18,7 @@ export function anonymizationColumnPatch(now: string): TablesUpdate<'users'> {
     email: scrub.email,
     birth_date: scrub.birthDate,
     tax_identity: scrub.taxIdentity,
+    address: null,
     bio: scrub.bio,
     specialties: scrub.specialties,
     avatar_url: scrub.avatarUrl,

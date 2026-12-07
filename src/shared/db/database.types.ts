@@ -325,6 +325,26 @@ isOneToOne: false
       referencedColumns: ["uid"]
     }
                   ]
+                },"data_imports": {
+                  Row: {
+                    "applied_at": string | null,"created_at": string,"created_by": string,"entity": string,"home_unit_id": string | null,"id": string,"org_id": string,"plan": Json | null,"source": string,"status": string,"summary": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "applied_at"?: string | null,"created_at"?: string,"created_by": string,"entity": string,"home_unit_id"?: string | null,"id": string,"org_id": string,"plan"?: Json | null,"source": string,"status": string,"summary": NonNullable<Json>
+                  }
+                  Update: {
+                    "applied_at"?: string | null,"created_at"?: string,"created_by"?: string,"entity"?: string,"home_unit_id"?: string | null,"id"?: string,"org_id"?: string,"plan"?: Json | null,"source"?: string,"status"?: string,"summary"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "data_imports_org_fk"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["org_id"]
+    }
+                  ]
                 },"fixed_cost_overrides": {
                   Row: {
                     "amount_cents": number,"created_at": string,"id": string,"month": string,"org_id": string,"series_id": string,"unit_id": string,"updated_at": string
@@ -400,6 +420,26 @@ isOneToOne: false
       columns: ["org_id","unit_id"]
 isOneToOne: false
       referencedRelation: "units"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"import_links": {
+                  Row: {
+                    "created_at": string,"entity": string,"external_id": string,"import_id": string,"local_id": string,"org_id": string,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"entity": string,"external_id": string,"import_id": string,"local_id": string,"org_id": string,"source": string
+                  }
+                  Update: {
+                    "created_at"?: string,"entity"?: string,"external_id"?: string,"import_id"?: string,"local_id"?: string,"org_id"?: string,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "import_links_import_fk"
+      columns: ["org_id","import_id"]
+isOneToOne: false
+      referencedRelation: "data_imports"
       referencedColumns: ["org_id","id"]
     }
                   ]
@@ -1033,14 +1073,14 @@ isOneToOne: false
                   ]
                 },"users": {
                   Row: {
-                    "anonymized_at": string | null,"avatar_url": string | null,"bio": string | null,"birth_date": string | null,"claimed_at": string | null,"completion_completed": boolean,"created_at": string,"current_org_id": string | null,"display_name": string | null,"email": string | null,"email_verified": boolean,"last_unit_ids": NonNullable<Json>,"mobile": string | null,"privacy_accepted_at": string | null,"privacy_version": string | null,"specialties": Json | null,"tax_identity": Json | null,"terms_accepted_at": string | null,"terms_version": string | null,"uid": string,"updated_at": string
+                    "address": Json | null,"anonymized_at": string | null,"avatar_url": string | null,"bio": string | null,"birth_date": string | null,"claimed_at": string | null,"completion_completed": boolean,"created_at": string,"current_org_id": string | null,"display_name": string | null,"email": string | null,"email_verified": boolean,"last_unit_ids": NonNullable<Json>,"mobile": string | null,"privacy_accepted_at": string | null,"privacy_version": string | null,"specialties": Json | null,"tax_identity": Json | null,"terms_accepted_at": string | null,"terms_version": string | null,"uid": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed": boolean,"created_at": string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified": boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid": string,"updated_at": string
+                    "address"?: Json | null,"anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed": boolean,"created_at": string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified": boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid": string,"updated_at": string
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed"?: boolean,"created_at"?: string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified"?: boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid"?: string,"updated_at"?: string
+                    "address"?: Json | null,"anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed"?: boolean,"created_at"?: string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified"?: boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1061,6 +1101,9 @@ isOneToOne: false
 { Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
               "outcome": string,"role": string
             }[]
+                           },
+"apply_customer_import":
+{ Args: { "p_import_id": string,"p_org_id": string }; Returns: Json
                            },
 "apply_subscription_transition":
 { Args: { "p_charge_id"?: string,"p_charge_patch"?: Json,"p_new_charge"?: Json,"p_new_subscription"?: Json,"p_org_id": string,"p_subscription_id": string,"p_subscription_patch": Json }; Returns: undefined
@@ -1090,6 +1133,9 @@ isOneToOne: false
                            },
 "delete_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: undefined
+                           },
+"discard_data_import":
+{ Args: { "p_import_id": string,"p_org_id": string }; Returns: undefined
                            },
 "duplicate_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: string

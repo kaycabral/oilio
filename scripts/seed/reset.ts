@@ -21,6 +21,8 @@ const FILTER_COLUMN: { [T in TableName]: keyof Tables[T]['Row'] & string } = {
   agenda_blocks: 'id',
   appointments: 'id',
   self_booking_blocked: 'id',
+  import_links: 'external_id',
+  data_imports: 'id',
   cash_movements: 'id',
   catalog_item_units: 'catalog_item_id',
   catalog_items: 'id',

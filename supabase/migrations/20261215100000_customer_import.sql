@@ -1,0 +1,198 @@
+-- Customer import from another system (first source: Cash Barber), done by the
+-- server with the owner's own account there. The server reads the source,
+-- plans each customer (create, fill the blanks of an existing one, or only link
+-- one that manages their own profile) and stores the plan as a preview. The
+-- owner confirms and apply_customer_import runs the plan in one transaction.
+-- An import never overwrites what the org already has: it only fills empty
+-- fields, and never touches the profile of a customer with their own account.
+-- import_links remembers where each customer came from, so importing again
+-- completes instead of duplicating.
+
+ALTER TABLE public.users ADD COLUMN address jsonb;
+ALTER TABLE public.users ADD CONSTRAINT users_address_shape CHECK (
+  address IS NULL OR jsonb_typeof(address) = 'object');
+ALTER TABLE public.users DROP CONSTRAINT users_anonymized_pii_scrubbed;
+ALTER TABLE public.users ADD CONSTRAINT users_anonymized_pii_scrubbed CHECK (
+  anonymized_at IS NULL OR (mobile IS NULL AND birth_date IS NULL AND address IS NULL));
+
+CREATE TABLE public.data_imports (
+  org_id text NOT NULL,
+  id text NOT NULL,
+  source text NOT NULL,
+  entity text NOT NULL,
+  status text NOT NULL,
+  plan jsonb,
+  summary jsonb NOT NULL,
+  home_unit_id text,
+  created_by text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  applied_at timestamptz,
+  PRIMARY KEY (org_id, id),
+  CONSTRAINT data_imports_org_fk FOREIGN KEY (org_id) REFERENCES public.orgs(org_id) ON DELETE CASCADE,
+  CONSTRAINT data_imports_source_check CHECK (source = 'cashbarber'),
+  CONSTRAINT data_imports_entity_check CHECK (entity = 'customers'),
+  CONSTRAINT data_imports_status_check CHECK (status = ANY (ARRAY['preview', 'applied', 'discarded'])),
+  CONSTRAINT data_imports_plan_only_in_preview CHECK (
+    (status = 'preview' AND plan IS NOT NULL AND jsonb_typeof(plan) = 'array') OR (status <> 'preview' AND plan IS NULL)),
+  CONSTRAINT data_imports_applied_at CHECK ((status = 'applied') = (applied_at IS NOT NULL))
+);
+
+CREATE TABLE public.import_links (
+  org_id text NOT NULL,
+  source text NOT NULL,
+  entity text NOT NULL,
+  external_id text NOT NULL,
+  local_id text NOT NULL,
+  import_id text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (org_id, source, entity, external_id),
+  CONSTRAINT import_links_import_fk FOREIGN KEY (org_id, import_id)
+    REFERENCES public.data_imports(org_id, id) ON DELETE CASCADE,
+  CONSTRAINT import_links_external_id_nonempty CHECK (char_length(btrim(external_id)) > 0)
+);
+CREATE INDEX import_links_local_idx ON public.import_links (org_id, entity, local_id);
+
+ALTER TABLE public.data_imports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.import_links ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.data_imports TO authenticated;
+GRANT SELECT ON public.import_links TO authenticated;
+
+CREATE POLICY "data_imports: owner reads" ON public.data_imports
+  FOR SELECT TO authenticated USING (private.is_owner(org_id));
+CREATE POLICY "data_imports: owner previews" ON public.data_imports
+  FOR INSERT TO authenticated WITH CHECK (
+    private.is_owner(org_id) AND status = 'preview' AND created_by = private.current_uid());
+CREATE POLICY "import_links: owner reads" ON public.import_links
+  FOR SELECT TO authenticated USING (private.is_owner(org_id));
+
+CREATE FUNCTION public.discard_data_import(p_org_id text, p_import_id text)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF NOT private.is_owner(p_org_id) THEN
+    RAISE EXCEPTION 'owner required' USING ERRCODE = '42501';
+  END IF;
+  UPDATE public.data_imports SET status = 'discarded', plan = NULL
+  WHERE org_id = p_org_id AND id = p_import_id AND status = 'preview';
+END
+$$;
+REVOKE ALL ON FUNCTION public.discard_data_import(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.discard_data_import(text, text) TO authenticated;
+
+CREATE FUNCTION private.import_target_mobile(org text, mobile text, keep_user text)
+RETURNS text
+LANGUAGE sql STABLE SET search_path = '' AS $$
+  SELECT CASE WHEN mobile IS NULL OR EXISTS (
+    SELECT 1 FROM public.customers c JOIN public.users u ON u.uid = c.user_id
+    WHERE c.org_id = org AND c.deactivated_at IS NULL AND u.mobile = mobile
+      AND (keep_user IS NULL OR c.user_id <> keep_user)
+  ) THEN NULL ELSE mobile END
+$$;
+
+CREATE FUNCTION public.apply_customer_import(p_org_id text, p_import_id text)
+RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  imp public.data_imports;
+  entry jsonb;
+  op text;
+  ext text;
+  target_customer text;
+  target_user text;
+  target_claimed timestamptz;
+  mobile_in text;
+  tax_in jsonb;
+  created int := 0;
+  filled int := 0;
+  linked int := 0;
+  skipped int := 0;
+BEGIN
+  IF NOT private.is_owner(p_org_id) THEN
+    RAISE EXCEPTION 'owner required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO imp FROM public.data_imports
+  WHERE org_id = p_org_id AND id = p_import_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'import not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF imp.status <> 'preview' THEN
+    RAISE EXCEPTION 'import already %', imp.status USING ERRCODE = '55000';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('customer-import:' || p_org_id));
+
+  FOR entry IN SELECT value FROM jsonb_array_elements(imp.plan) LOOP
+    op := entry->>'op';
+    ext := entry->>'externalId';
+    mobile_in := nullif(btrim(entry->>'mobile'), '');
+    tax_in := CASE WHEN nullif(entry->>'taxId', '') IS NULL THEN NULL
+      ELSE jsonb_build_object('kind', 'individual', 'taxId', entry->>'taxId') END;
+    target_customer := NULL;
+
+    SELECT l.local_id INTO target_customer FROM public.import_links l
+    WHERE l.org_id = p_org_id AND l.source = imp.source AND l.entity = 'customers' AND l.external_id = ext;
+
+    IF target_customer IS NULL AND op IN ('fill', 'link') THEN
+      target_customer := entry->>'customerId';
+    END IF;
+
+    IF target_customer IS NULL AND mobile_in IS NOT NULL THEN
+      SELECT c.id INTO target_customer FROM public.customers c JOIN public.users u ON u.uid = c.user_id
+      WHERE c.org_id = p_org_id AND c.deactivated_at IS NULL AND u.mobile = mobile_in
+      ORDER BY c.created_at LIMIT 1;
+    END IF;
+
+    IF target_customer IS NULL THEN
+      target_user := gen_random_uuid()::text;
+      target_customer := gen_random_uuid()::text;
+      INSERT INTO public.users (uid, email, display_name, email_verified, mobile, birth_date,
+        tax_identity, address, completion_completed, created_at, updated_at)
+      VALUES (target_user, nullif(entry->>'email', ''), btrim(entry->>'name'), false, mobile_in,
+        nullif(entry->>'birthDate', '')::date, tax_in, nullif(entry->'address', 'null'::jsonb), false, now(), now());
+      INSERT INTO public.customers (org_id, id, user_id, home_unit_id, created_at, updated_at)
+      VALUES (p_org_id, target_customer, target_user, imp.home_unit_id, now(), now());
+      INSERT INTO public.org_links (user_id, org_id, linked_at) VALUES (target_user, p_org_id, now())
+      ON CONFLICT DO NOTHING;
+      created := created + 1;
+    ELSE
+      SELECT c.user_id, u.claimed_at INTO target_user, target_claimed
+      FROM public.customers c JOIN public.users u ON u.uid = c.user_id
+      WHERE c.org_id = p_org_id AND c.id = target_customer AND c.deactivated_at IS NULL;
+      IF target_user IS NULL THEN
+        skipped := skipped + 1;
+        CONTINUE;
+      END IF;
+      IF target_claimed IS NULL THEN
+        UPDATE public.users u SET
+          display_name = coalesce(nullif(btrim(u.display_name), ''), btrim(entry->>'name')),
+          mobile = coalesce(u.mobile, private.import_target_mobile(p_org_id, mobile_in, target_user)),
+          email = coalesce(u.email, nullif(entry->>'email', '')),
+          birth_date = coalesce(u.birth_date, nullif(entry->>'birthDate', '')::date),
+          tax_identity = coalesce(u.tax_identity, tax_in),
+          address = coalesce(u.address, nullif(entry->'address', 'null'::jsonb)),
+          updated_at = now()
+        WHERE u.uid = target_user;
+        filled := filled + 1;
+      ELSE
+        linked := linked + 1;
+      END IF;
+    END IF;
+
+    INSERT INTO public.import_links (org_id, source, entity, external_id, local_id, import_id)
+    VALUES (p_org_id, imp.source, 'customers', ext, target_customer, p_import_id)
+    ON CONFLICT (org_id, source, entity, external_id) DO NOTHING;
+  END LOOP;
+
+  UPDATE public.data_imports SET
+    status = 'applied', plan = NULL, applied_at = now(),
+    summary = summary || jsonb_build_object('applied', jsonb_build_object(
+      'created', created, 'filled', filled, 'linked', linked, 'skipped', skipped))
+  WHERE org_id = p_org_id AND id = p_import_id;
+
+  RETURN jsonb_build_object('created', created, 'filled', filled, 'linked', linked, 'skipped', skipped);
+END
+$$;
+REVOKE ALL ON FUNCTION public.apply_customer_import(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.apply_customer_import(text, text) TO authenticated;
+REVOKE ALL ON FUNCTION private.import_target_mobile(text, text, text) FROM PUBLIC;

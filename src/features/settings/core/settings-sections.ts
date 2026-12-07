@@ -2,12 +2,12 @@ import type { Membership } from '@/domain'
 import { operatesCrossUnit } from '@/domain'
 
 export type SettingsSectionKey =
-  'organizations' | 'team' | 'roles' | 'privacy' | 'billing' | 'notifications'
+  'organizations' | 'team' | 'roles' | 'privacy' | 'billing' | 'notifications' | 'import'
 
 export type SettingsModalKey = 'account' | 'appearance' | 'units' | SettingsSectionKey
 
 export type SettingsSectionAccess =
-  'member' | 'crossUnit' | 'canManageOperators' | 'canManageBilling'
+  'member' | 'crossUnit' | 'canManageOperators' | 'canManageBilling' | 'owner'
 
 export type SettingsSection = {
   key: SettingsSectionKey
@@ -69,6 +69,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     access: 'canManageOperators',
   },
   {
+    key: 'import',
+    href: '/orders',
+    label: 'Importar',
+    description: 'Traga clientes de outro sistema.',
+    keywords: ['importar', 'migrar', 'cash barber', 'trazer clientes', 'outro sistema'],
+    access: 'owner',
+  },
+  {
     key: 'privacy',
     href: '/settings/privacy',
     label: 'Privacidade',
@@ -111,6 +119,8 @@ function hasAccess(membership: Membership, access: SettingsSectionAccess): boole
       return membership.permissions[access]
     case 'crossUnit':
       return operatesCrossUnit(membership)
+    case 'owner':
+      return membership.role === 'owner'
   }
 }
 
