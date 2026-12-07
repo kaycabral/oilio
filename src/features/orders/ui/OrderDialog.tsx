@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  hasSaleItem,
   type CatalogProductItem,
   type CatalogServiceItem,
   type Commission,
@@ -17,6 +18,7 @@ import {
   type DraftItem,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
+import { formatOrderNumber, quoteSentLabel } from '@/features/orders/core/quote'
 import type { OrgMember } from '@/shared/org/membership'
 import { Badge, Button, DialogFooter, FieldError, Typography } from '@cbrl/design'
 import { CalendarDays, ShoppingBag } from 'lucide-react'
@@ -36,6 +38,7 @@ import { OrderCustomerSelector } from './OrderCustomerSelector'
 import { useOrderDialogClose, useOrderDialogFrame } from './OrderDialogFrame'
 import { OrderItemRow } from './OrderItemRow'
 import { OrderSummary } from './OrderSummary'
+import { SendQuoteButton } from './SendQuoteButton'
 import { useOrderDraft } from './use-order-draft'
 import { useOrderSave } from './use-order-save'
 
@@ -101,10 +104,34 @@ function Section({
   )
 }
 
-function OrderStatusRow({ order }: { order: Order }) {
+function sendDisabledReason(dirty: boolean, hasSaleLine: boolean): string | null {
+  if (dirty) return 'Salve a venda antes de enviar'
+  if (!hasSaleLine) return 'Adicione itens à venda antes de enviar'
+  return null
+}
+
+function OrderStatusRow({
+  order,
+  dirty,
+  editable,
+}: {
+  order: Order
+  dirty: boolean
+  editable: boolean
+}) {
+  const number = formatOrderNumber(order.number)
+  const sent = order.status === 'open' ? quoteSentLabel(order.sentAt) : null
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Badge variant={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Badge>
+      {number ? <span className="text-muted-foreground text-ui tabular-nums">{number}</span> : null}
+      {sent ? <span className="text-muted-foreground text-ui">· {sent}</span> : null}
+      {editable && order.status === 'open' ? (
+        <SendQuoteButton
+          orderId={order.id}
+          disabledReason={sendDisabledReason(dirty, hasSaleItem(order.items))}
+        />
+      ) : null}
       {order.appointmentId ? (
         <Button asChild variant="ghost" size="xs">
           <Link href="/agenda">
@@ -419,7 +446,7 @@ export function OrderDialog({
       />
       {confirming ? null : (
         <div className="flex flex-col gap-6">
-          {order ? <OrderStatusRow order={order} /> : null}
+          {order ? <OrderStatusRow order={order} dirty={dirty} editable={editable} /> : null}
 
           <Section title="Cliente">
             <OrderCustomerSelector

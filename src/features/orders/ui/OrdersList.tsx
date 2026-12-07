@@ -11,6 +11,7 @@ import { Clock, Plus, Receipt } from 'lucide-react'
 import Link from 'next/link'
 
 import type { OrdersFilter } from '@/features/orders/adapters/load-orders'
+import { quoteSentLabel } from '@/features/orders/core/quote'
 import { formatBRLFromCents } from '@cbrl/br/money'
 
 function formatDateTime(iso: string): string {
@@ -108,11 +109,16 @@ export function OrdersList({
           const dateIso = isClosed && o.closedAt ? o.closedAt : o.createdAt
           return {
             icon: <Receipt />,
-            title: customerLabel,
+            title: o.number ? `#${o.number} · ${customerLabel}` : customerLabel,
             badge: (
               <Badge variant={ORDER_STATUS_TONE[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
             ),
-            description: `${itemCount} ${itemCount === 1 ? 'item' : 'itens'}`,
+            description: [
+              `${itemCount} ${itemCount === 1 ? 'item' : 'itens'}`,
+              o.status === 'open' ? quoteSentLabel(o.sentAt) : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
             meta: (
               <span
                 className="inline-flex items-center gap-1"
