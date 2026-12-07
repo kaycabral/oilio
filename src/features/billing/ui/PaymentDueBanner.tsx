@@ -20,6 +20,7 @@ type DuePhase = Exclude<BillingPhase, 'ok'>
 
 export type PaymentDueBannerProps = {
   orgId: string
+  unitId: string
   phase: DuePhase
   restrictsAt: string
   daysLeft: number
@@ -102,6 +103,7 @@ function copy(phase: DuePhase, date: string, daysLeft: number, canPay: boolean) 
  */
 export function PaymentDueBanner({
   orgId,
+  unitId,
   phase,
   restrictsAt,
   daysLeft,
@@ -112,7 +114,7 @@ export function PaymentDueBanner({
   const confirming = useSearchParams().get(PAYMENT_RETURN_PARAM) !== null
   const [pending, startPay] = useTransition()
   const [dialogOpen, setDialogOpen] = useDailyDialog(
-    `oilio:payment-due-dialog:${orgId}`,
+    `oilio:payment-due-dialog:${orgId}:${unitId}`,
     canPay && phase === 'warning' && !confirming,
   )
 

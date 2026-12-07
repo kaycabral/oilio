@@ -42,6 +42,7 @@ import {
   subscriptionPlanUnitAllowlistRows,
 } from '@/shared/db/mappers/subscription-plan'
 import { unitToRow } from '@/shared/db/mappers/unit'
+import { unitBillingToRow } from '@/shared/db/mappers/unit-billing'
 import { must } from '@/shared/db/query'
 import { buildMembership, buildStoredCustomer, buildUser } from '@/shared/fixtures/domain-builders'
 import { memberIdOf, patchUserOrg, putUser, seedDb } from './db'
@@ -106,20 +107,46 @@ export async function seedPlan(plan: SubscriptionPlan, _actorId: string): Promis
 // so the rich demo org needs a PAID tier for the gated surfaces to show up. With
 // a Stripe TEST secret it activates a REAL subscription in the test account and
 // stores the real Stripe ids; otherwise it writes a tier-only row.
+//
+// Per-unit billing (#240): every unit gets its own paid row; call it after the
+// units exist. With a live test subscription it backs the first unit.
 export async function seedOrgBilling(args: {
   orgId: string
   orgName: string
   tier: 'pro'
   billingCycle: BillingCycle
-  unitQuantity: number
+  unitIds: readonly string[]
   actorId: string
   now: string
 }): Promise<void> {
-  const { orgId, orgName, tier, billingCycle, unitQuantity, now } = args
+  const { orgId, orgName, tier, billingCycle, unitIds, now } = args
 
   const live = hasStripeTestKey()
-    ? await activateBillingViaStripe({ orgId, orgName, tier, cycle: billingCycle, unitQuantity })
+    ? await activateBillingViaStripe({ orgId, orgName, tier, cycle: billingCycle, unitQuantity: 1 })
     : null
+
+  must(
+    await seedDb()
+      .from('unit_billing')
+      .upsert(
+        unitIds.map((unitId, i) =>
+          unitBillingToRow({
+            orgId,
+            unitId,
+            tier,
+            status: 'active',
+            billingCycle: live?.billingCycle ?? billingCycle,
+            stripeSubscriptionId: i === 0 ? (live?.stripeSubscriptionId ?? null) : null,
+            currentPeriodEnd: live?.currentPeriodEnd ?? null,
+            cancelAtPeriodEnd: false,
+            paymentDueSince: null,
+            createdAt: now,
+            updatedAt: now,
+          }),
+        ),
+        { onConflict: 'org_id,unit_id' },
+      ),
+  )
 
   must(
     await seedDb()
@@ -131,7 +158,7 @@ export async function seedOrgBilling(args: {
           tier,
           status: live?.status ?? 'active',
           billingCycle: live?.billingCycle ?? billingCycle,
-          unitQuantity: live?.unitQuantity ?? unitQuantity,
+          unitQuantity: 1,
           stripeCustomerId: live?.stripeCustomerId ?? null,
           stripeSubscriptionId: live?.stripeSubscriptionId ?? null,
           currentPeriodEnd: live?.currentPeriodEnd ?? null,

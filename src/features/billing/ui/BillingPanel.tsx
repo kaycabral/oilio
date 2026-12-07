@@ -62,10 +62,7 @@ type BillingPanelProps = {
   tier: Tier
   status: string
   billingCycle: BillingCycle | null
-  unitQuantity: number
-  unitCount: number
-  billableUnitCount: number
-  orgName: string | null
+  unitName: string | null
   currentPeriodEnd: string | null
   cancelAtPeriodEnd: boolean
   hasStripeCustomer: boolean
@@ -95,20 +92,11 @@ function formatAmount(amount: number, currency: string): string {
   }).format(amount / 100)
 }
 
-function unitsLabel(unitCount: number, billableUnitCount: number): string {
-  const total = `${unitCount} ${unitCount === 1 ? 'unidade' : 'unidades'}`
-  if (billableUnitCount >= unitCount) return total
-  return `${total} (${billableUnitCount} ${billableUnitCount === 1 ? 'cobrada' : 'cobradas'})`
-}
-
 export function BillingPanel({
   tier,
   status,
   billingCycle,
-  unitQuantity,
-  unitCount,
-  billableUnitCount,
-  orgName,
+  unitName,
   currentPeriodEnd,
   cancelAtPeriodEnd,
   hasStripeCustomer,
@@ -152,8 +140,7 @@ export function BillingPanel({
   }
 
   const contextLine = [
-    orgName,
-    unitsLabel(unitCount, billableUnitCount),
+    unitName ? `Unidade ${unitName}` : null,
     periodEnd ? `${cancelAtPeriodEnd ? 'acesso até' : 'renova em'} ${periodEnd}` : null,
   ]
     .filter(Boolean)
@@ -162,21 +149,7 @@ export function BillingPanel({
   return (
     <>
       <SettingsGroup title="Plano">
-        <SettingsItem
-          label={`Plano ${TIER_LABEL[tier]}`}
-          description={
-            <>
-              {contextLine}
-              {unitQuantity !== Math.max(1, billableUnitCount) ? (
-                <>
-                  <br />
-                  Stripe cobra {unitQuantity} {unitQuantity === 1 ? 'unidade' : 'unidades'} — ajusta
-                  no próximo ciclo.
-                </>
-              ) : null}
-            </>
-          }
-        >
+        <SettingsItem label={`Plano ${TIER_LABEL[tier]}`} description={contextLine}>
           <Badge variant={cancelAtPeriodEnd ? 'outline' : 'default'}>
             {cancelAtPeriodEnd ? 'Cancela no fim do ciclo' : (STATUS_LABEL[status] ?? status)}
           </Badge>

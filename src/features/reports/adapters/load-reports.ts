@@ -6,7 +6,7 @@ import { type SalesSectionData, loadSalesSectionData } from '@/features/reports/
 import { type CommissionsSectionData } from '@/features/reports/core/commissions'
 import { getSessionUser } from '@/shared/auth/session'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
-import { getOrgTier } from '@/shared/org/billing-read'
+import { getUnitPlan } from '@/shared/org/billing-read'
 import { getActiveOrgContext } from '@/shared/org/membership'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
@@ -54,7 +54,7 @@ export async function loadReportsPage(params: SearchParams): Promise<ReportsPage
   const statusFilter: LiquidationStatus | null =
     rawStatus === 'pendente' || rawStatus === 'pago' ? rawStatus : null
 
-  const tier = await getOrgTier(ctx.membership.orgId)
+  const { tier } = await getUnitPlan(ctx.membership.orgId, activeUnitId)
   const salesUnlocked = hasCapability(tier, 'reports.sales')
   const commissionsUnlocked = hasCapability(tier, 'commissions')
 

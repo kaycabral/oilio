@@ -23,7 +23,7 @@ import { orderToRow } from '@/shared/db/mappers/order'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 
-import { getOrgTier } from '@/shared/org/billing-read'
+import { getOrgTier, getUnitPlan } from '@/shared/org/billing-read'
 import { getCustomerById } from '@/shared/org/customer-read'
 import { getMemberOperationByUserId } from '@/shared/org/member-operation-read'
 import {
@@ -236,10 +236,11 @@ export type CommissionAccrual = { accrue: boolean; memberNames: Record<string, s
 
 export async function resolveCommissionAccrual(args: {
   orgId: string
+  unitId: string
   paymentMethod: PaymentMethod | null
 }): Promise<CommissionAccrual> {
   if (!args.paymentMethod) return { accrue: false, memberNames: {} }
-  const tier = await getOrgTier(args.orgId)
+  const { tier } = await getUnitPlan(args.orgId, args.unitId)
   if (!hasCapability(tier, 'commissions')) return { accrue: false, memberNames: {} }
   const members = await listOrgMembers(args.orgId)
   return { accrue: true, memberNames: Object.fromEntries(members.map((m) => [m.userId, m.name])) }

@@ -34,17 +34,6 @@ export async function seedZeSegundoNegocio(): Promise<void> {
     now,
   })
 
-  // Two units need the multi-unit tier (gating, brief 0072).
-  await seedOrgBilling({
-    orgId: ORG_ID,
-    orgName: 'Zé Tattoo Studio',
-    tier: 'pro',
-    billingCycle: 'monthly',
-    unitQuantity: 2,
-    actorId: OWNER.uid,
-    now,
-  })
-
   await seedUnit(
     buildUnit(UNIT_PINHEIROS, ORG_ID, now, {
       name: 'Pinheiros',
@@ -63,4 +52,15 @@ export async function seedZeSegundoNegocio(): Promise<void> {
     }),
     OWNER.uid,
   )
+
+  // A multi-unit org pays Pro for each unit (#240).
+  await seedOrgBilling({
+    orgId: ORG_ID,
+    orgName: 'Zé Tattoo Studio',
+    tier: 'pro',
+    billingCycle: 'monthly',
+    unitIds: [UNIT_PINHEIROS, UNIT_VILA_MARIANA],
+    actorId: OWNER.uid,
+    now,
+  })
 }

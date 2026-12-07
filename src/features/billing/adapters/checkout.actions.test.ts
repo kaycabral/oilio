@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   guardCapability: vi.fn(),
   getOrgBilling: vi.fn(),
-  countBillableUnits: vi.fn(),
+  getUnitBilling: vi.fn(),
+  resolveActiveUnit: vi.fn<() => Promise<{ units: never[]; activeUnitId: string | null }>>(() =>
+    Promise.resolve({ units: [], activeUnitId: 'unit-1' }),
+  ),
   stripePriceId: vi.fn(),
   customersCreate:
     vi.fn<
@@ -22,8 +25,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/shared/org/membership', () => ({ guardCapability: mocks.guardCapability }))
 vi.mock('@/shared/org/billing-read', () => ({
   getOrgBilling: mocks.getOrgBilling,
+  getUnitBilling: mocks.getUnitBilling,
 }))
-vi.mock('@/shared/org/unit-read', () => ({ countBillableUnits: mocks.countBillableUnits }))
+vi.mock('@/shared/org/active-unit', () => ({ resolveActiveUnit: mocks.resolveActiveUnit }))
 vi.mock('@/shared/billing/stripe-prices', () => ({ stripePriceId: mocks.stripePriceId }))
 vi.mock('@cbrl/env', () => ({ requireEnv: mocks.requireEnv }))
 vi.mock('@/shared/routes', () => ({ toRoute: (u: string) => u }))
@@ -101,7 +105,6 @@ describe('startCheckout', () => {
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: null }))
     mocks.customersCreate.mockResolvedValue({ id: 'cus_new' })
-    mocks.countBillableUnits.mockResolvedValue(2)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/x' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -120,7 +123,6 @@ describe('startCheckout', () => {
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: null }))
     mocks.customersSearch.mockResolvedValue({ data: [{ id: 'cus_from_stripe' }] })
-    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/reuse' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -141,7 +143,6 @@ describe('startCheckout', () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: null }))
     mocks.customersSearch.mockResolvedValue({ data: [] })
     mocks.customersCreate.mockResolvedValue({ id: 'cus_new' })
-    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/new' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -158,7 +159,6 @@ describe('startCheckout', () => {
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: null }))
     mocks.customersSearch.mockResolvedValue({ data: [] })
     mocks.customersCreate.mockResolvedValue({ id: 'cus_new' })
-    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/order' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -174,7 +174,6 @@ describe('startCheckout', () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_existing' }))
-    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/y' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
@@ -185,11 +184,10 @@ describe('startCheckout', () => {
     expect(mocks.customersSearch).not.toHaveBeenCalled()
   })
 
-  it('creates a subscription Checkout Session with quantity = active units', async () => {
+  it('creates a one-unit subscription Checkout Session for the active unit', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_annual')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
-    mocks.countBillableUnits.mockResolvedValue(3)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/z' })
 
     await expect(startCheckout(form({ tier: 'pro', cycle: 'annual' }))).rejects.toThrow(
@@ -201,37 +199,32 @@ describe('startCheckout', () => {
     expect(arg).toMatchObject({
       mode: 'subscription',
       customer: 'cus_1',
-      line_items: [{ price: 'price_pro_annual', quantity: 3 }],
+      line_items: [{ price: 'price_pro_annual', quantity: 1 }],
       allow_promotion_codes: true,
       client_reference_id: 'org-1',
-      subscription_data: { metadata: { orgId: 'org-1' } },
+      metadata: { orgId: 'org-1', unitId: 'unit-1' },
+      subscription_data: { metadata: { orgId: 'org-1', unitId: 'unit-1' } },
       success_url: 'https://app.oilio.test/agenda?pagamento=1',
       cancel_url: 'https://app.oilio.test/agenda#settings/billing',
     })
     expect(arg).not.toHaveProperty('payment_method_types')
   })
 
-  it('floors quantity at 1 when the org has zero units', async () => {
+  it('refuses without an active unit', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
-    mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
-    mocks.countBillableUnits.mockResolvedValue(0)
-    mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/q' })
+    mocks.resolveActiveUnit.mockResolvedValueOnce({ units: [], activeUnitId: null })
 
-    await expect(startCheckout(form({ tier: 'pro', cycle: 'monthly' }))).rejects.toThrow(
-      'NEXT_REDIRECT',
-    )
+    const res = await startCheckout(form({ tier: 'pro', cycle: 'monthly' }))
 
-    expect(mocks.checkoutCreate.mock.calls[0]?.[0]).toMatchObject({
-      line_items: [{ quantity: 1 }],
-    })
+    expect(res).toEqual({ ok: false, error: 'Escolha a unidade antes de assinar.' })
+    expect(mocks.checkoutCreate).not.toHaveBeenCalled()
   })
 
   it('returns an error when Stripe yields no session url', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
     mocks.stripePriceId.mockReturnValue('price_pro_monthly')
     mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
-    mocks.countBillableUnits.mockResolvedValue(1)
     mocks.checkoutCreate.mockResolvedValue({ url: null })
 
     const res = await startCheckout(form({ tier: 'pro', cycle: 'monthly' }))
@@ -245,14 +238,13 @@ describe('payNow', () => {
     mocks.guardCapability.mockResolvedValue({ ok: false, error: 'Apenas o dono' })
 
     expect(await payNow()).toEqual({ ok: false, error: 'Apenas o dono' })
-    expect(mocks.getOrgBilling).not.toHaveBeenCalled()
+    expect(mocks.getUnitBilling).not.toHaveBeenCalled()
   })
 
-  it('sends a past-due subscription to its open invoice on Stripe', async () => {
+  it('sends a past-due subscription of the active unit to its open invoice on Stripe', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
-    mocks.getOrgBilling.mockResolvedValue(
-      billing({ tier: 'pro', stripeCustomerId: 'cus_1', stripeSubscriptionId: 'sub_1' }),
-    )
+    mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
+    mocks.getUnitBilling.mockResolvedValue({ status: 'past_due', stripeSubscriptionId: 'sub_1' })
     mocks.invoicesList.mockResolvedValue({
       data: [{ hosted_invoice_url: 'https://invoice.stripe/i' }],
     })
@@ -264,19 +256,14 @@ describe('payNow', () => {
       status: 'open',
       limit: 1,
     })
+    expect(mocks.getUnitBilling).toHaveBeenCalledWith('org-1', 'unit-1')
     expect(mocks.checkoutCreate).not.toHaveBeenCalled()
   })
 
   it('never opens a second subscription: a live one without an open invoice goes to the portal', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
-    mocks.getOrgBilling.mockResolvedValue(
-      billing({
-        tier: 'pro',
-        status: 'past_due',
-        stripeCustomerId: 'cus_1',
-        stripeSubscriptionId: 'sub_1',
-      }),
-    )
+    mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
+    mocks.getUnitBilling.mockResolvedValue({ status: 'past_due', stripeSubscriptionId: 'sub_1' })
     mocks.invoicesList.mockResolvedValue({ data: [] })
     mocks.portalCreate.mockResolvedValue({ url: 'https://portal.stripe/p' })
 
@@ -284,13 +271,27 @@ describe('payNow', () => {
     expect(mocks.checkoutCreate).not.toHaveBeenCalled()
   })
 
-  it('opens a Pro checkout at the last cycle when there is no subscription to recover', async () => {
+  it('opens a Pro checkout for an unpaid unit without a subscription', async () => {
     mocks.guardCapability.mockResolvedValue(ownerCtx())
-    mocks.getOrgBilling.mockResolvedValue(
-      billing({ stripeCustomerId: 'cus_1', stripeSubscriptionId: null, billingCycle: 'annual' }),
-    )
+    mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
+    mocks.getUnitBilling.mockResolvedValue({ status: 'incomplete', stripeSubscriptionId: null })
+    mocks.stripePriceId.mockReturnValue('price_pro_monthly')
+    mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/n' })
+
+    await expect(payNow()).rejects.toThrow('NEXT_REDIRECT:https://checkout.stripe/n')
+    expect(mocks.stripePriceId).toHaveBeenCalledWith('pro', 'monthly')
+  })
+
+  it('opens a Pro checkout at the last cycle when the subscription ended', async () => {
+    mocks.guardCapability.mockResolvedValue(ownerCtx())
+    mocks.getOrgBilling.mockResolvedValue(billing({ stripeCustomerId: 'cus_1' }))
+    mocks.getUnitBilling.mockResolvedValue({
+      status: 'canceled',
+      stripeSubscriptionId: 'sub_old',
+      billingCycle: 'annual',
+    })
+    mocks.invoicesList.mockResolvedValue({ data: [] })
     mocks.stripePriceId.mockReturnValue('price_pro_annual')
-    mocks.countBillableUnits.mockResolvedValue(2)
     mocks.checkoutCreate.mockResolvedValue({ url: 'https://checkout.stripe/x' })
 
     await expect(payNow()).rejects.toThrow('NEXT_REDIRECT:https://checkout.stripe/x')

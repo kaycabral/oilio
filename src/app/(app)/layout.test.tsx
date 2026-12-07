@@ -37,7 +37,13 @@ vi.mock('@/shared/identity/org-links', () => ({
 }))
 
 vi.mock('@/shared/org/billing-read', () => ({
-  getOrgBilling: vi.fn(() => Promise.resolve({ tier: 'free', paymentDueSince: null })),
+  getUnitPlan: vi.fn(() =>
+    Promise.resolve({
+      tier: 'free',
+      standing: { phase: 'ok', restrictsAt: null, daysLeft: 0 },
+      paused: false,
+    }),
+  ),
 }))
 
 vi.mock('@/features/billing/ui/PaymentDueBanner', () => ({
