@@ -54,14 +54,14 @@ function copy(phase: DuePhase, date: string, daysLeft: number, canPay: boolean) 
         tone: 'destructive' as const,
         title: `Os recursos do Pro serão pausados em ${date}.`,
         text: canPay
-          ? `${daysLeft === 1 ? 'Falta 1 dia' : `Faltam ${daysLeft} dias`}. Seus dados continuam salvos.`
+          ? `${daysLeft === 1 ? 'Falta 1 dia' : `Faltam ${daysLeft} dias`}. Pague agora para não perder comissões, relatórios e o restante do Pro.`
           : ask,
       }
     case 'restricted':
       return {
         tone: 'destructive' as const,
         title: 'Recursos do Pro pausados.',
-        text: canPay ? 'Seus dados estão salvos. Pague para liberar de novo.' : ask,
+        text: canPay ? 'Pague agora para reativar comissões, relatórios e o restante do Pro.' : ask,
       }
   }
 }
@@ -135,7 +135,7 @@ export function PaymentDueBanner({
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <SheetDialogContent
           title={`Seu plano Pro será pausado em ${daysLeft === 1 ? '1 dia' : `${daysLeft} dias`}`}
-          description={`A partir de ${date}, os recursos do Pro ficam pausados. Agenda e comandas continuam funcionando, e seus dados ficam salvos.`}
+          description={`Em ${date} você perde comissões, relatórios, equipe ilimitada e os demais recursos do Pro.`}
         >
           <div className="flex flex-col gap-2">
             <Button size="lg" onClick={pay} disabled={pending}>
@@ -144,9 +144,6 @@ export function PaymentDueBanner({
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>
               Lembrar amanhã
             </Button>
-            <p className="text-muted-foreground text-center text-sm">
-              Você escolhe a forma de pagamento na próxima tela.
-            </p>
           </div>
         </SheetDialogContent>
       </Dialog>
