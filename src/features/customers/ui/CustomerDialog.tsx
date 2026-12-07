@@ -200,6 +200,7 @@ export function CustomerDialog({
             key={formKey}
             id={mobileId}
             name="whatsapp"
+            autoComplete="off"
             required
             defaultValue={mobile}
             onValueChange={setMobile}

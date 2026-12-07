@@ -64,6 +64,7 @@ export function AddressFields({
           <Input
             id={`${uid}-addr-cep`}
             name="postalCode"
+            autoComplete="off"
             value={formatCep(postalCode)}
             onChange={(e) => setPostalCode(e.target.value)}
             inputMode="numeric"
@@ -164,6 +165,7 @@ function SimplifiedBody({
           <Input
             id={`${uid}-addr-number-s`}
             name="number"
+            autoComplete="off"
             defaultValue={defaults?.number ?? ''}
             placeholder={numberRequired ? 'Ex.: 123' : 'Opcional'}
             required={numberRequired}
@@ -174,6 +176,7 @@ function SimplifiedBody({
           <Input
             id={`${uid}-addr-complement-s`}
             name="complement"
+            autoComplete="off"
             defaultValue={defaults?.complement ?? ''}
             placeholder="Opcional (sala, andar, etc.)"
           />
@@ -243,6 +246,7 @@ function FullBody({
           <Input
             id={`${uid}-addr-state`}
             name="state"
+            autoComplete="off"
             value={state}
             onChange={(e) => setState(e.target.value)}
             required={fieldsRequired}
@@ -255,6 +259,7 @@ function FullBody({
           <Input
             id={`${uid}-addr-city`}
             name="city"
+            autoComplete="off"
             value={city}
             onChange={(e) => setCity(e.target.value)}
             required={fieldsRequired}
@@ -269,6 +274,7 @@ function FullBody({
         <Input
           id={`${uid}-addr-neighborhood`}
           name="neighborhood"
+          autoComplete="off"
           value={neighborhood}
           onChange={(e) => setNeighborhood(e.target.value)}
           required={fieldsRequired}
@@ -282,6 +288,7 @@ function FullBody({
         <Input
           id={`${uid}-addr-street`}
           name="street"
+          autoComplete="off"
           value={street}
           onChange={(e) => setStreet(e.target.value)}
           required={fieldsRequired}
@@ -296,6 +303,7 @@ function FullBody({
           <Input
             id={`${uid}-addr-number`}
             name="number"
+            autoComplete="off"
             defaultValue={defaults?.number ?? ''}
             placeholder={numberRequired ? 'Ex.: 123' : 'Opcional'}
             required={numberRequired}
@@ -306,6 +314,7 @@ function FullBody({
           <Input
             id={`${uid}-addr-complement`}
             name="complement"
+            autoComplete="off"
             defaultValue={defaults?.complement ?? ''}
             placeholder="Opcional (sala, andar, etc.)"
           />
@@ -346,13 +355,19 @@ function CompactBody({
           <Input
             id={`${uid}-addr-street`}
             name="street"
+            autoComplete="off"
             value={street}
             onChange={(e) => setStreet(e.target.value)}
           />
         </Field>
         <Field>
           <FieldLabel htmlFor={`${uid}-addr-number`}>Número</FieldLabel>
-          <Input id={`${uid}-addr-number`} name="number" defaultValue={defaults?.number ?? ''} />
+          <Input
+            id={`${uid}-addr-number`}
+            name="number"
+            autoComplete="off"
+            defaultValue={defaults?.number ?? ''}
+          />
         </Field>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -361,6 +376,7 @@ function CompactBody({
           <Input
             id={`${uid}-addr-neighborhood`}
             name="neighborhood"
+            autoComplete="off"
             value={neighborhood}
             onChange={(e) => setNeighborhood(e.target.value)}
           />
@@ -370,6 +386,7 @@ function CompactBody({
           <Input
             id={`${uid}-addr-complement`}
             name="complement"
+            autoComplete="off"
             defaultValue={defaults?.complement ?? ''}
             placeholder="Opcional"
           />
@@ -381,6 +398,7 @@ function CompactBody({
           <Input
             id={`${uid}-addr-city`}
             name="city"
+            autoComplete="off"
             value={city}
             onChange={(e) => setCity(e.target.value)}
           />
@@ -390,6 +408,7 @@ function CompactBody({
           <Input
             id={`${uid}-addr-state`}
             name="state"
+            autoComplete="off"
             value={state}
             maxLength={2}
             onChange={(e) => setState(e.target.value)}
