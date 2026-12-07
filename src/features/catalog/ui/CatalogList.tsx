@@ -1,5 +1,11 @@
 'use client'
 
+import {
+  CATALOG_STATUS_FILTERS,
+  CATALOG_STATUS_LABELS,
+  type CatalogStatusFilter,
+} from '@/features/catalog/core/catalog-status'
+
 import { RowActions, type RowAction } from '@/components/RowActions'
 import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
 import { formatQuantityWithUnit, isCatalogService, measureUnitOf } from '@/domain'
@@ -24,6 +30,7 @@ export function CatalogList({
   categories,
   kindFilter,
   categoryFilter,
+  statusFilter,
   searchQuery,
   createKind,
   canManage,
@@ -38,6 +45,7 @@ export function CatalogList({
   categories: (Category & { id: string })[]
   kindFilter: 'all' | CatalogItemKind
   categoryFilter: string
+  statusFilter: CatalogStatusFilter | 'all'
   searchQuery: string
   createKind: CatalogItemKind
   canManage: boolean
@@ -77,7 +85,7 @@ export function CatalogList({
     if (!open && openCreate) setParams({ new: null })
   }
   const { page, pageCount, pageItems, onPageChange } = useClientPagination(items, {
-    resetKey: `${searchQuery}|${kindFilter}|${categoryFilter}`,
+    resetKey: `${searchQuery}|${kindFilter}|${categoryFilter}|${statusFilter}`,
   })
 
   const header = (
@@ -104,9 +112,26 @@ export function CatalogList({
             placeholder="Buscar por nome…"
           />
           <FilterMenu
-            activeCount={(kindFilter === 'all' ? 0 : 1) + (categoryFilter === '' ? 0 : 1)}
-            onClear={() => setParams({ kind: null, categoryId: null })}
+            activeCount={
+              (kindFilter === 'all' ? 0 : 1) +
+              (categoryFilter === '' ? 0 : 1) +
+              (statusFilter === 'all' ? 0 : 1)
+            }
+            onClear={() => setParams({ kind: null, categoryId: null, status: null })}
             filters={[
+              {
+                key: 'status',
+                label: 'Situação',
+                value: statusFilter === 'all' ? '' : statusFilter,
+                onChange: (value: string) => setParams({ status: value || null }),
+                options: [
+                  { value: '', label: 'Todas' },
+                  ...CATALOG_STATUS_FILTERS.map((status) => ({
+                    value: status,
+                    label: CATALOG_STATUS_LABELS[status],
+                  })),
+                ],
+              },
               {
                 key: 'kind',
                 label: 'Tipo',
@@ -178,7 +203,7 @@ export function CatalogList({
           title: 'Nenhum item corresponde a esses filtros.',
           action: {
             label: 'Limpar filtros',
-            onClick: () => setParams({ q: null, kind: null, categoryId: null }),
+            onClick: () => setParams({ q: null, kind: null, categoryId: null, status: null }),
           },
         }}
         renderItem={(it) => {
@@ -207,7 +232,12 @@ export function CatalogList({
             title: it.name,
             badge: it.active ? undefined : <Badge variant="secondary">Inativo</Badge>,
             description: categoryLabel === '—' ? detail : `${categoryLabel} · ${detail}`,
-            trailing: formatBRLFromCents(it.priceCents),
+            trailing:
+              !isService && it.priceCents === 0 ? (
+                <Badge variant="outline">Sem preço</Badge>
+              ) : (
+                formatBRLFromCents(it.priceCents)
+              ),
             actions: <RowActions actions={actions} label={`Ações de ${it.name}`} />,
           }
         }}
