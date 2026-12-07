@@ -116,6 +116,8 @@ DECLARE
   filled int := 0;
   linked int := 0;
   skipped int := 0;
+  over_quota int := 0;
+  quota_left integer;
 BEGIN
   IF NOT private.is_owner(p_org_id) THEN
     RAISE EXCEPTION 'owner required' USING ERRCODE = '42501';
@@ -131,6 +133,7 @@ BEGIN
   END IF;
 
   PERFORM pg_advisory_xact_lock(hashtext('customer-import:' || p_org_id));
+  quota_left := private.customer_quota_left(p_org_id);
 
   FOR entry IN SELECT value FROM jsonb_array_elements(imp.plan) LOOP
     op := entry->>'op';
@@ -157,7 +160,13 @@ BEGIN
       ORDER BY c.created_at LIMIT 1;
     END IF;
 
+    IF target_customer IS NULL AND quota_left IS NOT NULL AND quota_left <= 0 THEN
+      over_quota := over_quota + 1;
+      CONTINUE;
+    END IF;
+
     IF target_customer IS NULL THEN
+      quota_left := quota_left - 1;
       target_user := gen_random_uuid()::text;
       target_customer := gen_random_uuid()::text;
       INSERT INTO public.users (uid, email, display_name, email_verified, mobile, birth_date,
@@ -203,10 +212,12 @@ BEGIN
   UPDATE public.data_imports SET
     status = 'applied', plan = NULL, applied_at = now(),
     summary = summary || jsonb_build_object('applied', jsonb_build_object(
-      'created', created, 'filled', filled, 'linked', linked, 'skipped', skipped))
+      'created', created, 'filled', filled, 'linked', linked, 'skipped', skipped,
+      'overQuota', over_quota))
   WHERE org_id = p_org_id AND id = p_import_id;
 
-  RETURN jsonb_build_object('created', created, 'filled', filled, 'linked', linked, 'skipped', skipped);
+  RETURN jsonb_build_object('created', created, 'filled', filled, 'linked', linked,
+    'skipped', skipped, 'overQuota', over_quota);
 END
 $$;
 REVOKE ALL ON FUNCTION public.apply_customer_import(text, text) FROM PUBLIC;

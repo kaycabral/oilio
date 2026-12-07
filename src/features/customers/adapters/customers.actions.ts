@@ -7,12 +7,13 @@ import {
   type CustomerProfileInput,
 } from '@/features/customers/core/customer-profile'
 import { generateInviteToken } from '@/features/invites/adapters/invite-token'
-import { assertFreeQuota } from '@/shared/billing/free-quota'
+import { assertFreeQuota, freeQuotaMessage } from '@/shared/billing/free-quota'
 import { sessionDb } from '@/shared/db/client'
 import {
   CUSTOMERS_ORG_MOBILE_UNIQUE,
   CUSTOMERS_ORG_TAX_ID_UNIQUE,
   isForeignKeyViolation,
+  isFreeQuotaRefusal,
   isInsufficientPrivilege,
   isUniqueViolation,
 } from '@/shared/db/errors'
@@ -175,7 +176,10 @@ export async function issueCustomerInvite(input: {
     p_token_hash: hash,
     p_birth_date: parsed.birthDate ?? undefined,
   })
-  if (error) return { ok: false, error: messageForCategory(classifyError(error)) }
+  if (error) {
+    if (isFreeQuotaRefusal(error)) return { ok: false, error: await freeQuotaMessage('customers') }
+    return { ok: false, error: messageForCategory(classifyError(error)) }
+  }
   const row = data[0]
   if (!row) return { ok: false, error: 'Não foi possível gerar o convite' }
 

@@ -44,7 +44,7 @@ SELECT is((SELECT count(*)::int FROM public.data_imports), 0, 'a manager does no
 
 SELECT pg_temp.act_as('owner');
 SELECT is(public.apply_customer_import('org', 'imp1'),
-  '{"created":1,"filled":1,"linked":1,"skipped":0}'::jsonb, 'applying reports what was done');
+  '{"created":1,"filled":1,"linked":1,"skipped":0,"overQuota":0}'::jsonb, 'applying reports what was done');
 
 RESET ROLE;
 SELECT is((SELECT count(*)::int FROM public.customers WHERE org_id = 'org'), 3, 'one new customer is created');
@@ -69,7 +69,7 @@ VALUES ('org', 'imp2', 'cashbarber', 'customers', 'preview', '[
   {"op":"create","externalId":"1","name":"Novo Cliente","mobile":"5583933330000","email":"novo@t","birthDate":null,"taxId":null,"address":null}
 ]', '{}', 'owner');
 SELECT is(public.apply_customer_import('org', 'imp2'),
-  '{"created":0,"filled":1,"linked":0,"skipped":0}'::jsonb, 'importing the same customer again completes instead of duplicating');
+  '{"created":0,"filled":1,"linked":0,"skipped":0,"overQuota":0}'::jsonb, 'importing the same customer again completes instead of duplicating');
 RESET ROLE;
 SELECT is((SELECT count(*)::int FROM public.customers WHERE org_id = 'org'), 3, 'no duplicate on reimport');
 
@@ -116,7 +116,7 @@ VALUES ('org', 'imp4', 'cashbarber', 'customers', 'preview', '[
   {"op":"create","externalId":"9","name":"Has CPF","mobile":"5583955550000","email":"cpf@t","birthDate":null,"taxId":"52998224725","address":null}
 ]', '{}', 'owner');
 SELECT is(public.apply_customer_import('org', 'imp4'),
-  '{"created":0,"filled":1,"linked":0,"skipped":0}'::jsonb, 'an imported customer with a known CPF completes that customer');
+  '{"created":0,"filled":1,"linked":0,"skipped":0,"overQuota":0}'::jsonb, 'an imported customer with a known CPF completes that customer');
 RESET ROLE;
 SELECT is((SELECT email FROM public.users WHERE uid = 'with_cpf'), 'cpf@t', 'the customer found by CPF gets the blanks filled');
 

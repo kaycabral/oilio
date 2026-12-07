@@ -10,6 +10,7 @@ import {
 export { isInsufficientPrivilege, isUniqueViolation }
 
 export const PG_EXCLUSION_VIOLATION = '23P01'
+export const PG_PROGRAM_LIMIT_EXCEEDED = '54000'
 
 export const CUSTOMERS_ORG_MOBILE_UNIQUE = 'customers_org_mobile_unique'
 export const CUSTOMERS_ORG_TAX_ID_UNIQUE = 'customers_org_tax_id_unique'
@@ -42,3 +43,8 @@ export const SQLSTATE_CODES = {
   exclusionViolation: PG_EXCLUSION_VIOLATION,
   insufficientPrivilege: PG_INSUFFICIENT_PRIVILEGE,
 } as const
+
+/** @remarks The database refused a write past a Free limit (`54000`). */
+export function isFreeQuotaRefusal(error: unknown): boolean {
+  return sqlStateOf(error) === PG_PROGRAM_LIMIT_EXCEEDED
+}

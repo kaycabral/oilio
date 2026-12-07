@@ -397,6 +397,20 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"free_quotas": {
+                  Row: {
+                    "max_count": number,"quota": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "max_count": number,"quota": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "max_count"?: number,"quota"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"goals": {
                   Row: {
                     "created_at": string,"id": string,"org_id": string,"period": string,"target_cents": number,"type": string,"unit_id": string,"updated_at": string
@@ -1130,6 +1144,9 @@ isOneToOne: false
                            },
 "customer_ids_in_unit":
 { Args: { "p_org_id": string,"p_unit_id": string }; Returns: string[]
+                           },
+"customer_quota_left":
+{ Args: { "p_org_id": string }; Returns: number
                            },
 "delete_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: undefined

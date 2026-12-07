@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { CashBarberError, fetchCashBarberCustomers, loginCashBarber } from './cashbarber-client'
+import {
+  CashBarberError,
+  fetchCashBarberCustomerDetails,
+  fetchCashBarberCustomerList,
+  loginCashBarber,
+} from './cashbarber-client'
 
 vi.mock('server-only', () => ({}))
 
@@ -60,15 +65,24 @@ describe('loginCashBarber', () => {
   })
 })
 
-describe('fetchCashBarberCustomers', () => {
-  it('reads the list and the detail of each customer, read-only', async () => {
+describe('reading customers', () => {
+  it('reads the list once and the detail only of the customers asked for, read-only', async () => {
     const fetchFn = stubFetch((url) => {
-      if (url.endsWith('/clientes/list-all')) return json(200, [{ id: 1, cli_name: 'Maria' }])
+      if (url.endsWith('/clientes/list-all')) {
+        return json(200, [
+          { id: 1, cli_name: 'Maria' },
+          { id: 2, cli_name: 'João' },
+        ])
+      }
       return json(200, { data: { id: 1, cli_name: 'Maria', cli_cep: '69000-000' } })
     })
-    expect(await fetchCashBarberCustomers('tok')).toEqual([
+    const list = await fetchCashBarberCustomerList('tok')
+    expect(list).toHaveLength(2)
+    const first = list.slice(0, 1)
+    expect(await fetchCashBarberCustomerDetails('tok', first)).toEqual([
       { id: 1, cli_name: 'Maria', cli_cep: '69000-000' },
     ])
+    expect(fetchFn).toHaveBeenCalledTimes(2)
     for (const [, init] of fetchFn.mock.calls) {
       expect(init.method).toBe('GET')
       expect(init.headers).toMatchObject({ Authorization: 'Bearer tok' })

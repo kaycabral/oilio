@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ImportedCustomer, NormalizedCustomer } from './cashbarber-customer'
-import { type ExistingCustomer, planCustomerImport } from './customer-import-plan'
+import { attachAddresses, type ExistingCustomer, planCustomerImport } from './customer-import-plan'
 
 function incoming(overrides: Partial<ImportedCustomer> = {}): NormalizedCustomer {
   return {
@@ -101,5 +101,44 @@ describe('planCustomerImport', () => {
       duplicate: 0,
     })
     expect(plan.ops).toEqual([])
+  })
+
+  it('creates only the first new customers that fit the limit and still completes the known ones', () => {
+    const plan = planCustomerImport(
+      [
+        incoming({ externalId: '1', mobile: '5592990000001', taxId: null, email: null }),
+        incoming({ externalId: '2', mobile: '5592990000002', taxId: null, email: null }),
+        incoming({ externalId: '3', mobile: '5592990000003', taxId: null, email: null }),
+        incoming({ externalId: '4', mobile: '5592990000004', taxId: null, email: null }),
+      ],
+      [existing({ mobile: '5592990000004' })],
+      1,
+    )
+    expect(plan.ops.map((op) => [op.op, op.externalId])).toEqual([
+      ['create', '1'],
+      ['fill', '4'],
+    ])
+    expect(plan.summary).toMatchObject({ create: 1, fill: 1, overQuota: 2, createLimit: 1 })
+  })
+
+  it('has no limit by default', () => {
+    expect(planCustomerImport([incoming()], []).summary).toMatchObject({
+      overQuota: 0,
+      createLimit: null,
+    })
+  })
+
+  it('takes the address from the detail read afterwards', () => {
+    const address = {
+      postalCode: '69000000',
+      state: 'AM',
+      city: 'Manaus',
+      neighborhood: 'Centro',
+      street: 'Rua A',
+      number: '10',
+      complement: null,
+    }
+    const plan = attachAddresses(planCustomerImport([incoming()], []), [incoming({ address })])
+    expect(plan.ops[0]?.address).toEqual(address)
   })
 })

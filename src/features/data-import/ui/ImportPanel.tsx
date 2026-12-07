@@ -1,6 +1,11 @@
 'use client'
 
+import { useUpgradeDialog } from '@/features/billing/ui/UpgradeDialog'
+import { useOrg } from '@/shared/org/org-context'
 import {
+  Banner,
+  BannerDescription,
+  BannerTitle,
   Button,
   Dialog,
   DialogContent,
@@ -47,7 +52,51 @@ function SummaryList({ summary }: { summary: CustomerImportSummary }) {
   )
 }
 
+function importFitLabel(count: number): string {
+  return count === 1 ? 'Importar o que cabe' : `Importar os ${count} que cabem`
+}
+
+function useCustomerUpgrade(onClose: () => void): (left: number, importId?: string) => void {
+  const upgrade = useUpgradeDialog()
+  return (left, importId) => {
+    if (importId) {
+      const form = new FormData()
+      form.set('importId', importId)
+      void discardDataImport(form)
+    }
+    onClose()
+    upgrade({
+      quota: 'customers',
+      detail: `${plural(left, 'cliente ficou', 'clientes ficaram')} de fora porque o Grátis tem limite de clientes. No Pro, você importa todos de uma vez: assine e importe de novo.`,
+    })
+  }
+}
+
+function QuotaBanner({ left, onUpgrade }: { left: number; onUpgrade: () => void }) {
+  const { freeLimits } = useOrg()
+  const limit = freeLimits?.customers
+  return (
+    <Banner
+      tone="info"
+      action={
+        <Button type="button" size="sm" onClick={onUpgrade}>
+          Assinar o Pro e importar todos
+        </Button>
+      }
+    >
+      <BannerTitle>{plural(left, 'cliente não cabe', 'clientes não cabem')} no Grátis</BannerTitle>
+      <BannerDescription>
+        {limit === undefined
+          ? 'O Grátis tem limite de clientes.'
+          : `O Grátis comporta até ${plural(limit, 'cliente', 'clientes')}.`}{' '}
+        Trazemos os primeiros que couberem.
+      </BannerDescription>
+    </Banner>
+  )
+}
+
 function CashBarberDialog({ onClose }: { onClose: () => void }) {
+  const toUpgrade = useCustomerUpgrade(onClose)
   const [preview, previewAction, previewing] = useActionState<ImportPreviewState, FormData>(
     previewCashBarberImport,
     { status: 'idle' },
@@ -67,6 +116,9 @@ function CashBarberDialog({ onClose }: { onClose: () => void }) {
             {plural(applied.filled + applied.linked, 'já cadastrado', 'já cadastrados')}
           </DialogDescription>
         </DialogHeader>
+        {applied.overQuota > 0 ? (
+          <QuotaBanner left={applied.overQuota} onUpgrade={() => toUpgrade(applied.overQuota)} />
+        ) : null}
         <DialogFooter>
           <Button type="button" onClick={onClose}>
             Fechar
@@ -87,6 +139,12 @@ function CashBarberDialog({ onClose }: { onClose: () => void }) {
           </DialogDescription>
         </DialogHeader>
         <SummaryList summary={preview.summary} />
+        {preview.summary.overQuota > 0 ? (
+          <QuotaBanner
+            left={preview.summary.overQuota}
+            onUpgrade={() => toUpgrade(preview.summary.overQuota, preview.importId)}
+          />
+        ) : null}
         {applied.status === 'error' ? (
           <p className="text-destructive text-ui">{applied.error}</p>
         ) : null}
@@ -110,7 +168,7 @@ function CashBarberDialog({ onClose }: { onClose: () => void }) {
               pending={applying}
               pendingLabel="Importando…"
             >
-              Importar
+              {preview.summary.overQuota > 0 ? importFitLabel(preview.summary.create) : 'Importar'}
             </Button>
           </form>
         </DialogFooter>

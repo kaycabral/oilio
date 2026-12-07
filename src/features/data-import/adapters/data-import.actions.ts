@@ -12,11 +12,16 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { normalizeCashBarberCustomer } from '../core/cashbarber-customer'
-import { type CustomerImportSummary, planCustomerImport } from '../core/customer-import-plan'
+import {
+  attachAddresses,
+  type CustomerImportSummary,
+  planCustomerImport,
+} from '../core/customer-import-plan'
 import {
   CashBarberError,
   type CashBarberLoginFailure,
-  fetchCashBarberCustomers,
+  fetchCashBarberCustomerDetails,
+  fetchCashBarberCustomerList,
   loginCashBarber,
 } from './cashbarber-client'
 import { loadExistingCustomers } from './load-existing-customers'
@@ -29,9 +34,14 @@ export type ImportPreviewState =
 export type ImportApplyState =
   | { status: 'idle' }
   | { status: 'error'; error: string }
-  | { status: 'applied'; created: number; filled: number; linked: number }
+  | { status: 'applied'; created: number; filled: number; linked: number; overQuota: number }
 
-const AppliedCounts = z.object({ created: z.number(), filled: z.number(), linked: z.number() })
+const AppliedCounts = z.object({
+  created: z.number(),
+  filled: z.number(),
+  linked: z.number(),
+  overQuota: z.number(),
+})
 
 const LOGIN_ERRORS: Record<CashBarberLoginFailure, string> = {
   invalid_credentials: 'E-mail ou senha do Cash Barber incorretos.',
@@ -75,10 +85,31 @@ export async function previewCashBarberImport(
     return { status: 'error', error: 'Informe o e-mail e a senha do Cash Barber.' }
   }
 
-  let raw
+  const orgId = r.ctx.membership.orgId
+  const db = await sessionDb()
+  let plan
   try {
     const token = await loginCashBarber(email, password)
-    raw = await fetchCashBarberCustomers(token)
+    const list = await fetchCashBarberCustomerList(token)
+    const [existing, quota] = await Promise.all([
+      loadExistingCustomers(orgId),
+      db.rpc('customer_quota_left', { p_org_id: orgId }),
+    ])
+    if (quota.error) throw quota.error
+    const draft = planCustomerImport(
+      list.map((item) => normalizeCashBarberCustomer(item)),
+      existing,
+      quota.data,
+    )
+    const wanted = new Set(draft.ops.map((op) => op.externalId))
+    const details = await fetchCashBarberCustomerDetails(
+      token,
+      list.filter((item) => wanted.has(String(item.id))),
+    )
+    plan = attachAddresses(
+      draft,
+      details.map((item) => normalizeCashBarberCustomer(item)),
+    )
   } catch (error) {
     const reason = error instanceof CashBarberError ? error.reason : 'unavailable'
     if (!(error instanceof CashBarberError)) {
@@ -87,16 +118,9 @@ export async function previewCashBarberImport(
     return { status: 'error', error: LOGIN_ERRORS[reason], email }
   }
 
-  const orgId = r.ctx.membership.orgId
-  const existing = await loadExistingCustomers(orgId)
-  const plan = planCustomerImport(
-    raw.map((customer) => normalizeCashBarberCustomer(customer)),
-    existing,
-  )
   const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
 
   const importId = newId()
-  const db = await sessionDb()
   const { error } = await db.from('data_imports').insert({
     org_id: orgId,
     id: importId,

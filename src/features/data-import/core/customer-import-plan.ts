@@ -27,6 +27,8 @@ export type CustomerImportSummary = {
   fill: number
   link: number
   unchanged: number
+  overQuota: number
+  createLimit: number | null
   skipped: Record<CustomerSkipReason | 'shared_whatsapp' | 'duplicate', number>
 }
 
@@ -111,6 +113,7 @@ function existingOp(match: ExistingCustomer, incoming: ImportedCustomer): 'fill'
 export function planCustomerImport(
   normalized: readonly NormalizedCustomer[],
   existing: readonly ExistingCustomer[],
+  createLimit: number | null = null,
 ): CustomerImportPlan {
   const index = new CustomerIndex(existing)
   const createdInBatch = new Set<ExistingCustomer>()
@@ -121,6 +124,8 @@ export function planCustomerImport(
     fill: 0,
     link: 0,
     unchanged: 0,
+    overQuota: 0,
+    createLimit,
     skipped: { no_name: 0, no_whatsapp: 0, shared_whatsapp: 0, duplicate: 0 },
   }
 
@@ -152,6 +157,10 @@ export function planCustomerImport(
       }
       createdInBatch.add(created)
       index.put(created)
+      if (createLimit !== null && summary.create >= createLimit) {
+        summary.overQuota += 1
+        continue
+      }
       ops.push({ op: 'create', ...incoming })
       summary.create += 1
       continue
@@ -174,4 +183,18 @@ export function planCustomerImport(
   }
 
   return { ops, summary }
+}
+
+export function attachAddresses(
+  plan: CustomerImportPlan,
+  detailed: readonly NormalizedCustomer[],
+): CustomerImportPlan {
+  const addresses = new Map<string, ImportedCustomer['address']>()
+  for (const entry of detailed) {
+    if (entry.ok) addresses.set(entry.customer.externalId, entry.customer.address)
+  }
+  return {
+    ...plan,
+    ops: plan.ops.map((op) => ({ ...op, address: addresses.get(op.externalId) ?? op.address })),
+  }
 }

@@ -144,11 +144,15 @@ async function mapWithConcurrency<T, R>(
   return results
 }
 
-const CustomerListItem = z.object({ id: z.number() }).loose()
+export async function fetchCashBarberCustomerList(token: string): Promise<CashBarberCustomer[]> {
+  return z.array(CashBarberCustomer).parse(unwrap(await getJson(token, '/clientes/list-all')))
+}
 
-export async function fetchCashBarberCustomers(token: string): Promise<CashBarberCustomer[]> {
-  const list = z.array(CustomerListItem).parse(unwrap(await getJson(token, '/clientes/list-all')))
-  return mapWithConcurrency(list, DETAIL_CONCURRENCY, async (item) => {
+export async function fetchCashBarberCustomerDetails(
+  token: string,
+  customers: readonly CashBarberCustomer[],
+): Promise<CashBarberCustomer[]> {
+  return mapWithConcurrency(customers, DETAIL_CONCURRENCY, async (item) => {
     const detail = unwrap(await getJson(token, `/clientes/${item.id}`))
     const merged = { ...item, ...(detail && typeof detail === 'object' ? detail : {}) }
     return CashBarberCustomer.parse(merged)
