@@ -56,10 +56,10 @@ test.describe('Units — baseline (#17)', () => {
     ).toBeVisible({ timeout: 5000 })
 
     await rowAction(authedPage, new RegExp(ts), 'Editar')
-    await expect(authedPage).toHaveURL(/\/units\/.+/)
-    await authedPage.getByRole('textbox', { name: /^Nome\*?$/ }).fill(edited)
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
-    await dismissUnitInterstitialIfPresent(authedPage)
+    const editDialog = authedPage.getByRole('dialog', { name: 'Editar unidade' })
+    await editDialog.getByRole('textbox', { name: /^Nome\*?$/ }).fill(edited)
+    await editDialog.getByRole('button', { name: 'Salvar', exact: true }).click()
+    await expect(editDialog).toBeHidden({ timeout: 10_000 })
     await expect(authedPage).toHaveURL(/#settings\/units$/)
     await expect(
       authedPage.getByRole('list', { name: 'Unidades' }).getByText(edited, { exact: true }),

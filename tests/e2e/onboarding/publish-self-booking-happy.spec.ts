@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures'
 import { checkStable, fillStable } from '../helpers/hydration'
 import { expectHttpNotFound } from '../helpers/not-found'
 import { linkMemberOperationToServices, seedService } from '../helpers/session'
-import { PublicBookingPage, orgSlug } from '../pages'
+import { PublicBookingPage, UnitsPage, orgSlug } from '../pages'
 
 test.describe('Publish self-booking — happy path (#988)', { tag: '@critical' }, () => {
   test.use({
@@ -51,14 +51,12 @@ test.describe('Publish self-booking — happy path (#988)', { tag: '@critical' }
     await expect(authedPage.getByText('Agendamento público desta unidade')).toBeVisible()
     await expect(authedPage.getByText(/fica visível automaticamente/i)).toBeVisible()
 
+    await new UnitsPage(authedPage).openEdit(unitId)
     await fillStable(authedPage.locator('input[name="postalCode"]'), '01310100')
     await fillStable(authedPage.locator('input[name="number"]'), '123')
 
     await checkStable(authedPage.getByRole('switch', { name: 'Segunda', exact: true }))
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
-    await expect(authedPage.getByRole('button', { name: 'Salvando…' })).toHaveCount(0, {
-      timeout: 10_000,
-    })
+    await new UnitsPage(authedPage).saveEdit()
 
     await authedPage.goto(`/units/${unitId}`)
     await expect(authedPage.getByText(/no ar — clientes já podem agendar/i)).toBeVisible({

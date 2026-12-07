@@ -168,7 +168,6 @@ export function SettingsModal() {
   const { membership, user } = orgContext
   const orgActions = useOrgMenuActions()
   const units = useUnits()
-  const switchUnit = units.switchTo
   const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(() => {
     const app: SettingsDialogSection<SettingsModalKey>[] = visibleSettingsSections(membership, {
       notifications: isFeatureEnabled('notifications'),
@@ -299,13 +298,7 @@ export function SettingsModal() {
       ) : null}
       {section === 'appearance' ? <AppearanceSettings /> : null}
       {section === 'units' ? (
-        <UnitsSettings
-          units={units.list}
-          activeUnitId={units.activeUnitId}
-          manage={units.manage}
-          onCreate={units.create}
-          onSelect={switchUnit ? (id) => void switchUnit(id).then(close) : null}
-        />
+        <UnitsSettings units={units.list} manage={units.manage} onCreate={units.create} />
       ) : null}
       {isLoadedSection(section) ? (
         <AppSection section={section} loaded={loaded} reload={reload} />
@@ -323,18 +316,16 @@ const UNITS_SECTION: SettingsDialogSection<SettingsModalKey> = {
 }
 
 function useUnits() {
-  const { units, activeUnitId, unitLocked, membership, setActiveUnit } = useOrg()
+  const { units, membership } = useOrg()
   const orgActions = useOrgMenuActions()
   const unitsUnlimited = useCapability('units.unlimited')
-  const canSwitch = !unitLocked && units.length >= 2
-  const canCreate = orgActions !== null && operatesCrossUnit(membership)
+  const manage = operatesCrossUnit(membership)
+  const canCreate = orgActions !== null && manage
   const needsUpgrade = !unitsUnlimited && units.length > 0
   return {
     list: units,
-    activeUnitId,
-    visible: canSwitch || canCreate || operatesCrossUnit(membership),
-    manage: operatesCrossUnit(membership),
-    switchTo: canSwitch ? (id: string) => setActiveUnit(id) : null,
+    visible: manage,
+    manage,
     create: canCreate
       ? () => {
           if (needsUpgrade) openSettings('billing')

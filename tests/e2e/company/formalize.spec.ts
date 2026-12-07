@@ -1,13 +1,5 @@
 import { expect, test } from '../fixtures'
-import { rowAction } from '../helpers/list'
 import { UnitsPage } from '../pages'
-
-async function gotoActiveUnitDetail(authedPage: Parameters<typeof rowAction>[0]) {
-  const units = new UnitsPage(authedPage)
-  await units.gotoList()
-  await rowAction(authedPage, /Unidade 1/, 'Editar')
-  await expect(authedPage).toHaveURL(/\/units\/.+/)
-}
 
 const CNPJ_DIGITS = '40148980000199'
 const CNPJ_MASKED = '40.148.980/0001-99'
@@ -34,6 +26,7 @@ const LOOKUP_BODY = {
 
 test.describe('Formalização fiscal (brief 0048)', () => {
   test('@critical informal → CNPJ ATIVA → review → confirma → seção fiscal read-only', async ({
+    org,
     authedPage,
   }) => {
     await authedPage.route('**/api/tax-id/**', (route) =>
@@ -44,7 +37,7 @@ test.describe('Formalização fiscal (brief 0048)', () => {
       }),
     )
 
-    await gotoActiveUnitDetail(authedPage)
+    await new UnitsPage(authedPage).gotoById(org.unitIds[0]!)
 
     await expect(authedPage.getByText('Formalizar unidade')).toBeVisible()
 
@@ -69,6 +62,7 @@ test.describe('Formalização fiscal (brief 0048)', () => {
   })
 
   test('@critical gate ATIVA: CNPJ não-ATIVA é recusado e a Unidade segue informal', async ({
+    org,
     authedPage,
   }) => {
     await authedPage.route('**/api/tax-id/**', (route) =>
@@ -82,7 +76,7 @@ test.describe('Formalização fiscal (brief 0048)', () => {
       }),
     )
 
-    await gotoActiveUnitDetail(authedPage)
+    await new UnitsPage(authedPage).gotoById(org.unitIds[0]!)
     await authedPage.getByLabel('CNPJ', { exact: true }).fill(CNPJ_DIGITS)
     await authedPage.getByRole('button', { name: 'Consultar CNPJ' }).click()
     await authedPage.getByRole('button', { name: 'Confirmar e formalizar' }).click()

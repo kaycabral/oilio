@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import { checkStable, uncheckStable } from './helpers/hydration'
 import { expectNotFound } from './helpers/not-found'
-import { AgendaPage, MemberOperationsPage } from './pages'
+import { AgendaPage, MemberOperationsPage, UnitsPage } from './pages'
 
 test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () => {
   test.use({
@@ -21,7 +21,7 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
     const monday = '2026-08-10'
     const agenda = new AgendaPage(authedPage)
 
-    await authedPage.goto(`/units/${org.unitIds[0]}`)
+    await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
     await expect(
       authedPage.getByRole('group', { name: 'Como esta unidade atende?', exact: true }),
     ).toBeVisible()
@@ -30,28 +30,22 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
     await agenda.goto(monday)
     await expect(authedPage.getByText('Fechado', { exact: true })).toHaveCount(0)
 
-    await authedPage.goto(`/units/${org.unitIds[0]}`)
+    await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
     const toggle = authedPage.getByRole('switch', { name: 'Segunda' })
     await expect(toggle).toBeChecked()
     await uncheckStable(toggle)
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
-    await expect(authedPage.getByRole('button', { name: 'Salvando…' })).toHaveCount(0, {
-      timeout: 5000,
-    })
+    await new UnitsPage(authedPage).saveEdit()
 
     await agenda.goto(monday)
     await expect(authedPage.getByText('Fechado', { exact: true }).first()).toBeVisible({
       timeout: 5000,
     })
 
-    await authedPage.goto(`/units/${org.unitIds[0]}`)
+    await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
     const toggleAgain = authedPage.getByRole('switch', { name: 'Segunda' })
     await expect(toggleAgain).not.toBeChecked()
     await checkStable(toggleAgain)
-    await authedPage.getByRole('button', { name: 'Salvar' }).click()
-    await expect(authedPage.getByRole('button', { name: 'Salvando…' })).toHaveCount(0, {
-      timeout: 5000,
-    })
+    await new UnitsPage(authedPage).saveEdit()
     await agenda.goto(monday)
     await expect(
       authedPage.getByText('Fechado', { exact: true }).filter({ visible: true }),

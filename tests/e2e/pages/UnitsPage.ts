@@ -17,6 +17,24 @@ export class UnitsPage {
     await this.page.goto(`/units/${unitId}`)
   }
 
+  editDialog(): Locator {
+    return this.page.getByRole('dialog', { name: 'Editar unidade' })
+  }
+
+  async openEdit(unitId: string): Promise<Locator> {
+    await this.gotoById(unitId)
+    await this.page.getByRole('button', { name: 'Editar', exact: true }).click()
+    const dialog = this.editDialog()
+    await dialog.waitFor()
+    return dialog
+  }
+
+  async saveEdit(): Promise<void> {
+    const dialog = this.editDialog()
+    await dialog.getByRole('button', { name: 'Salvar', exact: true }).click()
+    await dialog.waitFor({ state: 'hidden', timeout: 10_000 })
+  }
+
   nameField(): Locator {
     return this.page.getByRole('textbox', { name: /nome da unidade/i })
   }

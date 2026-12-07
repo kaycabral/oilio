@@ -5,10 +5,10 @@ import { FormalizeFlow } from '@/features/company/ui/FormalizeFlow'
 import { loadUnitForEdit } from '@/features/units/adapters/load-units'
 import { UnitAgendaSettings } from '@/features/units/ui/UnitAgendaSettings'
 import { UnitBookingQr } from '@/features/units/ui/UnitBookingQr'
-import { UnitForm } from '@/features/units/ui/UnitForm'
+import { UnitPageHeader } from '@/features/units/ui/UnitPageHeader'
 import { UnitPublishCard } from '@/features/units/ui/UnitPublishCard'
 import { toRoute } from '@/shared/routes'
-import { Main, Typography } from '@cbrl/design'
+import { Main } from '@cbrl/design'
 import { connection } from 'next/server'
 
 export default async function EditUnitPage({ params }: { params: Promise<{ id: string }> }) {
@@ -32,8 +32,7 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
           { label: unit.name, href: null },
         ]}
       />
-      <Typography variant="pageTitle">Editar unidade</Typography>
-      <UnitForm key={unit.updatedAt} unit={unit} />
+      <UnitPageHeader unit={unit} />
 
       <UnitAgendaSettings unit={unit} />
 

@@ -7,7 +7,7 @@ import {
   type OrganizationsSectionData,
 } from '@/features/settings/adapters/settings-loaders'
 import { deleteUnit } from '@/features/units/adapters/units.actions'
-import { toRoute } from '@/shared/routes'
+import { UnitEditDialog } from '@/features/units/ui/UnitEditDialog'
 import {
   AppBarActions,
   AppBarButton,
@@ -16,7 +16,7 @@ import {
   SettingsGroup,
   SettingsItem,
 } from '@cbrl/design'
-import { Check, Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 const HOURS_MODE_LABELS: Record<UnitHoursMode, string> = {
@@ -35,15 +35,22 @@ function unitDetails(unit: Unit): string {
   return `${formatAddress(unit)} · ${HOURS_MODE_LABELS[unit.agenda.mode]} · ${fiscal}`
 }
 
-function unitActions(
-  unit: Unit,
-  canManage: boolean,
-  canDelete: boolean,
-  removable: boolean,
-): RowAction[] {
+function unitActions({
+  unit,
+  canManage,
+  canDelete,
+  removable,
+  onEdit,
+}: {
+  unit: Unit
+  canManage: boolean
+  canDelete: boolean
+  removable: boolean
+  onEdit: () => void
+}): RowAction[] {
   if (!canManage) return []
   const actions: RowAction[] = [
-    { kind: 'link', label: 'Editar', href: toRoute(`/units/${unit.id}`) },
+    { kind: 'button', label: 'Editar', icon: <Pencil />, onClick: onEdit },
   ]
   if (!canDelete) return actions
   actions.push({
@@ -77,90 +84,82 @@ function useManagedUnits(enabled: boolean, units: readonly Unit[]): ManagedUnits
 
 export function UnitsSettings({
   units,
-  activeUnitId,
   manage,
-  onSelect,
   onCreate,
 }: {
   units: readonly Unit[]
-  activeUnitId: string | null
   manage: boolean
-  onSelect: ((unitId: string) => void) | null
   onCreate: (() => void) | null
 }) {
   const managed = useManagedUnits(manage, units)
   const deletable = new Map(managed?.units.map((u) => [u.id, u.canDelete]))
+  const [editing, setEditing] = useState<Unit | null>(null)
   return (
-    <SettingsGroup
-      title="Unidades"
-      listLabel={units.length > 0 ? 'Unidades' : undefined}
-      action={
-        onCreate ? (
-          <Button variant="secondary" size="sm" className="max-md:hidden" onClick={onCreate}>
-            + Nova unidade
-          </Button>
-        ) : undefined
-      }
-    >
-      {onCreate ? (
-        <AppBarActions>
-          <AppBarButton aria-label="Nova unidade" onClick={onCreate}>
-            <Plus aria-hidden />
-          </AppBarButton>
-        </AppBarActions>
-      ) : null}
-      {units.length === 0 ? (
-        <SettingsEmpty>
-          Nenhuma unidade ainda. Crie a primeira para começar a atender.
-        </SettingsEmpty>
-      ) : null}
-      {units.map((unit) => (
-        <UnitRow
-          key={unit.id}
-          unit={unit}
-          current={unit.id === activeUnitId}
-          onSelect={onSelect}
-          canManage={managed?.canManage ?? false}
-          canDelete={managed?.canDelete ?? false}
-          removable={deletable.get(unit.id) ?? false}
+    <>
+      <SettingsGroup
+        title="Unidades"
+        listLabel={units.length > 0 ? 'Unidades' : undefined}
+        action={
+          onCreate ? (
+            <Button variant="secondary" size="sm" className="max-md:hidden" onClick={onCreate}>
+              + Nova unidade
+            </Button>
+          ) : undefined
+        }
+      >
+        {onCreate ? (
+          <AppBarActions>
+            <AppBarButton aria-label="Nova unidade" onClick={onCreate}>
+              <Plus aria-hidden />
+            </AppBarButton>
+          </AppBarActions>
+        ) : null}
+        {units.length === 0 ? (
+          <SettingsEmpty>
+            Nenhuma unidade ainda. Crie a primeira para começar a atender.
+          </SettingsEmpty>
+        ) : null}
+        {units.map((unit) => (
+          <UnitRow
+            key={unit.id}
+            unit={unit}
+            onEdit={() => setEditing(unit)}
+            canManage={managed?.canManage ?? false}
+            canDelete={managed?.canDelete ?? false}
+            removable={deletable.get(unit.id) ?? false}
+          />
+        ))}
+      </SettingsGroup>
+      {editing ? (
+        <UnitEditDialog
+          key={editing.id}
+          unit={editing}
+          open
+          onOpenChange={(open) => {
+            if (!open) setEditing(null)
+          }}
         />
-      ))}
-    </SettingsGroup>
+      ) : null}
+    </>
   )
 }
 
 function UnitRow({
   unit,
-  current,
-  onSelect,
+  onEdit,
   canManage,
   canDelete,
   removable,
 }: {
   unit: Unit
-  current: boolean
-  onSelect: ((unitId: string) => void) | null
+  onEdit: () => void
   canManage: boolean
   canDelete: boolean
   removable: boolean
 }) {
-  const actions = unitActions(unit, canManage, canDelete, removable)
-  const select = onSelect && !current ? () => onSelect(unit.id) : null
+  const actions = unitActions({ unit, canManage, canDelete, removable, onEdit })
   return (
-    <SettingsItem
-      as="li"
-      label={
-        select ? (
-          <button type="button" onClick={select} className="w-full cursor-pointer text-left">
-            {unit.name}
-          </button>
-        ) : (
-          <span aria-current={current || undefined}>{unit.name}</span>
-        )
-      }
-      description={canManage ? unitDetails(unit) : undefined}
-    >
-      {current ? <Check aria-label="Unidade atual" className="text-info size-6" /> : null}
+    <SettingsItem as="li" label={unit.name} description={canManage ? unitDetails(unit) : undefined}>
       {actions.length > 0 ? (
         <RowActions actions={actions} label={`Ações da unidade ${unit.name}`} />
       ) : null}
