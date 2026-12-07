@@ -18,7 +18,9 @@ function productPage(ean: string): string {
 const SEARCH = `
   <a href="${OTHER_URL}">a</a><a href="${OTHER_URL}">a</a>
   <a href="${PRODUCT_URL}">b</a>
-  <a href="https://elsewhere.com/x-1-1">c</a>`
+  <a href="https://elsewhere.com/x-1-1">c</a>
+  <a href="https://${HOST}/carrinho">d</a><a href="https://${HOST}/p-1-1?x=1">e</a>
+  <a href="http://[bad">f</a>`
 
 describe('agileCandidates', () => {
   it('lists unique product links of the host, capped', () => {

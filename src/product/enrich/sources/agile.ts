@@ -3,10 +3,21 @@ import type { Observation, ObservationSource } from '../types'
 
 const MAX_CANDIDATES = 5
 
+const PRODUCT_PATH = /^\/[a-z0-9-]+-\d+-\d+$/
+
+function productLink(href: string, host: string): string | null {
+  try {
+    const url = new URL(href)
+    return url.host === host && PRODUCT_PATH.test(url.pathname) && url.search === '' ? href : null
+  } catch {
+    return null
+  }
+}
+
 export function agileCandidates(html: string, host: string): string[] {
-  const escaped = host.replace(/\./g, '\\.')
-  const pattern = new RegExp(`href="(https://${escaped}/[a-z0-9-]+-\\d+-\\d+)"`, 'g')
-  const links = [...html.matchAll(pattern)].flatMap((match) => match.slice(1, 2))
+  const links = [...html.matchAll(/href="([^"]+)"/g)].flatMap((match) =>
+    match.slice(1, 2).flatMap((href) => productLink(href, host) ?? []),
+  )
   return [...new Set(links)].slice(0, MAX_CANDIDATES)
 }
 
