@@ -25,7 +25,6 @@ import {
   Input,
   WhatsappIcon,
 } from '@cbrl/design'
-import { Plus } from 'lucide-react'
 import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -51,7 +50,6 @@ export function CustomerDialog({
   const [mobile, setMobile] = useState(customer?.mobile ? formatBrazilPhone(customer.mobile) : '')
   const [birthDate, setBirthDate] = useState(customer?.birthDate ?? '')
   const [error, setError] = useState<string | null>(null)
-  const [addressOpen, setAddressOpen] = useState(Boolean(profile?.address))
   const [formKey, setFormKey] = useState(0)
   const [pending, startTransition] = useTransition()
   const nameId = useId()
@@ -271,21 +269,7 @@ export function CustomerDialog({
               />
             </Field>
           </div>
-          {addressOpen ? (
-            <AddressFields defaults={profile.address} optional compact />
-          ) : (
-            <div className="flex">
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto p-0"
-                onClick={() => setAddressOpen(true)}
-              >
-                <Plus />
-                Adicionar endereço
-              </Button>
-            </div>
-          )}
+          <AddressFields defaults={profile.address} optional compact />
         </>
       ) : null}
 
