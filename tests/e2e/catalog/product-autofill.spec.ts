@@ -18,10 +18,8 @@ async function startNewProduct(authedPage: Page): Promise<void> {
   const product = authedPage
     .getByRole('radiogroup', { name: 'Tipo do item' })
     .getByRole('radio', { name: 'Produto' })
-  await expect(async () => {
-    await product.click()
-    await expect(authedPage.locator('input[name="stock"]')).toBeVisible({ timeout: 1000 })
-  }).toPass()
+  await product.click()
+  await expect(authedPage.locator('input[name="stock"]')).toBeVisible()
 }
 
 async function searchAndChoose(authedPage: Page, term: string, optionName: string): Promise<void> {

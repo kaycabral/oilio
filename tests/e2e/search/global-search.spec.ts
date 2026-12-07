@@ -35,10 +35,8 @@ test.describe('Busca geral (⌘K) e busca unificada do catálogo (#224)', () => 
     await authedPage.goto('/dashboard')
     await expect(authedPage.getByRole('heading', { name: 'Painel' })).toBeVisible()
     const dialog = authedPage.getByRole('dialog', { name: 'Procurar' })
-    await expect(async () => {
-      await authedPage.keyboard.press('ControlOrMeta+k')
-      await expect(dialog).toBeVisible({ timeout: 1000 })
-    }).toPass()
+    await authedPage.keyboard.press('ControlOrMeta+k')
+    await expect(dialog).toBeVisible()
     await authedPage.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await authedPage.getByRole('button', { name: 'Procurar' }).click()
