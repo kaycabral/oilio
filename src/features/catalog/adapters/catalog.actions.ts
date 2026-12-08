@@ -306,12 +306,7 @@ export async function deleteCatalogItem(catalogItemId: string): Promise<CatalogI
   try {
     await deleteCatalogItemRow(orgId, catalogItemId)
   } catch (err) {
-    if (isForeignKeyViolation(err)) {
-      return {
-        ok: false,
-        error: 'Não é possível excluir este item: há agendamentos vinculados a ele.',
-      }
-    }
+    if (isForeignKeyViolation(err)) return archiveCatalogItem(catalogItemId)
     return { ok: false as const, error: messageForCategory(classifyError(err)) }
   }
   revalidatePath('/catalog')
