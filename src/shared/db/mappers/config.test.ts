@@ -88,6 +88,7 @@ describe('catalog item mapper', () => {
       reconciliation_pending: null,
       required_resources: null,
       sku: null,
+      stock: null,
       unit_stock: {},
       measure_unit: 'un',
       unit_overrides: null,
