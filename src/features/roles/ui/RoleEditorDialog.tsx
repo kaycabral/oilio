@@ -5,7 +5,6 @@ import type { RoleWithMembers } from '@/features/roles/adapters/load-roles'
 import { createRole, updateRole } from '@/features/roles/adapters/roles.actions'
 import {
   applyToggle,
-  grantedCount,
   impactWarning,
   isToggleOn,
   PERMISSION_GROUPS,
@@ -109,7 +108,6 @@ export function RoleEditorDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={role ? `Editar ${role.name}` : 'Novo cargo'}
-      description={`${grantedCount(permissions)} de ${PERMISSION_KEYS.length} permissões`}
       onSubmit={onSubmit}
       canSubmit={name.trim().length > 0}
       submitLabel={role ? 'Salvar' : 'Criar'}

@@ -3,7 +3,6 @@
 import { PhoneInput } from '@/components/PhoneInput'
 import type { OrgRole } from '@/features/roles/core/org-role'
 import { createInvite } from '@/features/team/adapters/team.actions'
-import { useOrg } from '@/shared/org/org-context'
 import { normalizeBrazilMobile } from '@cbrl/br/phone'
 import {
   AppBarActions,
@@ -37,8 +36,6 @@ export function InviteDialog({ roles }: { roles: OrgRole[] }) {
   const nameId = useId()
   const mobileId = useId()
 
-  const { units, activeUnitId } = useOrg()
-  const unitName = units.find((u) => u.id === activeUnitId)?.name ?? null
   const canSubmit =
     name.trim().length >= 2 && normalizeBrazilMobile(mobile) !== null && roleId !== ''
 
@@ -121,11 +118,6 @@ export function InviteDialog({ roles }: { roles: OrgRole[] }) {
         open={open}
         onOpenChange={handleOpenChange}
         title="Convidar membro"
-        description={
-          unitName
-            ? `Para a unidade ${unitName}. Outras unidades você libera depois, editando o membro.`
-            : 'Outras unidades você libera depois, editando o membro.'
-        }
         onSubmit={onSubmit}
         canSubmit={canSubmit}
         pending={pending}

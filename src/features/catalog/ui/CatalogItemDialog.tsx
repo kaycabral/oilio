@@ -57,7 +57,6 @@ export function CatalogItemDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={item ? 'Editar item' : 'Novo item'}
-      description={item ? item.name : 'Serviço ou produto do seu catálogo.'}
       onSubmit={onSubmit}
       canSubmit={state.canSubmit}
       pending={pending}

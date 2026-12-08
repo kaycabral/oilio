@@ -374,7 +374,6 @@ export function AppointmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <SheetDialogContent
         title={copy.title}
-        description={copy.description}
         submit={{ label: submitLabel, disabled: !isValid, pending, form: mainFormId }}
       >
         <form

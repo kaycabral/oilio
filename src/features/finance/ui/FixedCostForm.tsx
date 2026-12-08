@@ -73,7 +73,6 @@ function FixedCostDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Novo custo fixo"
-      description="Aluguel, salários, luz… vale por mês."
       onSubmit={onSubmit}
       pending={pending}
       submitLabel="Adicionar custo fixo"

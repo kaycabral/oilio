@@ -162,7 +162,6 @@ export function SubscriptionDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Nova assinatura"
-      description="Cobre um plano do cliente de forma recorrente."
       onSubmit={onSubmit}
       canSubmit={customerId !== '' && plan !== undefined && startAt !== ''}
       pending={pending}

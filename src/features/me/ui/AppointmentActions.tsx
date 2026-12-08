@@ -242,7 +242,7 @@ export function AppointmentActions({ data }: { data: AppointmentRowData }) {
             setError(null)
           }}
         >
-          <SheetDialogContent title="Reagendar" description="Escolha a nova data e o novo horário.">
+          <SheetDialogContent title="Reagendar">
             <ReschedulePanel
               data={data}
               config={data.reschedule}

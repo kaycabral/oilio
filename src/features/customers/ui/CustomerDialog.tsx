@@ -266,7 +266,7 @@ export function CustomerDialog({
               type="email"
               autoComplete="off"
               inputMode="email"
-              placeholder="Opcional"
+              placeholder="nome@email.com"
               defaultValue={profile?.email ?? ''}
             />
           </Field>

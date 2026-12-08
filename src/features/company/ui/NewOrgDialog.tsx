@@ -54,7 +54,6 @@ export function NewOrgDialog({
       open={open}
       onOpenChange={setOpen}
       title="Novo negócio"
-      description="Você pode mudar depois."
       onSubmit={onSubmit}
       pending={pending}
       submitLabel="Criar negócio"

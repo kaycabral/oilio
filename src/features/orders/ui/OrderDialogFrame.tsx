@@ -74,7 +74,6 @@ export function OrderDialogFrame({
       >
         <SheetDialogContent
           title={config?.title ?? 'Venda'}
-          description={config?.description}
           submit={config?.submit}
           className="sm:max-w-2xl"
         >

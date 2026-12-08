@@ -9,7 +9,6 @@ import {
   type TaxKind,
 } from '@/features/team/core/member-form'
 import { useOrg } from '@/shared/org/org-context'
-import { formatBrazilPhone } from '@cbrl/br/phone'
 import { CreateDialog, FieldDescription, FieldError, FieldLegend, FieldSet } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
@@ -106,7 +105,6 @@ export function MemberDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={member.displayName}
-      description={member.mobile ? formatBrazilPhone(member.mobile) : 'Sem WhatsApp cadastrado'}
       onSubmit={onSubmit}
       canSubmit={selectedRole !== null && (grantsAll || unitIds.size > 0)}
       pending={pending}
