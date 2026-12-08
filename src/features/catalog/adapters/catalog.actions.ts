@@ -174,6 +174,8 @@ async function parseCatalogItemForm(
   }
 
   const sku = formString(formData, 'sku').trim() || null
+  const ncm = formString(formData, 'ncm').replace(/\D/g, '') || null
+  if (ncm !== null && ncm.length !== 8) return 'O NCM tem 8 dígitos'
   const measureUnitParsed = MeasureUnit.safeParse(formString(formData, 'measureUnit') || 'un')
   if (!measureUnitParsed.success) return 'Unidade de medida inválida'
   const measureUnit = measureUnitParsed.data
@@ -186,6 +188,7 @@ async function parseCatalogItemForm(
     kind: 'product',
     ...common,
     sku,
+    ncm,
     unitStock: withStockAt(scope.baseStock, scope.stockUnitId, roundQuantity(stock)),
     measureUnit,
     gtin14: null,

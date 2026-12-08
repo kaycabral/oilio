@@ -93,6 +93,8 @@ describe('catalog item mapper', () => {
       measure_unit: 'un',
       unit_overrides: null,
       ...catalogItemToRow(item),
+      ncm: null,
+      cest: null,
     }
   }
 

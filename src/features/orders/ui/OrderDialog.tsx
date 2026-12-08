@@ -10,6 +10,7 @@ import {
   type OrderStatus,
   type PaymentMethod,
 } from '@/domain'
+import { ClosedOrderNfce, type ClosedOrderNfceData } from '@/features/fiscal/ui/OrderNfcePanel'
 import { buildCatalogOptions, statusLine } from '@/features/orders/core/order-detail-format'
 import {
   draftDiscountCents,
@@ -55,6 +56,7 @@ export type OrderDetailProps = {
   canCharge: boolean
   customers: Customer[]
   canRegisterCustomer: boolean
+  nfce: ClosedOrderNfceData | null
 }
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
@@ -483,6 +485,8 @@ export function OrderDialog({
               }
             />
           </Section>
+
+          <ClosedOrderNfce order={order} nfce={props.nfce} canCharge={props.canCharge} />
 
           {commissions.length > 0 ? (
             <OrderCommissionsTable commissions={commissions} memberByUserId={memberByUserId} />

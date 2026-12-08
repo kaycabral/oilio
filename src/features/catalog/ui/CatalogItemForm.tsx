@@ -158,6 +158,7 @@ export function CatalogItemFormFields({
         isService={isService}
         requiredResourcesDefault={serviceItem?.requiredResources.join(', ') ?? ''}
         skuDefault={productItem?.sku ?? ''}
+        ncmDefault={productItem?.ncm ?? ''}
       />
 
       <VisibilityFieldset

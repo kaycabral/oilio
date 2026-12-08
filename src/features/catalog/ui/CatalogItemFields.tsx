@@ -387,10 +387,12 @@ export function ResourcesOrSkuField({
   isService,
   requiredResourcesDefault,
   skuDefault,
+  ncmDefault = '',
 }: {
   isService: boolean
   requiredResourcesDefault: string
   skuDefault: string
+  ncmDefault?: string
 }) {
   const uid = useId()
   if (isService) {
@@ -407,14 +409,27 @@ export function ResourcesOrSkuField({
     )
   }
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={`${uid}-catalog-sku`}>SKU</Label>
-      <Input
-        id={`${uid}-catalog-sku`}
-        name="sku"
-        defaultValue={skuDefault}
-        placeholder="Opcional"
-      />
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${uid}-catalog-sku`}>SKU</Label>
+        <Input
+          id={`${uid}-catalog-sku`}
+          name="sku"
+          defaultValue={skuDefault}
+          placeholder="Opcional"
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${uid}-catalog-ncm`}>NCM</Label>
+        <Input
+          id={`${uid}-catalog-ncm`}
+          name="ncm"
+          inputMode="numeric"
+          maxLength={10}
+          defaultValue={ncmDefault}
+          placeholder="Para a nota fiscal"
+        />
+      </div>
     </div>
   )
 }

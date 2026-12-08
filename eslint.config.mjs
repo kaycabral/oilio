@@ -4,7 +4,7 @@ import checkFile from 'eslint-plugin-check-file'
 export default [
   ...baseConfig,
   {
-    ignores: ['.husky/**', 'src/shared/db/database.types.ts'],
+    ignores: ['.husky/**', 'src/shared/db/database.types.ts', 'supabase/functions/**'],
   },
   // app = shell. `app/` holds only routing shells (page/layout/route + Next
   // special files). Visual lives in features/*/ui or components/; logic in

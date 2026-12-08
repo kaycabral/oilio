@@ -45,6 +45,11 @@ export const CatalogProductItem = z.object({
   ...CatalogItemBaseFields,
   kind: z.literal('product'),
   sku: z.string().nullable(),
+  ncm: z
+    .string()
+    .regex(/^\d{8}$/)
+    .nullable()
+    .optional(),
   unitStock: z.record(z.string(), z.number()),
   measureUnit: MeasureUnit.optional(),
   gtin14: z.string().nullable(),
@@ -63,6 +68,7 @@ export const CatalogItemChanges = z
     durationMinutes: NonNegativeInt,
     requiredResources: z.array(z.string()),
     sku: z.string().nullable(),
+    ncm: z.string().nullable(),
     unitStock: z.record(z.string(), z.number()),
     measureUnit: MeasureUnit,
     gtin14: z.string().nullable(),

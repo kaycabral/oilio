@@ -1,0 +1,152 @@
+'use server'
+
+import {
+  CANCEL_REASON_MAX,
+  CANCEL_REASON_MIN,
+  nfceErrorMessage,
+  parseNfceSettingsForm,
+} from '@/features/fiscal/core/nfce-form'
+import { sessionDb } from '@/shared/db/client'
+import { formString } from '@/shared/form-data'
+import { requireCan } from '@/shared/org/membership'
+import { revalidatePath } from 'next/cache'
+
+export type NfceActionResult = { ok: true; message?: string } | { ok: false; error: string }
+
+type FunctionOutcome = {
+  ok: boolean
+  error?: string
+  message?: string | null
+  protocol?: string
+}
+
+const MAX_CERTIFICATE_BYTES = 50_000
+
+function isOutcome(value: unknown): value is FunctionOutcome {
+  return typeof value === 'object' && value !== null && 'ok' in value
+}
+
+async function outcomeOf(response: unknown): Promise<FunctionOutcome | null> {
+  if (!(response instanceof Response)) return null
+  const body: unknown = await response.json().catch(() => null)
+  return isOutcome(body) ? body : null
+}
+
+async function invokeNfce(body: Record<string, unknown>): Promise<FunctionOutcome> {
+  const db = await sessionDb()
+  const result = await db.functions.invoke<unknown>('nfce', { body })
+  if (isOutcome(result.data)) return result.data
+  const context: unknown = result.error === null ? null : Reflect.get(result.error, 'context')
+  return (await outcomeOf(context)) ?? { ok: false, error: 'sefaz_unavailable' }
+}
+
+function rpcCode(message: string): string {
+  return message.split(/\s/)[0] ?? message
+}
+
+export async function saveNfceSettings(formData: FormData): Promise<NfceActionResult> {
+  const r = await requireCan('canManageOperators')
+  if (!r.ok) return r
+  const parsed = parseNfceSettingsForm(formData)
+  if (typeof parsed === 'string') return { ok: false, error: parsed }
+
+  const db = await sessionDb()
+  const { error } = await db.rpc('save_unit_nfce_settings', {
+    p_org_id: r.ctx.membership.orgId,
+    p_unit_id: parsed.unitId,
+    p_enabled: parsed.enabled,
+    p_environment: parsed.environment,
+    p_state_registration: parsed.stateRegistration,
+    p_city_ibge_code: parsed.cityIbgeCode,
+    p_series: parsed.series,
+    p_next_number: parsed.nextNumber,
+    p_csc_id: parsed.cscId,
+    p_csc_secret: parsed.cscSecret ?? '',
+    p_default_cfop: parsed.defaultCfop,
+    p_default_csosn: parsed.defaultCsosn,
+    p_default_pis_cofins_cst: parsed.defaultPisCofinsCst,
+  })
+  if (error) {
+    if (error.code === '23514') {
+      return { ok: false, error: 'Para ativar, envie o certificado e preencha IE e município.' }
+    }
+    return { ok: false, error: nfceErrorMessage(rpcCode(error.message)) }
+  }
+  revalidatePath(`/units/${parsed.unitId}`)
+  return { ok: true, message: 'Configuração salva' }
+}
+
+export async function uploadNfceCertificate(formData: FormData): Promise<NfceActionResult> {
+  const r = await requireCan('canManageOperators')
+  if (!r.ok) return r
+  const unitId = formString(formData, 'unitId').trim()
+  const password = formString(formData, 'password')
+  const file = formData.get('certificate')
+  if (!unitId) return { ok: false, error: 'Unidade não informada' }
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: 'Escolha o arquivo .pfx do certificado A1' }
+  }
+  if (file.size > MAX_CERTIFICATE_BYTES) return { ok: false, error: 'Arquivo grande demais' }
+  if (!password) return { ok: false, error: 'Informe a senha do certificado' }
+
+  const pfxBase64 = Buffer.from(await file.arrayBuffer()).toString('base64')
+  const outcome = await invokeNfce({
+    action: 'certificate',
+    orgId: r.ctx.membership.orgId,
+    unitId,
+    pfxBase64,
+    password,
+  })
+  if (!outcome.ok) return { ok: false, error: nfceErrorMessage(outcome.error ?? '') }
+  revalidatePath(`/units/${unitId}`)
+  return { ok: true, message: 'Certificado salvo' }
+}
+
+export async function issueNfce(formData: FormData): Promise<NfceActionResult> {
+  const r = await requireCan('canCharge')
+  if (!r.ok) return r
+  const orderId = formString(formData, 'orderId').trim()
+  const buyerTaxId = formString(formData, 'buyerTaxId').replace(/\D/g, '')
+  if (!orderId) return { ok: false, error: 'Comanda não informada' }
+  if (buyerTaxId && buyerTaxId.length !== 11 && buyerTaxId.length !== 14) {
+    return { ok: false, error: 'CPF ou CNPJ inválido' }
+  }
+
+  const outcome = await invokeNfce({
+    action: 'issue',
+    orgId: r.ctx.membership.orgId,
+    orderId,
+    buyerTaxId: buyerTaxId || null,
+  })
+  revalidatePath(`/orders/${orderId}`)
+  if (!outcome.ok) {
+    return { ok: false, error: nfceErrorMessage(outcome.error ?? '', outcome.message) }
+  }
+  return { ok: true, message: 'NFC-e autorizada' }
+}
+
+export async function cancelNfce(formData: FormData): Promise<NfceActionResult> {
+  const r = await requireCan('canCharge')
+  if (!r.ok) return r
+  const documentId = formString(formData, 'documentId').trim()
+  const orderId = formString(formData, 'orderId').trim()
+  const reason = formString(formData, 'reason').trim()
+  if (reason.length < CANCEL_REASON_MIN || reason.length > CANCEL_REASON_MAX) {
+    return {
+      ok: false,
+      error: `Descreva o motivo com ${CANCEL_REASON_MIN} a ${CANCEL_REASON_MAX} caracteres`,
+    }
+  }
+
+  const outcome = await invokeNfce({
+    action: 'cancel',
+    orgId: r.ctx.membership.orgId,
+    documentId,
+    reason,
+  })
+  revalidatePath(`/orders/${orderId}`)
+  if (!outcome.ok) {
+    return { ok: false, error: nfceErrorMessage(outcome.error ?? '', outcome.message) }
+  }
+  return { ok: true, message: 'NFC-e cancelada' }
+}
