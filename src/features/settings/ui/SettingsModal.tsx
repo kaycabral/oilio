@@ -1,6 +1,6 @@
 'use client'
 
-import { useOrgMenuActions, useOrgUnitContext } from '@/components/org-unit-menu-items'
+import { UnitDueDot, useOrgMenuActions, useOrgUnitContext } from '@/components/org-unit-menu-items'
 import { OrgUnitSettings } from '@/components/org-unit-settings'
 import { operatesCrossUnit } from '@/domain'
 import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
@@ -182,7 +182,7 @@ export function SettingsModal() {
   const { membership, user } = orgContext
   const units = useUnits()
   const isMobile = useIsMobile()
-  const { orgName, unitLabel } = useOrgUnitContext()
+  const { orgId, orgName, unitLabel, otherUnitDue } = useOrgUnitContext()
   const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(() => {
     const app: SettingsDialogSection<SettingsModalKey>[] = visibleSettingsSections(membership, {
       notifications: isFeatureEnabled('notifications'),
@@ -281,7 +281,15 @@ export function SettingsModal() {
       onValueChange={open}
       groupLabels={{ account: 'Conta', business: 'Negócio', oilio: 'App' }}
       appearance="appearance"
-      account={{ name: orgName, secondary: unitLabel, section: 'context' }}
+      account={{ name: user.displayName, secondary: user.email, avatarUrl: user.avatarUrl }}
+      context={{
+        name: orgName,
+        secondary: unitLabel,
+        shape: 'square',
+        colorSeed: orgId,
+        status: otherUnitDue ? <UnitDueDot /> : undefined,
+        section: 'context',
+      }}
       signOut={{
         onSelect: () => {
           void signOutToLogin()
