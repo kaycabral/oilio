@@ -2,12 +2,12 @@ import type { Membership } from '@/domain'
 import { hasCapability as tierHasCapability, type Capability } from '@/domain/billing/capabilities'
 import { type Tier } from '@/domain/billing/tiers'
 import { isFeatureEnabled, type FeatureFlag } from '@/shared/flags'
+import type { ShellDialog } from '@/components/shell-create-host'
 import type { NavItem, NavSection } from '@cbrl/design'
 import {
   BarChart3,
   CalendarDays,
   CreditCard,
-  Handshake,
   LayoutDashboard,
   Lock,
   Package,
@@ -18,6 +18,7 @@ import {
   ScanBarcode,
   Tag,
   Target,
+  UserPlus,
   Users,
   Wallet,
   type LucideIcon,
@@ -230,25 +231,24 @@ export function getSearchShortcuts(
   ).map(({ requires: _r, requiresTier: _t, requiresFlag: _f, requiresOrg: _o, ...item }) => item)
 }
 
-export type NavRowAction = { href: string; label: string; icon: LucideIcon }
+export type NavRowAction = { label: string; icon: LucideIcon } & (
+  | { href: string }
+  | { dialog: ShellDialog }
+)
 export type NavRowExtra = { shortcut?: string; actions: NavRowAction[]; actionsLabel: string }
 
 const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
   '/orders?status=open': {
     actions: [{ href: '/orders/new', label: 'Nova venda', icon: Receipt }],
   },
-  '/subscriptions?status=open': {
-    actions: [{ href: '/subscriptions/new', label: 'Nova assinatura', icon: CreditCard }],
+  '/customers': {
+    actions: [{ dialog: 'customer', label: 'Novo cliente', icon: UserPlus }],
   },
   '/catalog': {
     actions: [
-      { href: '/catalog?new=service', label: 'Serviço', icon: Handshake },
-      { href: '/catalog?new=product', label: 'Produto', icon: Package },
-      { href: '/catalog?tab=categories&newCategory=1', label: 'Categoria', icon: Tag },
+      { dialog: 'catalog-item', label: 'Item', icon: Package },
+      { dialog: 'category', label: 'Categoria', icon: Tag },
     ],
-  },
-  '/plans': {
-    actions: [{ href: '/plans/new', label: 'Novo plano', icon: Repeat }],
   },
 }
 

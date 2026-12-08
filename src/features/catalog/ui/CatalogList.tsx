@@ -157,7 +157,7 @@ export function CatalogList({
       }
       tabs={
         <Tabs value={tab} onValueChange={onTabChange}>
-          <TabsList>
+          <TabsList variant="line" className="w-fit border-b-0">
             <TabsTrigger value="items">Itens</TabsTrigger>
             <TabsTrigger value="categories">Categorias</TabsTrigger>
           </TabsList>

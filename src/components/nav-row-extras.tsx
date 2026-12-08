@@ -14,6 +14,7 @@ import { Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import type { NavRowAction, NavRowExtra } from './nav-items'
+import { useShellCreate } from './shell-create-host'
 
 function stop(e: React.SyntheticEvent): void {
   e.preventDefault()
@@ -27,6 +28,7 @@ const REVEAL =
 export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
   const isMobile = useIsMobile()
   const router = useRouter()
+  const openDialog = useShellCreate()
   const [open, setOpen] = useState(false)
   if (!extra || isMobile) return null
 
@@ -38,7 +40,8 @@ export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
     ) : null
   }
 
-  const go = (action: NavRowAction) => router.push(toRoute(action.href))
+  const go = (action: NavRowAction) =>
+    'dialog' in action ? openDialog(action.dialog) : router.push(toRoute(action.href))
   const [single] = extra.actions
   const button = (label: string, onClick?: (e: React.MouseEvent) => void) => (
     <Button
@@ -69,7 +72,7 @@ export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
         onClick={(e) => e.stopPropagation()}
       >
         {extra.actions.map((action) => (
-          <DropdownMenuItem key={action.href} onSelect={() => go(action)}>
+          <DropdownMenuItem key={action.label} onSelect={() => go(action)}>
             <action.icon aria-hidden />
             {action.label}
           </DropdownMenuItem>

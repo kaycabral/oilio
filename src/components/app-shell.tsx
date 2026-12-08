@@ -24,6 +24,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 import { getNavSections, getSearchShortcuts, navRowExtra } from './nav-items'
 import { NavRowExtras } from './nav-row-extras'
+import { ShellCreateHost } from './shell-create-host'
 import {
   OrgAvatar,
   OrgDueStatus,
@@ -56,6 +57,7 @@ export function AppShell({
 
   return (
     <OrgMenuProvider>
+      <ShellCreateHost>
       <BaseAppShell
         sections={sections}
         pathname={pathname}
@@ -84,6 +86,7 @@ export function AppShell({
         />
         <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />
       </BaseAppShell>
+      </ShellCreateHost>
     </OrgMenuProvider>
   )
 }

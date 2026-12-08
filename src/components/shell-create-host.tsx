@@ -1,0 +1,78 @@
+'use client'
+
+import { useQuotaGuard } from '@/features/billing/ui/QuotaGate'
+import { loadCatalogCreateFormAction } from '@/features/catalog/adapters/catalog-create-form.action'
+import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-catalog'
+import { CatalogItemDialog } from '@/features/catalog/ui/CatalogItemDialog'
+import { CategoryDialog } from '@/features/catalog/ui/CategoryDialog'
+import { CustomerDialog } from '@/features/customers/ui/CustomerDialog'
+import { useRouter } from 'next/navigation'
+import { createContext, useContext, useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
+
+export type ShellDialog = 'customer' | 'catalog-item' | 'category'
+
+const ShellCreateContext = createContext<(dialog: ShellDialog) => void>(() => undefined)
+
+/** Opens a create dialog from the shell (sidebar "+"), over whatever page is open. */
+export function useShellCreate(): (dialog: ShellDialog) => void {
+  return useContext(ShellCreateContext)
+}
+
+export function ShellCreateHost({ children }: { children: ReactNode }) {
+  const router = useRouter()
+  const [open, setOpen] = useState<ShellDialog | null>(null)
+  const [key, setKey] = useState(0)
+  const [itemForm, setItemForm] = useState<CatalogCreateFormData | null>(null)
+  const guardCustomer = useQuotaGuard('customers')
+  const guardItem = useQuotaGuard('catalogItems')
+  const guardCategory = useQuotaGuard('categories')
+
+  const show = (dialog: ShellDialog) => () => {
+    setKey((k) => k + 1)
+    setOpen(dialog)
+  }
+
+  const openItem = () => {
+    void loadCatalogCreateFormAction().then((form) => {
+      if (!form) {
+        toast.error('Você não tem permissão para cadastrar itens.')
+        return
+      }
+      setItemForm(form)
+      show('catalog-item')()
+    })
+  }
+
+  const byDialog: Record<ShellDialog, () => void> = {
+    customer: guardCustomer(show('customer')),
+    'catalog-item': guardItem(openItem),
+    category: guardCategory(show('category')),
+  }
+  const openDialog = (dialog: ShellDialog) => byDialog[dialog]()
+
+  const onOpenChange = (next: boolean) => {
+    if (next) return
+    setOpen(null)
+    router.refresh()
+  }
+
+  return (
+    <ShellCreateContext.Provider value={openDialog}>
+      {children}
+      {open === 'customer' ? <CustomerDialog key={key} open onOpenChange={onOpenChange} /> : null}
+      {open === 'category' ? <CategoryDialog key={key} open onOpenChange={onOpenChange} /> : null}
+      {open === 'catalog-item' && itemForm ? (
+        <CatalogItemDialog
+          key={key}
+          open
+          onOpenChange={onOpenChange}
+          kind="service"
+          units={itemForm.units}
+          categories={itemForm.categories}
+          memberOperations={itemForm.memberOperations}
+        />
+      ) : null}
+    </ShellCreateContext.Provider>
+  )
+}

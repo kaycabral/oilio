@@ -155,7 +155,7 @@ async function loadCatalogMasterData(
   return { units, categories }
 }
 
-async function loadCatalogCreateForm(orgId: string): Promise<CatalogCreateFormData> {
+export async function loadCatalogCreateForm(orgId: string): Promise<CatalogCreateFormData> {
   const [{ units, categories }, memberOperations] = await Promise.all([
     loadCatalogMasterData(orgId),
     listActiveMemberOperationsForOrg(orgId),
