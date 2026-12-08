@@ -2,7 +2,6 @@
 
 import { loadAgendaPage } from './load-agenda'
 
-/** Today's agenda data, for the new-appointment dialog opened outside the agenda page. */
 export async function loadAppointmentFormAction() {
   const p = await loadAgendaPage({})
   return {

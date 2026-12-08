@@ -1,4 +1,3 @@
-/** Keeps the page header (and its tabs) above an empty list, which `List` would otherwise drop. */
 export function ListWithTabs({
   header,
   keepHeader,

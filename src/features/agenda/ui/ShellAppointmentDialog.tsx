@@ -3,7 +3,6 @@
 import type { AppointmentFormData } from '@/features/agenda/adapters/appointment-form.action'
 import { AppointmentDialog } from '@/features/agenda/ui/AppointmentDialog'
 
-/** New appointment for today, opened from the sidebar "+" over any page. */
 export function ShellAppointmentDialog({
   data,
   onOpenChange,

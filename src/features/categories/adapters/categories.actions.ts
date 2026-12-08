@@ -95,6 +95,7 @@ export async function updateCategory(
   })
   if (!updated.ok) return { ok: false, error: updated.error }
   revalidatePath('/categories')
+  revalidatePath('/catalog')
   return { ok: true }
 }
 

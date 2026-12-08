@@ -9,7 +9,6 @@ export type SubscriptionFormData =
   | { ok: true; customers: CustomerLite[]; plans: PlanLite[] }
   | { ok: false; reason: 'forbidden' | 'locked' }
 
-/** Customers and plans of the new-subscription dialog, loaded when it opens. */
 export async function loadSubscriptionFormAction(): Promise<SubscriptionFormData> {
   const r = await requireCan('canManageSubscriptions')
   if (!r.ok) return { ok: false, reason: 'forbidden' }

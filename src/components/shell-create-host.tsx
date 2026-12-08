@@ -30,7 +30,6 @@ export type ShellDialog =
 
 const ShellCreateContext = createContext<(dialog: ShellDialog) => void>(() => undefined)
 
-/** Opens a create dialog from the shell (sidebar "+"), over whatever page is open. */
 export function useShellCreate(): (dialog: ShellDialog) => void {
   return useContext(ShellCreateContext)
 }

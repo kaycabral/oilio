@@ -275,9 +275,7 @@ function OrderDialogFooter({
   onRefresh: () => void
 }) {
   if (!editable) {
-    return order ? (
-      <ReadonlyFooter order={order} canCancel={canCancel} onDone={onRefresh} />
-    ) : null
+    return order ? <ReadonlyFooter order={order} canCancel={canCancel} onDone={onRefresh} /> : null
   }
   const leading =
     canCancel && order ? (

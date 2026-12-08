@@ -44,7 +44,6 @@ export function PlanForm({
   catalogItems: CatalogItem[]
   categories: Category[]
   formId?: string
-  /** Set when the form lives in a dialog: the plan is created without leaving the page. */
   onCreated?: () => void
 }) {
   const uid = useId()

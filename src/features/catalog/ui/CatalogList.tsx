@@ -41,6 +41,170 @@ import { useEffect, useState } from 'react'
 
 export type CatalogTab = 'items' | 'categories'
 
+function activeFilterCount(kind: string, categoryId: string, status: string): number {
+  return [kind !== 'all', categoryId !== '', status !== 'all'].filter(Boolean).length
+}
+
+function catalogFilters({
+  kindFilter,
+  categoryFilter,
+  statusFilter,
+  categories,
+  setParams,
+}: {
+  kindFilter: 'all' | CatalogItemKind
+  categoryFilter: string
+  statusFilter: CatalogStatusFilter | 'all'
+  categories: (Category & { id: string })[]
+  setParams: (params: Record<string, string | null>) => void
+}) {
+  return [
+    {
+      key: 'status',
+      label: 'Situação',
+      value: statusFilter === 'all' ? '' : statusFilter,
+      onChange: (value: string) => setParams({ status: value || null }),
+      options: [
+        { value: '', label: 'Todas' },
+        ...CATALOG_STATUS_FILTERS.map((status) => ({
+          value: status,
+          label: CATALOG_STATUS_LABELS[status],
+        })),
+      ],
+    },
+    {
+      key: 'kind',
+      label: 'Tipo',
+      value: kindFilter === 'all' ? '' : kindFilter,
+      onChange: (value: string) => setParams({ kind: value || null }),
+      options: [
+        { value: '', label: 'Todos' },
+        { value: 'service', label: 'Serviços' },
+        { value: 'product', label: 'Produtos' },
+      ],
+    },
+    {
+      key: 'category',
+      label: 'Categoria',
+      value: categoryFilter,
+      onChange: (value: string) => setParams({ categoryId: value || null }),
+      options: [
+        { value: '', label: 'Todas' },
+        ...categories.map((c) => ({ value: c.id, label: c.name })),
+        { value: '__none', label: 'Sem categoria' },
+      ],
+    },
+  ]
+}
+
+function isEmptyCatalog(count: number, isFiltered: boolean): boolean {
+  return count === 0 && !isFiltered
+}
+
+function CatalogSearch({
+  tab,
+  itemQuery,
+  onItemSearch,
+  categoryQuery,
+  onCategorySearch,
+}: {
+  tab: CatalogTab
+  itemQuery: string
+  onItemSearch: (value: string) => void
+  categoryQuery: string
+  onCategorySearch: (value: string) => void
+}) {
+  if (tab === 'items') {
+    return (
+      <ToolbarSearch
+        key="items"
+        value={itemQuery}
+        onSearch={onItemSearch}
+        placeholder="Buscar por nome…"
+      />
+    )
+  }
+  return (
+    <ToolbarSearch
+      key="categories"
+      value={categoryQuery}
+      onSearch={onCategorySearch}
+      placeholder="Buscar categoria…"
+    />
+  )
+}
+
+function useCategoryDialog(openNewCategory: boolean, canManage: boolean) {
+  const [categoryOpen, setCategoryOpen] = useState(false)
+  const [categoryKey, setCategoryKey] = useState(0)
+  const [handled, setHandled] = useState(false)
+
+  function openCategoryDialog(): void {
+    setCategoryKey((k) => k + 1)
+    setCategoryOpen(true)
+  }
+
+  useEffect(() => {
+    if (!openNewCategory) {
+      setHandled(false)
+      return
+    }
+    if (handled || !canManage) return
+    setHandled(true)
+    setCategoryKey((k) => k + 1)
+    setCategoryOpen(true)
+    const url = new URL(window.location.href)
+    url.searchParams.delete('newCategory')
+    window.history.replaceState(window.history.state, '', url)
+  }, [openNewCategory, handled, canManage])
+
+  return { categoryOpen, setCategoryOpen, categoryKey, openCategoryDialog }
+}
+
+function useItemDialogs(
+  openCreate: boolean,
+  editItem: WithCanDelete<CatalogItem> | null,
+  setParams: (params: Record<string, string | null>) => void,
+) {
+  const [createOpen, setCreateOpen] = useState(openCreate)
+  const [createKey, setCreateKey] = useState(0)
+  const [editing, setEditing] = useState<WithCanDelete<CatalogItem> | null>(editItem)
+
+  useEffect(() => {
+    if (openCreate) setCreateOpen(true)
+  }, [openCreate])
+
+  useEffect(() => {
+    if (editItem) setEditing(editItem)
+  }, [editItem])
+
+  function openCreateDialog(): void {
+    setCreateKey((k) => k + 1)
+    setCreateOpen(true)
+  }
+
+  function onCreateOpenChange(open: boolean): void {
+    setCreateOpen(open)
+    if (!open && openCreate) setParams({ new: null })
+  }
+
+  function onEditOpenChange(open: boolean): void {
+    if (open) return
+    setEditing(null)
+    if (editItem) setParams({ edit: null })
+  }
+
+  return {
+    createOpen,
+    createKey,
+    openCreateDialog,
+    onCreateOpenChange,
+    editing,
+    setEditing,
+    onEditOpenChange,
+  }
+}
+
 export function CatalogList({
   initialTab,
   openNewCategory = false,
@@ -79,64 +243,28 @@ export function CatalogList({
   const { setParams } = useListUrlControls()
   const { activeUnitId } = useOrg()
   const router = useRouter()
-  const [createOpen, setCreateOpen] = useState(openCreate)
   const guardCreate = useQuotaGuard('catalogItems')
-  const [createKey, setCreateKey] = useState(0)
   const guardCategory = useQuotaGuard('categories')
-  const [categoryOpen, setCategoryOpen] = useState(false)
-  const [categoryKey, setCategoryKey] = useState(0)
   const [tab, onTabChange] = useCatalogTab(initialTab)
   const [categoryQuery, setCategoryQuery] = useState('')
-
-  function openCategoryDialog(): void {
-    setCategoryKey((k) => k + 1)
-    setCategoryOpen(true)
-  }
-
-  const [editing, setEditing] = useState<WithCanDelete<CatalogItem> | null>(editItem)
-
-  useEffect(() => {
-    if (openCreate) setCreateOpen(true)
-  }, [openCreate])
-
-  const [handledNewCategory, setHandledNewCategory] = useState(false)
-  useEffect(() => {
-    if (!openNewCategory) {
-      setHandledNewCategory(false)
-      return
-    }
-    if (handledNewCategory || !canManage) return
-    setHandledNewCategory(true)
-    setCategoryKey((k) => k + 1)
-    setCategoryOpen(true)
-    const url = new URL(window.location.href)
-    url.searchParams.delete('newCategory')
-    window.history.replaceState(window.history.state, '', url)
-  }, [openNewCategory, handledNewCategory, canManage])
-
-  useEffect(() => {
-    if (editItem) setEditing(editItem)
-  }, [editItem])
-
-  function onEditOpenChange(open: boolean): void {
-    if (open) return
-    setEditing(null)
-    if (editItem) setParams({ edit: null })
-  }
-
-  function openCreateDialog(): void {
-    setCreateKey((k) => k + 1)
-    setCreateOpen(true)
-  }
-
-  function onCreateOpenChange(open: boolean): void {
-    setCreateOpen(open)
-    if (!open && openCreate) setParams({ new: null })
-  }
+  const { categoryOpen, setCategoryOpen, categoryKey, openCategoryDialog } = useCategoryDialog(
+    openNewCategory,
+    canManage,
+  )
+  const {
+    createOpen,
+    createKey,
+    openCreateDialog,
+    onCreateOpenChange,
+    editing,
+    setEditing,
+    onEditOpenChange,
+  } = useItemDialogs(openCreate, editItem, setParams)
   const { page, pageCount, pageItems, onPageChange } = useClientPagination(items, {
     resetKey: `${searchQuery}|${kindFilter}|${categoryFilter}|${statusFilter}`,
   })
 
+  const emptyCatalog = isEmptyCatalog(items.length, isFiltered)
   const newItem = createForm ? guardCreate(openCreateDialog) : undefined
   const newCategory = canManage ? guardCategory(openCategoryDialog) : undefined
 
@@ -157,66 +285,24 @@ export function CatalogList({
       }
       toolbar={
         <>
-          {tab === 'items' ? (
-            <ToolbarSearch
-              key="items"
-              value={searchQuery}
-              onSearch={(value) => setParams({ q: value || null })}
-              placeholder="Buscar por nome…"
-            />
-          ) : (
-            <ToolbarSearch
-              key="categories"
-              value={categoryQuery}
-              onSearch={setCategoryQuery}
-              placeholder="Buscar categoria…"
-            />
-          )}
+          <CatalogSearch
+            tab={tab}
+            itemQuery={searchQuery}
+            onItemSearch={(value) => setParams({ q: value || null })}
+            categoryQuery={categoryQuery}
+            onCategorySearch={setCategoryQuery}
+          />
           {tab === 'items' ? (
             <FilterMenu
-              activeCount={
-                (kindFilter === 'all' ? 0 : 1) +
-                (categoryFilter === '' ? 0 : 1) +
-                (statusFilter === 'all' ? 0 : 1)
-              }
+              activeCount={activeFilterCount(kindFilter, categoryFilter, statusFilter)}
               onClear={() => setParams({ kind: null, categoryId: null, status: null })}
-              filters={[
-                {
-                  key: 'status',
-                  label: 'Situação',
-                  value: statusFilter === 'all' ? '' : statusFilter,
-                  onChange: (value: string) => setParams({ status: value || null }),
-                  options: [
-                    { value: '', label: 'Todas' },
-                    ...CATALOG_STATUS_FILTERS.map((status) => ({
-                      value: status,
-                      label: CATALOG_STATUS_LABELS[status],
-                    })),
-                  ],
-                },
-                {
-                  key: 'kind',
-                  label: 'Tipo',
-                  value: kindFilter === 'all' ? '' : kindFilter,
-                  onChange: (value: string) => setParams({ kind: value || null }),
-                  options: [
-                    { value: '', label: 'Todos' },
-                    { value: 'service', label: 'Serviços' },
-                    { value: 'product', label: 'Produtos' },
-                  ],
-                },
-                {
-                  key: 'category',
-                  label: 'Categoria',
-                  value: categoryFilter,
-                  onChange: (value: string) => setParams({ categoryId: value || null }),
-                  options: [
-                    { value: '', label: 'Todas' },
-                    ...categories.map((c) => ({ value: c.id, label: c.name })),
-                    { value: '__none', label: 'Sem categoria' },
-                  ],
-                },
-              ]}
+              filters={catalogFilters({
+                kindFilter,
+                categoryFilter,
+                statusFilter,
+                categories,
+                setParams,
+              })}
             />
           ) : null}
           <CatalogCreateMenu
@@ -264,18 +350,19 @@ export function CatalogList({
       {tab === 'categories' ? (
         <CategoryManager
           categories={categories}
+          canManage={canManage}
           canDelete={canDelete}
           header={header}
           searchQuery={categoryQuery}
           onNewCategory={newCategory}
         />
       ) : (
-        <ListWithTabs header={header} keepHeader={items.length === 0 && !isFiltered}>
+        <ListWithTabs header={header} keepHeader={emptyCatalog}>
           <List
             items={pageItems}
             getKey={(it) => it.id}
             isFiltered={isFiltered}
-            header={items.length === 0 && !isFiltered ? undefined : header}
+            header={emptyCatalog ? undefined : header}
             pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
             empty={{
               icon: <PackageOpen />,

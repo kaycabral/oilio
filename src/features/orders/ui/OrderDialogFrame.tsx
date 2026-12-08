@@ -44,7 +44,6 @@ export function OrderDialogFrame({
   children,
 }: {
   entry: OrderDialogEntry
-  /** `shell`: closes the dialog in place, without navigating. */
   onClose?: () => void
   children: ReactNode
 }) {
