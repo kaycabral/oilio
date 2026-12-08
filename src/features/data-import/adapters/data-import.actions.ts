@@ -1,5 +1,6 @@
 'use server'
 
+import { ReviewChoices } from '@/features/data-import/core/catalog-review'
 import { sessionDb } from '@/shared/db/client'
 import { sqlStateOf } from '@/shared/db/errors'
 import { must } from '@/shared/db/query'
@@ -16,7 +17,19 @@ import { loginToSource, type SourceLoginFailure } from './source-login'
 export type ImportStartState =
   | { status: 'idle' }
   | { status: 'error'; error: string; email?: string }
-  | { status: 'started'; importId: string }
+  | { status: 'started'; importId: string; entity: 'customers' | 'catalog' }
+
+export type CatalogApplyState =
+  | { status: 'idle' }
+  | { status: 'error'; error: string }
+  | { status: 'applied'; created: number; linked: number; skipped: number; overQuota: number }
+
+const CatalogAppliedCounts = z.object({
+  created: z.number(),
+  linked: z.number(),
+  skipped: z.number(),
+  overQuota: z.number(),
+})
 
 export type ImportApplyState =
   | { status: 'idle' }
@@ -72,19 +85,30 @@ export async function startCashBarberImport(
   if (!login.ok) return { status: 'error', error: LOGIN_ERRORS[login.failure], email }
 
   const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
+  const entity = field(formData, 'entity') === 'catalog' ? 'catalog' : 'customers'
+  if (entity === 'catalog' && activeUnitId === null) {
+    return { status: 'error', error: 'Cadastre uma unidade antes de importar o catálogo.', email }
+  }
   const db = await sessionDb()
-  const { data, error } = await db.rpc('start_customer_import', {
-    p_org_id: r.ctx.membership.orgId,
-    p_session: login.session,
-    p_home_unit_id: activeUnitId ?? undefined,
-  })
+  const { data, error } =
+    entity === 'catalog' && activeUnitId !== null
+      ? await db.rpc('start_catalog_import', {
+          p_org_id: r.ctx.membership.orgId,
+          p_session: login.session,
+          p_unit_id: activeUnitId,
+        })
+      : await db.rpc('start_customer_import', {
+          p_org_id: r.ctx.membership.orgId,
+          p_session: login.session,
+          p_home_unit_id: activeUnitId ?? undefined,
+        })
   if (error) {
     if (sqlStateOf(error) === PG_OBJECT_IN_USE) {
       return { status: 'error', error: 'Já tem uma importação em andamento. Aguarde ela terminar.' }
     }
     return { status: 'error', error: messageForCategory(classifyError(error)) }
   }
-  return { status: 'started', importId: data }
+  return { status: 'started', importId: data, entity }
 }
 
 export async function readDataImport(importId: string): Promise<OpenImport | null> {
@@ -111,6 +135,39 @@ export async function applyDataImport(
   const counts = AppliedCounts.parse(data)
   revalidatePath('/customers')
   return { status: 'applied', ...counts }
+}
+
+function parseChoices(raw: string): z.infer<typeof ReviewChoices> | null {
+  try {
+    const parsed = ReviewChoices.safeParse(JSON.parse(raw))
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function applyCatalogImport(
+  _prev: CatalogApplyState,
+  formData: FormData,
+): Promise<CatalogApplyState> {
+  const r = await requireOwner()
+  if (!r.ok) return { status: 'error', error: r.error }
+  const importId = field(formData, 'importId')
+  const branchId = field(formData, 'branchId')
+  const choices = parseChoices(field(formData, 'choices'))
+  if (!importId || choices === null) return { status: 'error', error: 'Importação inválida.' }
+  if (!branchId) return { status: 'error', error: 'Escolha de qual filial vem o estoque.' }
+
+  const db = await sessionDb()
+  const { data, error } = await db.rpc('apply_catalog_import', {
+    p_org_id: r.ctx.membership.orgId,
+    p_import_id: importId,
+    p_branch_id: branchId,
+    p_choices: choices,
+  })
+  if (error) return { status: 'error', error: messageForCategory(classifyError(error)) }
+  revalidatePath('/catalog')
+  return { status: 'applied', ...CatalogAppliedCounts.parse(data) }
 }
 
 export async function discardDataImport(formData: FormData): Promise<void> {

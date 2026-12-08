@@ -61,7 +61,7 @@ Bounded context da base soberana de `Product` (cross-org, identificada por GTIN;
 
 ## Importação de outros sistemas (`src/features/data-import`)
 
-Leitura, login e mapeamento das fontes rodam num serviço privado (fora deste repo), como o enriquecimento. Aqui só: a tabela `data_imports` e as RPCs `start_customer_import`/`apply_customer_import`/`discard_data_import` (só o dono), a fila pgmq `data_imports` com as RPCs `import_job_*` (só `service_role`), o despertar via `pg_net` + `pg_cron` (token no Vault, URL setada pelo CI), o login por `DATA_IMPORT_URL`/`DATA_IMPORT_TOKEN` e a UI de revisão. A sessão da fonte fica no Vault só enquanto lê; a senha nunca chega ao banco. Não documentar endpoints, headers nem regras das fontes neste repo.
+Leitura, login e mapeamento das fontes rodam num serviço privado (fora deste repo), como o enriquecimento. Aqui só: a tabela `data_imports` e as RPCs `start_customer_import`/`apply_customer_import`, `start_catalog_import`/`apply_catalog_import` e `discard_data_import` (só o dono; o catálogo entra na unidade ativa, com a escolha por item feita na revisão), a fila pgmq `data_imports` com as RPCs `import_job_*` (só `service_role`), o despertar via `pg_net` + `pg_cron` (token no Vault, URL setada pelo CI), o login por `DATA_IMPORT_URL`/`DATA_IMPORT_TOKEN` e a UI de revisão. A sessão da fonte fica no Vault só enquanto lê; a senha nunca chega ao banco. Não documentar endpoints, headers nem regras das fontes neste repo.
 
 ## Arquitetura — feature slices
 

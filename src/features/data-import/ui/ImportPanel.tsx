@@ -17,6 +17,8 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
+  RadioCard,
+  RadioCardGroup,
   SettingsEmpty,
   SettingsGroup,
   SettingsItem,
@@ -25,7 +27,9 @@ import {
 import { useActionState, useEffect, useState } from 'react'
 
 import {
+  applyCatalogImport,
   applyDataImport,
+  type CatalogApplyState,
   discardDataImport,
   type ImportApplyState,
   type ImportStartState,
@@ -33,21 +37,28 @@ import {
   startCashBarberImport,
 } from '../adapters/data-import.actions'
 import type { AppliedImport } from '../adapters/list-applied-imports'
-import type { CustomerImportSummary, ImportFailure, OpenImport } from '../adapters/open-import'
+import type {
+  CustomerImportSummary,
+  ImportEntity,
+  ImportFailure,
+  OpenImport,
+} from '../adapters/open-import'
+import { CatalogAppliedStep, CatalogReviewStep } from './CatalogReview'
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 const POLL_MS = 2000
 
-const FAILURES: Record<ImportFailure, string> = {
-  session_expired:
-    'O Cash Barber encerrou a sessão antes de terminarmos. Entre de novo para continuar.',
-  unavailable:
-    'Não conseguimos ler seus clientes do Cash Barber agora. Tente de novo em alguns minutos.',
-  expired: 'A leitura demorou demais e foi cancelada. Tente de novo.',
+const WHAT: Record<ImportEntity, string> = { customers: 'seus clientes', catalog: 'seu catálogo' }
+
+function failureText(failure: ImportFailure, entity: ImportEntity): string {
+  if (failure === 'session_expired')
+    return 'O Cash Barber encerrou a sessão antes de terminarmos. Entre de novo para continuar.'
+  if (failure === 'expired') return 'A leitura demorou demais e foi cancelada. Tente de novo.'
+  return `Não conseguimos ler ${WHAT[entity]} do Cash Barber agora. Tente de novo em alguns minutos.`
 }
 
 type ReadingImport = Extract<OpenImport, { status: 'reading' }>
-type PreviewImport = Extract<OpenImport, { status: 'preview' }>
+type PreviewImport = Extract<OpenImport, { status: 'preview'; entity: 'customers' }>
 
 function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
@@ -130,6 +141,7 @@ function QuotaBanner({ left, onUpgrade }: { left: number; onUpgrade: () => void 
 }
 
 function readingLabel(job: ReadingImport): string {
+  if (job.entity === 'catalog') return 'Lendo categorias, serviços, produtos e estoque…'
   if (!job.total) return 'Lendo a lista de clientes…'
   return `Buscando os endereços: ${job.done} de ${job.total} ${job.total === 1 ? 'lote' : 'lotes'}`
 }
@@ -138,7 +150,7 @@ function ReadingStep({ job, onClose }: { job: ReadingImport; onClose: () => void
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Lendo seus clientes</DialogTitle>
+        <DialogTitle>Lendo {WHAT[job.entity]}</DialogTitle>
         <DialogDescription>
           Isso roda em segundo plano. Pode fechar: quando terminar, a revisão fica esperando aqui.
         </DialogDescription>
@@ -158,10 +170,12 @@ function ReadingStep({ job, onClose }: { job: ReadingImport; onClose: () => void
 
 function FailedStep({
   failure,
+  entity,
   onRetry,
   onClose,
 }: {
   failure: ImportFailure
+  entity: ImportEntity
   onRetry: () => void
   onClose: () => void
 }) {
@@ -169,7 +183,7 @@ function FailedStep({
     <>
       <DialogHeader>
         <DialogTitle>Não deu para importar</DialogTitle>
-        <DialogDescription>{FAILURES[failure]}</DialogDescription>
+        <DialogDescription>{failureText(failure, entity)}</DialogDescription>
       </DialogHeader>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
@@ -289,7 +303,13 @@ function CashBarberDialog({
     async (prev, formData) => {
       const next = await startCashBarberImport(prev, formData)
       if (next.status === 'started') {
-        setJob({ status: 'reading', importId: next.importId, done: 0, total: null })
+        setJob({
+          status: 'reading',
+          entity: next.entity,
+          importId: next.importId,
+          done: 0,
+          total: null,
+        })
       }
       return next
     },
@@ -299,13 +319,42 @@ function CashBarberDialog({
     applyDataImport,
     { status: 'idle' },
   )
+  const [catalogApplied, catalogApplyAction, catalogApplying] = useActionState<
+    CatalogApplyState,
+    FormData
+  >(applyCatalogImport, { status: 'idle' })
+  const [entity, setEntity] = useState<ImportEntity>('customers')
 
   if (applied.status === 'applied') {
     return <AppliedStep applied={applied} onClose={onClose} onUpgrade={toUpgrade} />
   }
+  if (catalogApplied.status === 'applied') {
+    return <CatalogAppliedStep applied={catalogApplied} onClose={onClose} />
+  }
   if (job?.status === 'reading') return <ReadingStep job={job} onClose={onClose} />
   if (job?.status === 'failed') {
-    return <FailedStep failure={job.failure} onRetry={() => setJob(null)} onClose={onClose} />
+    return (
+      <FailedStep
+        failure={job.failure}
+        entity={job.entity}
+        onRetry={() => setJob(null)}
+        onClose={onClose}
+      />
+    )
+  }
+  if (job?.status === 'preview' && job.entity === 'catalog') {
+    return (
+      <CatalogReviewStep
+        preview={job}
+        applied={catalogApplied}
+        applyAction={catalogApplyAction}
+        applying={catalogApplying}
+        onDiscard={async (formData) => {
+          await discardDataImport(formData)
+          onClose()
+        }}
+      />
+    )
   }
   if (job?.status === 'preview') {
     return (
@@ -328,6 +377,23 @@ function CashBarberDialog({
           Entre com sua conta do Cash Barber. A senha serve só para entrar e não fica guardada.
         </DialogDescription>
       </DialogHeader>
+      <RadioCardGroup
+        name="entity"
+        aria-label="O que importar"
+        value={entity}
+        onValueChange={(next) => setEntity(next === 'catalog' ? 'catalog' : 'customers')}
+      >
+        <RadioCard
+          value="customers"
+          title="Clientes"
+          description="Nome, WhatsApp, e-mail, CPF e endereço."
+        />
+        <RadioCard
+          value="catalog"
+          title="Catálogo"
+          description="Categorias, serviços e produtos, com o estoque, nesta unidade."
+        />
+      </RadioCardGroup>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="cb-email">E-mail</FieldLabel>
@@ -374,7 +440,7 @@ function sourceLabel(key: AppliedImport['source']): string {
 
 function openLabel(open: OpenImport): { description: string; action: string } {
   if (open.status === 'reading')
-    return { description: 'Lendo seus clientes…', action: 'Acompanhar' }
+    return { description: `Lendo ${WHAT[open.entity]}…`, action: 'Acompanhar' }
   if (open.status === 'preview') return { description: 'Pronta para revisar.', action: 'Revisar' }
   return { description: 'Não deu certo.', action: 'Ver' }
 }
@@ -401,7 +467,7 @@ export function ImportPanel({
           <SettingsItem
             key={source.key}
             label={source.label}
-            description={pending?.description ?? 'Traga seus clientes.'}
+            description={pending?.description ?? 'Traga seus clientes e seu catálogo.'}
           >
             <Button type="button" size="sm" variant="outline" onClick={() => setActive(source)}>
               {pending?.action ?? 'Importar'}
@@ -417,7 +483,7 @@ export function ImportPanel({
           history.map((item) => (
             <SettingsItem
               key={item.id}
-              label={`${sourceLabel(item.source)} · ${DATE.format(new Date(item.appliedAt))}`}
+              label={`${sourceLabel(item.source)} · ${item.entity === 'catalog' ? 'Catálogo' : 'Clientes'} · ${DATE.format(new Date(item.appliedAt))}`}
               description={`${plural(item.created, 'novo', 'novos')} · ${plural(item.filled + item.linked, 'já cadastrado', 'já cadastrados')}`}
             />
           ))

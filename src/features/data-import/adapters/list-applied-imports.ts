@@ -15,6 +15,7 @@ const SourceKey = z.literal('cashbarber')
 export type AppliedImport = {
   id: string
   source: ImportSourceKey
+  entity: 'customers' | 'catalog'
   appliedAt: string
   created: number
   filled: number
@@ -26,7 +27,7 @@ export async function listAppliedImports(orgId: string): Promise<AppliedImport[]
   const rows = must(
     await db
       .from('data_imports')
-      .select('id, source, applied_at, summary')
+      .select('id, source, entity, applied_at, summary')
       .eq('org_id', orgId)
       .eq('status', 'applied')
       .order('applied_at', { ascending: false })
@@ -36,6 +37,14 @@ export async function listAppliedImports(orgId: string): Promise<AppliedImport[]
     const parsed = Applied.safeParse(row.summary)
     const source = SourceKey.safeParse(row.source)
     if (!parsed.success || !source.success || !row.applied_at) return []
-    return [{ id: row.id, source: source.data, appliedAt: row.applied_at, ...parsed.data.applied }]
+    return [
+      {
+        id: row.id,
+        source: source.data,
+        entity: row.entity === 'catalog' ? ('catalog' as const) : ('customers' as const),
+        appliedAt: row.applied_at,
+        ...parsed.data.applied,
+      },
+    ]
   })
 }
