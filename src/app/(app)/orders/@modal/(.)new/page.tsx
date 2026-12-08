@@ -1,5 +1,5 @@
 import { connection } from 'next/server'
-import { OrderDialogPage } from '@/app/(app)/orders/order-dialog-page'
+import { OrderDialogPage } from '../../order-dialog-page'
 
 export default async function InterceptedNewOrderPage() {
   await connection()

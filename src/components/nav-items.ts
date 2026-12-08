@@ -242,7 +242,7 @@ const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
     actions: [{ dialog: 'appointment', label: 'Novo agendamento', icon: CalendarPlus }],
   },
   '/orders?status=open': {
-    actions: [{ href: '/orders/new', label: 'Nova venda', icon: Receipt }],
+    actions: [{ dialog: 'order', label: 'Nova venda', icon: Receipt }],
   },
   '/subscriptions?status=open': {
     actions: [{ dialog: 'subscription', label: 'Nova assinatura', icon: CreditCard }],

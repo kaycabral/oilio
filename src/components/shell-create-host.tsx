@@ -11,6 +11,9 @@ import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-cat
 import { CatalogItemDialog } from '@/features/catalog/ui/CatalogItemDialog'
 import { CategoryDialog } from '@/features/catalog/ui/CategoryDialog'
 import { CustomerDialog } from '@/features/customers/ui/CustomerDialog'
+import { loadNewOrderAction } from '@/features/orders/adapters/new-order.action'
+import type { OrderDetailProps } from '@/features/orders/ui/OrderDialog'
+import { ShellOrderDialog } from '@/features/orders/ui/ShellOrderDialog'
 import { loadPlanFormAction, type PlanFormData } from '@/features/plans/adapters/plan-form.action'
 import { PlanDialog } from '@/features/plans/ui/PlanDialog'
 import {
@@ -23,7 +26,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 export type ShellDialog =
-  'customer' | 'catalog-item' | 'category' | 'subscription' | 'appointment' | 'plan'
+  'customer' | 'catalog-item' | 'category' | 'subscription' | 'appointment' | 'plan' | 'order'
 
 const ShellCreateContext = createContext<(dialog: ShellDialog) => void>(() => undefined)
 
@@ -98,6 +101,18 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
     })
   }
 
+  const [orderDetail, setOrderDetail] = useState<OrderDetailProps | null>(null)
+  const openOrder = () => {
+    void loadNewOrderAction().then((detail) => {
+      if (!detail) {
+        toast.error('Não foi possível abrir a venda.')
+        return
+      }
+      setOrderDetail(detail)
+      show('order')()
+    })
+  }
+
   const byDialog: Record<ShellDialog, () => void> = {
     customer: guardCustomer(show('customer')),
     'catalog-item': guardItem(openItem),
@@ -105,6 +120,7 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
     subscription: guardSubscription(openSubscription),
     appointment: openAppointment,
     plan: guardPlan(openPlan),
+    order: openOrder,
   }
   const openDialog = (dialog: ShellDialog) => byDialog[dialog]()
 
@@ -119,6 +135,9 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
       {children}
       {open === 'customer' ? <CustomerDialog key={key} open onOpenChange={onOpenChange} /> : null}
       {open === 'category' ? <CategoryDialog key={key} open onOpenChange={onOpenChange} /> : null}
+      {open === 'order' && orderDetail ? (
+        <ShellOrderDialog key={key} detail={orderDetail} onOpenChange={onOpenChange} />
+      ) : null}
       {open === 'plan' && planForm ? (
         <PlanDialog key={key} data={planForm} onOpenChange={onOpenChange} />
       ) : null}

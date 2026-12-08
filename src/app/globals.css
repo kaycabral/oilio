@@ -21,7 +21,7 @@
   opacity: 1;
 }
 
-/* Prototype (moves to @cbrl/design): Claude's sidebar row fills — hover, selected (same when hovered), and the "+" on top. */
+/* Prototype (moves to @cbrl/design): Claude's sidebar row fills — hover, selected, selected + hover layered, and the "+" on top. */
 :root {
   --nav-row-hover: #0000000d;
   --nav-row-selected: #0000001a;
@@ -34,9 +34,12 @@
 [data-sidebar='menu-button'][aria-expanded='true'] {
   background-color: var(--nav-row-hover);
 }
-[data-sidebar='menu-button'][data-active='true'],
+[data-sidebar='menu-button'][data-active='true'] {
+  background-color: var(--nav-row-selected);
+}
 [data-sidebar='menu-button'][data-active='true']:hover {
   background-color: var(--nav-row-selected);
+  background-image: linear-gradient(var(--nav-row-hover), var(--nav-row-hover));
 }
 [data-sidebar='menu-button'] [data-nav-row-action]:hover,
 [data-sidebar='menu-button'] [data-nav-row-action][aria-expanded='true'] {

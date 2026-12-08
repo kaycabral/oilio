@@ -19,19 +19,10 @@ import { isSupabaseConfigured } from '@cbrl/supabase'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
 
-export default function AppLayout({
-  children,
-  modal,
-}: {
-  children: React.ReactNode
-  modal?: React.ReactNode
-}) {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={null}>
-      <SignedInApp>
-        {children}
-        {modal}
-      </SignedInApp>
+      <SignedInApp>{children}</SignedInApp>
     </Suspense>
   )
 }
