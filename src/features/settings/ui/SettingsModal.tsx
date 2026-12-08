@@ -189,17 +189,18 @@ export function SettingsModal() {
       key: s.key,
       label: s.label,
       icon: SECTION_ICONS[s.key],
-      group: BUSINESS_KEYS.has(s.key) ? 'business' : 'oilio',
+      group: s.key === 'billing' ? 'account' : 'oilio',
       keywords: s.keywords,
     }))
     if (units.visible) {
       const at = app.findIndex((s) => s.key === 'organizations') + 1
       app.splice(at, 0, UNITS_SECTION)
     }
-    const business = app.filter((s) => s.group === 'business')
-    const rest = app.filter((s) => s.group !== 'business')
     const head = isMobile ? [CONTEXT_SECTION, ACCOUNT_SECTION] : [ACCOUNT_SECTION]
-    return [...head, APPEARANCE_SECTION, ...business, ...rest]
+    const billing = app.filter((s) => s.group === 'account')
+    const last = APP_TAIL.flatMap((key) => app.filter((s) => s.key === key))
+    const middle = app.filter((s) => s.group !== 'account' && !APP_TAIL.includes(s.key))
+    return [...head, ...billing, APPEARANCE_SECTION, ...middle, ...last]
   }, [membership, units.visible, isMobile])
   const visibleKeys = useMemo(() => sections.map((s) => s.key), [sections])
   const { section, open, close } = useHashSection<SettingsModalKey>(
@@ -278,7 +279,7 @@ export function SettingsModal() {
       sections={sections}
       value={section}
       onValueChange={open}
-      groupLabels={{ account: 'Conta', business: 'Negócio', oilio: 'App' }}
+      groupLabels={{ account: 'Conta', oilio: 'App' }}
       appearance="appearance"
       account={{ name: user.displayName, secondary: user.email, avatarUrl: user.avatarUrl }}
       context={{
@@ -326,13 +327,13 @@ const CONTEXT_SECTION: SettingsDialogSection<SettingsModalKey> = {
   keywords: ['negócio', 'unidade', 'trocar', 'filial', 'loja', 'empresa'],
 }
 
-const BUSINESS_KEYS: ReadonlySet<SettingsModalKey> = new Set(['organizations', 'roles', 'import'])
+const APP_TAIL: readonly SettingsModalKey[] = ['import', 'privacy']
 
 const UNITS_SECTION: SettingsDialogSection<SettingsModalKey> = {
   key: 'units',
   label: 'Unidade',
   icon: Store,
-  group: 'business',
+  group: 'oilio',
   keywords: ['unidade', 'filial', 'loja', 'endereço', 'horário', 'excluir'],
 }
 
