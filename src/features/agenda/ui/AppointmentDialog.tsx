@@ -491,7 +491,7 @@ export function AppointmentDialog({
           ) : null}
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             className="max-md:hidden"
             onClick={handleClose}
             disabled={pending}
