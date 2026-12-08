@@ -115,7 +115,16 @@ export function PlansList({
         title: 'Nenhum plano cadastrado',
         description:
           'Crie seu primeiro plano de assinatura para oferecer cobrança recorrente aos clientes.',
-        ...(showCreate ? { actionSlot: <Link href={toRoute('/plans/new')}>Novo plano</Link> } : {}),
+        ...(showCreate
+          ? {
+              actionSlot: (
+                <Link href={toRoute('/plans/new')}>
+                  <Plus />
+                  Novo plano
+                </Link>
+              ),
+            }
+          : {}),
       }}
       filteredEmpty={{
         title: 'Nenhum plano corresponde a esses filtros.',

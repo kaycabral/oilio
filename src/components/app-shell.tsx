@@ -47,6 +47,7 @@ export function AppShell({
   const { membership, units, tier, switching } = useOrg()
   const usesAgenda = units.some((u) => unitUsesAgenda(u))
   const sections = getNavSections(membership, { usesAgenda }, tier)
+  const homeHref = sections[0]?.items[0]?.href ?? '/start'
   const shortcuts = getSearchShortcuts(membership, { usesAgenda }, tier)
   const [searchOpen, setSearchOpen] = useCommandShortcut()
   useSettingsShortcut()
@@ -63,6 +64,7 @@ export function AppShell({
           </Link>
         )}
         notice={banner}
+        appName={{ label: 'Oilio', href: homeHref }}
         search={{ label: 'Procurar', shortcut: 'Ctrl+K', onSelect: () => setSearchOpen(true) }}
         headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
         footer={

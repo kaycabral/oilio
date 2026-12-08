@@ -56,6 +56,7 @@ export function UpgradeCta({ capability }: { capability: Capability }): ReactNod
   return (
     <EmptyState
       icon={<Lock />}
+      actionPlacement="inline"
       title={title}
       description={description}
       action={{
