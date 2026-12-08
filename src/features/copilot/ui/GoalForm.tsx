@@ -39,10 +39,8 @@ export function GoalForm({ unitId, period, goal }: GoalFormProps) {
       <input type="hidden" name="unitId" value={unitId} />
       <input type="hidden" name="period" value={period} />
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={targetId} className="text-ui font-medium">
-          Meta de lucro do mês (R$)
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={targetId}>Meta de lucro do mês (R$)</Label>
         <Input
           id={targetId}
           name="target"

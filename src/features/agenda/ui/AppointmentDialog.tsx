@@ -374,7 +374,6 @@ export function AppointmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <SheetDialogContent
         title={copy.title}
-        description={copy.description}
         submit={{ label: submitLabel, disabled: !isValid, pending, form: mainFormId }}
       >
         <form
@@ -402,10 +401,8 @@ export function AppointmentDialog({
               />
               <PlanHint slot="customer-plan" className="-mt-1" text={planHints.customerLine} />
 
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="appointment-service" className="text-ui font-medium">
-                  Serviço
-                </Label>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="appointment-service">Serviço</Label>
                 <SearchCombobox
                   id="appointment-service"
                   name="serviceId"
@@ -429,10 +426,8 @@ export function AppointmentDialog({
             onValueChange={setSelectedMemberOperationId}
           />
 
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="appointment-date" className="text-ui font-medium">
-              Data
-            </Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="appointment-date">Data</Label>
             <Input
               id="appointment-date"
               type="date"
@@ -496,12 +491,12 @@ export function AppointmentDialog({
           ) : null}
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             className="max-md:hidden"
             onClick={handleClose}
             disabled={pending}
           >
-            Fechar
+            Cancelar
           </Button>
           <Button
             type="submit"

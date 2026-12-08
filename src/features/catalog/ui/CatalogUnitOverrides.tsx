@@ -35,10 +35,8 @@ function UnitOverrideRow({
     <div className="border-border rounded-md border p-2">
       <p className="text-ui font-medium">{unit.name}</p>
       <div className="grid grid-cols-2 gap-2 pt-2">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`override-priceCents-${unit.id}`} className="text-xs">
-            Preço (R$)
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`override-priceCents-${unit.id}`}>Preço (R$)</Label>
           <Input
             id={`override-priceCents-${unit.id}`}
             name={`override_${unit.id}__priceCents`}
@@ -54,10 +52,8 @@ function UnitOverrideRow({
           />
         </div>
         {isService ? (
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`override-durationMinutes-${unit.id}`} className="text-xs">
-              Duração (min)
-            </Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`override-durationMinutes-${unit.id}`}>Duração (min)</Label>
             <Input
               id={`override-durationMinutes-${unit.id}`}
               name={`override_${unit.id}__durationMinutes`}
@@ -75,7 +71,7 @@ function UnitOverrideRow({
           </div>
         ) : null}
       </div>
-      <div className="flex flex-col gap-1 pt-2">
+      <div className="flex flex-col gap-2 pt-2">
         <Label htmlFor={`override-commission-${unit.id}`} className="text-xs">
           Comissão
         </Label>

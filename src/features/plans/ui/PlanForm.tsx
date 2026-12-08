@@ -38,11 +38,13 @@ export function PlanForm({
   catalogItems,
   categories,
   formId,
+  onCreated,
 }: {
   plan?: SubscriptionPlan
   catalogItems: CatalogItem[]
   categories: Category[]
   formId?: string
+  onCreated?: () => void
 }) {
   const uid = useId()
   const [pending, startTransition] = useTransition()
@@ -74,7 +76,11 @@ export function PlanForm({
     setError(null)
     startTransition(async () => {
       const res = plan ? await updatePlan(plan.id, formData) : await createPlan(formData)
-      if (!res.ok) setError(res.error)
+      if (!res.ok) {
+        setError(res.error)
+        return
+      }
+      onCreated?.()
     })
   }
 
@@ -87,6 +93,7 @@ export function PlanForm({
       onChange={refresh}
       className="flex flex-col gap-3"
     >
+      {onCreated ? <input type="hidden" name="stay" value="1" /> : null}
       {plan ? (
         <p className="bg-muted/40 text-muted-foreground rounded-md border border-dashed p-3 text-xs">
           Alterações valem só para novas assinaturas. Assinantes atuais mantêm o plano contratado —
@@ -94,10 +101,8 @@ export function PlanForm({
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-plan-name`} className="text-ui font-medium">
-          Nome do plano
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${uid}-plan-name`}>Nome do plano</Label>
         <Input
           id={`${uid}-plan-name`}
           name="name"
@@ -107,10 +112,8 @@ export function PlanForm({
         />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-plan-description`} className="text-ui font-medium">
-          Descrição
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${uid}-plan-description`}>Descrição</Label>
         <Input
           id={`${uid}-plan-description`}
           name="description"
@@ -120,10 +123,8 @@ export function PlanForm({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-plan-priceCents`} className="text-ui font-medium">
-            Preço (R$)
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${uid}-plan-priceCents`}>Preço (R$)</Label>
           <Input
             id={`${uid}-plan-priceCents`}
             name="priceCents"
@@ -134,10 +135,8 @@ export function PlanForm({
             required
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-plan-billing-cycle`} className="text-ui font-medium">
-            Ciclo
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${uid}-plan-billing-cycle`}>Ciclo</Label>
           <Select name="billingCycle" defaultValue={plan?.billingCycle ?? 'monthly'} required>
             <SelectTrigger id={`${uid}-plan-billing-cycle`}>
               <SelectValue placeholder="Selecione…" />

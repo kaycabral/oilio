@@ -156,10 +156,8 @@ export function SalesReport({
         action={applyFilters}
         className="border-border grid gap-3 rounded-md border p-4 sm:grid-cols-3"
       >
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={fromId} className="text-ui font-medium">
-            De
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={fromId}>De</Label>
           <Input
             id={fromId}
             type="date"
@@ -169,10 +167,8 @@ export function SalesReport({
             required
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={toId} className="text-ui font-medium">
-            Até
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={toId}>Até</Label>
           <Input id={toId} type="date" name="to" defaultValue={toDate} aria-label="Até" required />
         </div>
         <div className="flex items-end justify-end gap-2">

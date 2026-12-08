@@ -84,10 +84,8 @@ export function SubscriptionForm({
       onChange={refresh}
       className="flex flex-col gap-3"
     >
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="subscription-customer" className="text-ui font-medium">
-          Cliente
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="subscription-customer">Cliente</Label>
         <Select name="customerId" required>
           <SelectTrigger id="subscription-customer">
             <SelectValue placeholder="Selecione…" />
@@ -102,10 +100,8 @@ export function SubscriptionForm({
         </Select>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="subscription-plan" className="text-ui font-medium">
-          Plano
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="subscription-plan">Plano</Label>
         <Select
           name="planId"
           required
@@ -131,10 +127,8 @@ export function SubscriptionForm({
 
       <input type="hidden" name="displayedPriceCents" value={selectedPlan?.priceCents ?? ''} />
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="subscription-billing-cycle" className="text-ui font-medium">
-          Ciclo de cobrança
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="subscription-billing-cycle">Ciclo de cobrança</Label>
         <Select
           name="billingCycle"
           required
@@ -159,10 +153,8 @@ export function SubscriptionForm({
         </span>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="subscription-startAt" className="text-ui font-medium">
-          Início da vigência
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="subscription-startAt">Início da vigência</Label>
         <Input
           id="subscription-startAt"
           name="startAt"

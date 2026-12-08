@@ -10,3 +10,43 @@
  *     --accent-foreground: oklch(0.99 0.003 210);
  *   }
  */
+
+/* Prototype (moves to @cbrl/design): sidebar shortcut hints show on hover only, like Claude. */
+[data-sidebar='menu-button'] [data-slot='kbd'] {
+  opacity: 0;
+  transition: opacity 150ms;
+}
+[data-sidebar='menu-button']:hover [data-slot='kbd'],
+[data-sidebar='menu-button']:focus-visible [data-slot='kbd'] {
+  opacity: 1;
+}
+
+/* Prototype (moves to @cbrl/design): Claude's sidebar row fills — hover, selected, selected + hover layered, and the "+" on top. */
+:root {
+  --nav-row-hover: #0000000d;
+  --nav-row-selected: #0000001a;
+}
+.dark {
+  --nav-row-hover: #ffffff13;
+  --nav-row-selected: #ffffff26;
+}
+[data-sidebar='menu-button']:hover,
+[data-sidebar='menu-button'][aria-expanded='true'] {
+  background-color: var(--nav-row-hover);
+}
+[data-sidebar='menu-button'][data-active='true'] {
+  background-color: var(--nav-row-selected);
+}
+[data-sidebar='menu-button'][data-active='true']:hover {
+  background-color: var(--nav-row-selected);
+  background-image: linear-gradient(var(--nav-row-hover), var(--nav-row-hover));
+}
+[data-sidebar='menu-button'] [data-nav-row-action]:hover,
+[data-sidebar='menu-button'] [data-nav-row-action][aria-expanded='true'] {
+  background-color: var(--nav-row-hover);
+}
+
+/* Prototype (moves to @cbrl/design): label → control is 8px everywhere, as in Claude. */
+[data-slot='field'][data-orientation='vertical'] {
+  row-gap: 0.5rem;
+}

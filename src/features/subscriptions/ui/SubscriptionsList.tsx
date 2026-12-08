@@ -1,6 +1,7 @@
 'use client'
 
 import { RowActions } from '@/components/RowActions'
+import { useShellCreate } from '@/components/shell-create-host'
 import type { BillingCycle, Customer, Subscription, SubscriptionStatus } from '@/domain'
 import { SUBSCRIPTION_STATUS_LABEL } from '@/domain'
 import type { SubscriptionsFilter } from '@/features/subscriptions/adapters/load-subscriptions'
@@ -12,8 +13,8 @@ import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import { Badge, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { CreditCard, Plus, RotateCw } from 'lucide-react'
-import Link from 'next/link'
-import type { ComponentProps } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useEffect, type ComponentProps } from 'react'
 
 type BadgeVariant = NonNullable<ComponentProps<typeof Badge>['variant']>
 
@@ -67,6 +68,14 @@ export function SubscriptionsList({
   isFiltered: boolean
 }) {
   const { setParams } = useListUrlControls()
+  const openDialog = useShellCreate()
+  const searchParams = useSearchParams()
+  const wantsNew = canManage && searchParams.get('new') === '1'
+  useEffect(() => {
+    if (!wantsNew) return
+    openDialog('subscription')
+    setParams({ new: null })
+  }, [wantsNew])
   const { page, pageCount, pageItems, onPageChange } = useClientPagination(subscriptions, {
     resetKey: `${filter}|${searchQuery}`,
   })
@@ -84,9 +93,7 @@ export function SubscriptionsList({
               ? {
                   label: 'Nova assinatura',
                   icon: Plus,
-                  render: (children) => (
-                    <Link href={toRoute('/subscriptions/new')}>{children}</Link>
-                  ),
+                  onSelect: () => openDialog('subscription'),
                 }
               : undefined
           }
@@ -126,12 +133,7 @@ export function SubscriptionsList({
         description: 'Crie a primeira assinatura para cobrar um cliente de forma recorrente.',
         ...(canManage
           ? {
-              actionSlot: (
-                <Link href={toRoute('/subscriptions/new')}>
-                  <Plus />
-                  Nova assinatura
-                </Link>
-              ),
+              action: { label: 'Nova assinatura', onClick: () => openDialog('subscription') },
             }
           : {}),
       }}

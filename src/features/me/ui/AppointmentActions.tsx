@@ -123,10 +123,8 @@ function ReschedulePanel({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`reschedule-date-${data.appointmentId}`} className="text-xs">
-            Nova data
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`reschedule-date-${data.appointmentId}`}>Nova data</Label>
           <Input
             id={`reschedule-date-${data.appointmentId}`}
             type="date"
@@ -138,10 +136,8 @@ function ReschedulePanel({
             }}
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`reschedule-time-${data.appointmentId}`} className="text-xs">
-            Novo horário
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`reschedule-time-${data.appointmentId}`}>Novo horário</Label>
           <Select value={startTime} onValueChange={setStartTime}>
             <SelectTrigger id={`reschedule-time-${data.appointmentId}`}>
               <SelectValue placeholder="Selecione…" />
@@ -242,7 +238,7 @@ export function AppointmentActions({ data }: { data: AppointmentRowData }) {
             setError(null)
           }}
         >
-          <SheetDialogContent title="Reagendar" description="Escolha a nova data e o novo horário.">
+          <SheetDialogContent title="Reagendar">
             <ReschedulePanel
               data={data}
               config={data.reschedule}

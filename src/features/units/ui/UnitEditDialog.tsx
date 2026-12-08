@@ -67,7 +67,6 @@ export function UnitEditDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Editar unidade"
-      description={unit.name}
       className="sm:max-w-lg"
       onSubmit={onSubmit}
       canSubmit={isValid && !submitBlocked}

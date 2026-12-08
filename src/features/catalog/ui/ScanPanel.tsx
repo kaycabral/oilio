@@ -77,7 +77,7 @@ function UndoForm({
   return (
     <form action={formAction}>
       <input type="hidden" name="gtin14" value={gtin14} />
-      <Button type="submit" variant="ghost" size="sm" aria-label="Desfazer um bipe">
+      <Button type="submit" variant="ghost" size="sm" aria-label="Desfazer a última leitura">
         −1
       </Button>
     </form>
@@ -85,7 +85,7 @@ function UndoForm({
 }
 
 /**
- * @remarks "Bipar produtos": the code field keeps focus so a USB scanner (a
+ * @remarks "Escanear produtos": the code field keeps focus so a USB scanner (a
  * keyboard that types the code and Enter) registers one item per scan. Each
  * product is one row that moves to the top on every scan, with the session count,
  * the stock, a "−1" to undo a mistaken scan and, while the name is the
@@ -176,7 +176,7 @@ export function ScanPanel() {
             inputMode="numeric"
             autoComplete="off"
             required
-            placeholder="Bipe ou digite o código"
+            placeholder="Escaneie ou digite o código"
             onKeyDown={onCodeKeyDown}
           />
         </div>
@@ -210,7 +210,7 @@ export function ScanPanel() {
               checked={askPrice}
               onCheckedChange={(checked) => setAskPrice(checked === true)}
             />
-            <Label htmlFor={ids.ask}>Informar preço a cada bipe</Label>
+            <Label htmlFor={ids.ask}>Informar preço a cada leitura</Label>
           </div>
           <SubmitButton label="Registrar" busy="Registrando…" />
         </div>
@@ -224,7 +224,7 @@ export function ScanPanel() {
 
       <p className="text-muted-foreground text-sm" aria-live="polite">
         {entries.length === 0
-          ? 'Os produtos bipados aparecem aqui. Sem preço, o item fica fora da venda até você precificar.'
+          ? 'Os produtos escaneados aparecem aqui. Sem preço, o item fica fora da venda até você precificar.'
           : `${entries.length} produtos · ${formatQuantity(units)} unidades nesta sessão · ${created} novos · ${unpriced} sem preço`}
       </p>
 

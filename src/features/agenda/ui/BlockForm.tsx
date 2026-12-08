@@ -102,10 +102,8 @@ export function BlockForm({
           <>
             <input type="hidden" name="memberOperationId" value={owner.memberOperationId} />
             {owner.units.length > 1 ? (
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={`${uid}-block-unit`} className="text-ui font-medium">
-                  Unidade
-                </Label>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={`${uid}-block-unit`}>Unidade</Label>
                 <Select
                   name="unitId"
                   defaultValue={block?.unitId ?? owner.units[0]?.id ?? ''}
@@ -133,10 +131,8 @@ export function BlockForm({
           </>
         )}
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-block-kind`} className="text-ui font-medium">
-            Tipo
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${uid}-block-kind`}>Tipo</Label>
           <Select
             name="kind"
             value={kind}
@@ -155,10 +151,8 @@ export function BlockForm({
           </Select>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={reasonId} className="text-ui font-medium">
-            Motivo
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={reasonId}>Motivo</Label>
           <Input
             id={reasonId}
             name="reason"
@@ -172,10 +166,8 @@ export function BlockForm({
 
         {kind === 'recurring' ? (
           <div className="grid grid-cols-3 gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`${uid}-block-weekday`} className="text-ui font-medium">
-                Dia da semana
-              </Label>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`${uid}-block-weekday`}>Dia da semana</Label>
               <Select
                 name="weekday"
                 defaultValue={block?.kind === 'recurring' ? block.weekday : 'monday'}
@@ -193,10 +185,8 @@ export function BlockForm({
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={openId} className="text-ui font-medium">
-                Início
-              </Label>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={openId}>Início</Label>
               <Input
                 id={openId}
                 type="time"
@@ -206,10 +196,8 @@ export function BlockForm({
                 step={300}
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={closeId} className="text-ui font-medium">
-                Fim
-              </Label>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={closeId}>Fim</Label>
               <Input
                 id={closeId}
                 type="time"
@@ -222,10 +210,8 @@ export function BlockForm({
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={dateId} className="text-ui font-medium">
-                Data
-              </Label>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={dateId}>Data</Label>
               <Input
                 id={dateId}
                 type="date"
@@ -234,10 +220,8 @@ export function BlockForm({
                 required
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={startId} className="text-ui font-medium">
-                Início
-              </Label>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={startId}>Início</Label>
               <Input
                 id={startId}
                 type="time"
@@ -247,10 +231,8 @@ export function BlockForm({
                 step={300}
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={endId} className="text-ui font-medium">
-                Fim
-              </Label>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={endId}>Fim</Label>
               <Input
                 id={endId}
                 type="time"

@@ -45,9 +45,6 @@ test.describe('Agenda — diálogo de novo agendamento', () => {
 
     const dialog = agenda.newAppointmentDialog()
     await expect(dialog).toBeVisible()
-    await expect(
-      dialog.getByText('Preencha cliente, serviço, profissional e horário.'),
-    ).toBeVisible()
     await expect(dialog.getByText('Serviço', { exact: true })).toBeVisible()
     await expect(dialog.getByText('Profissional', { exact: true })).toBeVisible()
     await expect(dialog.getByText('Cliente', { exact: true })).toBeVisible()

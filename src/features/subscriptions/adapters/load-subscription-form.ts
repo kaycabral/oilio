@@ -3,7 +3,7 @@ import { listActiveCustomersInUnit } from '@/shared/org/customer-read'
 import { listSubscriptionPlansForOrg } from '@/shared/org/subscription-plan-read'
 import 'server-only'
 
-export type CustomerLite = { id: string; name: string }
+export type CustomerLite = { id: string; name: string; mobile?: string }
 export type PlanLite = {
   id: string
   name: string
@@ -31,7 +31,7 @@ export async function loadCustomersAndPlans(
   return {
     customers: customers
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
-      .map((c) => ({ id: c.id, name: c.name })),
+      .map((c) => ({ id: c.id, name: c.name, mobile: c.mobile ?? undefined })),
     plans: plans
       .filter((p) => p.active && !p.archivedAt && planAvailableInUnit(p, unitId))
       .map((p) => ({

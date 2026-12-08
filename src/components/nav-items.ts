@@ -1,3 +1,4 @@
+import type { ShellDialog } from '@/components/shell-create-host'
 import type { Membership } from '@/domain'
 import { hasCapability as tierHasCapability, type Capability } from '@/domain/billing/capabilities'
 import { type Tier } from '@/domain/billing/tiers'
@@ -6,17 +7,22 @@ import type { NavItem, NavSection } from '@cbrl/design'
 import {
   BarChart3,
   CalendarDays,
+  CalendarPlus,
   CreditCard,
   LayoutDashboard,
   Lock,
+  Package,
   PackageOpen,
   PackagePlus,
   Receipt,
   Repeat,
   ScanBarcode,
+  Tag,
   Target,
+  UserPlus,
   Users,
   Wallet,
+  type LucideIcon,
 } from 'lucide-react'
 
 type NavCapability =
@@ -165,10 +171,11 @@ export type SearchShortcut = NavItem & { keywords: string }
 const ALL_SEARCH_SHORTCUTS: readonly (GatedNavItem & { keywords: string })[] = [
   {
     href: '/catalog/scan',
-    label: 'Bipar produtos',
+    label: 'Escanear produtos',
     icon: ScanBarcode,
     match: 'exact',
-    keywords: 'bipe leitor scanner codigo de barras cadastrar contar estoque inventario',
+    keywords:
+      'bipar bipe escanear leitor scanner codigo de barras cadastrar contar estoque inventario',
     requires: 'canManageCatalog',
   },
   {
@@ -224,4 +231,39 @@ export function getSearchShortcuts(
       canSeeItem(membership, signals, item) &&
       (item.requiresTier === undefined || tierHasCapability(tier, item.requiresTier)),
   ).map(({ requires: _r, requiresTier: _t, requiresFlag: _f, requiresOrg: _o, ...item }) => item)
+}
+
+export type NavRowAction = { label: string; icon: LucideIcon } & (
+  { href: string } | { dialog: ShellDialog }
+)
+export type NavRowExtra = { shortcut?: string; actions: NavRowAction[]; actionsLabel: string }
+
+const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
+  '/agenda': {
+    actions: [{ dialog: 'appointment', label: 'Novo agendamento', icon: CalendarPlus }],
+  },
+  '/orders?status=open': {
+    actions: [{ dialog: 'order', label: 'Nova venda', icon: Receipt }],
+  },
+  '/subscriptions?status=open': {
+    actions: [{ dialog: 'subscription', label: 'Nova assinatura', icon: CreditCard }],
+  },
+  '/plans': {
+    actions: [{ dialog: 'plan', label: 'Novo plano', icon: Repeat }],
+  },
+  '/customers': {
+    actions: [{ dialog: 'customer', label: 'Novo cliente', icon: UserPlus }],
+  },
+  '/catalog': {
+    actions: [
+      { dialog: 'catalog-item', label: 'Item', icon: Package },
+      { dialog: 'category', label: 'Categoria', icon: Tag },
+      { href: '/catalog/scan', label: 'Escanear produtos', icon: ScanBarcode },
+    ],
+  },
+}
+
+export function navRowExtra(item: NavItem): NavRowExtra | undefined {
+  const found = NAV_ROW_EXTRAS[item.href]
+  return found ? { ...found, actionsLabel: `Novo em ${item.label}` } : undefined
 }

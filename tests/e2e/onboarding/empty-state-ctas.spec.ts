@@ -47,7 +47,7 @@ test.describe('Empty-state CTAs — core areas (#987)', () => {
   test('/catalog: an empty catalog offers scanning products', async ({ authedPage }) => {
     await authedPage.goto('/catalog')
     await expect(authedPage.getByText(/nenhum item no catálogo/i)).toBeVisible()
-    await authedPage.getByRole('button', { name: /Bipar produtos/ }).click()
+    await authedPage.getByRole('button', { name: /Escanear produtos/ }).click()
     await expect(authedPage).toHaveURL(/\/catalog\/scan$/)
     await expect(authedPage.getByLabel('Código de barras')).toBeFocused()
   })

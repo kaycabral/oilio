@@ -35,10 +35,8 @@ export function ProductCodeField({
   const notice = codeNotice(state)
 
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-code`} className="text-ui font-medium">
-        Código do produto
-      </Label>
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={`${uid}-catalog-code`}>Código do produto</Label>
       <Input
         id={`${uid}-catalog-code`}
         name="gtin"

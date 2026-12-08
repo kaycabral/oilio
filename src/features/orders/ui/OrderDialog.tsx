@@ -205,21 +205,16 @@ function ReadonlyFooter({
   order,
   canCancel,
   onDone,
-  onClose,
 }: {
   order: Order
   canCancel: boolean
   onDone: () => void
-  onClose: () => void
 }) {
   return (
     <DialogFooter>
       {order.status === 'closed' && canCancel ? (
         <UndoClosePanel orderId={order.id} closedAt={order.closedAt} onDone={onDone} />
       ) : null}
-      <Button type="button" variant="outline" className="max-md:hidden" onClick={onClose}>
-        Fechar
-      </Button>
     </DialogFooter>
   )
 }
@@ -229,7 +224,7 @@ function dialogHeading(
   savedCustomer: OrderDetailProps['customer'],
   draftCustomer: OrderDraft['customer'],
   confirming: boolean,
-): { title: string; description: string } {
+): { title: string; description?: string } {
   const customerRemoved =
     order?.customerId != null && savedCustomer === null && draftCustomer.mode === 'none'
   if (confirming && order) {
@@ -240,7 +235,7 @@ function dialogHeading(
   else if (customerRemoved) title = 'Cliente removido'
   return {
     title,
-    description: order ? statusLine(order) : 'Nova venda — adicione cliente e itens e salve.',
+    description: order ? statusLine(order) : undefined,
   }
 }
 
@@ -280,9 +275,7 @@ function OrderDialogFooter({
   onRefresh: () => void
 }) {
   if (!editable) {
-    return order ? (
-      <ReadonlyFooter order={order} canCancel={canCancel} onDone={onRefresh} onClose={close} />
-    ) : null
+    return order ? <ReadonlyFooter order={order} canCancel={canCancel} onDone={onRefresh} /> : null
   }
   const leading =
     canCancel && order ? (

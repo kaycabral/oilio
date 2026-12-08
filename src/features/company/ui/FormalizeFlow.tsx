@@ -206,10 +206,8 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
           Tem CNPJ? Informe-o para anexar a identidade fiscal a esta unidade. Buscamos os dados na
           Receita e você confirma antes de formalizar.
         </p>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="formalize-cnpj" className="text-ui font-medium">
-            CNPJ
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="formalize-cnpj">CNPJ</Label>
           <Input
             id="formalize-cnpj"
             name="cnpj"

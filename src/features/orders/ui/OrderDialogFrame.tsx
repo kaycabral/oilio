@@ -13,7 +13,7 @@ import {
 } from 'react'
 
 /** @remarks `intercepted`: opened over the list by a soft navigation (closes with back); `page`: reached by URL or reload (closes to the list). */
-export type OrderDialogEntry = 'intercepted' | 'page'
+export type OrderDialogEntry = 'intercepted' | 'page' | 'shell'
 
 type FrameSubmit = { label: string; form: string; disabled?: boolean; pending?: boolean }
 
@@ -40,19 +40,25 @@ function useFrame(): FrameContext {
 /** @remarks One dialog for the whole route: the loading skeleton and the sale swap inside it, so it opens at once and never replays its entrance. */
 export function OrderDialogFrame({
   entry,
+  onClose,
   children,
 }: {
   entry: OrderDialogEntry
+  onClose?: () => void
   children: ReactNode
 }) {
   const router = useRouter()
   const [config, setConfig] = useState<OrderDialogFrameConfig | null>(null)
   const value = useMemo<FrameContext>(
     () => ({
-      close: () => (entry === 'intercepted' ? router.back() : router.push('/orders')),
+      close: () => {
+        if (onClose) onClose()
+        else if (entry === 'intercepted') router.back()
+        else router.push('/orders')
+      },
       setConfig,
     }),
-    [entry, router],
+    [entry, router, onClose],
   )
 
   return (

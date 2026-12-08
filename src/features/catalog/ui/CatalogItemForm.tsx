@@ -107,7 +107,6 @@ export function CatalogItemFormFields({
         <KindToggleFieldset
           selectedKind={selectedKind}
           setSelectedKind={state.changeKind}
-          isService={isService}
           refresh={refresh}
         />
       )}

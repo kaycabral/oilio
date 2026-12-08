@@ -74,7 +74,7 @@ test.describe(
       const invite = await sendInvite(authedPage, {
         name: 'Maria Recepção',
         whatsapp,
-        birthDate: '05/05/1995',
+        birthDate: '05/05/95',
       })
       expect(invite.searchParams.get('claim')).toBeTruthy()
 
@@ -151,7 +151,7 @@ test.describe(
       const invite = await sendInvite(authedPage, {
         name: 'Dono da Outra',
         whatsapp: sharedMobile.slice(2),
-        birthDate: '01/01/1985',
+        birthDate: '01/01/85',
       })
       expect(invite.searchParams.get('claim')).toBeTruthy()
 

@@ -48,10 +48,8 @@ export function CategoryPicker({
   const uid = useId()
   const [value, setValue] = useState<string>(initialCategoryId ?? NO_CATEGORY)
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-category`} className="text-ui font-medium">
-        Categoria
-      </Label>
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={`${uid}-catalog-category`}>Categoria</Label>
       <input type="hidden" name="categoryId" value={value === NO_CATEGORY ? '' : value} />
       <Select value={value} onValueChange={setValue}>
         <SelectTrigger id={`${uid}-catalog-category`}>
@@ -78,37 +76,31 @@ export function CategoryPicker({
 export function KindToggleFieldset({
   selectedKind,
   setSelectedKind,
-  isService,
   refresh,
 }: {
   selectedKind: CatalogItemKind
   setSelectedKind: (k: CatalogItemKind) => void
-  isService: boolean
   refresh: () => void
 }) {
   return (
-    <fieldset className="border-border rounded-md border p-3">
-      <legend className="text-ui px-1 font-medium">Tipo do item</legend>
-      <SegmentedControl
-        className="mt-1"
-        role="radiogroup"
-        aria-label="Tipo do item"
-        value={selectedKind}
-        onValueChange={(v) => {
-          if (v !== 'service' && v !== 'product') return
-          setSelectedKind(v)
-          refresh()
-        }}
-      >
-        <SegmentedControlItem value="service">Serviço</SegmentedControlItem>
-        <SegmentedControlItem value="product">Produto</SegmentedControlItem>
-      </SegmentedControl>
-      <p className="text-muted-foreground pt-2 text-xs">
-        {isService
-          ? 'Serviço: tem duração e recursos. Agendável na agenda.'
-          : 'Produto: tem estoque e SKU. Vendido na venda.'}
-      </p>
-    </fieldset>
+    <SegmentedControl
+      className="w-full"
+      role="radiogroup"
+      aria-label="Tipo do item"
+      value={selectedKind}
+      onValueChange={(v) => {
+        if (v !== 'service' && v !== 'product') return
+        setSelectedKind(v)
+        refresh()
+      }}
+    >
+      <SegmentedControlItem value="service" className="flex-1">
+        Serviço
+      </SegmentedControlItem>
+      <SegmentedControlItem value="product" className="flex-1">
+        Produto
+      </SegmentedControlItem>
+    </SegmentedControl>
   )
 }
 
@@ -174,7 +166,7 @@ export function CommissionFieldset({ commission }: { commission: CommissionRule 
         ))}
       </div>
       {commissionKind !== 'none' ? (
-        <div className="flex flex-col gap-1 pt-1">
+        <div className="flex flex-col gap-2 pt-1">
           <Label htmlFor={`${uid}-catalog-commissionValue`} className="text-ui font-medium">
             {commissionKind === 'percentage' ? 'Percentual (%)' : 'Valor (R$)'}
           </Label>
@@ -219,10 +211,8 @@ export function CatalogNameField({
   const uid = useId()
   const useCombobox = search != null && !readOnly
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-name`} className="text-ui font-medium">
-        Nome
-      </Label>
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={`${uid}-catalog-name`}>Nome</Label>
       {useCombobox ? (
         <ProductNameCombobox
           defaultName={defaultName}
@@ -328,10 +318,8 @@ export function PriceAndKindFields({
 }) {
   const uid = useId()
   const priceLabel = (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-priceCents`} className="text-ui font-medium">
-        Preço (R$)
-      </Label>
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={`${uid}-catalog-priceCents`}>Preço (R$)</Label>
       <Input
         id={`${uid}-catalog-priceCents`}
         name="priceCents"
@@ -346,10 +334,8 @@ export function PriceAndKindFields({
   if (isService) {
     return (
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-catalog-durationMinutes`} className="text-ui font-medium">
-            Duração (min)
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${uid}-catalog-durationMinutes`}>Duração (min)</Label>
           <Input
             id={`${uid}-catalog-durationMinutes`}
             name="durationMinutes"
@@ -367,10 +353,8 @@ export function PriceAndKindFields({
   return (
     <div className="grid grid-cols-2 gap-3">
       {priceLabel}
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-catalog-measureUnit`} className="text-ui font-medium">
-          Vendido por
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${uid}-catalog-measureUnit`}>Vendido por</Label>
         <Select name="measureUnit" defaultValue={measureUnitDefault} required>
           <SelectTrigger id={`${uid}-catalog-measureUnit`}>
             <SelectValue placeholder="Selecione…" />
@@ -384,10 +368,8 @@ export function PriceAndKindFields({
           </SelectContent>
         </Select>
       </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-catalog-stock`} className="text-ui font-medium">
-          Estoque atual
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${uid}-catalog-stock`}>Estoque atual</Label>
         <Input
           id={`${uid}-catalog-stock`}
           name="stock"
@@ -413,10 +395,8 @@ export function ResourcesOrSkuField({
   const uid = useId()
   if (isService) {
     return (
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-catalog-requiredResources`} className="text-ui font-medium">
-          Recursos necessários
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${uid}-catalog-requiredResources`}>Recursos necessários</Label>
         <Input
           id={`${uid}-catalog-requiredResources`}
           name="requiredResources"
@@ -427,10 +407,8 @@ export function ResourcesOrSkuField({
     )
   }
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={`${uid}-catalog-sku`} className="text-ui font-medium">
-        SKU
-      </Label>
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={`${uid}-catalog-sku`}>SKU</Label>
       <Input
         id={`${uid}-catalog-sku`}
         name="sku"

@@ -1,9 +1,9 @@
 import { expect, test } from '../fixtures'
 import { rowRef, updateRows } from '../helpers/admin-db'
 import { rowAction } from '../helpers/list'
-import { chooseOptionByIndex } from '../helpers/select'
 import type { SeededOrg } from '../helpers/session'
 import { readRow, rowsByOrg, seedCustomer, seedSubscriptionPlan } from '../helpers/session'
+import { createSubscriptionViaDialog } from '../helpers/subscription-dialog'
 
 async function deactivateCustomer(org: SeededOrg, customerId: string): Promise<void> {
   await updateRows(
@@ -34,9 +34,7 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     await seedSubscriptionPlan(org.orgId, { name: planLabel })
     await seedCustomer(org.orgId)
 
-    await authedPage.goto('/subscriptions/new')
-    await chooseOptionByIndex(authedPage, 'Cliente', 0)
-    await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
+    await createSubscriptionViaDialog(authedPage)
     await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
     await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
     await expect(authedPage.getByText('Aguardando 1ª cobrança')).toBeHidden()
@@ -66,9 +64,7 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     await seedSubscriptionPlan(org.orgId, { name: planLabel })
     await seedCustomer(org.orgId)
 
-    await authedPage.goto('/subscriptions/new')
-    await chooseOptionByIndex(authedPage, 'Cliente', 0)
-    await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
+    await createSubscriptionViaDialog(authedPage)
     await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
     await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
 
@@ -91,9 +87,7 @@ test.describe('Subscriptions — baseline (#17)', { tag: '@critical' }, () => {
     await seedSubscriptionPlan(org.orgId, { name: planLabel })
     const customerId = await seedCustomer(org.orgId)
 
-    await authedPage.goto('/subscriptions/new')
-    await chooseOptionByIndex(authedPage, 'Cliente', 0)
-    await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
+    await createSubscriptionViaDialog(authedPage)
     await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
     await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
 

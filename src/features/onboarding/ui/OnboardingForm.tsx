@@ -56,10 +56,8 @@ export function OnboardingForm() {
         <p className="text-muted-foreground text-ui">Você pode mudar depois.</p>
       </header>
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="onboarding-name" className="text-ui font-medium">
-          Nome do negócio
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="onboarding-name">Nome do negócio</Label>
         <Input
           id="onboarding-name"
           name="name"
@@ -69,10 +67,8 @@ export function OnboardingForm() {
         />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="onboarding-vertical" className="text-ui font-medium">
-          Segmento
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="onboarding-vertical">Segmento</Label>
         <Select name="vertical" required>
           <SelectTrigger id="onboarding-vertical">
             <SelectValue placeholder="Escolha o segmento" />

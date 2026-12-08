@@ -96,6 +96,7 @@ export async function createPlan(formData: FormData): Promise<PlanMutationResult
   const created = await attempt(() => insertPlan(plan))
   if (!created.ok) return { ok: false, error: created.error }
   revalidatePath('/plans')
+  if (formData.get('stay') === '1') return { ok: true }
   redirect('/plans')
 }
 

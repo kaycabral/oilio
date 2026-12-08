@@ -144,7 +144,7 @@ export function ConfirmDeleteDialog({
           <Button
             ref={cancelRef}
             type="button"
-            variant="default"
+            variant="outline"
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >

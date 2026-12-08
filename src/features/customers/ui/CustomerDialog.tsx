@@ -2,13 +2,14 @@
 
 import { AddressFields } from '@/components/address-fields'
 import { PhoneInput } from '@/components/PhoneInput'
-import { isUnitPubliclyLive, type Customer } from '@/domain'
+import { EMPTY_ADDRESS, isUnitPubliclyLive, type Customer } from '@/domain'
 import {
   issueCustomerInvite,
   registerWalkInCustomer,
   updateCustomer,
   updateCustomerProfile,
 } from '@/features/customers/adapters/customers.actions'
+import { birthDateToIso, isoToBirthDate, maskBirthDate } from '@/features/customers/core/birth-date'
 import { formatCustomerCpf, type CustomerProfile } from '@/features/customers/core/customer-profile'
 import { buildClientInviteWhatsapp } from '@/shared/invite/client-invite'
 import { useOrg } from '@/shared/org/org-context'
@@ -17,7 +18,6 @@ import { formatBrazilPhone, normalizeBrazilMobile } from '@cbrl/br/phone'
 import {
   Button,
   CreateDialog,
-  DateField,
   Field,
   FieldDescription,
   FieldError,
@@ -27,12 +27,6 @@ import {
 } from '@cbrl/design'
 import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
-
-function todayIso(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 export function CustomerDialog({
   open,
@@ -48,7 +42,8 @@ export function CustomerDialog({
   const isEdit = customer !== undefined
   const [name, setName] = useState(customer?.name ?? '')
   const [mobile, setMobile] = useState(customer?.mobile ? formatBrazilPhone(customer.mobile) : '')
-  const [birthDate, setBirthDate] = useState(customer?.birthDate ?? '')
+  const [birthText, setBirthText] = useState(isoToBirthDate(customer?.birthDate))
+  const birthDate = birthDateToIso(birthText) ?? ''
   const [error, setError] = useState<string | null>(null)
   const [formKey, setFormKey] = useState(0)
   const [pending, startTransition] = useTransition()
@@ -68,7 +63,7 @@ export function CustomerDialog({
   function reset(): void {
     setName(customer?.name ?? '')
     setMobile(customer?.mobile ? formatBrazilPhone(customer.mobile) : '')
-    setBirthDate(customer?.birthDate ?? '')
+    setBirthText(isoToBirthDate(customer?.birthDate))
     setError(null)
     setFormKey((k) => k + 1)
   }
@@ -89,26 +84,40 @@ export function CustomerDialog({
         setError(res.error)
         return
       }
-      if (isEdit && profile) {
-        const text = (key: string) => {
-          const value = data.get(key)
-          return typeof value === 'string' ? value : ''
-        }
-        const saved = await updateCustomerProfile(customer.id, {
-          email: text('email'),
-          taxId: text('taxId'),
-          address: {
-            postalCode: text('postalCode'),
-            state: text('state'),
-            city: text('city'),
-            neighborhood: text('neighborhood'),
-            street: text('street'),
-            number: text('number'),
-            complement: text('complement'),
-          },
-        })
+      const text = (key: string) => {
+        const value = data.get(key)
+        return typeof value === 'string' ? value.trim() : ''
+      }
+      const profileInput = {
+        email: text('email'),
+        taxId: text('taxId'),
+        address: {
+          postalCode: text('postalCode'),
+          state: text('state'),
+          city: text('city'),
+          neighborhood: text('neighborhood'),
+          street: text('street'),
+          number: text('number'),
+          complement: text('complement'),
+        },
+      }
+      const hasProfile =
+        profileInput.email !== '' ||
+        profileInput.taxId !== '' ||
+        Object.values(profileInput.address).some((v) => v !== '')
+      if (isEdit ? profile !== undefined : hasProfile) {
+        const customerId =
+          'customerId' in res && typeof res.customerId === 'string'
+            ? res.customerId
+            : (customer?.id ?? '')
+        const saved = await updateCustomerProfile(customerId, profileInput)
         if (!saved.ok) {
-          setError(saved.error)
+          if (isEdit) {
+            setError(saved.error)
+            return
+          }
+          toast.warning(`Cliente cadastrado, mas os dados extras não foram salvos: ${saved.error}`)
+          handleOpenChange(false)
           return
         }
       }
@@ -231,48 +240,47 @@ export function CustomerDialog({
 
         <Field>
           <FieldLabel htmlFor={birthId}>Nascimento</FieldLabel>
-          <DateField
+          <Input
             id={birthId}
-            name="birthDate"
-            value={birthDate}
-            onValueChange={setBirthDate}
-            captionLayout="dropdown"
-            max={todayIso()}
+            autoComplete="off"
+            inputMode="numeric"
+            placeholder="DD/MM/AA"
+            maxLength={8}
+            value={birthText}
+            onChange={(e) => setBirthText(maskBirthDate(e.target.value))}
           />
         </Field>
       </div>
 
-      {isEdit && profile ? (
-        <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor={emailId}>E-mail</FieldLabel>
-              <Input
-                id={emailId}
-                name="email"
-                type="email"
-                autoComplete="off"
-                inputMode="email"
-                placeholder="Opcional"
-                defaultValue={profile.email ?? ''}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={taxId}>CPF</FieldLabel>
-              <Input
-                id={taxId}
-                name="taxId"
-                autoComplete="off"
-                inputMode="numeric"
-                placeholder="000.000.000-00"
-                maxLength={14}
-                defaultValue={formatCustomerCpf(profile.taxId) ?? ''}
-              />
-            </Field>
-          </div>
-          <AddressFields defaults={profile.address} optional compact />
-        </>
-      ) : null}
+      <>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor={taxId}>CPF</FieldLabel>
+            <Input
+              id={taxId}
+              name="taxId"
+              autoComplete="off"
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              maxLength={14}
+              defaultValue={profile ? (formatCustomerCpf(profile.taxId) ?? '') : ''}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={emailId}>E-mail</FieldLabel>
+            <Input
+              id={emailId}
+              name="email"
+              type="email"
+              autoComplete="off"
+              inputMode="email"
+              placeholder="nome@email.com"
+              defaultValue={profile?.email ?? ''}
+            />
+          </Field>
+        </div>
+        <AddressFields defaults={profile?.address ?? EMPTY_ADDRESS} optional compact />
+      </>
 
       {error ? <FieldError>{error}</FieldError> : null}
     </CreateDialog>

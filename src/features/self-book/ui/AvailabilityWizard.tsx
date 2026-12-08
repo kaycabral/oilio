@@ -91,10 +91,8 @@ export function AvailabilityWizard({
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="booking-date" className="text-ui font-medium">
-            Data
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="booking-date">Data</Label>
           <Input
             id="booking-date"
             type="date"
@@ -106,8 +104,8 @@ export function AvailabilityWizard({
           <span className="text-muted-foreground text-xs capitalize">{dateLabel}</span>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label className="text-ui font-medium">Profissional</Label>
+        <div className="flex flex-col gap-2">
+          <Label>Profissional</Label>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

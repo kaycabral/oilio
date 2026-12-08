@@ -127,7 +127,7 @@ function EraseInEstablishment({ establishment }: { establishment: LinkedEstablis
         <DialogFooter>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={pending}
           >

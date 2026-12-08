@@ -1,6 +1,7 @@
 import { expect, test } from '../fixtures'
-import { chooseOptionByIndex, expectFilterValue } from '../helpers/select'
+import { expectFilterValue } from '../helpers/select'
 import { seedCustomer, seedSubscriptionPlan } from '../helpers/session'
+import { createSubscriptionViaDialog } from '../helpers/subscription-dialog'
 
 test.describe('List-surface pattern — three states (#1072)', () => {
   test('no data → EmptyState protagonist, header CTA + filter tabs hidden', async ({
@@ -9,7 +10,7 @@ test.describe('List-surface pattern — three states (#1072)', () => {
     await authedPage.goto('/subscriptions')
 
     await expect(authedPage.getByText('Nenhuma assinatura cadastrada')).toBeVisible()
-    await expect(authedPage.getByRole('link', { name: 'Nova assinatura' })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Nova assinatura' })).toBeVisible()
 
     await expect(authedPage.getByRole('heading', { name: 'Assinaturas' })).toBeHidden()
     await expect(authedPage.getByRole('button', { name: /^Filtros/ })).toBeHidden()
@@ -24,10 +25,7 @@ test.describe('List-surface pattern — three states (#1072)', () => {
     await seedSubscriptionPlan(org.orgId, { name: planLabel })
     await seedCustomer(org.orgId)
 
-    await authedPage.goto('/subscriptions/new')
-    await chooseOptionByIndex(authedPage, 'Cliente', 0)
-    await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
-    await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
+    await createSubscriptionViaDialog(authedPage)
     await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
 
     await authedPage.goto('/subscriptions?status=open')

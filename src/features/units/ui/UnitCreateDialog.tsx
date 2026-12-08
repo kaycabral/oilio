@@ -196,7 +196,6 @@ export function UnitCreateDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Nova unidade"
-      description="Onde você atende. Você pode editar depois."
       className="sm:max-w-lg"
       onSubmit={onSubmit}
       canSubmit={allValid && !costBlocked}
