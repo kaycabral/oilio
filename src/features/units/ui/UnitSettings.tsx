@@ -27,6 +27,8 @@ type ManagedUnits = Pick<OrganizationsSectionData, 'units' | 'canManage' | 'canD
 
 function useManagedUnits(enabled: boolean, unit: Unit | null): ManagedUnits | null {
   const [managed, setManaged] = useState<ManagedUnits | null>(null)
+  const unitId = unit?.id
+  const unitVersion = unit?.updatedAt
   useEffect(() => {
     if (!enabled) return
     let live = true
@@ -36,7 +38,7 @@ function useManagedUnits(enabled: boolean, unit: Unit | null): ManagedUnits | nu
     return () => {
       live = false
     }
-  }, [enabled, unit])
+  }, [enabled, unitId, unitVersion])
   return enabled ? managed : null
 }
 

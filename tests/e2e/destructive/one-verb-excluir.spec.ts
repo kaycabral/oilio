@@ -11,6 +11,7 @@ import {
   seedSubscriptionPlan,
   seedUnit,
 } from '../helpers/session'
+import { UnitsPage } from '../pages'
 
 test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@critical' }, () => {
   test('plans/catalog/units só expõem "Excluir" (sem "Arquivar")', async ({ org, authedPage }) => {
@@ -28,7 +29,6 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
     const surfaces: Array<{ path: string; row: RegExp }> = [
       { path: '/plans', row: new RegExp(planName) },
       { path: '/catalog', row: new RegExp(itemName) },
-      { path: '/units', row: /Unidade 1/ },
     ]
     for (const { path, row } of surfaces) {
       await authedPage.goto(path)
@@ -37,6 +37,11 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
       await expect(authedPage.getByRole('menuitem', { name: 'Arquivar' })).toHaveCount(0)
       await authedPage.keyboard.press('Escape')
     }
+
+    const units = new UnitsPage(authedPage)
+    await units.gotoActive('Unidade 1')
+    await expect(units.section().getByRole('button', { name: 'Excluir' })).toBeVisible()
+    await expect(units.section().getByRole('button', { name: 'Arquivar' })).toHaveCount(0)
   })
 
   test('cenário 1: master data sem referência → "Excluir" remove de vez', async ({

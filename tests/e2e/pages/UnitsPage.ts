@@ -1,15 +1,30 @@
-import type { Locator, Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { accountMenuTrigger, openNewUnitFromMenu } from '../helpers/context-menu'
 
 export class UnitsPage {
   constructor(private readonly page: Page) {}
 
-  async gotoList(): Promise<void> {
-    await this.page.goto('/orders#settings/units')
+  section(): Locator {
+    return this.page.getByRole('dialog').getByRole('region', { name: 'Unidade' })
+  }
+
+  field(name: string | RegExp): Locator {
+    return this.section().getByRole('textbox', { name })
+  }
+
+  async gotoActive(expectedName?: string): Promise<void> {
+    await this.page.goto('/orders')
+    await expect(accountMenuTrigger(this.page)).toBeVisible()
+    await this.page.evaluate(() => {
+      window.location.hash = '#settings/units'
+    })
+    await expect(this.section()).toBeVisible()
+    if (expectedName) await expect(this.field(/^Nome\*?$/)).toHaveValue(expectedName)
   }
 
   async gotoNew(): Promise<void> {
-    await this.page.goto('/orders#settings/units')
-    await this.page.getByRole('button', { name: '+ Nova unidade' }).click()
+    await this.page.goto('/orders')
+    await openNewUnitFromMenu(this.page)
     await this.page.getByRole('dialog').waitFor()
   }
 

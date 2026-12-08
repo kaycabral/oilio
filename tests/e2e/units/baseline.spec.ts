@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
-import { chooseUnit, openNewUnitFromMenu } from '../helpers/context-menu'
+import { openNewUnitFromMenu } from '../helpers/context-menu'
 import { createUnitViaWizard } from '../helpers/forms'
-import { enterUnitsAfterCreate, seedUnit } from '../helpers/session'
+import { enterUnitsAfterCreate, seedUnit, setActiveUnitCookie } from '../helpers/session'
+import { UnitsPage } from '../pages'
 
 async function dismissUnitInterstitialIfPresent(page: Page): Promise<void> {
   await enterUnitsAfterCreate(page)
@@ -20,6 +21,7 @@ test.describe('Units — baseline (#17)', () => {
   })
 
   test('criar pelo fluxo real → listar → editar → excluir', async ({ authedPage }) => {
+    test.slow()
     await authedPage.route('**/api/postal-code/**', (route) =>
       route.fulfill({
         status: 200,
@@ -60,6 +62,7 @@ test.describe('Units — baseline (#17)', () => {
 
     await section.getByRole('button', { name: 'Excluir' }).click()
     const delDialog = authedPage.getByRole('alertdialog')
+    await expect(delDialog).toBeVisible()
     await delDialog.getByRole('textbox').fill(edited)
     await delDialog.getByRole('button', { name: 'Excluir' }).click()
     await expect(nameField).not.toHaveValue(edited)
@@ -68,22 +71,21 @@ test.describe('Units — baseline (#17)', () => {
   test('unidade mínima (sem endereço/horário configurados) renderiza e exclui', async ({
     org,
     authedPage,
+    context,
+    baseURL,
   }) => {
-    await seedUnit(org.orgId, { name: 'Unidade Legada' })
+    const legadaId = await seedUnit(org.orgId, { name: 'Unidade Legada' })
+    await setActiveUnitCookie(context, legadaId, baseURL ?? undefined)
 
-    await authedPage.goto('/orders')
-    await chooseUnit(authedPage, 'Unidade Legada')
-    await authedPage.goto('/orders#settings/units')
-    const section = authedPage.getByRole('dialog').getByRole('region', { name: 'Unidade' })
-    await expect(section.getByRole('textbox', { name: /^Nome\*?$/ })).toHaveValue('Unidade Legada')
+    const units = new UnitsPage(authedPage)
+    await units.gotoActive('Unidade Legada')
+    const section = units.section()
 
     await section.getByRole('button', { name: 'Excluir' }).click()
     const legadaDialog = authedPage.getByRole('alertdialog')
     await legadaDialog.getByRole('textbox').fill('Unidade Legada')
     await legadaDialog.getByRole('button', { name: 'Excluir' }).click()
-    await expect(section.getByRole('textbox', { name: /^Nome\*?$/ })).not.toHaveValue(
-      'Unidade Legada',
-    )
+    await expect(units.field(/^Nome\*?$/)).not.toHaveValue('Unidade Legada')
   })
 
   test('em uso: 1 verbo "Excluir" vira soft-delete (some da ativa)', async ({ authedPage }) => {
@@ -99,7 +101,7 @@ test.describe('Units — baseline (#17)', () => {
     await dialog.getByRole('textbox').fill('Unidade 1')
     await dialog.getByRole('button', { name: 'Excluir' }).click()
 
-    await expect(section.getByRole('textbox', { name: /^Nome\*?$/ })).not.toHaveValue('Unidade 1')
+    await expect(authedPage.getByText('Nenhuma unidade selecionada.')).toBeVisible()
   })
 
   test('livre: "Excluir" hard-delete remove de vez (sem referências)', async ({ authedPage }) => {

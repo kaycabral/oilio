@@ -28,12 +28,14 @@ export async function openNewUnitFromMenu(page: Page): Promise<void> {
     .click()
 }
 
-export async function chooseUnit(page: Page, name: string | RegExp): Promise<void> {
+export async function chooseUnit(page: Page, name: string): Promise<void> {
   await accountMenuTrigger(page).click()
   const menu = page.getByRole('menu').first()
-  const quick = menu.getByRole('menuitemradio', { name })
+  await expect(menu.getByRole('menuitem', { name: /Configurações/ })).toBeVisible()
+  const quick = menu.getByRole('menuitemradio', { name, exact: true })
   if ((await quick.count()) === 0) {
     await menu.getByRole('menuitem', { name: /^Todas as unidades/ }).click()
   }
-  await page.getByRole('menuitemradio', { name }).first().click()
+  await page.getByRole('menuitemradio', { name, exact: true }).first().click()
+  await expect(accountMenuTrigger(page)).toContainText(name)
 }
