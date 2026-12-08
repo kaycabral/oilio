@@ -11,7 +11,7 @@ export default async function CatalogScanPage() {
   if (!access.ok) redirect(toRoute('/catalog'))
   return (
     <Main width="narrow">
-      <PageHeader title="Bipar produtos" />
+      <PageHeader title="Escanear produtos" />
       <ScanPanel />
     </Main>
   )

@@ -27,7 +27,6 @@ import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
   Badge,
-  Button,
   FilterMenu,
   List,
   PageHeader,
@@ -37,7 +36,6 @@ import {
   ToolbarSearch,
 } from '@cbrl/design'
 import { Handshake, Package, PackageOpen, ScanBarcode } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -145,21 +143,15 @@ export function CatalogList({
   const header = (
     <PageHeader
       title="Catálogo"
-      actions={
-        canManage ? (
-          <Button asChild variant="outline">
-            <Link href={toRoute('/catalog/scan')}>
-              <ScanBarcode aria-hidden />
-              Bipar produtos
-            </Link>
-          </Button>
-        ) : undefined
-      }
       tabs={
         <Tabs value={tab} onValueChange={onTabChange}>
           <TabsList variant="line" className="w-fit border-b-0">
-            <TabsTrigger className={CLAUDE_TAB} value="items">Itens</TabsTrigger>
-            <TabsTrigger className={CLAUDE_TAB} value="categories">Categorias</TabsTrigger>
+            <TabsTrigger className={CLAUDE_TAB} value="items">
+              Itens
+            </TabsTrigger>
+            <TabsTrigger className={CLAUDE_TAB} value="categories">
+              Categorias
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       }
@@ -227,7 +219,11 @@ export function CatalogList({
               ]}
             />
           ) : null}
-          <CatalogCreateMenu onNewItem={newItem} onNewCategory={newCategory} />
+          <CatalogCreateMenu
+            onNewItem={newItem}
+            onNewCategory={newCategory}
+            onScan={canManage ? () => router.push(toRoute('/catalog/scan')) : undefined}
+          />
         </>
       }
     />
@@ -295,9 +291,9 @@ export function CatalogList({
                     suggestions: [
                       {
                         icon: <ScanBarcode />,
-                        title: 'Bipar produtos',
+                        title: 'Escanear produtos',
                         description:
-                          'Com um leitor de código de barras: cada bipe cadastra o produto e conta o estoque.',
+                          'Com um leitor de código de barras: cada leitura cadastra o produto e soma ao estoque.',
                         onSelect: () => router.push(toRoute('/catalog/scan')),
                       },
                     ],

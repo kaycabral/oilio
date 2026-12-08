@@ -7,18 +7,21 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@cbrl/design'
-import { Package, Plus, Tag } from 'lucide-react'
+import { Package, Plus, ScanBarcode, Tag } from 'lucide-react'
 
 type CreateEntry = { label: string; icon: typeof Package; onSelect: () => void }
 
 export function CatalogCreateMenu({
   onNewItem,
   onNewCategory,
+  onScan,
 }: {
   onNewItem?: () => void
   onNewCategory?: () => void
+  onScan?: () => void
 }) {
   const entries: CreateEntry[] = []
   if (onNewItem) entries.push({ label: 'Item', icon: Package, onSelect: onNewItem })
@@ -33,6 +36,15 @@ export function CatalogCreateMenu({
           {e.label}
         </DropdownMenuItem>
       ))}
+      {onScan ? (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={onScan}>
+            <ScanBarcode aria-hidden />
+            Escanear produtos
+          </DropdownMenuItem>
+        </>
+      ) : null}
     </DropdownMenuContent>
   )
 

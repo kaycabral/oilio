@@ -138,7 +138,7 @@ describe('getSearchShortcuts', () => {
 
   it('offers the catalog actions, without the gate fields, to whoever manages the catalog', () => {
     const shortcuts = shortcutsFor('owner')
-    expect(shortcuts.map((s) => s.label)).toContain('Bipar produtos')
+    expect(shortcuts.map((s) => s.label)).toContain('Escanear produtos')
     expect(shortcuts.find((s) => s.href === '/catalog/scan')).not.toHaveProperty('requires')
   })
 

@@ -54,7 +54,7 @@ async function knownProduct(gtin14: string): Promise<{ name: string; wellNamed: 
 }
 
 /**
- * @remarks One scan of the "Bipar produtos" mode: an item the org already has
+ * @remarks One scan of the "Escanear produtos" mode: an item the org already has
  * gets the quantity added to its stock (and the price, when typed); a new code
  * becomes a product named from the shared base, or a placeholder while the base
  * looks it up. Without a price the new item stays inactive, out of sale.
@@ -120,7 +120,8 @@ export async function scanProductAction(
     const quotaError = await assertFreeQuota(orgId, 'catalogItems')
     if (quotaError) return fail(quotaError)
     const unitIds = activeUnitId !== null ? [activeUnitId] : await listUnitIds(orgId)
-    if (unitIds.length === 0) return fail('Cadastre ao menos uma unidade antes de bipar produtos.')
+    if (unitIds.length === 0)
+      return fail('Cadastre ao menos uma unidade antes de escanear produtos.')
 
     const known = await knownProduct(gtin14)
     const name = known?.name ?? placeholderName(gtin14)

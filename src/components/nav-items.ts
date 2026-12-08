@@ -171,10 +171,11 @@ export type SearchShortcut = NavItem & { keywords: string }
 const ALL_SEARCH_SHORTCUTS: readonly (GatedNavItem & { keywords: string })[] = [
   {
     href: '/catalog/scan',
-    label: 'Bipar produtos',
+    label: 'Escanear produtos',
     icon: ScanBarcode,
     match: 'exact',
-    keywords: 'bipe leitor scanner codigo de barras cadastrar contar estoque inventario',
+    keywords:
+      'bipar bipe escanear leitor scanner codigo de barras cadastrar contar estoque inventario',
     requires: 'canManageCatalog',
   },
   {
@@ -257,6 +258,7 @@ const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
     actions: [
       { dialog: 'catalog-item', label: 'Item', icon: Package },
       { dialog: 'category', label: 'Categoria', icon: Tag },
+      { href: '/catalog/scan', label: 'Escanear produtos', icon: ScanBarcode },
     ],
   },
 }

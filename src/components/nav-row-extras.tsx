@@ -6,13 +6,14 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Kbd,
   useIsMobile,
 } from '@cbrl/design'
 import { Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { NavRowAction, NavRowExtra } from './nav-items'
 import { useShellCreate } from './shell-create-host'
 
@@ -73,11 +74,16 @@ export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
         onClick={(e) => e.stopPropagation()}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
-        {extra.actions.map((action) => (
-          <DropdownMenuItem key={action.label} onSelect={() => go(action)}>
-            <action.icon aria-hidden />
-            {action.label}
-          </DropdownMenuItem>
+        {extra.actions.map((action, i) => (
+          <Fragment key={action.label}>
+            {i > 0 && 'dialog' in (extra.actions[i - 1] ?? {}) && !('dialog' in action) ? (
+              <DropdownMenuSeparator />
+            ) : null}
+            <DropdownMenuItem onSelect={() => go(action)}>
+              <action.icon aria-hidden />
+              {action.label}
+            </DropdownMenuItem>
+          </Fragment>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
