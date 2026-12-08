@@ -1,3 +1,9 @@
+-- Stock per unit: catalog_items.unit_stock ({unit_id: quantity}) replaces the
+-- network-wide stock. A sale takes stock from its order's unit and may leave it
+-- negative (a count to check); a sale never waits on the count.
+-- The old stock column stays, unused, while the previous app version still runs
+-- during the deploy; a later migration drops it.
+
 ALTER TABLE public.catalog_items
   ADD COLUMN unit_stock jsonb NOT NULL DEFAULT '{}'::jsonb;
 
@@ -8,7 +14,6 @@ WHERE kind = 'product' AND stock IS NOT NULL AND stock <> 0;
 ALTER TABLE public.catalog_items
   DROP CONSTRAINT catalog_items_stock_nonneg,
   DROP CONSTRAINT catalog_items_kind_shape,
-  DROP COLUMN stock,
   ADD CONSTRAINT catalog_items_unit_stock_object CHECK (jsonb_typeof(unit_stock) = 'object'),
   ADD CONSTRAINT catalog_items_kind_shape CHECK (
     (kind = 'service' AND duration_minutes IS NOT NULL AND sku IS NULL AND gtin14 IS NULL
