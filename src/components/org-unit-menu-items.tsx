@@ -2,8 +2,8 @@
 
 import { operatesCrossUnit } from '@/domain'
 import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
+import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
-import { settingsHash } from '@/features/settings/core/settings-sections'
 import { openSettings } from '@/features/settings/ui/open-settings'
 import {
   recentUnits,
@@ -25,7 +25,7 @@ import {
   initials,
   SearchInput,
 } from '@cbrl/design'
-import { Plus, Store } from 'lucide-react'
+import { Lock, Plus, Store } from 'lucide-react'
 import { createContext, useContext, useState, useTransition, type ReactNode } from 'react'
 
 type OrgMenuActions = { openNewOrg: () => void; openNewUnit: () => void }
@@ -237,13 +237,13 @@ function UnitChoices({
 }
 
 function NewUnitItem({ needsUpgrade, onOpen }: { needsUpgrade: boolean; onOpen: () => void }) {
+  const { upgrade } = useUpgradeCheckout()
   if (needsUpgrade) {
     return (
-      <DropdownMenuItem variant="highlight" asChild>
-        <a href={settingsHash('billing')}>
-          <Plus aria-hidden="true" />
-          Nova unidade
-        </a>
+      <DropdownMenuItem variant="highlight" onSelect={upgrade}>
+        <Plus aria-hidden="true" />
+        Nova unidade
+        <Lock aria-hidden="true" className="text-muted-foreground ms-auto" />
       </DropdownMenuItem>
     )
   }

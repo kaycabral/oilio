@@ -10,7 +10,7 @@ test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () =
       const res = await authedPage.goto('/reports')
       expect(res?.status()).toBe(200)
       await expect(authedPage.getByText('Relatórios são um recurso do Pro')).toBeVisible()
-      await expect(authedPage.getByRole('link', { name: 'Fazer upgrade' })).toBeVisible()
+      await expect(authedPage.getByRole('button', { name: 'Fazer upgrade' }).first()).toBeVisible()
     })
 
     test('a nav mostra as superfícies fora do plano com cadeado', async ({ authedPage }) => {
@@ -54,7 +54,7 @@ test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () =
         'href',
         '/plans/new',
       )
-      await expect(authedPage.getByRole('link', { name: 'Fazer upgrade' })).toHaveCount(0)
+      await expect(authedPage.getByRole('button', { name: /Fazer upgrade/ })).toHaveCount(0)
 
       await authedPage.goto('/reports')
       await expect(authedPage.getByRole('button', { name: /Exportar CSV/ })).toBeVisible()
