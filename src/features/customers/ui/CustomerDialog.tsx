@@ -259,18 +259,6 @@ export function CustomerDialog({
       <>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor={emailId}>E-mail</FieldLabel>
-            <Input
-              id={emailId}
-              name="email"
-              type="email"
-              autoComplete="off"
-              inputMode="email"
-              placeholder="nome@email.com"
-              defaultValue={profile?.email ?? ''}
-            />
-          </Field>
-          <Field>
             <FieldLabel htmlFor={taxId}>CPF</FieldLabel>
             <Input
               id={taxId}
@@ -280,6 +268,18 @@ export function CustomerDialog({
               placeholder="000.000.000-00"
               maxLength={14}
               defaultValue={profile ? (formatCustomerCpf(profile.taxId) ?? '') : ''}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={emailId}>E-mail</FieldLabel>
+            <Input
+              id={emailId}
+              name="email"
+              type="email"
+              autoComplete="off"
+              inputMode="email"
+              placeholder="nome@email.com"
+              defaultValue={profile?.email ?? ''}
             />
           </Field>
         </div>
