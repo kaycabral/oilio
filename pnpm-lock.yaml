@@ -20,8 +20,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1
       '@cbrl/design':
-        specifier: ^0.50.1
-        version: 0.50.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: ^0.51.0
+        version: 0.51.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@cbrl/env':
         specifier: ^0.1.1
         version: 0.1.1
@@ -30,7 +30,7 @@ importers:
         version: 0.1.0
       '@cbrl/next':
         specifier: ^0.5.2
-        version: 0.5.2(@cbrl/design@0.50.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@vercel/analytics@2.0.1(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(lucide-react@1.87.0(@types/react@19.3.3)(react@19.3.1))(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 0.5.2(@cbrl/design@0.51.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@vercel/analytics@2.0.1(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(lucide-react@1.87.0(@types/react@19.3.3)(react@19.3.1))(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@cbrl/supabase':
         specifier: ^0.3.0
         version: 0.3.0(@supabase/ssr@0.12.7(@supabase/supabase-js@2.119.2(@opentelemetry/api@1.10.0)))(@supabase/supabase-js@2.119.2(@opentelemetry/api@1.10.0))(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -542,8 +542,8 @@ packages:
     peerDependencies:
       '@commitlint/cli': '>=20'
 
-  '@cbrl/design@0.50.1':
-    resolution: {integrity: sha512-ln0zgfapUBMh4Nfg2nD6ESfrU7/0pURuredBffrLNi4pZZ/G03yYv3AVJn3Mby+vj5N0ltIcK38sPe5j1m5ElA==}
+  '@cbrl/design@0.51.0':
+    resolution: {integrity: sha512-eFw+ZX9VRiHnTtm3PpW5Pyg/W/BcQ2LkCNLIkZj74T4hGSeEsHZSnhRRUUVFkpxmwQo3hr1UEAF4xm9ouCJgFg==}
     peerDependencies:
       next-themes: ^0.4.0
       react: ^19.0.0
@@ -6687,7 +6687,7 @@ snapshots:
       '@commitlint/cli': 21.3.0(conventional-commits-parser@7.1.4)(typescript@6.0.3)
       '@commitlint/config-conventional': 21.2.4
 
-  '@cbrl/design@0.50.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@cbrl/design@0.51.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       class-variance-authority: 0.7.1
       clsx: 2.1.1
@@ -6730,12 +6730,12 @@ snapshots:
 
   '@cbrl/log@0.1.0': {}
 
-  '@cbrl/next@0.5.2(@cbrl/design@0.50.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@vercel/analytics@2.0.1(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(lucide-react@1.87.0(@types/react@19.3.3)(react@19.3.1))(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@cbrl/next@0.5.2(@cbrl/design@0.51.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@vercel/analytics@2.0.1(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(lucide-react@1.87.0(@types/react@19.3.3)(react@19.3.1))(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@cbrl/log': 0.1.0
       next: 16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     optionalDependencies:
-      '@cbrl/design': 0.50.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+      '@cbrl/design': 0.51.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@vercel/analytics': 2.0.1(next@16.4.6(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       lucide-react: 1.87.0(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1

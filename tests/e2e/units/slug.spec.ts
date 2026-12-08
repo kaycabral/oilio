@@ -1,7 +1,6 @@
 import { expect, test } from '../fixtures'
 import { createUnitViaWizard } from '../helpers/forms'
 import { fillStable } from '../helpers/hydration'
-import { rowAction } from '../helpers/list'
 import { enterUnitsAfterCreate, setActiveUnitCookie } from '../helpers/session'
 import { UnitsPage } from '../pages'
 
@@ -11,14 +10,8 @@ test.describe('Unidades — @/nome de usuário', () => {
 
     test('@ da unidade cadastrada é editável na página de detalhe', async ({ authedPage }) => {
       const units = new UnitsPage(authedPage)
-      await units.gotoList()
-      await rowAction(authedPage, /Unidade 1/, 'Editar')
-      await expect(authedPage).toHaveURL(/#settings\/units$/)
-      await expect(
-        authedPage
-          .getByRole('dialog', { name: 'Editar unidade' })
-          .getByRole('textbox', { name: 'Nome de usuário' }),
-      ).toHaveValue('unidade-1')
+      await units.gotoActive('Unidade 1')
+      await expect(units.field('Nome de usuário')).toHaveValue('unidade-1')
     })
 
     test('wizard auto-deriva o @ do nome, mostra preview do link e persiste', async ({
@@ -41,13 +34,8 @@ test.describe('Unidades — @/nome de usuário', () => {
       })
 
       await enterUnitsAfterCreate(authedPage)
-      await rowAction(authedPage, /Filial Centro Velho/, 'Editar')
-      await expect(authedPage).toHaveURL(/#settings\/units$/)
-      await expect(
-        authedPage
-          .getByRole('dialog', { name: 'Editar unidade' })
-          .getByRole('textbox', { name: 'Nome de usuário' }),
-      ).toHaveValue('filial-centro-velho')
+      await units.gotoActive('Filial Centro Velho')
+      await expect(units.field('Nome de usuário')).toHaveValue('filial-centro-velho')
     })
 
     test('wizard trava o Continuar do passo Identidade com @ inválido', async ({ authedPage }) => {

@@ -1,5 +1,7 @@
 'use client'
 
+import { UnitBillingTag } from '@/features/units/ui/UnitBillingTag'
+
 import { operatesCrossUnit } from '@/domain'
 import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
 import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
@@ -9,23 +11,26 @@ import {
   recentUnits,
   searchUnits,
   UNIT_MENU_INLINE_LIMIT,
+  type RecentUnits,
 } from '@/features/units/core/unit-switcher'
 import { UnitCreateDialog } from '@/features/units/ui/UnitCreateDialog'
-import { useRecentUnitIds } from '@/features/units/ui/use-recent-units'
+import { useRecentUnits } from '@/features/units/ui/use-recent-units'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import {
   Avatar,
   AvatarFallback,
-  DropdownMenuDrill,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   initials,
   SearchInput,
 } from '@cbrl/design'
-import { Lock, Plus, Store } from 'lucide-react'
+import { Plus, Store } from 'lucide-react'
 import { createContext, useContext, useState, useTransition, type ReactNode } from 'react'
 
 type OrgMenuActions = { openNewOrg: () => void; openNewUnit: () => void }
@@ -80,11 +85,23 @@ function isUnitDue(badge: UnitBillingBadge | undefined): boolean {
 export function UnitDueDot() {
   return (
     <span
-      className="bg-destructive size-2 shrink-0 rounded-full"
+      className="bg-destructive inline-block size-2 shrink-0 rounded-full"
       role="img"
       aria-label="Pagamento pendente"
     />
   )
+}
+
+/** @remarks Next to the business name: another unit of it has a pending payment. */
+export function OrgDueStatus() {
+  const { otherUnitDue } = useOrgUnitContext()
+  return otherUnitDue ? <UnitDueDot /> : null
+}
+
+/** @remarks Next to the active unit: its paid plan tag; nothing on the free plan. */
+export function UnitPlanStatus() {
+  const { activeBilling } = useOrgUnitContext()
+  return activeBilling === 'paid' ? <UnitBillingTag badge="paid" /> : null
 }
 
 export function useOrgUnitContext() {
@@ -99,6 +116,10 @@ export function useOrgUnitContext() {
     unitLabel: activeUnit?.name ?? 'Sem unidade',
     dueUnitIds,
     otherUnitDue: dueUnitIds.some((id) => id !== activeUnitId),
+    activeBilling:
+      membership.permissions.canManageBilling && activeUnitId
+        ? unitBilling?.[activeUnitId]
+        : undefined,
     canSwitchOrg: orgs.length >= 2,
     canSwitchUnit: !unitLocked && units.length >= 2,
   }
@@ -113,13 +134,13 @@ export function OrgUnitMenuItems() {
   const canCreateOrg = actions !== null && membership.permissions.canManageOperators
   const canCreateUnit = actions !== null && operatesCrossUnit(membership)
   const unitNeedsUpgrade = !unitsUnlimited && units.length > 0
-  const { recentIds, remember } = useRecentUnitIds(org.id)
+  const { recent, remember } = useRecentUnits(org.id)
 
   if (!canSwitchOrg && !canSwitchUnit && !canCreateOrg && !canCreateUnit) return null
 
   function onSelectUnit(unitId: string) {
     if (unitId === activeUnitId) return
-    remember(unitId)
+    remember(unitId, units, activeUnitId)
     startTransition(() => {
       void setActiveUnit(unitId)
     })
@@ -134,13 +155,35 @@ export function OrgUnitMenuItems() {
 
   return (
     <>
+      {canSwitchOrg ? (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger value={org.name}>Trocar negócio</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="min-w-56">
+            <DropdownMenuRadioGroup value={org.id} onValueChange={onSelectOrg}>
+              {orgs.map((t) => (
+                <DropdownMenuRadioItem key={t.id} value={t.id} disabled={pending}>
+                  <OrgAvatar orgId={t.id} name={t.name} size="sm" />
+                  <span className="truncate">{t.name}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      ) : null}
+      {canCreateOrg ? (
+        <DropdownMenuItem variant="highlight" onSelect={() => actions?.openNewOrg()}>
+          <Plus aria-hidden="true" />
+          Novo negócio
+        </DropdownMenuItem>
+      ) : null}
+      {canSwitchOrg || canCreateOrg ? <DropdownMenuSeparator /> : null}
       {canSwitchUnit || canCreateUnit ? (
         <>
           <DropdownMenuLabel>Unidades</DropdownMenuLabel>
           {units.length > 0 ? (
             <UnitChoices
               units={units}
-              recentIds={recentIds}
+              recent={recent}
               activeUnitId={activeUnitId}
               dueUnitIds={dueUnitIds}
               disabled={pending || !canSwitchUnit}
@@ -153,25 +196,6 @@ export function OrgUnitMenuItems() {
           <DropdownMenuSeparator />
         </>
       ) : null}
-      {canSwitchOrg ? (
-        <DropdownMenuDrill label="Trocar negócio" value={org.name}>
-          <DropdownMenuRadioGroup value={org.id} onValueChange={onSelectOrg}>
-            {orgs.map((t) => (
-              <DropdownMenuRadioItem key={t.id} value={t.id} disabled={pending}>
-                <OrgAvatar orgId={t.id} name={t.name} size="sm" />
-                <span className="truncate">{t.name}</span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuDrill>
-      ) : null}
-      {canCreateOrg ? (
-        <DropdownMenuItem variant="highlight" onSelect={() => actions?.openNewOrg()}>
-          <Plus aria-hidden="true" />
-          Novo negócio
-        </DropdownMenuItem>
-      ) : null}
-      {canSwitchOrg || canCreateOrg ? <DropdownMenuSeparator /> : null}
     </>
   )
 }
@@ -180,14 +204,14 @@ type MenuUnit = { id: string; name: string }
 
 function UnitChoices({
   units,
-  recentIds,
+  recent,
   activeUnitId,
   dueUnitIds,
   disabled,
   onSelect,
 }: {
   units: readonly MenuUnit[]
-  recentIds: readonly string[]
+  recent: RecentUnits
   activeUnitId: string | null
   dueUnitIds: readonly string[]
   disabled: boolean
@@ -195,7 +219,7 @@ function UnitChoices({
 }) {
   const [query, setQuery] = useState('')
   const compact = units.length > UNIT_MENU_INLINE_LIMIT
-  const shown = compact ? recentUnits(units, recentIds, activeUnitId) : units
+  const shown = compact ? recentUnits(units, recent, activeUnitId) : units
   const found = searchUnits(units, query)
   const radio = (list: readonly MenuUnit[]) => (
     <DropdownMenuRadioGroup value={activeUnitId ?? ''} onValueChange={onSelect}>
@@ -212,43 +236,39 @@ function UnitChoices({
   return (
     <>
       {radio(shown)}
-      <DropdownMenuDrill label="Todas as unidades" value={`${units.length} unidades`}>
-        <div className="p-1">
-          <SearchInput
-            aria-label="Buscar unidade"
-            placeholder="Buscar unidade"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onClear={() => setQuery('')}
-            clearLabel="Limpar busca"
-            onKeyDown={(event) => event.stopPropagation()}
-          />
-        </div>
-        {found.length > 0 ? (
-          radio(found)
-        ) : (
-          <DropdownMenuLabel className="text-muted-foreground font-normal">
-            Nenhuma unidade encontrada
-          </DropdownMenuLabel>
-        )}
-      </DropdownMenuDrill>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger value={`${units.length} unidades`}>
+          Todas as unidades
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className="min-w-64">
+          <div className="p-1">
+            <SearchInput
+              aria-label="Buscar unidade"
+              placeholder="Buscar unidade"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onClear={() => setQuery('')}
+              clearLabel="Limpar busca"
+              onKeyDown={(event) => event.stopPropagation()}
+            />
+          </div>
+          {found.length > 0 ? (
+            radio(found)
+          ) : (
+            <DropdownMenuLabel className="text-muted-foreground font-normal">
+              Nenhuma unidade encontrada
+            </DropdownMenuLabel>
+          )}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
     </>
   )
 }
 
 function NewUnitItem({ needsUpgrade, onOpen }: { needsUpgrade: boolean; onOpen: () => void }) {
   const { upgrade } = useUpgradeCheckout()
-  if (needsUpgrade) {
-    return (
-      <DropdownMenuItem variant="highlight" onSelect={upgrade}>
-        <Plus aria-hidden="true" />
-        Nova unidade
-        <Lock aria-hidden="true" className="text-muted-foreground ms-auto" />
-      </DropdownMenuItem>
-    )
-  }
   return (
-    <DropdownMenuItem variant="highlight" onSelect={onOpen}>
+    <DropdownMenuItem variant="highlight" onSelect={needsUpgrade ? upgrade : onOpen}>
       <Plus aria-hidden="true" />
       Nova unidade
     </DropdownMenuItem>

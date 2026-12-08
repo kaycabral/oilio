@@ -1,9 +1,12 @@
 import { membershipDocId } from '@/domain'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
-import { accountMenuTrigger, expectContextSwitch } from '../helpers/context-menu'
+import {
+  accountMenuTrigger,
+  expectContextSwitch,
+  openNewUnitFromMenu,
+} from '../helpers/context-menu'
 import { createUnitViaWizard } from '../helpers/forms'
-import { listItem } from '../helpers/list'
 import { oneUnit, twoUnits } from '../helpers/rest-json'
 import {
   seedClosedOrder as centralSeedClosedOrder,
@@ -182,10 +185,11 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       await authedPage.goto('/units')
       await expect(authedPage).toHaveURL(/#settings\/units$/)
       await expect(
-        authedPage.getByRole('dialog').getByRole('region', { name: 'Unidades' }),
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Unidade' }),
       ).toBeVisible()
 
-      await authedPage.getByRole('button', { name: '+ Nova unidade' }).click()
+      await authedPage.keyboard.press('Escape')
+      await openNewUnitFromMenu(authedPage)
       const dialog = authedPage.getByRole('dialog')
       await expect(dialog).toBeVisible()
       await dialog.getByRole('textbox', { name: /^Nome\*?$/ }).fill('Filial Centro Velho')
@@ -198,8 +202,6 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
         whatsapp: '11955554444',
       })
 
-      await expect(authedPage).toHaveURL(/#settings\/units$/)
-      await expect(listItem(authedPage, /Filial Centro Velho/)).toBeVisible()
       await expect(authedPage.getByLabel('Conta').getByText('Filial Centro Velho')).toBeVisible()
 
       const membershipId = membershipDocId(org.orgId, org.uid)

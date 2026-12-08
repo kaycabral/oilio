@@ -1,8 +1,8 @@
 'use client'
 
-import { useOrgMenuActions } from '@/components/org-unit-menu-items'
+import { OrgDueStatus, UnitPlanStatus, useOrgUnitContext } from '@/components/org-unit-menu-items'
+import { OrgUnitSettings } from '@/components/org-unit-settings'
 import { operatesCrossUnit } from '@/domain'
-import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import {
   loadBillingSection,
   loadImportSection,
@@ -37,10 +37,10 @@ import {
   TeamPanel,
 } from '@/features/settings/ui/section-panels'
 import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-context'
-import { UnitsSettings } from '@/features/units/ui/UnitsSettings'
+import { UnitSettings } from '@/features/units/ui/UnitSettings'
 import { signOutToLogin } from '@/shared/auth/sign-out'
 import { isFeatureEnabled } from '@/shared/flags'
-import { useCapability, useOrg } from '@/shared/org/org-context'
+import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
   PullToRefresh,
@@ -50,6 +50,7 @@ import {
   Skeleton,
   ThemeSetting,
   useHashSection,
+  useIsMobile,
   type SettingsDialogSection,
 } from '@cbrl/design'
 import {
@@ -119,7 +120,7 @@ type LoadedSection =
 type LoadOutcome = { ok: true; loaded: LoadedSection } | { ok: false; redirectTo: string }
 
 function isLoadedSection(key: SettingsModalKey): key is SettingsSectionKey {
-  return key !== 'account' && key !== 'appearance' && key !== 'units'
+  return key !== 'account' && key !== 'appearance' && key !== 'units' && key !== 'context'
 }
 
 async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
@@ -178,8 +179,9 @@ export function SettingsModal() {
   const router = useRouter()
   const orgContext = useOrg()
   const { membership, user } = orgContext
-  const orgActions = useOrgMenuActions()
   const units = useUnits()
+  const isMobile = useIsMobile()
+  const { orgId, orgName, unitLabel } = useOrgUnitContext()
   const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(() => {
     const app: SettingsDialogSection<SettingsModalKey>[] = visibleSettingsSections(membership, {
       notifications: isFeatureEnabled('notifications'),
@@ -187,17 +189,19 @@ export function SettingsModal() {
       key: s.key,
       label: s.label,
       icon: SECTION_ICONS[s.key],
-      group: BUSINESS_KEYS.has(s.key) ? 'business' : 'oilio',
+      group: s.key === 'billing' ? 'account' : 'oilio',
       keywords: s.keywords,
     }))
     if (units.visible) {
       const at = app.findIndex((s) => s.key === 'organizations') + 1
       app.splice(at, 0, UNITS_SECTION)
     }
-    const business = app.filter((s) => s.group === 'business')
-    const rest = app.filter((s) => s.group !== 'business')
-    return [ACCOUNT_SECTION, APPEARANCE_SECTION, ...business, ...rest]
-  }, [membership, units.visible])
+    const head = isMobile ? [CONTEXT_SECTION, ACCOUNT_SECTION] : [ACCOUNT_SECTION]
+    const billing = app.filter((s) => s.group === 'account')
+    const last = APP_TAIL.flatMap((key) => app.filter((s) => s.key === key))
+    const middle = app.filter((s) => s.group !== 'account' && !APP_TAIL.includes(s.key))
+    return [...head, ...billing, APPEARANCE_SECTION, ...middle, ...last]
+  }, [membership, units.visible, isMobile])
   const visibleKeys = useMemo(() => sections.map((s) => s.key), [sections])
   const { section, open, close } = useHashSection<SettingsModalKey>(
     HASH_SECTION_PREFIX,
@@ -275,23 +279,17 @@ export function SettingsModal() {
       sections={sections}
       value={section}
       onValueChange={open}
-      groupLabels={{ account: 'Conta', business: 'Negócio', oilio: 'App' }}
+      groupLabels={{ account: 'Conta', oilio: 'App' }}
       appearance="appearance"
-      workspaces={{
-        items: orgContext.orgs.map((o) => ({
-          id: o.id,
-          name: o.name,
-          description: user.email ?? undefined,
-        })),
-        current: orgContext.org.id,
-        onSelect: (id) => {
-          if (id !== orgContext.org.id) void orgContext.setActiveOrg(id).then(close)
-        },
-        onAdd:
-          orgActions !== null && membership.permissions.canManageOperators
-            ? () => orgActions.openNewOrg()
-            : undefined,
-        addLabel: 'Novo negócio',
+      account={{ name: user.displayName, secondary: user.email, avatarUrl: user.avatarUrl }}
+      context={{
+        name: orgName,
+        secondary: unitLabel,
+        shape: 'square',
+        colorSeed: orgId,
+        nameStatus: <OrgDueStatus />,
+        status: <UnitPlanStatus />,
+        section: 'context',
       }}
       signOut={{
         onSelect: () => {
@@ -311,14 +309,8 @@ export function SettingsModal() {
         />
       ) : null}
       {section === 'appearance' ? <AppearanceSettings /> : null}
-      {section === 'units' ? (
-        <UnitsSettings
-          units={units.list}
-          manage={units.manage}
-          onCreate={units.create}
-          billing={membership.permissions.canManageBilling ? orgContext.unitBilling : undefined}
-        />
-      ) : null}
+      {section === 'context' ? <OrgUnitSettings onSwitched={close} /> : null}
+      {section === 'units' ? <UnitSettings unit={units.active} manage={units.manage} /> : null}
       {isLoadedSection(section) ? (
         <AppSection section={section} loaded={loaded} reload={reload} />
       ) : null}
@@ -326,34 +318,32 @@ export function SettingsModal() {
   )
 }
 
-const BUSINESS_KEYS: ReadonlySet<SettingsModalKey> = new Set(['organizations', 'roles', 'import'])
+const CONTEXT_SECTION: SettingsDialogSection<SettingsModalKey> = {
+  key: 'context',
+  label: 'Negócio e unidade',
+  icon: Store,
+  group: 'account',
+  homeHidden: true,
+  keywords: ['negócio', 'unidade', 'trocar', 'filial', 'loja', 'empresa'],
+}
+
+const APP_TAIL: readonly SettingsModalKey[] = ['import', 'privacy']
 
 const UNITS_SECTION: SettingsDialogSection<SettingsModalKey> = {
   key: 'units',
-  label: 'Unidades',
+  label: 'Unidade',
   icon: Store,
-  group: 'business',
-  keywords: ['unidade', 'filial', 'loja'],
+  group: 'oilio',
+  keywords: ['unidade', 'filial', 'loja', 'endereço', 'horário', 'excluir'],
 }
 
 function useUnits() {
-  const { units, membership } = useOrg()
-  const orgActions = useOrgMenuActions()
-  const unitsUnlimited = useCapability('units.unlimited')
+  const { units, activeUnitId, membership } = useOrg()
   const manage = operatesCrossUnit(membership)
-  const canCreate = orgActions !== null && manage
-  const needsUpgrade = !unitsUnlimited && units.length > 0
-  const { upgrade } = useUpgradeCheckout()
   return {
-    list: units,
+    active: units.find((u) => u.id === activeUnitId) ?? null,
     visible: manage,
     manage,
-    create: canCreate
-      ? () => {
-          if (needsUpgrade) upgrade()
-          else orgActions.openNewUnit()
-        }
-      : null,
   }
 }
 

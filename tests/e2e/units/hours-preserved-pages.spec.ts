@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures'
-import { rowAction } from '../helpers/list'
+import { chooseUnit } from '../helpers/context-menu'
+import { UnitsPage } from '../pages'
 
 test.describe('Unidade — horários com páginas mantidas (#85)', () => {
   test.use({ orgInput: { unitCount: 2, hasBusinessHours: true } })
@@ -11,24 +12,19 @@ test.describe('Unidade — horários com páginas mantidas (#85)', () => {
     await expect(authedPage).toHaveURL(/\/select-unit$/)
     await authedPage.getByRole('button', { name: 'Unidade 1' }).click()
     await expect(authedPage).toHaveURL(/\/agenda$/)
-    await authedPage.goto('/orders#settings/units')
-    const editDialog = authedPage.getByRole('dialog', { name: 'Editar unidade' })
-    await rowAction(authedPage, 'Unidade 1', 'Editar')
-    await expect(editDialog).toBeVisible()
-    await expect(editDialog.getByRole('switch', { name: 'Segunda', exact: true })).toBeChecked()
 
-    await editDialog.getByRole('button', { name: 'Cancelar' }).click()
-    await expect(editDialog).toBeHidden()
-    await expect(authedPage).toHaveURL(/#settings\/units$/)
-    await rowAction(authedPage, 'Unidade 2', 'Editar')
-    await expect(editDialog).toBeVisible()
-    await expect(authedPage).toHaveURL(/#settings\/units$/)
-
-    const form = editDialog
-    const monday = form.getByRole('switch', { name: 'Segunda', exact: true })
+    const units = new UnitsPage(authedPage)
+    await units.gotoActive('Unidade 1')
+    const monday = units.section().getByRole('switch', { name: 'Segunda', exact: true })
     await expect(monday).toBeChecked()
 
-    await form
+    await authedPage.keyboard.press('Escape')
+    await chooseUnit(authedPage, 'Unidade 2')
+    await units.gotoActive('Unidade 2')
+    await expect(monday).toBeChecked()
+
+    await units
+      .section()
       .locator('label')
       .filter({ hasText: /^Segunda$/ })
       .click()

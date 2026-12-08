@@ -25,7 +25,7 @@ test.describe('Configurações modal (brief 0090)', { tag: '@critical' }, () => 
     for (const label of [
       'Conta',
       'Aparência',
-      'Dados do negócio',
+      'Negócio',
       'Equipe',
       'Cobrança',
       'Notificações',
