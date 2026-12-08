@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  CatalogPlanEntry,
-  countChoices,
-  defaultBranch,
-  type ExistingCatalog,
-  suggestAction,
-  suggestChoices,
-} from './catalog-review'
+import { CatalogPlanEntry, defaultBranch, importEverything, ReviewChoices } from './catalog-review'
 
 const service = (name: string, externalId = '20'): CatalogPlanEntry => ({
   entity: 'service',
@@ -37,82 +30,26 @@ const product = (overrides: Partial<Extract<CatalogPlanEntry, { entity: 'product
     ...overrides,
   }) satisfies CatalogPlanEntry
 
-const empty: ExistingCatalog = { categories: [], items: [], links: {} }
-
-const inUse: ExistingCatalog = {
-  categories: [{ id: 'cat-1', name: 'Cabelo' }],
-  items: [
-    { id: 'svc-1', kind: 'service', name: 'Corte  Cabelo', sku: null, gtin14: null },
-    { id: 'svc-2', kind: 'service', name: 'Barba', sku: null, gtin14: null },
-    { id: 'prd-1', kind: 'product', name: 'Pomada', sku: 'POM', gtin14: '07891234567895' },
-    { id: 'prd-2', kind: 'product', name: 'Shampoo', sku: 'SHA', gtin14: null },
-  ],
-  links: { 'service:99': 'svc-2' },
-}
-
-describe('suggestAction', () => {
-  it('creates everything into an empty catalog', () => {
-    expect(suggestAction(service('Corte'), empty)).toEqual({ action: 'create' })
-    expect(
-      suggestAction({ entity: 'category', externalId: '1', name: 'Cabelo', notes: [] }, empty),
-    ).toEqual({ action: 'create' })
-  })
-
-  it('links by name ignoring accents, case and spacing', () => {
-    expect(suggestAction(service('corte cabelo'), inUse)).toEqual({
-      action: 'link',
-      localId: 'svc-1',
-    })
-    expect(
-      suggestAction({ entity: 'category', externalId: '1', name: 'CABELO', notes: [] }, inUse),
-    ).toEqual({ action: 'link', localId: 'cat-1' })
-  })
-
-  it('follows the link of an earlier import first', () => {
-    expect(suggestAction(service('Outro nome', '99'), inUse)).toEqual({
-      action: 'link',
-      localId: 'svc-2',
-    })
-  })
-
-  it('ignores an earlier link whose item is gone', () => {
-    const gone = { ...inUse, links: { 'service:99': 'deleted' } }
-    expect(suggestAction(service('Hidratação', '99'), gone)).toEqual({ action: 'skip' })
-  })
-
-  it('matches a product by barcode, then by code, before the name', () => {
-    expect(suggestAction(product({ gtin14: '07891234567895', name: 'X' }), inUse)).toEqual({
-      action: 'link',
-      localId: 'prd-1',
-    })
-    expect(suggestAction(product({ sku: 'SHA', name: 'Y' }), inUse)).toEqual({
-      action: 'link',
-      localId: 'prd-2',
-    })
-  })
-
-  it('leaves out what has no match in a catalog already in use', () => {
-    expect(suggestAction(service('Hidratação'), inUse)).toEqual({ action: 'skip' })
-    expect(suggestAction(product({ name: 'Cera' }), inUse)).toEqual({ action: 'skip' })
-  })
-
-  it('never links across kinds', () => {
-    const onlyServices: ExistingCatalog = {
-      ...empty,
-      items: [{ id: 'svc-9', kind: 'service', name: 'Pomada Modeladora', sku: null, gtin14: null }],
-    }
-    expect(suggestAction(product(), onlyServices)).toEqual({ action: 'create' })
-  })
-})
-
-describe('suggestChoices and countChoices', () => {
-  it('carries entity and id with each suggestion and counts them', () => {
-    const choices = suggestChoices([service('Barba', '21'), service('Hidratação', '22')], inUse)
-    expect(choices).toEqual([
-      { entity: 'service', externalId: '21', action: 'link', localId: 'svc-2' },
-      { entity: 'service', externalId: '22', action: 'skip' },
+describe('importEverything', () => {
+  it('brings every item in as new, whatever the org already has', () => {
+    const choices = importEverything([
+      { entity: 'category', externalId: '9', name: 'Cabelo', notes: [] },
+      service('Corte'),
+      product(),
     ])
-    expect(countChoices(choices)).toEqual({ create: 0, link: 1, skip: 1 })
+    expect(choices).toEqual([
+      { entity: 'category', externalId: '9', action: 'create' },
+      { entity: 'service', externalId: '20', action: 'create' },
+      { entity: 'product', externalId: '30', action: 'create' },
+    ])
+    expect(ReviewChoices.safeParse(choices).success).toBe(true)
+  })
+
+  it('accepts no other action from the client', () => {
+    const linked = [{ entity: 'service', externalId: '20', action: 'link', localId: 'x' }]
+    const skipped = [{ entity: 'service', externalId: '20', action: 'skip' }]
+    expect(ReviewChoices.safeParse(linked).success).toBe(false)
+    expect(ReviewChoices.safeParse(skipped).success).toBe(false)
   })
 })
 
