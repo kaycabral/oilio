@@ -12,11 +12,7 @@ import { isFeatureEnabled } from '@/shared/flags'
 import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   AppShell as BaseAppShell,
-  initials,
   InstallApp,
   SidebarMenuButton,
   useCommandShortcut,
@@ -71,13 +67,7 @@ export function AppShell({
         footer={
           <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
         }
-        drawerFooter={
-          <DrawerAccountButton
-            name={user.name}
-            secondary={user.secondary}
-            avatarUrl={user.avatarUrl}
-          />
-        }
+        drawerFooter={<DrawerAccountButton />}
       >
         {switching ? <RouteSkeleton pathname={pathname} /> : children}
         <SettingsModal />
@@ -128,16 +118,8 @@ function SidebarUserMenu({
   )
 }
 
-function DrawerAccountButton({
-  name,
-  secondary,
-  avatarUrl,
-}: {
-  name: string | null
-  secondary: string | null
-  avatarUrl: string | null
-}) {
-  const { orgName, unitLabel, otherUnitDue } = useOrgUnitContext()
+function DrawerAccountButton() {
+  const { orgId, orgName, unitLabel, otherUnitDue } = useOrgUnitContext()
   const { setOpenMobile } = useSidebar()
   return (
     <button
@@ -149,12 +131,7 @@ function DrawerAccountButton({
         openSettings('account')
       }}
     >
-      <Avatar className="size-10 shrink-0">
-        {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-        <AvatarFallback className="text-base font-medium">
-          {initials(name, secondary)}
-        </AvatarFallback>
-      </Avatar>
+      <OrgAvatar orgId={orgId} name={orgName} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-ui truncate font-medium">{orgName}</span>
         <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
