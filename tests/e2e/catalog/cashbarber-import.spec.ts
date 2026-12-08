@@ -43,7 +43,7 @@ const PLAN = [
 ]
 
 test.describe('Importar catálogo do Cash Barber (#257)', () => {
-  test('revisa, associa o que já existe, cria o resto e traz o estoque da filial escolhida', async ({
+  test('importa tudo sem escolha por item e traz o estoque da filial escolhida', async ({
     org,
     authedPage,
   }) => {
@@ -80,18 +80,12 @@ test.describe('Importar catálogo do Cash Barber (#257)', () => {
     await dialog.getByRole('button', { name: 'Revisar' }).click()
 
     const review = authedPage.getByRole('dialog').last()
-    await expect(review.getByText('Revise o catálogo antes de importar')).toBeVisible()
-    await expect(review.getByText('Sem duração no Cash Barber: entra com 30 min')).toBeVisible()
+    await expect(review.getByText('Importar o catálogo do Cash Barber')).toBeVisible()
+    await expect(review.getByRole('combobox', { name: /O que fazer com/ })).toHaveCount(0)
     await expect(review.getByRole('button', { name: 'Importar', exact: true })).toBeDisabled()
-
-    await expect(review.getByRole('combobox', { name: 'O que fazer com Barba' })).toHaveText(
-      'Associar a Barba',
-    )
-    await review.getByRole('button', { name: /Criar os \d+ sem par/ }).click()
 
     await review.getByRole('combobox', { name: /filial/ }).click()
     await authedPage.getByRole('option', { name: 'Centro' }).click()
-    await expect(review.getByText('Estoque a conferir')).toBeVisible()
 
     await review.getByRole('button', { name: 'Importar', exact: true }).click()
     await expect(authedPage.getByText('Catálogo importado')).toBeVisible()
@@ -104,7 +98,7 @@ test.describe('Importar catálogo do Cash Barber (#257)', () => {
     )
     const barba = items.find((item) => item.id === barbaId)
     expect(barba?.price_cents).toBe(4000)
-    expect(items.filter((item) => item.name === 'Barba')).toHaveLength(1)
+    expect(items.filter((item) => item.name === 'Barba')).toHaveLength(2)
     const cera = items.find((item) => item.name === 'Cera Modeladora')
     expect(cera?.sku).toBe('CERA-1')
     expect(cera?.unit_stock).toEqual({ [unitId]: -2 })

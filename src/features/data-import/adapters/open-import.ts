@@ -4,7 +4,6 @@ import {
   CatalogImportSummary,
   CatalogPlanEntry,
   type CatalogBranch,
-  type ExistingCatalog,
 } from '@/features/data-import/core/catalog-review'
 import { sessionDb } from '@/shared/db/client'
 import { must } from '@/shared/db/query'
@@ -31,7 +30,6 @@ export type CatalogPreview = {
   importId: string
   branches: CatalogBranch[]
   plan: CatalogPlanEntry[]
-  existing: ExistingCatalog
 }
 
 export type OpenImport =
@@ -78,40 +76,11 @@ type ImportRow = {
 const COLUMNS = 'id, entity, status, plan, summary, details_done, details_total, failure'
 
 const Plan = z.array(CatalogPlanEntry)
-const LinkedEntity = z.enum(['category', 'service', 'product'])
-
-async function loadExistingCatalog(orgId: string): Promise<ExistingCatalog> {
-  const db = await sessionDb()
-  const [categories, items, links] = await Promise.all([
-    db.from('categories').select('id, name').eq('org_id', orgId).is('archived_at', null),
-    db
-      .from('catalog_items')
-      .select('id, kind, name, sku, gtin14')
-      .eq('org_id', orgId)
-      .is('archived_at', null),
-    db
-      .from('import_links')
-      .select('entity, external_id, local_id')
-      .eq('org_id', orgId)
-      .eq('source', 'cashbarber')
-      .in('entity', LinkedEntity.options),
-  ])
-  return {
-    categories: must(categories),
-    items: must(items).flatMap((item) =>
-      item.kind === 'service' || item.kind === 'product' ? [{ ...item, kind: item.kind }] : [],
-    ),
-    links: Object.fromEntries(
-      must(links).map((link) => [`${link.entity}:${link.external_id}`, link.local_id]),
-    ),
-  }
-}
-
 function entityOf(row: ImportRow): ImportEntity {
   return row.entity === 'catalog' ? 'catalog' : 'customers'
 }
 
-async function toCatalogPreview(orgId: string, row: ImportRow): Promise<CatalogPreview | null> {
+function toCatalogPreview(row: ImportRow): CatalogPreview | null {
   const plan = Plan.safeParse(row.plan)
   const summary = CatalogImportSummary.safeParse(row.summary)
   if (!plan.success || !summary.success) return null
@@ -121,11 +90,10 @@ async function toCatalogPreview(orgId: string, row: ImportRow): Promise<CatalogP
     importId: row.id,
     branches: summary.data.branches,
     plan: plan.data,
-    existing: await loadExistingCatalog(orgId),
   }
 }
 
-async function toOpenImport(orgId: string, row: ImportRow): Promise<OpenImport | null> {
+function toOpenImport(row: ImportRow): OpenImport | null {
   const entity = entityOf(row)
   if (row.status === 'reading') {
     return {
@@ -137,7 +105,7 @@ async function toOpenImport(orgId: string, row: ImportRow): Promise<OpenImport |
     }
   }
   if (row.status === 'preview') {
-    if (entity === 'catalog') return toCatalogPreview(orgId, row)
+    if (entity === 'catalog') return toCatalogPreview(row)
     const summary = Summary.safeParse(row.summary)
     return summary.success
       ? { status: 'preview', entity, importId: row.id, summary: summary.data }
@@ -165,7 +133,7 @@ export async function readImport(orgId: string, importId: string): Promise<OpenI
       .eq('id', importId)
       .maybeSingle(),
   )
-  return row ? toOpenImport(orgId, row) : null
+  return row ? toOpenImport(row) : null
 }
 
 export async function loadOpenImport(orgId: string): Promise<OpenImport | null> {
@@ -180,5 +148,5 @@ export async function loadOpenImport(orgId: string): Promise<OpenImport | null> 
       .limit(1)
       .maybeSingle(),
   )
-  return row ? toOpenImport(orgId, row) : null
+  return row ? toOpenImport(row) : null
 }
