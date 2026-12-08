@@ -1,11 +1,18 @@
 'use client'
 
+import {
+  loadAppointmentFormAction,
+  type AppointmentFormData,
+} from '@/features/agenda/adapters/appointment-form.action'
+import { ShellAppointmentDialog } from '@/features/agenda/ui/ShellAppointmentDialog'
 import { useQuotaGuard } from '@/features/billing/ui/QuotaGate'
 import { loadCatalogCreateFormAction } from '@/features/catalog/adapters/catalog-create-form.action'
 import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-catalog'
 import { CatalogItemDialog } from '@/features/catalog/ui/CatalogItemDialog'
 import { CategoryDialog } from '@/features/catalog/ui/CategoryDialog'
 import { CustomerDialog } from '@/features/customers/ui/CustomerDialog'
+import { loadPlanFormAction, type PlanFormData } from '@/features/plans/adapters/plan-form.action'
+import { PlanDialog } from '@/features/plans/ui/PlanDialog'
 import {
   loadSubscriptionFormAction,
   type SubscriptionFormData,
@@ -15,7 +22,8 @@ import { useRouter } from 'next/navigation'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
-export type ShellDialog = 'customer' | 'catalog-item' | 'category' | 'subscription'
+export type ShellDialog =
+  'customer' | 'catalog-item' | 'category' | 'subscription' | 'appointment' | 'plan'
 
 const ShellCreateContext = createContext<(dialog: ShellDialog) => void>(() => undefined)
 
@@ -69,11 +77,34 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
     })
   }
 
+  const [appointmentForm, setAppointmentForm] = useState<AppointmentFormData | null>(null)
+  const openAppointment = () => {
+    void loadAppointmentFormAction().then((form) => {
+      setAppointmentForm(form)
+      show('appointment')()
+    })
+  }
+
+  const guardPlan = useQuotaGuard('plans')
+  const [planForm, setPlanForm] = useState<PlanFormData | null>(null)
+  const openPlan = () => {
+    void loadPlanFormAction().then((form) => {
+      if (form.locked) {
+        toast.error('Planos fazem parte do plano Pro.')
+        return
+      }
+      setPlanForm(form)
+      show('plan')()
+    })
+  }
+
   const byDialog: Record<ShellDialog, () => void> = {
     customer: guardCustomer(show('customer')),
     'catalog-item': guardItem(openItem),
     category: guardCategory(show('category')),
     subscription: guardSubscription(openSubscription),
+    appointment: openAppointment,
+    plan: guardPlan(openPlan),
   }
   const openDialog = (dialog: ShellDialog) => byDialog[dialog]()
 
@@ -88,6 +119,12 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
       {children}
       {open === 'customer' ? <CustomerDialog key={key} open onOpenChange={onOpenChange} /> : null}
       {open === 'category' ? <CategoryDialog key={key} open onOpenChange={onOpenChange} /> : null}
+      {open === 'plan' && planForm ? (
+        <PlanDialog key={key} data={planForm} onOpenChange={onOpenChange} />
+      ) : null}
+      {open === 'appointment' && appointmentForm ? (
+        <ShellAppointmentDialog key={key} data={appointmentForm} onOpenChange={onOpenChange} />
+      ) : null}
       {open === 'subscription' && subscriptionForm ? (
         <SubscriptionDialog
           key={key}

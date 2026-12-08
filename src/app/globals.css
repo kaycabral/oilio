@@ -10,3 +10,13 @@
  *     --accent-foreground: oklch(0.99 0.003 210);
  *   }
  */
+
+/* Prototype (moves to @cbrl/design): sidebar shortcut hints show on hover only, like Claude. */
+[data-sidebar='menu-button'] [data-slot='kbd'] {
+  opacity: 0;
+  transition: opacity 150ms;
+}
+[data-sidebar='menu-button']:hover [data-slot='kbd'],
+[data-sidebar='menu-button']:focus-visible [data-slot='kbd'] {
+  opacity: 1;
+}

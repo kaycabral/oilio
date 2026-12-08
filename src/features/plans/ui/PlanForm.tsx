@@ -38,11 +38,14 @@ export function PlanForm({
   catalogItems,
   categories,
   formId,
+  onCreated,
 }: {
   plan?: SubscriptionPlan
   catalogItems: CatalogItem[]
   categories: Category[]
   formId?: string
+  /** Set when the form lives in a dialog: the plan is created without leaving the page. */
+  onCreated?: () => void
 }) {
   const uid = useId()
   const [pending, startTransition] = useTransition()
@@ -74,7 +77,11 @@ export function PlanForm({
     setError(null)
     startTransition(async () => {
       const res = plan ? await updatePlan(plan.id, formData) : await createPlan(formData)
-      if (!res.ok) setError(res.error)
+      if (!res.ok) {
+        setError(res.error)
+        return
+      }
+      onCreated?.()
     })
   }
 
@@ -87,6 +94,7 @@ export function PlanForm({
       onChange={refresh}
       className="flex flex-col gap-3"
     >
+      {onCreated ? <input type="hidden" name="stay" value="1" /> : null}
       {plan ? (
         <p className="bg-muted/40 text-muted-foreground rounded-md border border-dashed p-3 text-xs">
           Alterações valem só para novas assinaturas. Assinantes atuais mantêm o plano contratado —

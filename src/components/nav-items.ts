@@ -7,6 +7,7 @@ import type { NavItem, NavSection } from '@cbrl/design'
 import {
   BarChart3,
   CalendarDays,
+  CalendarPlus,
   CreditCard,
   LayoutDashboard,
   Lock,
@@ -237,11 +238,17 @@ export type NavRowAction = { label: string; icon: LucideIcon } & (
 export type NavRowExtra = { shortcut?: string; actions: NavRowAction[]; actionsLabel: string }
 
 const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
+  '/agenda': {
+    actions: [{ dialog: 'appointment', label: 'Novo agendamento', icon: CalendarPlus }],
+  },
   '/orders?status=open': {
     actions: [{ href: '/orders/new', label: 'Nova venda', icon: Receipt }],
   },
   '/subscriptions?status=open': {
     actions: [{ dialog: 'subscription', label: 'Nova assinatura', icon: CreditCard }],
+  },
+  '/plans': {
+    actions: [{ dialog: 'plan', label: 'Novo plano', icon: Repeat }],
   },
   '/customers': {
     actions: [{ dialog: 'customer', label: 'Novo cliente', icon: UserPlus }],

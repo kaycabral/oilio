@@ -22,7 +22,7 @@ function stop(e: React.SyntheticEvent): void {
 }
 
 const REVEAL =
-  'ms-auto opacity-0 transition-opacity group-hover/nav-row:opacity-100 group-focus-within/nav-row:opacity-100 data-[open=true]:opacity-100'
+  'ms-auto opacity-0 transition-opacity group-hover/nav-row:opacity-100 group-has-[:focus-visible]/nav-row:opacity-100 data-[open=true]:opacity-100'
 
 /** Prototype of the Claude sidebar hover: a shortcut hint, or a "+" (one action runs, several open a menu). */
 export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
@@ -70,6 +70,7 @@ export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
         align="start"
         className="min-w-44"
         onClick={(e) => e.stopPropagation()}
+        onCloseAutoFocus={(e) => e.preventDefault()}
       >
         {extra.actions.map((action) => (
           <DropdownMenuItem key={action.label} onSelect={() => go(action)}>
