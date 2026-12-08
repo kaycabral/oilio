@@ -1116,6 +1116,9 @@ isOneToOne: false
               "outcome": string,"role": string
             }[]
                            },
+"apply_catalog_import":
+{ Args: { "p_branch_id": string,"p_choices": Json,"p_import_id": string,"p_org_id": string }; Returns: Json
+                           },
 "apply_customer_import":
 { Args: { "p_import_id": string,"p_org_id": string }; Returns: Json
                            },
@@ -1279,6 +1282,9 @@ isOneToOne: false
                            },
 "set_member_units":
 { Args: { "p_membership_id": string,"p_org_id": string,"p_unit_ids": Json }; Returns: undefined
+                           },
+"start_catalog_import":
+{ Args: { "p_org_id": string,"p_session": string,"p_unit_id": string }; Returns: string
                            },
 "start_customer_import":
 { Args: { "p_home_unit_id"?: string,"p_org_id": string,"p_session": string }; Returns: string

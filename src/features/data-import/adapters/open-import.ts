@@ -1,5 +1,11 @@
 import 'server-only'
 
+import {
+  CatalogImportSummary,
+  CatalogPlanEntry,
+  type CatalogBranch,
+  type ExistingCatalog,
+} from '@/features/data-import/core/catalog-review'
 import { sessionDb } from '@/shared/db/client'
 import { must } from '@/shared/db/query'
 import { z } from 'zod'
@@ -17,10 +23,28 @@ export type CustomerImportSummary = {
 
 export type ImportFailure = 'session_expired' | 'unavailable' | 'expired'
 
+export type ImportEntity = 'customers' | 'catalog'
+
+export type CatalogPreview = {
+  status: 'preview'
+  entity: 'catalog'
+  importId: string
+  branches: CatalogBranch[]
+  plan: CatalogPlanEntry[]
+  existing: ExistingCatalog
+}
+
 export type OpenImport =
-  | { status: 'reading'; importId: string; done: number; total: number | null }
-  | { status: 'preview'; importId: string; summary: CustomerImportSummary }
-  | { status: 'failed'; importId: string; failure: ImportFailure }
+  | {
+      status: 'reading'
+      entity: ImportEntity
+      importId: string
+      done: number
+      total: number | null
+    }
+  | { status: 'preview'; entity: 'customers'; importId: string; summary: CustomerImportSummary }
+  | CatalogPreview
+  | { status: 'failed'; entity: ImportEntity; importId: string; failure: ImportFailure }
 
 const Summary = z.object({
   total: z.number(),
@@ -42,27 +66,88 @@ const Failure = z.enum(['session_expired', 'unavailable', 'expired'])
 
 type ImportRow = {
   id: string
+  entity: string
   status: string
+  plan: unknown
   summary: unknown
   details_done: number
   details_total: number | null
   failure: string | null
 }
 
-const COLUMNS = 'id, status, summary, details_done, details_total, failure'
+const COLUMNS = 'id, entity, status, plan, summary, details_done, details_total, failure'
 
-function toOpenImport(row: ImportRow): OpenImport | null {
+const Plan = z.array(CatalogPlanEntry)
+const LinkedEntity = z.enum(['category', 'service', 'product'])
+
+async function loadExistingCatalog(orgId: string): Promise<ExistingCatalog> {
+  const db = await sessionDb()
+  const [categories, items, links] = await Promise.all([
+    db.from('categories').select('id, name').eq('org_id', orgId).is('archived_at', null),
+    db
+      .from('catalog_items')
+      .select('id, kind, name, sku, gtin14')
+      .eq('org_id', orgId)
+      .is('archived_at', null),
+    db
+      .from('import_links')
+      .select('entity, external_id, local_id')
+      .eq('org_id', orgId)
+      .eq('source', 'cashbarber')
+      .in('entity', LinkedEntity.options),
+  ])
+  return {
+    categories: must(categories),
+    items: must(items).flatMap((item) =>
+      item.kind === 'service' || item.kind === 'product' ? [{ ...item, kind: item.kind }] : [],
+    ),
+    links: Object.fromEntries(
+      must(links).map((link) => [`${link.entity}:${link.external_id}`, link.local_id]),
+    ),
+  }
+}
+
+function entityOf(row: ImportRow): ImportEntity {
+  return row.entity === 'catalog' ? 'catalog' : 'customers'
+}
+
+async function toCatalogPreview(orgId: string, row: ImportRow): Promise<CatalogPreview | null> {
+  const plan = Plan.safeParse(row.plan)
+  const summary = CatalogImportSummary.safeParse(row.summary)
+  if (!plan.success || !summary.success) return null
+  return {
+    status: 'preview',
+    entity: 'catalog',
+    importId: row.id,
+    branches: summary.data.branches,
+    plan: plan.data,
+    existing: await loadExistingCatalog(orgId),
+  }
+}
+
+async function toOpenImport(orgId: string, row: ImportRow): Promise<OpenImport | null> {
+  const entity = entityOf(row)
   if (row.status === 'reading') {
-    return { status: 'reading', importId: row.id, done: row.details_done, total: row.details_total }
+    return {
+      status: 'reading',
+      entity,
+      importId: row.id,
+      done: row.details_done,
+      total: row.details_total,
+    }
   }
   if (row.status === 'preview') {
+    if (entity === 'catalog') return toCatalogPreview(orgId, row)
     const summary = Summary.safeParse(row.summary)
-    return summary.success ? { status: 'preview', importId: row.id, summary: summary.data } : null
+    return summary.success
+      ? { status: 'preview', entity, importId: row.id, summary: summary.data }
+      : null
   }
   if (row.status === 'failed') {
     const failure = Failure.safeParse(row.failure)
     return {
       status: 'failed',
+      entity,
       importId: row.id,
       failure: failure.success ? failure.data : 'unavailable',
     }
@@ -80,7 +165,7 @@ export async function readImport(orgId: string, importId: string): Promise<OpenI
       .eq('id', importId)
       .maybeSingle(),
   )
-  return row ? toOpenImport(row) : null
+  return row ? toOpenImport(orgId, row) : null
 }
 
 export async function loadOpenImport(orgId: string): Promise<OpenImport | null> {
@@ -95,5 +180,5 @@ export async function loadOpenImport(orgId: string): Promise<OpenImport | null> 
       .limit(1)
       .maybeSingle(),
   )
-  return row ? toOpenImport(row) : null
+  return row ? toOpenImport(orgId, row) : null
 }
