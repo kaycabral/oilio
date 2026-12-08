@@ -38,8 +38,8 @@ export function QuotaGate({ quota, children }: { quota: FreeQuota; children: Rea
       onClick={() => upgrade({ quota })}
       title={limit === undefined ? undefined : quotaReachedMessage(quota, limit)}
     >
-      <Lock aria-hidden />
       Assine o Pro para cadastrar mais
+      <Lock aria-hidden />
     </Button>
   )
 }
