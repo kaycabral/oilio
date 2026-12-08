@@ -61,7 +61,7 @@ export function AgendaBlockActions({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Fechar</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
             <Button
               variant="outline"
               onClick={() => remove(block)}

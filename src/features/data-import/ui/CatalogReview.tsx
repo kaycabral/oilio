@@ -141,10 +141,8 @@ export function CatalogReviewStep({
 
 export function CatalogAppliedStep({
   applied,
-  onClose,
 }: {
   applied: Extract<CatalogApplyState, { status: 'applied' }>
-  onClose: () => void
 }) {
   return (
     <>
@@ -158,11 +156,6 @@ export function CatalogAppliedStep({
           No Pro, importe de novo para trazer o restante.
         </p>
       ) : null}
-      <DialogFooter>
-        <Button type="button" onClick={onClose}>
-          Fechar
-        </Button>
-      </DialogFooter>
     </>
   )
 }

@@ -496,7 +496,7 @@ export function AppointmentDialog({
             onClick={handleClose}
             disabled={pending}
           >
-            Fechar
+            Cancelar
           </Button>
           <Button
             type="submit"

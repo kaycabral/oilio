@@ -205,21 +205,16 @@ function ReadonlyFooter({
   order,
   canCancel,
   onDone,
-  onClose,
 }: {
   order: Order
   canCancel: boolean
   onDone: () => void
-  onClose: () => void
 }) {
   return (
     <DialogFooter>
       {order.status === 'closed' && canCancel ? (
         <UndoClosePanel orderId={order.id} closedAt={order.closedAt} onDone={onDone} />
       ) : null}
-      <Button type="button" variant="outline" className="max-md:hidden" onClick={onClose}>
-        Fechar
-      </Button>
     </DialogFooter>
   )
 }
@@ -281,7 +276,7 @@ function OrderDialogFooter({
 }) {
   if (!editable) {
     return order ? (
-      <ReadonlyFooter order={order} canCancel={canCancel} onDone={onRefresh} onClose={close} />
+      <ReadonlyFooter order={order} canCancel={canCancel} onDone={onRefresh} />
     ) : null
   }
   const leading =

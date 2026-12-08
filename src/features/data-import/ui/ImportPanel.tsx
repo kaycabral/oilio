@@ -146,7 +146,7 @@ function readingLabel(job: ReadingImport): string {
   return `Buscando os endereços: ${job.done} de ${job.total} ${job.total === 1 ? 'lote' : 'lotes'}`
 }
 
-function ReadingStep({ job, onClose }: { job: ReadingImport; onClose: () => void }) {
+function ReadingStep({ job }: { job: ReadingImport }) {
   return (
     <>
       <DialogHeader>
@@ -159,11 +159,6 @@ function ReadingStep({ job, onClose }: { job: ReadingImport; onClose: () => void
         <Spinner />
         {readingLabel(job)}
       </p>
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          Fechar
-        </Button>
-      </DialogFooter>
     </>
   )
 }
@@ -187,7 +182,7 @@ function FailedStep({
       </DialogHeader>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Fechar
+          Cancelar
         </Button>
         <Button type="button" onClick={onRetry}>
           Tentar de novo
@@ -199,11 +194,9 @@ function FailedStep({
 
 function AppliedStep({
   applied,
-  onClose,
   onUpgrade,
 }: {
   applied: Extract<ImportApplyState, { status: 'applied' }>
-  onClose: () => void
   onUpgrade: (left: number) => void
 }) {
   return (
@@ -218,11 +211,6 @@ function AppliedStep({
       {applied.overQuota > 0 ? (
         <QuotaBanner left={applied.overQuota} onUpgrade={() => onUpgrade(applied.overQuota)} />
       ) : null}
-      <DialogFooter>
-        <Button type="button" onClick={onClose}>
-          Fechar
-        </Button>
-      </DialogFooter>
     </>
   )
 }
@@ -326,12 +314,12 @@ function CashBarberDialog({
   const [entity, setEntity] = useState<ImportEntity>('customers')
 
   if (applied.status === 'applied') {
-    return <AppliedStep applied={applied} onClose={onClose} onUpgrade={toUpgrade} />
+    return <AppliedStep applied={applied} onUpgrade={toUpgrade} />
   }
   if (catalogApplied.status === 'applied') {
-    return <CatalogAppliedStep applied={catalogApplied} onClose={onClose} />
+    return <CatalogAppliedStep applied={catalogApplied} />
   }
-  if (job?.status === 'reading') return <ReadingStep job={job} onClose={onClose} />
+  if (job?.status === 'reading') return <ReadingStep job={job} />
   if (job?.status === 'failed') {
     return (
       <FailedStep

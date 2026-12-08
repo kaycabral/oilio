@@ -35,7 +35,7 @@ export function RoutedEditorSheet({
       <DesignRoutedEditorSheet
         title={title}
         onClose={() => router.push(toRoute(closeHref))}
-        closeLabel="Fechar"
+        closeLabel="Cancelar"
         submit={{ label: submitLabel, form: formId, pending }}
       >
         {children}
