@@ -45,8 +45,8 @@ export function DialogModeSwitch({
 
 export function BlockReasonField() {
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor="block-reason" className="text-ui font-medium">
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="block-reason">
         Motivo <span className="text-muted-foreground font-normal">(opcional)</span>
       </Label>
       <Input
@@ -74,10 +74,8 @@ export function MemberOperationField({
     ? memberOperations.filter((p) => p.id === selfMemberOperationId)
     : memberOperations
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor="appointment-memberOperation" className="text-ui font-medium">
-        Profissional
-      </Label>
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="appointment-memberOperation">Profissional</Label>
       <Select
         name="memberOperationId"
         required

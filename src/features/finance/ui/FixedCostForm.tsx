@@ -81,10 +81,8 @@ function FixedCostDialog({
         <input type="hidden" name="unitId" value={unitId} />
         <input type="hidden" name="category" value={category} />
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={nameId} className="text-ui font-medium">
-            Nome
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={nameId}>Nome</Label>
           <Input
             id={nameId}
             name="name"
@@ -95,10 +93,8 @@ function FixedCostDialog({
           />
         </div>
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={amountId} className="text-ui font-medium">
-            Valor mensal (R$)
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={amountId}>Valor mensal (R$)</Label>
           <Input
             id={amountId}
             name="amount"
@@ -111,10 +107,8 @@ function FixedCostDialog({
           />
         </div>
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={categoryId} className="text-ui font-medium">
-            Categoria
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={categoryId}>Categoria</Label>
           <Select
             value={category}
             onValueChange={(v) => {

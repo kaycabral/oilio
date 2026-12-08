@@ -135,7 +135,7 @@ export function CommissionReport({
       </header>
 
       <form action={applyFilters} className="flex flex-wrap items-end gap-3">
-        <div className="text-ui flex flex-col gap-1">
+        <div className="text-ui flex flex-col gap-2">
           <Label htmlFor={fromId}>De</Label>
           <Input
             id={fromId}
@@ -146,7 +146,7 @@ export function CommissionReport({
             className="w-40"
           />
         </div>
-        <div className="text-ui flex flex-col gap-1">
+        <div className="text-ui flex flex-col gap-2">
           <Label htmlFor={toId}>Até</Label>
           <Input
             id={toId}
@@ -294,7 +294,7 @@ export function CommissionReport({
               como pagas com a data de hoje.
             </p>
           </div>
-          <div className="text-ui flex flex-col gap-1">
+          <div className="text-ui flex flex-col gap-2">
             <Label htmlFor={paymentProofId}>Comprovante (opcional)</Label>
             <Input
               id={paymentProofId}

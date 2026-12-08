@@ -71,10 +71,8 @@ export function PlanTimeScopeFieldset({
       </div>
       {restrictHours ? (
         <div className="grid grid-cols-2 gap-3 pb-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${uid}-plan-hourRangeStart`} className="text-xs font-medium">
-              Início
-            </Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`${uid}-plan-hourRangeStart`}>Início</Label>
             <Input
               id={`${uid}-plan-hourRangeStart`}
               name="hourRangeStart"
@@ -83,10 +81,8 @@ export function PlanTimeScopeFieldset({
               required
             />
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${uid}-plan-hourRangeEnd`} className="text-xs font-medium">
-              Fim
-            </Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`${uid}-plan-hourRangeEnd`}>Fim</Label>
             <Input
               id={`${uid}-plan-hourRangeEnd`}
               name="hourRangeEnd"
@@ -163,10 +159,8 @@ export function PlanBookingLimitsFieldset({
 
       {restrictBookingLimits ? (
         <div className="flex flex-col gap-3 pt-1">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${uid}-plan-maxPerDay`} className="text-xs font-medium">
-              Máximo por dia
-            </Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`${uid}-plan-maxPerDay`}>Máximo por dia</Label>
             <Input
               id={`${uid}-plan-maxPerDay`}
               name="maxPerDay"
@@ -181,10 +175,8 @@ export function PlanBookingLimitsFieldset({
               Tentar criar acima do limite abre modal de reagendamento.
             </span>
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${uid}-plan-maxConcurrent`} className="text-xs font-medium">
-              Máximo de futuros simultâneos
-            </Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`${uid}-plan-maxConcurrent`}>Máximo de futuros simultâneos</Label>
             <Input
               id={`${uid}-plan-maxConcurrent`}
               name="maxConcurrent"

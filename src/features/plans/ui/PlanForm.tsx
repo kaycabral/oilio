@@ -102,10 +102,8 @@ export function PlanForm({
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-plan-name`} className="text-ui font-medium">
-          Nome do plano
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${uid}-plan-name`}>Nome do plano</Label>
         <Input
           id={`${uid}-plan-name`}
           name="name"
@@ -115,10 +113,8 @@ export function PlanForm({
         />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${uid}-plan-description`} className="text-ui font-medium">
-          Descrição
-        </Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${uid}-plan-description`}>Descrição</Label>
         <Input
           id={`${uid}-plan-description`}
           name="description"
@@ -128,10 +124,8 @@ export function PlanForm({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-plan-priceCents`} className="text-ui font-medium">
-            Preço (R$)
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${uid}-plan-priceCents`}>Preço (R$)</Label>
           <Input
             id={`${uid}-plan-priceCents`}
             name="priceCents"
@@ -142,10 +136,8 @@ export function PlanForm({
             required
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={`${uid}-plan-billing-cycle`} className="text-ui font-medium">
-            Ciclo
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${uid}-plan-billing-cycle`}>Ciclo</Label>
           <Select name="billingCycle" defaultValue={plan?.billingCycle ?? 'monthly'} required>
             <SelectTrigger id={`${uid}-plan-billing-cycle`}>
               <SelectValue placeholder="Selecione…" />

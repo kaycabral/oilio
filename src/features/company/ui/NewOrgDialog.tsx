@@ -59,10 +59,8 @@ export function NewOrgDialog({
       submitLabel="Criar negócio"
     >
       <>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="new-org-name" className="text-ui font-medium">
-            Nome do negócio
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="new-org-name">Nome do negócio</Label>
           <Input
             id="new-org-name"
             name="name"
@@ -71,10 +69,8 @@ export function NewOrgDialog({
             placeholder="Barbearia do Bairro"
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="new-org-vertical" className="text-ui font-medium">
-            Segmento
-          </Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="new-org-vertical">Segmento</Label>
           <Select name="vertical" required>
             <SelectTrigger id="new-org-vertical">
               <SelectValue placeholder="Escolha o segmento" />

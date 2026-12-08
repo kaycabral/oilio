@@ -9,6 +9,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Kbd,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   useIsMobile,
 } from '@cbrl/design'
 import { Plus } from 'lucide-react'
@@ -21,6 +24,9 @@ function stop(e: React.SyntheticEvent): void {
   e.preventDefault()
   e.stopPropagation()
 }
+
+const NAV_TOOLTIP =
+  'dark:bg-[#303030] dark:text-foreground rounded-md px-2 py-[3px] text-[13px] [&>span:last-child]:hidden'
 
 const REVEAL =
   'ms-auto opacity-0 transition-opacity group-hover/nav-row:opacity-100 group-has-[:focus-visible]/nav-row:opacity-100 data-[open=true]:opacity-100'
@@ -62,11 +68,27 @@ export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
     </Button>
   )
 
-  if (extra.actions.length === 1 && single) return button(single.label, () => go(single))
+  const withTooltip = (label: string, trigger: React.ReactNode) => (
+    <Tooltip open={open ? false : undefined}>
+      <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4} className={NAV_TOOLTIP}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  )
+
+  if (extra.actions.length === 1 && single)
+    return withTooltip(
+      single.label,
+      button(single.label, () => go(single)),
+    )
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger asChild>{button(extra.actionsLabel)}</DropdownMenuTrigger>
+      {withTooltip(
+        extra.actionsLabel,
+        <DropdownMenuTrigger asChild>{button(extra.actionsLabel)}</DropdownMenuTrigger>,
+      )}
       <DropdownMenuContent
         side="right"
         align="start"

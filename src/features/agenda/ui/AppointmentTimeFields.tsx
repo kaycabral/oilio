@@ -32,10 +32,8 @@ function TimeSelect({
   emptyLabel: string
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={id} className="text-ui font-medium">
-        {label}
-      </Label>
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
       {field.options ? (
         <Select
           name={name}

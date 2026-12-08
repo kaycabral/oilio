@@ -45,7 +45,7 @@ export function CategoryDialog({
           <DialogTitle>Nova categoria</DialogTitle>
         </DialogHeader>
         <form action={onSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="category-name">Nome</Label>
             <Input
               id="category-name"

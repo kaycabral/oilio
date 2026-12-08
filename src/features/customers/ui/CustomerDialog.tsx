@@ -9,6 +9,7 @@ import {
   updateCustomer,
   updateCustomerProfile,
 } from '@/features/customers/adapters/customers.actions'
+import { birthDateToIso, isoToBirthDate, maskBirthDate } from '@/features/customers/core/birth-date'
 import { formatCustomerCpf, type CustomerProfile } from '@/features/customers/core/customer-profile'
 import { buildClientInviteWhatsapp } from '@/shared/invite/client-invite'
 import { useOrg } from '@/shared/org/org-context'
@@ -17,7 +18,6 @@ import { formatBrazilPhone, normalizeBrazilMobile } from '@cbrl/br/phone'
 import {
   Button,
   CreateDialog,
-  DateField,
   Field,
   FieldDescription,
   FieldError,
@@ -27,12 +27,6 @@ import {
 } from '@cbrl/design'
 import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
-
-function todayIso(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 export function CustomerDialog({
   open,
@@ -48,7 +42,8 @@ export function CustomerDialog({
   const isEdit = customer !== undefined
   const [name, setName] = useState(customer?.name ?? '')
   const [mobile, setMobile] = useState(customer?.mobile ? formatBrazilPhone(customer.mobile) : '')
-  const [birthDate, setBirthDate] = useState(customer?.birthDate ?? '')
+  const [birthText, setBirthText] = useState(isoToBirthDate(customer?.birthDate))
+  const birthDate = birthDateToIso(birthText) ?? ''
   const [error, setError] = useState<string | null>(null)
   const [formKey, setFormKey] = useState(0)
   const [pending, startTransition] = useTransition()
@@ -68,7 +63,7 @@ export function CustomerDialog({
   function reset(): void {
     setName(customer?.name ?? '')
     setMobile(customer?.mobile ? formatBrazilPhone(customer.mobile) : '')
-    setBirthDate(customer?.birthDate ?? '')
+    setBirthText(isoToBirthDate(customer?.birthDate))
     setError(null)
     setFormKey((k) => k + 1)
   }
@@ -245,13 +240,14 @@ export function CustomerDialog({
 
         <Field>
           <FieldLabel htmlFor={birthId}>Nascimento</FieldLabel>
-          <DateField
+          <Input
             id={birthId}
-            name="birthDate"
-            value={birthDate}
-            onValueChange={setBirthDate}
-            captionLayout="dropdown"
-            max={todayIso()}
+            autoComplete="off"
+            inputMode="numeric"
+            placeholder="DD/MM/AA"
+            maxLength={8}
+            value={birthText}
+            onChange={(e) => setBirthText(maskBirthDate(e.target.value))}
           />
         </Field>
       </div>

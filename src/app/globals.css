@@ -45,3 +45,8 @@
 [data-sidebar='menu-button'] [data-nav-row-action][aria-expanded='true'] {
   background-color: var(--nav-row-hover);
 }
+
+/* Prototype (moves to @cbrl/design): label → control is 8px everywhere, as in Claude. */
+[data-slot='field'][data-orientation='vertical'] {
+  row-gap: 0.5rem;
+}
