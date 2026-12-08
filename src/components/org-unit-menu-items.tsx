@@ -80,7 +80,7 @@ function isUnitDue(badge: UnitBillingBadge | undefined): boolean {
 export function UnitDueDot() {
   return (
     <span
-      className="bg-destructive size-2 shrink-0 rounded-full"
+      className="bg-destructive inline-block size-2 shrink-0 rounded-full"
       role="img"
       aria-label="Pagamento pendente"
     />
