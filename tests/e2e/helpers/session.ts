@@ -1231,7 +1231,7 @@ export async function seedProduct(
     active: true,
     archivedAt: null,
     sku,
-    stock,
+    unitStock: { [unitIds[0] ?? PLACEHOLDER_UNIT_ID]: stock },
     ...(opts.measureUnit ? { measureUnit: opts.measureUnit } : {}),
     gtin14: null,
     createdAt: now,
@@ -1290,7 +1290,7 @@ export async function seedCatalogItem(
           ...baseFields,
           kind: 'product',
           sku: opts.sku ?? null,
-          stock: opts.stock ?? 100,
+          unitStock: { [baseFields.unitIds[0] ?? PLACEHOLDER_UNIT_ID]: opts.stock ?? 100 },
           gtin14: null,
         }
   await seedCatalogItemDoc(orgId, id, doc)

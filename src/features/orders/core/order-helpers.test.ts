@@ -47,7 +47,7 @@ function product(over: Partial<CatalogProductItem> = {}): CatalogProductItem {
     priceCents: 3000,
     kind: 'product',
     sku: null,
-    stock: 10,
+    unitStock: { u1: 10 },
     gtin14: null,
     ...over,
   }

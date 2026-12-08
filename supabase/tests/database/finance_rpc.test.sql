@@ -1,6 +1,6 @@
 -- Order close / undo RPCs (20261201190000_finance_rpc.sql).
 BEGIN;
-SELECT plan(27);
+SELECT plan(29);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -33,11 +33,11 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
 INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES
   ('org-a', 'cust-c', 'client-c', now(), now());
 
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, stock, unit_ids, public_visible, created_at, updated_at) VALUES
-  ('org-a', 'prod-1', 'product', 'Pomada', 3000, 'visible', true, 10, '["unit-a"]', false, now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, unit_ids, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'prod-1', 'product', 'Pomada', 3000, 'visible', true, '{"unit-a":10}', '["unit-a"]', false, now(), now());
 
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, stock, measure_unit, unit_ids, public_visible, created_at, updated_at) VALUES
-  ('org-a', 'prod-sand', 'product', 'Areia média', 18000, 'visible', true, 10, 'm3', '["unit-a"]', false, now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, measure_unit, unit_ids, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'prod-sand', 'product', 'Areia média', 18000, 'visible', true, '{"unit-a":10}', 'm3', '["unit-a"]', false, now(), now());
 
 INSERT INTO public.subscriptions (org_id, id, unit_id, customer_id, status, billing_cycle, cancel_at_period_end, past_due_cycles, past_due_threshold, plan, current_period, created_at, updated_at) VALUES
   ('org-a', 'sub-c', 'unit-a', 'cust-c', 'active', 'monthly', false, 0, 3,
@@ -74,7 +74,7 @@ SELECT results_eq($$ SELECT attributed_member_name, amount_cents FROM public.com
   $$ VALUES ('Pro A'::text, 600::bigint) $$, 'percentage commission on the line total');
 SELECT results_eq($$ SELECT kind, amount_cents FROM public.cash_movements WHERE order_id = 'ord-1' $$,
   $$ VALUES ('sale'::text, 5500::bigint) $$, 'sale movement records the total');
-SELECT results_eq($$ SELECT stock FROM public.catalog_items WHERE id = 'prod-1' $$,
+SELECT results_eq($$ SELECT (unit_stock ->> 'unit-a')::numeric FROM public.catalog_items WHERE id = 'prod-1' $$,
   $$ VALUES (8::numeric) $$, 'product stock is decremented');
 SELECT results_eq($$ SELECT (current_period ->> 'consumed')::int FROM public.subscriptions WHERE id = 'sub-c' $$,
   $$ VALUES (2) $$, 'covered quantity is consumed from the subscription');
@@ -96,7 +96,7 @@ SELECT results_eq($$ SELECT status, closed_at IS NULL, payment_method IS NULL FR
 SELECT is_empty($$ SELECT id FROM public.commissions WHERE order_id = 'ord-1' $$, 'commissions are removed');
 SELECT results_eq($$ SELECT kind, amount_cents FROM public.cash_movements WHERE order_id = 'ord-1' ORDER BY direction $$,
   $$ VALUES ('sale'::text, 5500::bigint), ('sale_reversal'::text, 5500::bigint) $$, 'the sale is reversed');
-SELECT results_eq($$ SELECT stock, (SELECT (current_period ->> 'consumed')::int FROM public.subscriptions WHERE id = 'sub-c')
+SELECT results_eq($$ SELECT (unit_stock ->> 'unit-a')::numeric, (SELECT (current_period ->> 'consumed')::int FROM public.subscriptions WHERE id = 'sub-c')
   FROM public.catalog_items WHERE id = 'prod-1' $$,
   $$ VALUES (10::numeric, 1) $$, 'stock and subscription balance are restored');
 SELECT throws_ok($$ SELECT public.undo_close_order('org-a', 'ord-1') $$,
@@ -119,7 +119,7 @@ SELECT is(public.close_order('org-a', 'ord-sand', true, '{}', 'cash'), 1,
 SELECT results_eq($$ SELECT o.total_cents, c.amount_cents FROM public.orders o
   JOIN public.commissions c ON c.order_id = o.id WHERE o.id = 'ord-sand' $$,
   $$ VALUES (45000::bigint, 4500::bigint) $$, 'line total and commission use the decimal quantity');
-SELECT results_eq($$ SELECT stock FROM public.catalog_items WHERE id = 'prod-sand' $$,
+SELECT results_eq($$ SELECT (unit_stock ->> 'unit-a')::numeric FROM public.catalog_items WHERE id = 'prod-sand' $$,
   $$ VALUES (7.5::numeric) $$, 'stock drops by the exact decimal quantity');
 SELECT lives_ok($$ SELECT public.undo_close_order('org-a', 'ord-sand') $$, 'the decimal sale is undone');
 RESET ROLE;
@@ -142,6 +142,22 @@ SELECT results_eq($$ SELECT id, amount_cents, effective_to IS NULL FROM public.f
 SELECT throws_ok($$ SELECT public.supersede_fixed_cost('org-a', 'fc-1', 'fc-3', 1, '2026-09-01') $$,
   'P0001', 'fixed_cost_not_current', 'only the current period can be superseded');
 RESET ROLE;
+
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, unit_ids, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'prod-low', 'product', 'Cera', 2000, 'visible', true, '{"unit-a":1}', '["unit-a"]', false, now(), now());
+INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
+  ('org-a', 'ord-low', 'unit-a', NULL, 'open', 0, 0, 0, '[
+    {"id":"l1","kind":"product","refId":"prod-low","name":"Cera","quantity":3,"measureUnit":"un",
+     "unitPriceCents":2000,"commission":null,"attributedUserId":"owner-a","coverage":"sale"}
+  ]', now(), now());
+
+SELECT pg_temp.as_user('owner-a');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT public.close_order('org-a', 'ord-low', false, '{}', 'cash') $$,
+  'selling more than the counted stock never blocks the sale');
+RESET ROLE;
+SELECT results_eq($$ SELECT unit_stock FROM public.catalog_items WHERE id = 'prod-low' $$,
+  $$ VALUES ('{"unit-a":-2}'::jsonb) $$, 'stock goes negative in the order unit instead of hiding the gap');
 
 SELECT * FROM finish();
 ROLLBACK;

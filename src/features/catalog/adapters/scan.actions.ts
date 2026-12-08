@@ -1,5 +1,6 @@
 'use server'
 
+import { stockUnitFor, withStockAt } from '@/domain'
 import { insertCatalogItem, toCatalogItem } from '@/features/catalog/adapters/catalog-item-write'
 import { parseScanInput, placeholderName, type ScanResult } from '@/features/catalog/core/scan'
 import { lookupByGtin } from '@/product'
@@ -18,6 +19,7 @@ import { resolveBaseUrl } from '@/shared/site-url'
 import { logger } from '@cbrl/log'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
+import { z } from 'zod'
 
 const WELL_NAMED_SCORE = 75
 
@@ -76,10 +78,11 @@ export async function scanProductAction(
 
   try {
     const db = await sessionDb()
+    const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
     const existing = must(
       await db
         .from('catalog_items')
-        .select('id, name, stock')
+        .select('id, name, unit_stock, unit_ids')
         .eq('org_id', orgId)
         .eq('kind', 'product')
         .eq('gtin14', gtin14)
@@ -87,12 +90,14 @@ export async function scanProductAction(
     )[0]
 
     if (existing !== undefined) {
-      const stock = (existing.stock ?? 0) + quantity
+      const unitStock = UnitStock.parse(existing.unit_stock)
+      const stockUnitId = stockUnitFor(UnitIds.parse(existing.unit_ids), activeUnitId)
+      const stock = (unitStock[stockUnitId] ?? 0) + quantity
       must(
         await db
           .from('catalog_items')
           .update({
-            stock,
+            unit_stock: withStockAt(unitStock, stockUnitId, stock),
             ...(priceCents === null ? {} : { price_cents: priceCents, active: true }),
             updated_at: new Date().toISOString(),
           })
@@ -114,7 +119,6 @@ export async function scanProductAction(
 
     const quotaError = await assertFreeQuota(orgId, 'catalogItems')
     if (quotaError) return fail(quotaError)
-    const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
     const unitIds = activeUnitId !== null ? [activeUnitId] : await listUnitIds(orgId)
     if (unitIds.length === 0) return fail('Cadastre ao menos uma unidade antes de bipar produtos.')
 
@@ -136,7 +140,7 @@ export async function scanProductAction(
         priceVisibility: 'visible',
         active: priceCents !== null,
         sku: null,
-        stock: quantity,
+        unitStock: { [stockUnitFor(unitIds, activeUnitId)]: quantity },
         measureUnit: 'un',
         gtin14,
         archivedAt: null,
@@ -161,6 +165,9 @@ export async function scanProductAction(
     return fail(messageForCategory(classifyError(err)))
   }
 }
+
+const UnitStock = z.record(z.string(), z.number())
+const UnitIds = z.array(z.string())
 
 const GTIN14 = /^[0-9]{14}$/
 const MAX_REFRESH = 50
@@ -204,22 +211,29 @@ async function updateScannedItem(
   const orgId = r.ctx.membership.orgId
   try {
     const db = await sessionDb()
+    const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
     const item = must(
       await db
         .from('catalog_items')
-        .select('id, name, stock')
+        .select('id, name, unit_stock, unit_ids')
         .eq('org_id', orgId)
         .eq('kind', 'product')
         .eq('gtin14', gtin14)
         .limit(1),
     )[0]
     if (item === undefined) return { ok: false, error: 'Item não encontrado' }
-    const next = change({ name: item.name, stock: item.stock ?? 0 })
+    const unitStock = UnitStock.parse(item.unit_stock)
+    const stockUnitId = stockUnitFor(UnitIds.parse(item.unit_ids), activeUnitId)
+    const next = change({ name: item.name, stock: unitStock[stockUnitId] ?? 0 })
     if (typeof next === 'string') return { ok: false, error: next }
     must(
       await db
         .from('catalog_items')
-        .update({ name: next.name, stock: next.stock, updated_at: new Date().toISOString() })
+        .update({
+          name: next.name,
+          unit_stock: withStockAt(unitStock, stockUnitId, next.stock),
+          updated_at: new Date().toISOString(),
+        })
         .eq('org_id', orgId)
         .eq('id', item.id),
     )
@@ -242,13 +256,13 @@ export async function nameScannedItemAction(
   )
 }
 
-/** @remarks Undoes one unit of a mistaken scan (stock never below zero). */
+/** @remarks Undoes one unit of a mistaken scan in the active unit's count. */
 export async function undoScanAction(
   _previous: ScanRowResult | null,
   formData: FormData,
 ): Promise<ScanRowResult> {
   return updateScannedItem(formData, (current) => ({
     ...current,
-    stock: Math.max(0, current.stock - 1),
+    stock: current.stock - 1,
   }))
 }

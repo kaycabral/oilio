@@ -225,7 +225,7 @@ export async function seedDeposito(): Promise<void> {
       buildProductItem(p.id, ORG_ID, now, {
         name: p.name,
         priceCents: p.priceCents,
-        stock: p.stock,
+        unitStock: { [UNIT_ID]: p.stock },
         measureUnit: p.measureUnit,
         unitIds: [UNIT_ID],
       }),

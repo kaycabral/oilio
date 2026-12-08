@@ -218,7 +218,7 @@ export async function seedBarbearia(): Promise<void> {
     buildProductItem(PROD_POMADA, ORG_ID, now, {
       name: 'Pomada Modeladora',
       priceCents: 3500,
-      stock: 40,
+      unitStock: Object.fromEntries(allUnits.map((u) => [u, 40])),
       unitIds: allUnits,
     }),
     OWNER.uid,
@@ -227,7 +227,7 @@ export async function seedBarbearia(): Promise<void> {
     buildProductItem(PROD_SHAMPOO, ORG_ID, now, {
       name: 'Shampoo Premium',
       priceCents: 2800,
-      stock: 25,
+      unitStock: Object.fromEntries(allUnits.map((u) => [u, 25])),
       unitIds: allUnits,
     }),
     OWNER.uid,

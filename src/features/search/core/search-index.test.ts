@@ -39,7 +39,7 @@ function product(over: Partial<CatalogProductItem> = {}): CatalogProductItem {
     priceCents: 18000,
     kind: 'product',
     sku: 'ARE-01',
-    stock: 7.5,
+    unitStock: { u1: 7.5 },
     measureUnit: 'm3',
     gtin14: '07891234567890',
     ...over,
@@ -54,7 +54,11 @@ describe('catalogEntries', () => {
   })
 
   it('keeps a product sold by unit without a unit suffix', () => {
-    const [entry] = catalogEntries([product({ measureUnit: undefined, stock: 3 })], 'u1', true)
+    const [entry] = catalogEntries(
+      [product({ measureUnit: undefined, unitStock: { u1: 3 } })],
+      'u1',
+      true,
+    )
     expect(plain(entry?.detail)).toBe('R$ 180,00 · Estoque 3')
   })
 
@@ -69,7 +73,13 @@ describe('catalogEntries', () => {
 
   it('shows inactive and unpriced items to a catalog manager only', () => {
     const items = [
-      product({ id: 'x', active: false, priceCents: 0, measureUnit: undefined, stock: 2 }),
+      product({
+        id: 'x',
+        active: false,
+        priceCents: 0,
+        measureUnit: undefined,
+        unitStock: { u1: 2 },
+      }),
     ]
     expect(plain(catalogEntries(items, 'u1', true)[0]?.detail)).toBe(
       'Inativo · Sem preço · Estoque 2',

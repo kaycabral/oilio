@@ -89,7 +89,9 @@ export async function loadCatalogPage(rawParams: {
 
   const byKindAndCategory = filterCatalogItems(allItems, kindFilter, categoryFilter)
   const filtered = byKindAndCategory.filter(
-    (it) => matchesStatus(it, statusFilter) && matchesSearch(words, catalogSearchFields(it)),
+    (it) =>
+      matchesStatus(it, statusFilter, activeUnitId) &&
+      matchesSearch(words, catalogSearchFields(it)),
   )
   const items = await attachCanDelete(filtered, (id) =>
     catalogItemHasActiveReference(ctx.membership.orgId, id),

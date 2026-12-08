@@ -11,7 +11,7 @@ function kindFields(row: CatalogItemRow): Record<string, unknown> {
   if (row.kind === 'product') {
     return {
       sku: row.sku,
-      stock: row.stock,
+      unitStock: row.unit_stock,
       measureUnit: row.measure_unit,
       gtin14: row.gtin14,
       ...(row.reconciliation_pending === null
@@ -72,7 +72,7 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
       ...base,
       duration_minutes: null,
       sku: item.sku,
-      stock: item.stock,
+      unit_stock: toJsonValue(item.unitStock),
       measure_unit: measureUnitOf(item),
       gtin14: item.gtin14,
       reconciliation_pending: item.reconciliationPending ?? null,
@@ -84,7 +84,7 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
     ...base,
     duration_minutes: item.durationMinutes,
     sku: null,
-    stock: null,
+    unit_stock: {},
     measure_unit: DEFAULT_MEASURE_UNIT,
     gtin14: null,
     reconciliation_pending: null,
