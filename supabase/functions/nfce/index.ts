@@ -94,7 +94,7 @@ async function storeCertificate(
   })
   if (!allowed) return { ok: false, error: 'not_allowed' }
 
-  const certificate = await loadCertificate(decodeBase64(body.pfxBase64), body.password)
+  const certificate = await readCertificate(body.pfxBase64, body.password)
   const now = new Date()
   if (now > certificate.notAfter) return { ok: false, error: 'certificate_expired' }
 
@@ -321,7 +321,15 @@ async function loadSecretsCertificate(secrets: Secrets): Promise<Certificate> {
   if (!secrets.certificate || !secrets.password) {
     throw new CertificateError('certificate_missing')
   }
-  return await loadCertificate(decodeBase64(secrets.certificate), secrets.password)
+  return await readCertificate(secrets.certificate, secrets.password)
+}
+
+async function readCertificate(pfxBase64: string, password: string): Promise<Certificate> {
+  try {
+    return await loadCertificate(decodeBase64(pfxBase64), password)
+  } catch {
+    throw new CertificateError('certificate_invalid')
+  }
 }
 
 class RpcError extends Error {

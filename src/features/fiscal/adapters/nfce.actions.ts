@@ -37,7 +37,7 @@ async function invokeNfce(body: Record<string, unknown>): Promise<FunctionOutcom
   const result = await db.functions.invoke<unknown>('nfce', { body })
   if (isOutcome(result.data)) return result.data
   const context: unknown = result.error === null ? null : Reflect.get(result.error, 'context')
-  return (await outcomeOf(context)) ?? { ok: false, error: 'sefaz_unavailable' }
+  return (await outcomeOf(context)) ?? { ok: false, error: 'service_unavailable' }
 }
 
 function rpcCode(message: string): string {

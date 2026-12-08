@@ -98,6 +98,7 @@ const MESSAGES: Record<string, string> = {
   tax_regime_not_supported:
     'Por enquanto a emissão atende Simples Nacional e MEI. Fale com o suporte.',
   payment_method_missing: 'A comanda não tem forma de pagamento.',
+  certificate_invalid: 'Não foi possível abrir o certificado. Confira o arquivo .pfx e a senha.',
   certificate_missing: 'Envie o certificado digital A1 da unidade.',
   certificate_expired: 'O certificado digital está vencido.',
   certificate_cnpj_mismatch: 'O certificado não pertence ao CNPJ desta unidade.',
@@ -107,6 +108,7 @@ const MESSAGES: Record<string, string> = {
   document_not_authorized: 'Só uma nota autorizada pode ser cancelada.',
   pending_unresolved: 'A SEFAZ ainda não confirmou a nota anterior. Tente de novo em instantes.',
   sefaz_unavailable: 'A SEFAZ não respondeu. Tente de novo em instantes.',
+  service_unavailable: 'O emissor de notas está fora do ar. Tente de novo em instantes.',
 }
 
 export function nfceErrorMessage(error: string, sefazMessage?: string | null): string {
