@@ -1,14 +1,16 @@
 'use client'
 
 import { operatesCrossUnit } from '@/domain'
+import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
 import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import { searchUnits, UNIT_MENU_INLINE_LIMIT } from '@/features/units/core/unit-switcher'
+import { UnitBillingTag } from '@/features/units/ui/UnitBillingTag'
 import { useRecentUnits } from '@/features/units/ui/use-recent-units'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { GroupedList, GroupedListItem, SearchInput } from '@cbrl/design'
 import { Plus, Store } from 'lucide-react'
 import { useState, useTransition } from 'react'
-import { OrgAvatar, UnitDueDot, useOrgMenuActions, useOrgUnitContext } from './org-unit-menu-items'
+import { OrgAvatar, useOrgMenuActions, useOrgUnitContext } from './org-unit-menu-items'
 
 /**
  * Phones: the unit and business switcher inside Configurações (the drawer's
@@ -19,8 +21,11 @@ import { OrgAvatar, UnitDueDot, useOrgMenuActions, useOrgUnitContext } from './o
  * business lands on its own default unit.
  */
 export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
-  const { org, orgs, units, activeUnitId, membership, setActiveUnit, setActiveOrg } = useOrg()
-  const { canSwitchUnit, dueUnitIds } = useOrgUnitContext()
+  const { org, orgs, units, activeUnitId, membership, unitBilling, setActiveUnit, setActiveOrg } =
+    useOrg()
+  const { canSwitchUnit } = useOrgUnitContext()
+  const billingOf = (unitId: string) =>
+    membership.permissions.canManageBilling ? unitBilling?.[unitId] : undefined
   const actions = useOrgMenuActions()
   const [pending, startTransition] = useTransition()
   const [query, setQuery] = useState('')
@@ -99,7 +104,7 @@ export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
               icon={<Store />}
               aria-current={current || undefined}
               accessory={current ? 'check' : undefined}
-              value={dueUnitIds.includes(u.id) ? <UnitDueDot /> : undefined}
+              value={billingTag(billingOf(u.id))}
               disabled={pending || (!current && !canSwitchUnit)}
               onClick={() => onSelectUnit(u.id)}
             >
@@ -122,4 +127,8 @@ export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
       </GroupedList>
     </>
   )
+}
+
+function billingTag(badge: UnitBillingBadge | undefined) {
+  return badge ? <UnitBillingTag badge={badge} /> : undefined
 }

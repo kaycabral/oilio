@@ -50,7 +50,7 @@ describe('OrgUnitSettings', () => {
     render(<OrgUnitSettings onSwitched={onSwitched} />)
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Centro/ })).toHaveAttribute('aria-current', 'true')
-    expect(screen.getByRole('img', { name: 'Pagamento pendente' })).toBeInTheDocument()
+    expect(screen.getByText('Pendente')).toBeInTheDocument()
 
     await userEvent.setup().click(screen.getByRole('button', { name: /Aldeota/ }))
     expect(setActiveUnit).toHaveBeenCalledWith('u1')

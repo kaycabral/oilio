@@ -28,7 +28,12 @@ const UNITS = [
   ['coco', 'Cocó'],
   ['papicu', 'Papicu'],
   ['varjota', 'Varjota'],
-].map(([slug, name]) => ({ id: `seed-unit-rede-${slug}`, slug: `rede-${slug}`, name }))
+].map(([slug, name], i) => ({
+  id: `seed-unit-rede-${slug}`,
+  slug: `rede-${slug}`,
+  name,
+  mobile: `558599990000${i}`,
+}))
 
 const DUE_UNIT_ID = 'seed-unit-rede-coco'
 
@@ -52,6 +57,7 @@ export async function seedRedeVariasUnidades(): Promise<void> {
         agenda: agendaFixed(),
       }),
       OWNER.uid,
+      { mobile: unit.mobile },
     )
   }
 

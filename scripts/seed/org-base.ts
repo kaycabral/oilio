@@ -74,8 +74,16 @@ export async function seedOrgWithOwner(args: {
   await patchUserOrg(owner.uid, org.id, now)
 }
 
-export async function seedUnit(unit: StoredUnit, _actorId: string): Promise<void> {
-  must(await seedDb().from('units').insert(unitToRow(unit)))
+export async function seedUnit(
+  unit: StoredUnit,
+  _actorId: string,
+  contact?: { mobile: string },
+): Promise<void> {
+  must(
+    await seedDb()
+      .from('units')
+      .insert({ ...unitToRow(unit), mobile: contact?.mobile ?? null }),
+  )
 }
 
 export async function seedCategory(category: Category, _actorId: string): Promise<void> {

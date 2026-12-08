@@ -1,5 +1,7 @@
 'use client'
 
+import { UnitBillingTag } from '@/features/units/ui/UnitBillingTag'
+
 import { operatesCrossUnit } from '@/domain'
 import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
 import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
@@ -90,6 +92,17 @@ export function UnitDueDot() {
   )
 }
 
+/**
+ * @remarks Where the business and unit show in a tight spot: the red dot when
+ * another unit has a pending payment, otherwise the active unit's paid plan
+ * tag; nothing on the free plan.
+ */
+export function OrgUnitStatus() {
+  const { otherUnitDue, activeBilling } = useOrgUnitContext()
+  if (otherUnitDue) return <UnitDueDot />
+  return activeBilling === 'paid' ? <UnitBillingTag badge="paid" /> : null
+}
+
 export function useOrgUnitContext() {
   const { org, orgs, units, activeUnitId, unitLocked, membership, unitBilling } = useOrg()
   const activeUnit = units.find((u) => u.id === activeUnitId) ?? null
@@ -102,6 +115,10 @@ export function useOrgUnitContext() {
     unitLabel: activeUnit?.name ?? 'Sem unidade',
     dueUnitIds,
     otherUnitDue: dueUnitIds.some((id) => id !== activeUnitId),
+    activeBilling:
+      membership.permissions.canManageBilling && activeUnitId
+        ? unitBilling?.[activeUnitId]
+        : undefined,
     canSwitchOrg: orgs.length >= 2,
     canSwitchUnit: !unitLocked && units.length >= 2,
   }

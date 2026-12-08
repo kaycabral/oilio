@@ -27,7 +27,7 @@ import {
   OrgAvatar,
   OrgMenuProvider,
   OrgUnitMenuItems,
-  UnitDueDot,
+  OrgUnitStatus,
   useOrgUnitContext,
 } from './org-unit-menu-items'
 
@@ -92,7 +92,7 @@ function SidebarUserMenu({
   secondary: string | null
   avatarUrl: string | null
 }) {
-  const { orgId, orgName, unitLabel, otherUnitDue } = useOrgUnitContext()
+  const { orgId, orgName, unitLabel } = useOrgUnitContext()
   return (
     <UserMenu
       name={name}
@@ -108,7 +108,7 @@ function SidebarUserMenu({
             <span className="text-ui truncate font-medium">{orgName}</span>
             <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
               <span className="truncate">{unitLabel}</span>
-              {otherUnitDue ? <UnitDueDot /> : null}
+              <OrgUnitStatus />
             </span>
           </div>
           <ChevronsUpDown aria-hidden="true" className="text-muted-foreground ml-auto" />
@@ -119,7 +119,7 @@ function SidebarUserMenu({
 }
 
 function DrawerAccountButton() {
-  const { orgId, orgName, unitLabel, otherUnitDue } = useOrgUnitContext()
+  const { orgId, orgName, unitLabel } = useOrgUnitContext()
   const { setOpenMobile } = useSidebar()
   return (
     <button
@@ -136,7 +136,7 @@ function DrawerAccountButton() {
         <span className="text-ui truncate font-medium">{orgName}</span>
         <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
           <span className="truncate">{unitLabel}</span>
-          {otherUnitDue ? <UnitDueDot /> : null}
+          <OrgUnitStatus />
         </span>
       </span>
     </button>

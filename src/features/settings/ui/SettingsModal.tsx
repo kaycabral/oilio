@@ -1,9 +1,8 @@
 'use client'
 
-import { UnitDueDot, useOrgMenuActions, useOrgUnitContext } from '@/components/org-unit-menu-items'
+import { OrgUnitStatus, useOrgUnitContext } from '@/components/org-unit-menu-items'
 import { OrgUnitSettings } from '@/components/org-unit-settings'
 import { operatesCrossUnit } from '@/domain'
-import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import {
   loadBillingSection,
   loadImportSection,
@@ -38,10 +37,10 @@ import {
   TeamPanel,
 } from '@/features/settings/ui/section-panels'
 import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-context'
-import { UnitsSettings } from '@/features/units/ui/UnitsSettings'
+import { UnitSettings } from '@/features/units/ui/UnitSettings'
 import { signOutToLogin } from '@/shared/auth/sign-out'
 import { isFeatureEnabled } from '@/shared/flags'
-import { useCapability, useOrg } from '@/shared/org/org-context'
+import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
   PullToRefresh,
@@ -182,7 +181,7 @@ export function SettingsModal() {
   const { membership, user } = orgContext
   const units = useUnits()
   const isMobile = useIsMobile()
-  const { orgId, orgName, unitLabel, otherUnitDue } = useOrgUnitContext()
+  const { orgId, orgName, unitLabel } = useOrgUnitContext()
   const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(() => {
     const app: SettingsDialogSection<SettingsModalKey>[] = visibleSettingsSections(membership, {
       notifications: isFeatureEnabled('notifications'),
@@ -287,7 +286,7 @@ export function SettingsModal() {
         secondary: unitLabel,
         shape: 'square',
         colorSeed: orgId,
-        status: otherUnitDue ? <UnitDueDot /> : undefined,
+        status: <OrgUnitStatus />,
         section: 'context',
       }}
       signOut={{
@@ -309,14 +308,7 @@ export function SettingsModal() {
       ) : null}
       {section === 'appearance' ? <AppearanceSettings /> : null}
       {section === 'context' ? <OrgUnitSettings onSwitched={close} /> : null}
-      {section === 'units' ? (
-        <UnitsSettings
-          units={units.list}
-          manage={units.manage}
-          onCreate={units.create}
-          billing={membership.permissions.canManageBilling ? orgContext.unitBilling : undefined}
-        />
-      ) : null}
+      {section === 'units' ? <UnitSettings unit={units.active} manage={units.manage} /> : null}
       {isLoadedSection(section) ? (
         <AppSection section={section} loaded={loaded} reload={reload} />
       ) : null}
@@ -337,30 +329,19 @@ const BUSINESS_KEYS: ReadonlySet<SettingsModalKey> = new Set(['organizations', '
 
 const UNITS_SECTION: SettingsDialogSection<SettingsModalKey> = {
   key: 'units',
-  label: 'Unidades',
+  label: 'Unidade',
   icon: Store,
   group: 'business',
-  keywords: ['unidade', 'filial', 'loja'],
+  keywords: ['unidade', 'filial', 'loja', 'endereço', 'horário', 'excluir'],
 }
 
 function useUnits() {
-  const { units, membership } = useOrg()
-  const orgActions = useOrgMenuActions()
-  const unitsUnlimited = useCapability('units.unlimited')
+  const { units, activeUnitId, membership } = useOrg()
   const manage = operatesCrossUnit(membership)
-  const canCreate = orgActions !== null && manage
-  const needsUpgrade = !unitsUnlimited && units.length > 0
-  const { upgrade } = useUpgradeCheckout()
   return {
-    list: units,
+    active: units.find((u) => u.id === activeUnitId) ?? null,
     visible: manage,
     manage,
-    create: canCreate
-      ? () => {
-          if (needsUpgrade) upgrade()
-          else orgActions.openNewUnit()
-        }
-      : null,
   }
 }
 

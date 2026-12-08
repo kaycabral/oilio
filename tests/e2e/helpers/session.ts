@@ -1803,7 +1803,7 @@ export async function enterUnitsAfterCreate(page: Page): Promise<void> {
   await expect(
     page
       .getByRole('dialog')
-      .getByRole('region', { name: 'Unidades' })
+      .getByRole('region', { name: 'Unidade' })
       .or(page.getByText('Escolha a unidade')),
   ).toBeVisible()
   if (/\/select-unit$/.test(new URL(page.url()).pathname)) {
@@ -1815,7 +1815,7 @@ export async function enterUnitsAfterCreate(page: Page): Promise<void> {
     await page.goto('/orders#settings/units')
   }
   await expect(page).toHaveURL(/#settings\/units$/)
-  await expect(page.getByRole('dialog').getByRole('region', { name: 'Unidades' })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('region', { name: 'Unidade' })).toBeVisible()
 }
 
 export async function seedProductBase(opts: {
