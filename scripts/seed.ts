@@ -13,6 +13,8 @@
 //   • Studio Ana Informal + Ana Fiscal ME — the informal vs formalized fiscal pair.
 //   • Depósito São José — Zé Owner's building-materials store: measure units
 //                          and open sales in every quote state (#226).
+//   • Rede Corte Fino   — Zé Owner's chain with eight units (switcher search)
+//                          and one unit past due (red dot).
 //   • Zé Tattoo Studio  — Zé Owner's second business (two units), so the
 //                          account menu's org and unit switcher has both levels.
 //
@@ -26,6 +28,7 @@ import { seedCbrl } from './seed/cbrl'
 import { seedDeposito } from './seed/deposito'
 import { seedFormalizacao } from './seed/formalizacao'
 import { seedComercio, seedPizzaria } from './seed/pizzaria-comercio'
+import { seedRedeVariasUnidades } from './seed/rede-varias-unidades'
 import { resetDatabase } from './seed/reset'
 import { seedZeSegundoNegocio } from './seed/ze-segundo-negocio'
 
@@ -38,6 +41,9 @@ async function main(): Promise<void> {
 
   console.log("▸ seeding Zé Tattoo Studio (Zé Owner's second business)…")
   await seedZeSegundoNegocio()
+
+  console.log("▸ seeding Rede Corte Fino (Zé Owner's 8-unit chain, one unit past due)…")
+  await seedRedeVariasUnidades()
 
   console.log("▸ seeding Depósito São José (Zé Owner's building-materials store, quotes)…")
   await seedDeposito()
@@ -57,11 +63,11 @@ async function main(): Promise<void> {
   console.log(
     [
       '',
-      '✓ seed complete — 8 orgs.',
+      '✓ seed complete — 9 orgs.',
       '  Login (local stack only, ENABLE_TEST_AUTH=true): POST /api/e2e-signin with one',
       '  of the emails below and password "oilio-local-dev" (see README § Scripts).',
       '  Each maps to a fixed seeded uid:',
-      '    • dev@cbrl.local        — Zé Owner (Barbearia + Tattoo + Depósito, owner)',
+      '    • dev@cbrl.local        — Zé Owner (Barbearia + Tattoo + Depósito + Rede, owner)',
       '    • ze.pro@cbrl.local     — Zé Barbeiro (member operator)',
       '    • recep@cbrl.local      — Paula (receptionist)',
       '    • cliente@cbrl.local    — Cliente Demo (customer)',

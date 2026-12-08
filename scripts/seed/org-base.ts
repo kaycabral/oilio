@@ -118,8 +118,9 @@ export async function seedOrgBilling(args: {
   unitIds: readonly string[]
   actorId: string
   now: string
+  dueUnitIds?: readonly string[]
 }): Promise<void> {
-  const { orgId, orgName, tier, billingCycle, unitIds, now } = args
+  const { orgId, orgName, tier, billingCycle, unitIds, now, dueUnitIds = [] } = args
 
   const live = hasStripeTestKey()
     ? await activateBillingViaStripe({ orgId, orgName, tier, cycle: billingCycle, unitQuantity: 1 })
@@ -134,12 +135,12 @@ export async function seedOrgBilling(args: {
             orgId,
             unitId,
             tier,
-            status: 'active',
+            status: dueUnitIds.includes(unitId) ? 'past_due' : 'active',
             billingCycle: live?.billingCycle ?? billingCycle,
             stripeSubscriptionId: i === 0 ? (live?.stripeSubscriptionId ?? null) : null,
             currentPeriodEnd: live?.currentPeriodEnd ?? null,
             cancelAtPeriodEnd: false,
-            paymentDueSince: null,
+            paymentDueSince: dueUnitIds.includes(unitId) ? now : null,
             createdAt: now,
             updatedAt: now,
           }),
