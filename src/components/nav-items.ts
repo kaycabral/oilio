@@ -7,16 +7,20 @@ import {
   BarChart3,
   CalendarDays,
   CreditCard,
+  Handshake,
   LayoutDashboard,
   Lock,
+  Package,
   PackageOpen,
   PackagePlus,
   Receipt,
   Repeat,
   ScanBarcode,
+  Tag,
   Target,
   Users,
   Wallet,
+  type LucideIcon,
 } from 'lucide-react'
 
 type NavCapability =
@@ -224,4 +228,31 @@ export function getSearchShortcuts(
       canSeeItem(membership, signals, item) &&
       (item.requiresTier === undefined || tierHasCapability(tier, item.requiresTier)),
   ).map(({ requires: _r, requiresTier: _t, requiresFlag: _f, requiresOrg: _o, ...item }) => item)
+}
+
+export type NavRowAction = { href: string; label: string; icon: LucideIcon }
+export type NavRowExtra = { shortcut?: string; actions: NavRowAction[]; actionsLabel: string }
+
+const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
+  '/orders?status=open': {
+    actions: [{ href: '/orders/new', label: 'Nova venda', icon: Receipt }],
+  },
+  '/subscriptions?status=open': {
+    actions: [{ href: '/subscriptions/new', label: 'Nova assinatura', icon: CreditCard }],
+  },
+  '/catalog': {
+    actions: [
+      { href: '/catalog?new=service', label: 'Serviço', icon: Handshake },
+      { href: '/catalog?new=product', label: 'Produto', icon: Package },
+      { href: '/catalog?tab=categories&newCategory=1', label: 'Categoria', icon: Tag },
+    ],
+  },
+  '/plans': {
+    actions: [{ href: '/plans/new', label: 'Novo plano', icon: Repeat }],
+  },
+}
+
+export function navRowExtra(item: NavItem): NavRowExtra | undefined {
+  const found = NAV_ROW_EXTRAS[item.href]
+  return found ? { ...found, actionsLabel: `Novo em ${item.label}` } : undefined
 }

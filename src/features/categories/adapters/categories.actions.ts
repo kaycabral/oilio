@@ -73,6 +73,7 @@ export async function createCategory(formData: FormData): Promise<CategoryMutati
   })
   if (!created.ok) return { ok: false, error: created.error }
   revalidatePath('/categories')
+  revalidatePath('/catalog')
   return { ok: true }
 }
 

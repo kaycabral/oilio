@@ -22,7 +22,8 @@ import { ChevronsUpDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
-import { getNavSections, getSearchShortcuts } from './nav-items'
+import { getNavSections, getSearchShortcuts, navRowExtra } from './nav-items'
+import { NavRowExtras } from './nav-row-extras'
 import {
   OrgAvatar,
   OrgDueStatus,
@@ -59,8 +60,9 @@ export function AppShell({
         sections={sections}
         pathname={pathname}
         renderNavLink={(item, { onNavigate, children: content }) => (
-          <Link href={toRoute(item.href)} onClick={onNavigate}>
+          <Link href={toRoute(item.href)} onClick={onNavigate} className="group/nav-row">
             {content}
+            <NavRowExtras extra={navRowExtra(item)} />
           </Link>
         )}
         notice={banner}

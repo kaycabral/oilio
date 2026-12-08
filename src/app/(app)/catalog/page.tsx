@@ -1,6 +1,5 @@
 import { loadCatalogPage } from '@/features/catalog/adapters/load-catalog'
 import { CatalogList } from '@/features/catalog/ui/CatalogList'
-import { CategoryManager } from '@/features/catalog/ui/CategoryManager'
 import { Main } from '@cbrl/design'
 import { connection } from 'next/server'
 
@@ -14,6 +13,8 @@ export default async function CatalogPage({
     q?: string
     new?: string
     edit?: string
+    tab?: string
+    newCategory?: string
   }>
 }) {
   await connection()
@@ -38,6 +39,8 @@ export default async function CatalogPage({
   return (
     <Main width="default">
       <CatalogList
+        initialTab={params.tab === 'categories' ? 'categories' : 'items'}
+        openNewCategory={params.newCategory === '1'}
         items={items}
         categoryLabelById={categoryLabelById}
         categories={categories}
@@ -53,10 +56,6 @@ export default async function CatalogPage({
         openCreate={openCreate}
         editItem={editItem}
       />
-
-      {state !== 'empty' ? (
-        <CategoryManager categories={categories} canManage={canManage} canDelete={canDelete} />
-      ) : null}
     </Main>
   )
 }

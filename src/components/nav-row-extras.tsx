@@ -1,0 +1,80 @@
+'use client'
+
+import { toRoute } from '@/shared/routes'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Kbd,
+  useIsMobile,
+} from '@cbrl/design'
+import { Plus } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import type { NavRowAction, NavRowExtra } from './nav-items'
+
+function stop(e: React.SyntheticEvent): void {
+  e.preventDefault()
+  e.stopPropagation()
+}
+
+const REVEAL =
+  'ms-auto opacity-0 transition-opacity group-hover/nav-row:opacity-100 group-focus-within/nav-row:opacity-100 data-[open=true]:opacity-100'
+
+/** Prototype of the Claude sidebar hover: a shortcut hint, or a "+" (one action runs, several open a menu). */
+export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
+  const isMobile = useIsMobile()
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  if (!extra || isMobile) return null
+
+  if (extra.actions.length === 0) {
+    return extra.shortcut ? (
+      <Kbd aria-hidden className={REVEAL}>
+        {extra.shortcut}
+      </Kbd>
+    ) : null
+  }
+
+  const go = (action: NavRowAction) => router.push(toRoute(action.href))
+  const [single] = extra.actions
+  const button = (label: string, onClick?: (e: React.MouseEvent) => void) => (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      data-open={open}
+      className={`${REVEAL} -me-1 size-6 [&_svg]:size-4`}
+      onClick={(e) => {
+        stop(e)
+        onClick?.(e)
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <Plus />
+    </Button>
+  )
+
+  if (extra.actions.length === 1 && single) return button(single.label, () => go(single))
+
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>{button(extra.actionsLabel)}</DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="right"
+        align="start"
+        className="min-w-44"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {extra.actions.map((action) => (
+          <DropdownMenuItem key={action.href} onSelect={() => go(action)}>
+            <action.icon aria-hidden />
+            {action.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
