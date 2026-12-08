@@ -1,6 +1,7 @@
 import { expect, test } from '../fixtures'
-import { chooseOption, chooseOptionByIndex } from '../helpers/select'
+import { chooseOption } from '../helpers/select'
 import { seedCustomer, seedSubscriptionPlan } from '../helpers/session'
+import { createSubscriptionViaDialog } from '../helpers/subscription-dialog'
 
 test.describe('Subscriptions — troca de plano (AC-07)', { tag: '@critical' }, () => {
   test('editar plano não retroage no assinante + nota de UX; trocar plano move', async ({
@@ -14,10 +15,7 @@ test.describe('Subscriptions — troca de plano (AC-07)', { tag: '@critical' }, 
     await seedSubscriptionPlan(org.orgId, { name: planB, priceCents: 25000 })
     await seedCustomer(org.orgId)
 
-    await authedPage.goto('/subscriptions/new')
-    await chooseOptionByIndex(authedPage, 'Cliente', 0)
-    await chooseOption(authedPage, 'Plano', new RegExp(planA))
-    await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
+    await createSubscriptionViaDialog(authedPage, { plan: new RegExp(planA) })
     await expect(authedPage).toHaveURL(/\/subscriptions\/(?!new)[^/]+$/, { timeout: 10000 })
     const subUrl = authedPage.url()
     await expect(authedPage.getByRole('group', { name: 'Plano atual', exact: true })).toContainText(

@@ -62,7 +62,12 @@ export function AppShell({
           sections={sections}
           pathname={pathname}
           renderNavLink={(item, { onNavigate, children: content }) => (
-            <Link href={toRoute(item.href)} onClick={onNavigate} className="group/nav-row">
+            <Link
+              href={toRoute(item.href)}
+              onClick={onNavigate}
+              aria-label={item.label}
+              className="group/nav-row"
+            >
               {content}
               <NavRowExtras extra={navRowExtra(item)} />
             </Link>

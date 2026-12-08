@@ -224,7 +224,7 @@ function dialogHeading(
   savedCustomer: OrderDetailProps['customer'],
   draftCustomer: OrderDraft['customer'],
   confirming: boolean,
-): { title: string; description: string } {
+): { title: string; description?: string } {
   const customerRemoved =
     order?.customerId != null && savedCustomer === null && draftCustomer.mode === 'none'
   if (confirming && order) {
@@ -235,7 +235,7 @@ function dialogHeading(
   else if (customerRemoved) title = 'Cliente removido'
   return {
     title,
-    description: order ? statusLine(order) : 'Nova venda — adicione cliente e itens e salve.',
+    description: order ? statusLine(order) : undefined,
   }
 }
 

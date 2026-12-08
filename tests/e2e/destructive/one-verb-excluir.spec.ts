@@ -101,17 +101,13 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
       archivedAt: new Date().toISOString(),
     })
 
-    await authedPage.goto('/subscriptions/new')
-    const planSelect = authedPage.getByRole('combobox', { name: 'Plano' })
-    await expect(planSelect).toBeVisible()
-    await planSelect.click()
-    await expect(
-      authedPage.getByRole('option', { name: new RegExp(`Plano Vivo ${ts}`) }),
-    ).toHaveCount(1)
-    await expect(
-      authedPage.getByRole('option', { name: new RegExp(`Plano Morto ${ts}`) }),
-    ).toHaveCount(0)
-    await authedPage.keyboard.press('Escape')
+    await authedPage.goto('/subscriptions?new=1')
+    const plans = authedPage
+      .getByRole('dialog', { name: 'Nova assinatura' })
+      .getByRole('radiogroup', { name: 'Plano' })
+    await expect(plans).toBeVisible()
+    await expect(plans.getByRole('radio', { name: new RegExp(`Plano Vivo ${ts}`) })).toHaveCount(1)
+    await expect(plans.getByRole('radio', { name: new RegExp(`Plano Morto ${ts}`) })).toHaveCount(0)
   })
 
   test('cenário 3: categoria arquivada → item mostra "Sem categoria" (sem id, sem "arquivada")', async ({
@@ -178,15 +174,16 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
       })
     }
 
-    await authedPage.goto('/catalog')
-    const catRow = authedPage.getByRole('listitem').filter({ hasText: `Cabelo ${ts}` })
-    await catRow.getByRole('button', { name: 'Excluir' }).click()
+    await authedPage.goto('/catalog?tab=categories')
+    await rowAction(authedPage, `Cabelo ${ts}`, 'Excluir')
 
     const dialog = authedPage.getByRole('alertdialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByText('Deixar 2 itens sem categoria')).toBeVisible()
     await dialog.getByRole('button', { name: 'Excluir' }).click()
+    await expect(dialog).toBeHidden()
 
+    await authedPage.goto('/catalog')
     const itemRow = listItem(authedPage, new RegExp(`Item Cat1 ${ts}`))
     await expect(itemRow.getByText('Sem categoria')).toBeVisible()
   })

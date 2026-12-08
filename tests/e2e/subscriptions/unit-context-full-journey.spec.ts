@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
-import { chooseOptionByIndex } from '../helpers/select'
 import {
   readRow,
   rowsWhere,
@@ -10,6 +9,7 @@ import {
   seedSubscriptionPlan,
   setActiveUnitCookie,
 } from '../helpers/session'
+import { createSubscriptionViaDialog } from '../helpers/subscription-dialog'
 
 async function projectedUnitId(orgId: string, subId: string): Promise<string | undefined> {
   const row = await readRow('subscriptions', rowRef(orgId, subId))
@@ -37,9 +37,7 @@ test.describe(
       await seedCustomer(org.orgId)
 
       await setActiveUnitCookie(authedPage.context(), unitA)
-      await authedPage.goto('/subscriptions/new')
-      await chooseOptionByIndex(authedPage, 'Cliente', 0)
-      await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
+      await createSubscriptionViaDialog(authedPage)
       await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
       await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
 
@@ -84,9 +82,7 @@ test.describe(
       await seedCustomer(org.orgId)
 
       await setActiveUnitCookie(authedPage.context(), unitA)
-      await authedPage.goto('/subscriptions/new')
-      await chooseOptionByIndex(authedPage, 'Cliente', 0)
-      await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
+      await createSubscriptionViaDialog(authedPage)
       await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
       await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
 

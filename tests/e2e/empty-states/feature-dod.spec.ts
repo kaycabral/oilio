@@ -9,7 +9,7 @@ test.describe('Empty-state protagonista — Feature DoD (brief 0034 · #1071)', 
     await authedPage.goto('/subscriptions')
 
     await expect(authedPage.getByText('Nenhuma assinatura cadastrada')).toBeVisible()
-    await expect(authedPage.getByRole('link', { name: 'Nova assinatura' })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Nova assinatura' })).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Assinaturas' })).toBeHidden()
     await expect(authedPage.getByRole('button', { name: /^Filtros/ })).toBeHidden()
     await expect(authedPage.getByRole('searchbox')).toBeHidden()
@@ -27,8 +27,8 @@ test.describe('Empty-state protagonista — Feature DoD (brief 0034 · #1071)', 
 
     const surface = authedPage.locator('[data-slot="empty-state"]')
     await expect(surface).toBeVisible()
-    await expect(surface.getByRole('link')).toHaveCount(1)
-    await expect(surface.getByRole('button')).toHaveCount(0)
+    await expect(surface.getByRole('button')).toHaveCount(1)
+    await expect(surface.getByRole('link')).toHaveCount(0)
   })
 
   test('Cenários 2 + 3 + Baseline — fluxo real: vazio → criar → chrome normal → filtrado-vazio', async ({
@@ -43,11 +43,12 @@ test.describe('Empty-state protagonista — Feature DoD (brief 0034 · #1071)', 
     await authedPage.goto('/subscriptions')
     await expect(authedPage.getByText('Nenhuma assinatura cadastrada')).toBeVisible()
 
-    await authedPage.getByRole('link', { name: 'Nova assinatura' }).click()
-    await expect(authedPage).toHaveURL(/\/subscriptions\/new$/)
-    await chooseOptionByIndex(authedPage, 'Cliente', 0)
-    await authedPage.getByRole('button', { name: 'Criar assinatura' }).click()
-    await expect(authedPage).toHaveURL(/\/subscriptions\/.+/)
+    await authedPage.getByRole('button', { name: 'Nova assinatura' }).click()
+    const dialog = authedPage.getByRole('dialog', { name: 'Nova assinatura' })
+    await chooseOptionByIndex(dialog, 'Cliente', 0)
+    await dialog.getByRole('button', { name: 'Criar assinatura' }).click()
+    await authedPage.getByRole('button', { name: 'Abrir', exact: true }).click()
+    await expect(authedPage).toHaveURL(/\/subscriptions\/[^?]+$/)
     await expect(authedPage.getByText('Ativa', { exact: true }).first()).toBeVisible()
 
     await authedPage.goto('/subscriptions?status=open')

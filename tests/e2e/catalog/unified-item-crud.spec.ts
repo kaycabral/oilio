@@ -12,7 +12,7 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
     await authedPage.goto('/catalog')
     await expect(authedPage.getByText(/nenhum item no catálogo/i)).toBeVisible()
     await expect(authedPage.getByRole('button', { name: 'Novo item' }).first()).toBeVisible()
-    await expect(authedPage.getByRole('heading', { name: 'Catálogo' })).toBeHidden()
+    await expect(authedPage.getByRole('heading', { name: 'Catálogo' })).toBeVisible()
   })
 
   test('criar serviço + produto pela UI → listar → filtrar por kind/categoria → editar → excluir', async ({

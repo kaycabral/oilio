@@ -79,7 +79,7 @@ export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
   if (extra.actions.length === 1 && single)
     return withTooltip(
       single.label,
-      button(single.label, () => go(single)),
+      button(extra.actionsLabel, () => go(single)),
     )
 
   return (
