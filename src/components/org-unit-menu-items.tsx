@@ -136,25 +136,6 @@ export function OrgUnitMenuItems() {
 
   return (
     <>
-      {canSwitchUnit || canCreateUnit ? (
-        <>
-          <DropdownMenuLabel>Unidades</DropdownMenuLabel>
-          {units.length > 0 ? (
-            <UnitChoices
-              units={units}
-              recentIds={recentIds}
-              activeUnitId={activeUnitId}
-              dueUnitIds={dueUnitIds}
-              disabled={pending || !canSwitchUnit}
-              onSelect={onSelectUnit}
-            />
-          ) : null}
-          {canCreateUnit ? (
-            <NewUnitItem needsUpgrade={unitNeedsUpgrade} onOpen={() => actions?.openNewUnit()} />
-          ) : null}
-          <DropdownMenuSeparator />
-        </>
-      ) : null}
       {canSwitchOrg ? (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger value={org.name}>Trocar negócio</DropdownMenuSubTrigger>
@@ -177,6 +158,25 @@ export function OrgUnitMenuItems() {
         </DropdownMenuItem>
       ) : null}
       {canSwitchOrg || canCreateOrg ? <DropdownMenuSeparator /> : null}
+      {canSwitchUnit || canCreateUnit ? (
+        <>
+          <DropdownMenuLabel>Unidades</DropdownMenuLabel>
+          {units.length > 0 ? (
+            <UnitChoices
+              units={units}
+              recentIds={recentIds}
+              activeUnitId={activeUnitId}
+              dueUnitIds={dueUnitIds}
+              disabled={pending || !canSwitchUnit}
+              onSelect={onSelectUnit}
+            />
+          ) : null}
+          {canCreateUnit ? (
+            <NewUnitItem needsUpgrade={unitNeedsUpgrade} onOpen={() => actions?.openNewUnit()} />
+          ) : null}
+          <DropdownMenuSeparator />
+        </>
+      ) : null}
     </>
   )
 }

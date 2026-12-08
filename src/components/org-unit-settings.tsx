@@ -12,8 +12,8 @@ import { OrgAvatar, UnitDueDot, useOrgMenuActions, useOrgUnitContext } from './o
 
 /**
  * Phones: the unit and business switcher inside Configurações (the drawer's
- * account button opens the settings, not a menu). Units of the active business
- * first — searchable when there are many — then the businesses.
+ * account button opens the settings, not a menu). The businesses first, then
+ * the units of the active one — searchable when there are many.
  *
  * @remarks Only the active business's units are loaded; picking another
  * business lands on its own default unit.
@@ -52,6 +52,32 @@ export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
 
   return (
     <>
+      <GroupedList title="Negócios">
+        {orgs.map((o) => {
+          const current = o.id === org.id
+          return (
+            <GroupedListItem
+              key={o.id}
+              icon={<OrgAvatar orgId={o.id} name={o.name} size="sm" />}
+              aria-current={current || undefined}
+              accessory={current ? 'check' : undefined}
+              disabled={pending}
+              onClick={() => onSelectOrg(o.id)}
+            >
+              {o.name}
+            </GroupedListItem>
+          )
+        })}
+        {canCreateOrg ? (
+          <GroupedListItem
+            icon={<Plus />}
+            className="text-info"
+            onClick={() => actions?.openNewOrg()}
+          >
+            Novo negócio
+          </GroupedListItem>
+        ) : null}
+      </GroupedList>
       <GroupedList title={`Unidades de ${org.name}`}>
         {searchable ? (
           <div className="p-2">
@@ -91,32 +117,6 @@ export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
             onClick={unitNeedsUpgrade ? upgrade : () => actions?.openNewUnit()}
           >
             Nova unidade
-          </GroupedListItem>
-        ) : null}
-      </GroupedList>
-      <GroupedList title="Negócios">
-        {orgs.map((o) => {
-          const current = o.id === org.id
-          return (
-            <GroupedListItem
-              key={o.id}
-              icon={<OrgAvatar orgId={o.id} name={o.name} size="sm" />}
-              aria-current={current || undefined}
-              accessory={current ? 'check' : undefined}
-              disabled={pending}
-              onClick={() => onSelectOrg(o.id)}
-            >
-              {o.name}
-            </GroupedListItem>
-          )
-        })}
-        {canCreateOrg ? (
-          <GroupedListItem
-            icon={<Plus />}
-            className="text-info"
-            onClick={() => actions?.openNewOrg()}
-          >
-            Novo negócio
           </GroupedListItem>
         ) : null}
       </GroupedList>
