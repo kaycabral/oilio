@@ -16,16 +16,18 @@ import { useCapability, useOrg } from '@/shared/org/org-context'
 import {
   Avatar,
   AvatarFallback,
-  DropdownMenuDrill,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   initials,
   SearchInput,
 } from '@cbrl/design'
-import { Lock, Plus, Store } from 'lucide-react'
+import { Plus, Store } from 'lucide-react'
 import { createContext, useContext, useState, useTransition, type ReactNode } from 'react'
 
 type OrgMenuActions = { openNewOrg: () => void; openNewUnit: () => void }
@@ -154,16 +156,19 @@ export function OrgUnitMenuItems() {
         </>
       ) : null}
       {canSwitchOrg ? (
-        <DropdownMenuDrill label="Trocar negócio" value={org.name}>
-          <DropdownMenuRadioGroup value={org.id} onValueChange={onSelectOrg}>
-            {orgs.map((t) => (
-              <DropdownMenuRadioItem key={t.id} value={t.id} disabled={pending}>
-                <OrgAvatar orgId={t.id} name={t.name} size="sm" />
-                <span className="truncate">{t.name}</span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuDrill>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger value={org.name}>Trocar negócio</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="min-w-56">
+            <DropdownMenuRadioGroup value={org.id} onValueChange={onSelectOrg}>
+              {orgs.map((t) => (
+                <DropdownMenuRadioItem key={t.id} value={t.id} disabled={pending}>
+                  <OrgAvatar orgId={t.id} name={t.name} size="sm" />
+                  <span className="truncate">{t.name}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
       ) : null}
       {canCreateOrg ? (
         <DropdownMenuItem variant="highlight" onSelect={() => actions?.openNewOrg()}>
@@ -212,43 +217,39 @@ function UnitChoices({
   return (
     <>
       {radio(shown)}
-      <DropdownMenuDrill label="Todas as unidades" value={`${units.length} unidades`}>
-        <div className="p-1">
-          <SearchInput
-            aria-label="Buscar unidade"
-            placeholder="Buscar unidade"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onClear={() => setQuery('')}
-            clearLabel="Limpar busca"
-            onKeyDown={(event) => event.stopPropagation()}
-          />
-        </div>
-        {found.length > 0 ? (
-          radio(found)
-        ) : (
-          <DropdownMenuLabel className="text-muted-foreground font-normal">
-            Nenhuma unidade encontrada
-          </DropdownMenuLabel>
-        )}
-      </DropdownMenuDrill>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger value={`${units.length} unidades`}>
+          Todas as unidades
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className="min-w-64">
+          <div className="p-1">
+            <SearchInput
+              aria-label="Buscar unidade"
+              placeholder="Buscar unidade"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onClear={() => setQuery('')}
+              clearLabel="Limpar busca"
+              onKeyDown={(event) => event.stopPropagation()}
+            />
+          </div>
+          {found.length > 0 ? (
+            radio(found)
+          ) : (
+            <DropdownMenuLabel className="text-muted-foreground font-normal">
+              Nenhuma unidade encontrada
+            </DropdownMenuLabel>
+          )}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
     </>
   )
 }
 
 function NewUnitItem({ needsUpgrade, onOpen }: { needsUpgrade: boolean; onOpen: () => void }) {
   const { upgrade } = useUpgradeCheckout()
-  if (needsUpgrade) {
-    return (
-      <DropdownMenuItem variant="highlight" onSelect={upgrade}>
-        <Plus aria-hidden="true" />
-        Nova unidade
-        <Lock aria-hidden="true" className="text-muted-foreground ms-auto" />
-      </DropdownMenuItem>
-    )
-  }
   return (
-    <DropdownMenuItem variant="highlight" onSelect={onOpen}>
+    <DropdownMenuItem variant="highlight" onSelect={needsUpgrade ? upgrade : onOpen}>
       <Plus aria-hidden="true" />
       Nova unidade
     </DropdownMenuItem>

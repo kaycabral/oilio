@@ -68,18 +68,21 @@ describe('OrgUnitMenuItems', () => {
       'Aldeota',
       'Benfica',
     ])
-    await user.click(screen.getByRole('menuitem', { name: /Todas as unidades/ }))
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar unidade' }), 'fati')
+    screen.getByRole('menuitem', { name: /Todas as unidades/ }).focus()
+    await user.keyboard('{ArrowRight}')
+    screen.getByRole('searchbox', { name: 'Buscar unidade' }).focus()
+    await user.keyboard('fati')
     await user.click(screen.getByRole('menuitemradio', { name: 'Fátima' }))
     expect(setActiveUnit).toHaveBeenCalledWith('u4')
     expect(JSON.parse(window.localStorage.getItem('oilio:recent-units:o1') ?? '[]')).toEqual(['u4'])
   })
 
-  it('troca de negócio entrando na lista de negócios', async () => {
+  it('troca de negócio pelo submenu ao lado', async () => {
     const user = userEvent.setup()
     ctx = orgContext(2, 2)
     renderMenu()
-    await user.click(screen.getByRole('menuitem', { name: /^Trocar negócio/ }))
+    screen.getByRole('menuitem', { name: /^Trocar negócio/ }).focus()
+    await user.keyboard('{ArrowRight}')
     await user.click(screen.getByRole('menuitemradio', { name: /Zé Tattoo Studio/ }))
     expect(setActiveOrg).toHaveBeenCalledWith('o2')
   })

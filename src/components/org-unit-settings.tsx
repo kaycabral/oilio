@@ -6,7 +6,7 @@ import { searchUnits, UNIT_MENU_INLINE_LIMIT } from '@/features/units/core/unit-
 import { useRecentUnitIds } from '@/features/units/ui/use-recent-units'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { GroupedList, GroupedListItem, SearchInput } from '@cbrl/design'
-import { Lock, Plus, Store } from 'lucide-react'
+import { Plus, Store } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { OrgAvatar, UnitDueDot, useOrgMenuActions, useOrgUnitContext } from './org-unit-menu-items'
 
@@ -88,7 +88,6 @@ export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
           <GroupedListItem
             icon={<Plus />}
             className="text-info"
-            accessory={unitNeedsUpgrade ? <Lock className="text-muted-foreground" /> : undefined}
             onClick={unitNeedsUpgrade ? upgrade : () => actions?.openNewUnit()}
           >
             Nova unidade
