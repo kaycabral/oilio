@@ -14,6 +14,7 @@ import {
   seedSubscription,
   uniqueWhatsapp,
 } from '../helpers/session'
+import { totalUnitStock } from '../helpers/stock'
 import { AgendaPage } from '../pages'
 
 const CurrentPeriod = z.object({ consumed: z.number().optional() })
@@ -27,8 +28,7 @@ async function readConsumed(orgId: string, subId: string): Promise<number> {
 
 async function readStock(orgId: string, itemId: string): Promise<number> {
   const row = await readRow('catalog_items', rowRef(orgId, itemId))
-  const stock = row?.stock
-  return typeof stock === 'number' ? stock : Number(stock ?? '0')
+  return totalUnitStock(row?.unit_stock)
 }
 
 async function countOrderCommissions(orgId: string, orderId: string): Promise<number> {

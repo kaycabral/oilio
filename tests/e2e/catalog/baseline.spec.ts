@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import { readRow, seedCatalogItem, seedCategory } from '../helpers/session'
+import { totalUnitStock } from '../helpers/stock'
 
 const ServiceRow = z.object({
   kind: z.string(),
@@ -11,7 +12,7 @@ const ServiceRow = z.object({
 const ProductRow = z.object({
   kind: z.string(),
   sku: z.union([z.string(), z.null()]),
-  stock: z.union([z.string(), z.number(), z.null()]),
+  unit_stock: z.unknown(),
 })
 const DegenerateRow = z.object({
   kind: z.string(),
@@ -65,7 +66,7 @@ test.describe('CatalogItem — baseline (#1002)', () => {
     const prod = decodeProduct(prodRow)
     expect(prod.kind).toBe('product')
     expect(prod.sku).toBe('POM-1')
-    expect(asNumber(prod.stock)).toBe(10)
+    expect(totalUnitStock(prod.unit_stock)).toBe(10)
   })
 
   test('dado degenerado (produto sem categoria e sem comissão) projeta', async ({ org }) => {

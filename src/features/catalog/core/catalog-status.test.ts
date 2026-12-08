@@ -29,7 +29,7 @@ function product(overrides: Partial<CatalogProductItem> = {}): CatalogProductIte
     priceCents: 3990,
     active: true,
     sku: null,
-    stock: 3,
+    unitStock: { u1: 3 },
     gtin14: '07891234567895',
     ...overrides,
   }
@@ -78,9 +78,14 @@ describe('matchesStatus', () => {
   })
 
   it('estoque e código de barras só valem para produto', () => {
-    expect(matchesStatus(product({ stock: 0 }), 'out-of-stock')).toBe(true)
+    expect(matchesStatus(product({ unitStock: {} }), 'out-of-stock')).toBe(true)
     expect(matchesStatus(product(), 'out-of-stock')).toBe(false)
     expect(matchesStatus(service, 'out-of-stock')).toBe(false)
+    expect(matchesStatus(product({ unitStock: { u1: -2 } }), 'negative-stock')).toBe(true)
+    expect(matchesStatus(product(), 'negative-stock')).toBe(false)
+    expect(matchesStatus(service, 'negative-stock')).toBe(false)
+    expect(matchesStatus(product({ unitStock: { u1: 0, u2: 4 } }), 'out-of-stock', 'u1')).toBe(true)
+    expect(matchesStatus(product({ unitStock: { u1: 0, u2: 4 } }), 'out-of-stock')).toBe(false)
     expect(matchesStatus(product({ gtin14: null }), 'no-barcode')).toBe(true)
     expect(matchesStatus(product(), 'no-barcode')).toBe(false)
     expect(matchesStatus(service, 'no-barcode')).toBe(false)

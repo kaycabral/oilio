@@ -9,11 +9,14 @@ import {
   type ServicePriceVisibility,
   MeasureUnit,
   allowsFraction,
+  isCatalogProduct,
   isCatalogService,
   normalizeCatalogItemKind,
   normalizeServicePriceVisibility,
   parseQuantityInput,
   roundQuantity,
+  stockUnitFor,
+  withStockAt,
 } from '@/domain'
 import {
   deleteCatalogItemRow,
@@ -72,6 +75,8 @@ type UnitScope = {
   unitIds: string[]
   baseOverrides: Record<string, CatalogItemUnitOverride> | null
   overrideUnitIds: string[]
+  stockUnitId: string
+  baseStock: Record<string, number>
 }
 
 function mergeUnitOverrides(
@@ -103,6 +108,8 @@ function editUnitScope(existing: CatalogItem, activeUnitId: string | null): Unit
     unitIds,
     baseOverrides: existing.unitOverrides ?? null,
     overrideUnitIds: editsActiveOverride ? [activeUnitId] : [],
+    stockUnitId: stockUnitFor(unitIds, activeUnitId),
+    baseStock: isCatalogProduct(existing) ? existing.unitStock : {},
   }
 }
 
@@ -171,7 +178,7 @@ async function parseCatalogItemForm(
   if (!measureUnitParsed.success) return 'Unidade de medida inválida'
   const measureUnit = measureUnitParsed.data
   const stock = parseQuantityInput(formString(formData, 'stock'))
-  if (stock === null || stock < 0) return 'Estoque inválido'
+  if (stock === null) return 'Estoque inválido'
   if (!allowsFraction(measureUnit) && !Number.isInteger(roundQuantity(stock))) {
     return 'Estoque deve ser inteiro para essa unidade'
   }
@@ -179,7 +186,7 @@ async function parseCatalogItemForm(
     kind: 'product',
     ...common,
     sku,
-    stock: roundQuantity(stock),
+    unitStock: withStockAt(scope.baseStock, scope.stockUnitId, roundQuantity(stock)),
     measureUnit,
     gtin14: null,
   }
@@ -204,6 +211,8 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
     unitIds: unitScope.unitIds,
     baseOverrides: null,
     overrideUnitIds: [],
+    stockUnitId: stockUnitFor(unitScope.unitIds, unitScope.activeUnitId),
+    baseStock: {},
   })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 

@@ -45,7 +45,7 @@ export const CatalogProductItem = z.object({
   ...CatalogItemBaseFields,
   kind: z.literal('product'),
   sku: z.string().nullable(),
-  stock: z.number().min(0),
+  unitStock: z.record(z.string(), z.number()),
   measureUnit: MeasureUnit.optional(),
   gtin14: z.string().nullable(),
   reconciliationPending: z.boolean().optional(),
@@ -63,7 +63,7 @@ export const CatalogItemChanges = z
     durationMinutes: NonNegativeInt,
     requiredResources: z.array(z.string()),
     sku: z.string().nullable(),
-    stock: z.number().min(0),
+    unitStock: z.record(z.string(), z.number()),
     measureUnit: MeasureUnit,
     gtin14: z.string().nullable(),
     reconciliationPending: z.boolean(),
@@ -79,6 +79,28 @@ export function isCatalogService(item: CatalogItem): item is CatalogServiceItem 
 /** @remarks What a catalog search matches: the name and, for a product, its own code and barcode. */
 export function catalogSearchFields(item: CatalogItem): (string | null)[] {
   return isCatalogProduct(item) ? [item.name, item.sku, item.gtin14] : [item.name]
+}
+
+/**
+ * @remarks Stock is counted per unit and may be negative: a sale never waits on
+ * the count, so a negative figure flags a count to check. `null` sums every unit.
+ */
+export function stockAt(item: CatalogProductItem, unitId: string | null): number {
+  if (unitId !== null) return item.unitStock[unitId] ?? 0
+  return Object.values(item.unitStock).reduce((acc, qty) => acc + qty, 0)
+}
+
+/** @remarks The unit whose count a form shows: the active one when the item is sold there, else its first unit. */
+export function stockUnitFor(unitIds: readonly string[], activeUnitId: string | null): string {
+  return activeUnitId !== null && unitIds.includes(activeUnitId) ? activeUnitId : (unitIds[0] ?? '')
+}
+
+export function withStockAt(
+  unitStock: Readonly<Record<string, number>>,
+  unitId: string,
+  quantity: number,
+): Record<string, number> {
+  return { ...unitStock, [unitId]: quantity }
 }
 
 export function isCatalogProduct(item: CatalogItem): item is CatalogProductItem {

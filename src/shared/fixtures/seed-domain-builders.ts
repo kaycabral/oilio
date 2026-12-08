@@ -198,7 +198,7 @@ export function buildProductItem(
     active: true,
     archivedAt: null,
     sku: null,
-    stock: 50,
+    unitStock: { 'unit-seed': 50 },
     gtin14: null,
     createdAt: now,
     updatedAt: now,

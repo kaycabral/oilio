@@ -10,12 +10,13 @@ import {
   seedService,
   uniqueWhatsapp,
 } from '../helpers/session'
+import { totalUnitStock } from '../helpers/stock'
 import { AgendaPage } from '../pages'
 
 async function readStock(orgId: string, itemId: string): Promise<number> {
   const row = await readRow('catalog_items', rowRef(orgId, itemId))
   if (!row) throw new Error(`readStock: catalog item ${itemId} not found`)
-  return Number(row.stock ?? 0)
+  return totalUnitStock(row.unit_stock)
 }
 
 test.describe('Venda avulsa — cliente opcional (brief 0030, #1055)', { tag: '@critical' }, () => {

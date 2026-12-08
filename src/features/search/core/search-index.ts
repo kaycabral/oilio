@@ -7,6 +7,7 @@ import {
   measureUnitOf,
   resolveCatalogItemForUnit,
   searchWords,
+  stockAt,
   type CatalogItem,
   type Customer,
 } from '@/domain'
@@ -25,21 +26,21 @@ export type SearchEntry = {
 
 export const MAX_SEARCH_RESULTS_PER_KIND = 8
 
-function itemDetail(item: CatalogItem, priceCents: number): string {
-  const detail = baseDetail(item, priceCents)
+function itemDetail(item: CatalogItem, priceCents: number, unitId: string | null): string {
+  const detail = baseDetail(item, priceCents, unitId)
   return item.active ? detail : `Inativo · ${detail}`
 }
 
-function baseDetail(item: CatalogItem, priceCents: number): string {
+function baseDetail(item: CatalogItem, priceCents: number, unitId: string | null): string {
   if (!isCatalogProduct(item)) return `Serviço · ${formatBRLFromCents(priceCents)}`
   if (priceCents === 0)
-    return `Sem preço · Estoque ${formatQuantityWithUnit(item.stock, measureUnitOf(item))}`
+    return `Sem preço · Estoque ${formatQuantityWithUnit(stockAt(item, unitId), measureUnitOf(item))}`
   const unit = measureUnitOf(item)
   const price =
     unit === 'un'
       ? formatBRLFromCents(priceCents)
       : `${formatBRLFromCents(priceCents)}/${MEASURE_UNIT_SYMBOL[unit]}`
-  return `${price} · Estoque ${formatQuantityWithUnit(item.stock, unit)}`
+  return `${price} · Estoque ${formatQuantityWithUnit(stockAt(item, unitId), unit)}`
 }
 
 /** @remarks Items offered in the unit, priced for it (a price check). A member who manages the catalog also finds inactive items (a scanned product waits inactive until priced) and opens them in the catalog; anyone else sees only active items, read-only. */
@@ -57,7 +58,7 @@ export function catalogEntries(
         kind: 'item' as const,
         id: item.id,
         title: item.name,
-        detail: itemDetail(item, priceCents),
+        detail: itemDetail(item, priceCents, unitId),
         fields: catalogSearchFields(item),
         href: canManageCatalog ? `/catalog?edit=${encodeURIComponent(item.id)}` : null,
       }

@@ -216,7 +216,10 @@ export {
   isCatalogService,
   normalizeCatalogItemKind,
   resolveCatalogItemForUnit,
+  stockAt,
+  stockUnitFor,
   toPublicCatalogItem,
+  withStockAt,
 } from './types/catalog-item'
 export { CATEGORY_NAME_MAX, CATEGORY_NAME_MIN, Category } from './types/category'
 export { CHARGE_STATUSES, Charge, ChargeStatus } from './types/charge'

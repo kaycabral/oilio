@@ -3,11 +3,12 @@ import { rowRef } from '../helpers/admin-db'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { chooseOption, choosePaymentMethod } from '../helpers/select'
 import { readRow, seedProduct } from '../helpers/session'
+import { totalUnitStock } from '../helpers/stock'
 
 async function readStock(orgId: string, itemId: string): Promise<number> {
   const row = await readRow('catalog_items', rowRef(orgId, itemId))
   if (!row) throw new Error(`readStock: catalog item ${itemId} not found`)
-  return Number(row.stock ?? 0)
+  return totalUnitStock(row.unit_stock)
 }
 
 test.describe('Venda com quantidade decimal e unidade de medida (#223)', () => {

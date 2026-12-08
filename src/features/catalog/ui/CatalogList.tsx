@@ -8,7 +8,7 @@ import {
 
 import { RowActions, type RowAction } from '@/components/RowActions'
 import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
-import { formatQuantityWithUnit, isCatalogService, measureUnitOf } from '@/domain'
+import { formatQuantityWithUnit, isCatalogService, measureUnitOf, stockAt } from '@/domain'
 import { useQuotaGuard } from '@/features/billing/ui/QuotaGate'
 import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
 import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-catalog'
@@ -18,6 +18,7 @@ import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
+import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import { Badge, Button, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
@@ -58,6 +59,7 @@ export function CatalogList({
   editItem: WithCanDelete<CatalogItem> | null
 }) {
   const { setParams } = useListUrlControls()
+  const { activeUnitId } = useOrg()
   const router = useRouter()
   const [createOpen, setCreateOpen] = useState(openCreate)
   const guardCreate = useQuotaGuard('catalogItems')
@@ -235,7 +237,7 @@ export function CatalogList({
             : '—'
           const detail = isCatalogService(it)
             ? `${it.durationMinutes} min`
-            : `Estoque: ${formatQuantityWithUnit(it.stock, measureUnitOf(it))}`
+            : stockDetail(stockAt(it, activeUnitId), measureUnitOf(it))
 
           const actions: RowAction[] = []
           if (canManage)
@@ -266,4 +268,9 @@ export function CatalogList({
       />
     </>
   )
+}
+
+function stockDetail(stock: number, unit: ReturnType<typeof measureUnitOf>): string {
+  const label = `Estoque: ${formatQuantityWithUnit(stock, unit)}`
+  return stock < 0 ? `${label} (a conferir)` : label
 }

@@ -83,7 +83,7 @@ export async function seedRetailOrg(spec: RetailOrgSpec): Promise<void> {
       buildProductItem(p.id, orgId, now, {
         name: p.name,
         priceCents: p.priceCents,
-        stock: p.stock,
+        unitStock: { [spec.unitId]: p.stock },
         unitIds: [spec.unitId],
       }),
       owner.uid,

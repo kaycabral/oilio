@@ -48,7 +48,7 @@ function buildProductItem(overrides: Partial<CatalogProductItem> = {}): CatalogP
     active: true,
     archivedAt: null,
     sku: 'POM-01',
-    stock: 40,
+    unitStock: { u1: 40 },
     gtin14: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
