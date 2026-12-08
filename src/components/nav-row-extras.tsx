@@ -49,6 +49,7 @@ export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
       size="icon"
       aria-label={label}
       data-open={open}
+      data-nav-row-action=""
       className={`${REVEAL} -me-1 size-6 [&_svg]:size-4`}
       onClick={(e) => {
         stop(e)
