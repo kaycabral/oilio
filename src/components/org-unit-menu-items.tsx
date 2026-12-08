@@ -92,14 +92,15 @@ export function UnitDueDot() {
   )
 }
 
-/**
- * @remarks Where the business and unit show in a tight spot: the red dot when
- * another unit has a pending payment, otherwise the active unit's paid plan
- * tag; nothing on the free plan.
- */
-export function OrgUnitStatus() {
-  const { otherUnitDue, activeBilling } = useOrgUnitContext()
-  if (otherUnitDue) return <UnitDueDot />
+/** @remarks Next to the business name: another unit of it has a pending payment. */
+export function OrgDueStatus() {
+  const { otherUnitDue } = useOrgUnitContext()
+  return otherUnitDue ? <UnitDueDot /> : null
+}
+
+/** @remarks Next to the active unit: its paid plan tag; nothing on the free plan. */
+export function UnitPlanStatus() {
+  const { activeBilling } = useOrgUnitContext()
   return activeBilling === 'paid' ? <UnitBillingTag badge="paid" /> : null
 }
 

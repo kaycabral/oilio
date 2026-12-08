@@ -1,6 +1,6 @@
 'use client'
 
-import { OrgUnitStatus, useOrgUnitContext } from '@/components/org-unit-menu-items'
+import { OrgDueStatus, UnitPlanStatus, useOrgUnitContext } from '@/components/org-unit-menu-items'
 import { OrgUnitSettings } from '@/components/org-unit-settings'
 import { operatesCrossUnit } from '@/domain'
 import {
@@ -286,7 +286,8 @@ export function SettingsModal() {
         secondary: unitLabel,
         shape: 'square',
         colorSeed: orgId,
-        status: <OrgUnitStatus />,
+        nameStatus: <OrgDueStatus />,
+        status: <UnitPlanStatus />,
         section: 'context',
       }}
       signOut={{

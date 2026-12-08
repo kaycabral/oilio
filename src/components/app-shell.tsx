@@ -25,9 +25,10 @@ import { useEffect } from 'react'
 import { getNavSections, getSearchShortcuts } from './nav-items'
 import {
   OrgAvatar,
+  OrgDueStatus,
   OrgMenuProvider,
   OrgUnitMenuItems,
-  OrgUnitStatus,
+  UnitPlanStatus,
   useOrgUnitContext,
 } from './org-unit-menu-items'
 
@@ -105,10 +106,13 @@ function SidebarUserMenu({
         <SidebarMenuButton size="lg" aria-label="Conta">
           <OrgAvatar orgId={orgId} name={orgName} />
           <div className="flex min-w-0 flex-1 flex-col text-left">
-            <span className="text-ui truncate font-medium">{orgName}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="text-ui truncate font-medium">{orgName}</span>
+              <OrgDueStatus />
+            </span>
             <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
               <span className="truncate">{unitLabel}</span>
-              <OrgUnitStatus />
+              <UnitPlanStatus />
             </span>
           </div>
           <ChevronsUpDown aria-hidden="true" className="text-muted-foreground ml-auto" />
@@ -133,10 +137,13 @@ function DrawerAccountButton() {
     >
       <OrgAvatar orgId={orgId} name={orgName} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-ui truncate font-medium">{orgName}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="text-ui truncate font-medium">{orgName}</span>
+          <OrgDueStatus />
+        </span>
         <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
           <span className="truncate">{unitLabel}</span>
-          <OrgUnitStatus />
+          <UnitPlanStatus />
         </span>
       </span>
     </button>
