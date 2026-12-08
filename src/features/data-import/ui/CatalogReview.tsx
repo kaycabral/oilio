@@ -310,7 +310,11 @@ export function CatalogReviewStep({
         </form>
         <form action={applyAction}>
           <input type="hidden" name="importId" value={preview.importId} />
-          <input type="hidden" name="branchId" value={branchId ?? preview.branches[0]?.id ?? ''} />
+          <input
+            type="hidden"
+            name="branchId"
+            value={branchId ?? preview.branches[0]?.id ?? 'none'}
+          />
           <input type="hidden" name="choices" value={JSON.stringify(list)} />
           <Button
             type="submit"
