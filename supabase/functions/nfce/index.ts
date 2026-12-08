@@ -3,6 +3,9 @@ import {
   type Certificate,
   CertificateError,
   createDenoFetch,
+  createFakeSefaz,
+  createTestCertificate,
+  type Fetch,
   isAuthorizedCode,
   loadCertificate,
   NfceClient,
@@ -21,6 +24,7 @@ import { InvoiceInputError, type Reservation, toConsumerInvoice } from './invoic
  */
 
 const SOFTWARE = { name: 'Oilio', version: '1.0' }
+const FAKE_SEFAZ = Deno.env.get('NFCE_SEFAZ_MODE') === 'fake'
 const QR_CODE_VERSION = Deno.env.get('NFCE_QRCODE_VERSION') === '2' ? 2 : 3
 const NOT_FOUND = 217
 
@@ -254,14 +258,15 @@ async function cancel(
     p_org_id: body.orgId,
     p_unit_id: target.unitId,
   })
-  const certificate = await loadSecretsCertificate(secrets)
-  const fetch = createDenoFetch(certificate)
+  const session = await openSefaz(secrets, target.environment, () =>
+    unitCnpj(service, body.orgId, target.unitId),
+  )
   try {
     const client = new NfceClient({
       state: target.state,
       environment: target.environment,
-      certificate,
-      fetch,
+      certificate: session.certificate,
+      fetch: session.fetch,
       software: SOFTWARE,
     })
     const result = await client.cancel({
@@ -281,7 +286,7 @@ async function cancel(
     })
     return { ok: true, protocol: result.protocol }
   } finally {
-    fetch.close()
+    session.close()
   }
 }
 
@@ -300,13 +305,14 @@ async function connect(
     p_org_id: orgId,
     p_unit_id: reservation.unit.id,
   })
-  const certificate = await loadSecretsCertificate(secrets)
-  const fetch = createDenoFetch(certificate)
+  const session = await openSefaz(secrets, reservation.environment, () =>
+    Promise.resolve((reservation.unit.fiscal.taxId ?? '').replace(/\D/g, '')),
+  )
   const client = new NfceClient({
     state: reservation.unit.address.state.toUpperCase(),
     environment: reservation.environment,
-    certificate,
-    fetch,
+    certificate: session.certificate,
+    fetch: session.fetch,
     software: SOFTWARE,
     qrCodeVersion: QR_CODE_VERSION,
     csc:
@@ -314,7 +320,41 @@ async function connect(
         ? { id: reservation.settings.cscId, secret: secrets.csc }
         : undefined,
   })
-  return { client, close: () => fetch.close() }
+  return { client, close: session.close }
+}
+
+interface SefazSession {
+  readonly certificate: Certificate
+  readonly fetch: Fetch
+  readonly close: () => void
+}
+
+async function openSefaz(
+  secrets: Secrets,
+  environment: 'homologation' | 'production',
+  cnpj: () => Promise<string>,
+): Promise<SefazSession> {
+  if (FAKE_SEFAZ) {
+    if (environment === 'production') throw new CertificateError('fake_sefaz_in_production')
+    return {
+      certificate: await createTestCertificate({ cnpj: await cnpj() }),
+      fetch: createFakeSefaz(),
+      close: () => {},
+    }
+  }
+  const certificate = await loadSecretsCertificate(secrets)
+  const fetch = createDenoFetch(certificate)
+  return { certificate, fetch, close: () => fetch.close() }
+}
+
+async function unitCnpj(service: SupabaseClient, orgId: string, unitId: string): Promise<string> {
+  const { data } = await service
+    .from('units')
+    .select('fiscal')
+    .eq('org_id', orgId)
+    .eq('id', unitId)
+    .single()
+  return String(data?.fiscal?.taxId ?? '').replace(/\D/g, '')
 }
 
 async function loadSecretsCertificate(secrets: Secrets): Promise<Certificate> {

@@ -88,6 +88,14 @@ async function orderTotalCents(orgId: string, orderId: string): Promise<number> 
 export async function seedDepositoNfce(input: SeedNfceInput): Promise<void> {
   const db = seedDb()
   must(
+    await db
+      .from('unit_billing_holds')
+      .upsert(
+        { org_id: input.orgId, unit_id: input.unitId, reason: 'seed: NFC-e is a Pro feature' },
+        { onConflict: 'org_id,unit_id' },
+      ),
+  )
+  must(
     await db.rpc('nfce_store_certificate', {
       p_org_id: input.orgId,
       p_unit_id: input.unitId,

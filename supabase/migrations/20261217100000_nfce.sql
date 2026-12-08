@@ -128,9 +128,15 @@ CREATE POLICY "fiscal_documents: members read" ON public.fiscal_documents
 
 CREATE FUNCTION private.replace_secret(p_id uuid, p_value text, p_name text) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_existing uuid;
 BEGIN
   IF p_id IS NULL THEN
-    RETURN vault.create_secret(p_value, p_name);
+    SELECT id INTO v_existing FROM vault.secrets WHERE name = p_name;
+    IF v_existing IS NULL THEN
+      RETURN vault.create_secret(p_value, p_name);
+    END IF;
+    p_id := v_existing;
   END IF;
   PERFORM vault.update_secret(p_id, p_value);
   RETURN p_id;

@@ -108,7 +108,23 @@
     "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/signature.ts": "bb784af5abdda64d8360d589108eb5f358137db23c6537b39896b6de1913bde5",
     "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/states.ts": "6a652c86b2d1b9532618ee7c9c9d672ab807c923db77c81d6ebb52a29f4b14f3",
     "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/transport.ts": "71a6a2a8fb9c145b9ec3f1f1cc5760ae4e24aa5f579f07337e3350315cbe6230",
-    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/xml.ts": "18d31d2606031cf9c13e05bf6322154586ccf0d4ee19c0916147128911a23728"
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/xml.ts": "18d31d2606031cf9c13e05bf6322154586ccf0d4ee19c0916147128911a23728",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/mod.ts": "d4dd5d4e0bfd151ebe8c4e2cca328d7e3bafc19d818e71fa931bad9371e692e3",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/access-key.ts": "60f288d448b6dcf0cb42afecb7d5f456d20a4d519ec07e28c6a07fbe8a12fdfc",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/ca.ts": "d9c55d791936e0fd391bc2567846c4aae7fe5503d6693061a749e88aa6026d5d",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/certificate.ts": "355c4dbaeca85c0050b4ada97c2dafdfdc98062e5929a801e7328bfb9d0d83ae",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/datetime.ts": "888804e822bd61c0bf52be645a225dbfd211ce7fa800197c27634b79d9ab19d8",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/deno.ts": "703a5d43f0e60003cd465e20fd7ab3f96184fe5915792770b7e396066ab14f2e",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/fake.ts": "0bdbb6faf2ab4a3842ce87ffbafbb7b3c884e371f6699fecb7e5eea4d1636a4e",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/build.ts": "dd7844ea587b07b50c218f787e24801a1f308a8022fb9f1c8ad4943964103c27",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/client.ts": "2e8d463b77e44521c6722a9b28ecd48466def477f36fbe4f3211eeac3c2bfbd6",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/danfe.ts": "082a2a5e7f5e5c7ea2fa5d0a335cf5659d876841604b9c3ab220fcc0948687f1",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/qrcode.ts": "c2968c1f61a684e2761502200dff6af817c796d1e1d8502029c2dee54e7077ac",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/types.ts": "95319921fc3e14b134d26722781cef3b39c8dba9e2f1836a710f304d22e73e40",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/signature.ts": "bb784af5abdda64d8360d589108eb5f358137db23c6537b39896b6de1913bde5",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/states.ts": "6a652c86b2d1b9532618ee7c9c9d672ab807c923db77c81d6ebb52a29f4b14f3",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/transport.ts": "71a6a2a8fb9c145b9ec3f1f1cc5760ae4e24aa5f579f07337e3350315cbe6230",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/xml.ts": "18d31d2606031cf9c13e05bf6322154586ccf0d4ee19c0916147128911a23728"
   },
   "workspace": {
     "dependencies": [
