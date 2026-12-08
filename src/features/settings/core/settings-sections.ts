@@ -4,7 +4,7 @@ import { operatesCrossUnit } from '@/domain'
 export type SettingsSectionKey =
   'organizations' | 'team' | 'roles' | 'privacy' | 'billing' | 'notifications' | 'import'
 
-export type SettingsModalKey = 'account' | 'appearance' | 'units' | SettingsSectionKey
+export type SettingsModalKey = 'account' | 'appearance' | 'units' | 'context' | SettingsSectionKey
 
 export type SettingsSectionAccess =
   'member' | 'crossUnit' | 'canManageOperators' | 'canManageBilling' | 'owner'

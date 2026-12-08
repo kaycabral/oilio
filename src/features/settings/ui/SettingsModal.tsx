@@ -1,6 +1,7 @@
 'use client'
 
-import { useOrgMenuActions } from '@/components/org-unit-menu-items'
+import { useOrgMenuActions, useOrgUnitContext } from '@/components/org-unit-menu-items'
+import { OrgUnitSettings } from '@/components/org-unit-settings'
 import { operatesCrossUnit } from '@/domain'
 import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import {
@@ -50,6 +51,7 @@ import {
   Skeleton,
   ThemeSetting,
   useHashSection,
+  useIsMobile,
   type SettingsDialogSection,
 } from '@cbrl/design'
 import {
@@ -119,7 +121,7 @@ type LoadedSection =
 type LoadOutcome = { ok: true; loaded: LoadedSection } | { ok: false; redirectTo: string }
 
 function isLoadedSection(key: SettingsModalKey): key is SettingsSectionKey {
-  return key !== 'account' && key !== 'appearance' && key !== 'units'
+  return key !== 'account' && key !== 'appearance' && key !== 'units' && key !== 'context'
 }
 
 async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
@@ -178,8 +180,9 @@ export function SettingsModal() {
   const router = useRouter()
   const orgContext = useOrg()
   const { membership, user } = orgContext
-  const orgActions = useOrgMenuActions()
   const units = useUnits()
+  const isMobile = useIsMobile()
+  const { orgName, unitLabel } = useOrgUnitContext()
   const sections = useMemo<SettingsDialogSection<SettingsModalKey>[]>(() => {
     const app: SettingsDialogSection<SettingsModalKey>[] = visibleSettingsSections(membership, {
       notifications: isFeatureEnabled('notifications'),
@@ -196,8 +199,9 @@ export function SettingsModal() {
     }
     const business = app.filter((s) => s.group === 'business')
     const rest = app.filter((s) => s.group !== 'business')
-    return [ACCOUNT_SECTION, APPEARANCE_SECTION, ...business, ...rest]
-  }, [membership, units.visible])
+    const head = isMobile ? [CONTEXT_SECTION, ACCOUNT_SECTION] : [ACCOUNT_SECTION]
+    return [...head, APPEARANCE_SECTION, ...business, ...rest]
+  }, [membership, units.visible, isMobile])
   const visibleKeys = useMemo(() => sections.map((s) => s.key), [sections])
   const { section, open, close } = useHashSection<SettingsModalKey>(
     HASH_SECTION_PREFIX,
@@ -277,22 +281,7 @@ export function SettingsModal() {
       onValueChange={open}
       groupLabels={{ account: 'Conta', business: 'Negócio', oilio: 'App' }}
       appearance="appearance"
-      workspaces={{
-        items: orgContext.orgs.map((o) => ({
-          id: o.id,
-          name: o.name,
-          description: user.email ?? undefined,
-        })),
-        current: orgContext.org.id,
-        onSelect: (id) => {
-          if (id !== orgContext.org.id) void orgContext.setActiveOrg(id).then(close)
-        },
-        onAdd:
-          orgActions !== null && membership.permissions.canManageOperators
-            ? () => orgActions.openNewOrg()
-            : undefined,
-        addLabel: 'Novo negócio',
-      }}
+      account={{ name: orgName, secondary: unitLabel, section: 'context' }}
       signOut={{
         onSelect: () => {
           void signOutToLogin()
@@ -311,6 +300,7 @@ export function SettingsModal() {
         />
       ) : null}
       {section === 'appearance' ? <AppearanceSettings /> : null}
+      {section === 'context' ? <OrgUnitSettings onSwitched={close} /> : null}
       {section === 'units' ? (
         <UnitsSettings
           units={units.list}
@@ -324,6 +314,15 @@ export function SettingsModal() {
       ) : null}
     </SettingsDialog>
   )
+}
+
+const CONTEXT_SECTION: SettingsDialogSection<SettingsModalKey> = {
+  key: 'context',
+  label: 'Negócio e unidade',
+  icon: Store,
+  group: 'account',
+  homeHidden: true,
+  keywords: ['negócio', 'unidade', 'trocar', 'filial', 'loja', 'empresa'],
 }
 
 const BUSINESS_KEYS: ReadonlySet<SettingsModalKey> = new Set(['organizations', 'roles', 'import'])

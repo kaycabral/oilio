@@ -6,16 +6,21 @@ import { unitUsesAgenda } from '@/domain'
 import { NotificationBell } from '@/features/notifications/ui/NotificationBell'
 import { GlobalSearch } from '@/features/search/ui/GlobalSearch'
 import { openSettings } from '@/features/settings/ui/open-settings'
-import { SettingsModal, settingsHash } from '@/features/settings/ui/SettingsModal'
+import { settingsHash, SettingsModal } from '@/features/settings/ui/SettingsModal'
 import { useNewVersionNotice } from '@/hooks/use-new-version-notice'
 import { isFeatureEnabled } from '@/shared/flags'
 import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
   AppShell as BaseAppShell,
+  initials,
   InstallApp,
   SidebarMenuButton,
   useCommandShortcut,
+  useSidebar,
 } from '@cbrl/design'
 import { ChevronsUpDown } from 'lucide-react'
 import Link from 'next/link'
@@ -67,7 +72,11 @@ export function AppShell({
           <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
         }
         drawerFooter={
-          <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
+          <DrawerAccountButton
+            name={user.name}
+            secondary={user.secondary}
+            avatarUrl={user.avatarUrl}
+          />
         }
       >
         {switching ? <RouteSkeleton pathname={pathname} /> : children}
@@ -116,6 +125,44 @@ function SidebarUserMenu({
         </SidebarMenuButton>
       }
     />
+  )
+}
+
+function DrawerAccountButton({
+  name,
+  secondary,
+  avatarUrl,
+}: {
+  name: string | null
+  secondary: string | null
+  avatarUrl: string | null
+}) {
+  const { orgName, unitLabel, otherUnitDue } = useOrgUnitContext()
+  const { setOpenMobile } = useSidebar()
+  return (
+    <button
+      type="button"
+      aria-label={`Configurações — ${orgName}, ${unitLabel}`}
+      className="active:bg-muted flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left"
+      onClick={() => {
+        setOpenMobile(false)
+        openSettings('account')
+      }}
+    >
+      <Avatar className="size-10 shrink-0">
+        {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
+        <AvatarFallback className="text-base font-medium">
+          {initials(name, secondary)}
+        </AvatarFallback>
+      </Avatar>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-ui truncate font-medium">{orgName}</span>
+        <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <span className="truncate">{unitLabel}</span>
+          {otherUnitDue ? <UnitDueDot /> : null}
+        </span>
+      </span>
+    </button>
   )
 }
 

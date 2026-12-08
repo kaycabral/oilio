@@ -11,7 +11,10 @@ async function openAccountEntry(page: Page) {
     return
   }
   await phoneMenu.first().click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Conta' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Configurações/ })
+    .click()
 }
 
 test.use({ viewport: { width: 820, height: 1180 } })
