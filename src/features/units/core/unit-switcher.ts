@@ -17,28 +17,65 @@ export function byUnitName<T extends NamedUnit>(a: T, b: T): number {
   return a.name.localeCompare(b.name, 'pt-BR')
 }
 
-/** @remarks The id just used goes first; the list keeps at most `RECENT_UNITS_LIMIT` ids. */
-export function pushRecentUnit(recentIds: readonly string[], unitId: string): string[] {
-  return [unitId, ...recentIds.filter((id) => id !== unitId)].slice(0, RECENT_UNITS_LIMIT)
+/**
+ * @remarks The quick list of the account menu, kept per device: `shown` is the
+ * order the rows are drawn in, `used` the ids from the most recently used.
+ */
+export type RecentUnits = { shown: readonly string[]; used: readonly string[] }
+
+export const NO_RECENT_UNITS: RecentUnits = { shown: [], used: [] }
+
+/**
+ * @remarks Puts `unitId` in the quick list without moving the rows already
+ * there: a shown unit keeps its place; a hidden one takes the end, pushing out
+ * the least recently used row.
+ */
+function place(shown: readonly string[], used: readonly string[], unitId: string): string[] {
+  if (shown.includes(unitId)) return [...shown]
+  if (shown.length < RECENT_UNITS_LIMIT) return [...shown, unitId]
+  const rank = (id: string) => {
+    const at = used.indexOf(id)
+    return at === -1 ? Number.POSITIVE_INFINITY : at
+  }
+  const evicted = shown.reduce((worst, id) => (rank(id) >= rank(worst) ? id : worst))
+  return [...shown.filter((id) => id !== evicted), unitId]
 }
 
 /**
- * @remarks The active unit first, then the recently used ones still in the
- * org, topped up alphabetically so the menu always shows `RECENT_UNITS_LIMIT`.
+ * @remarks The rows of the quick list: the remembered ones still in the org,
+ * topped up alphabetically to `RECENT_UNITS_LIMIT`, with the active unit always
+ * among them.
  */
 export function recentUnits<T extends NamedUnit>(
   units: readonly T[],
-  recentIds: readonly string[],
+  recent: RecentUnits,
   activeUnitId: string | null,
 ): T[] {
   const byId = new Map(units.map((u) => [u.id, u]))
-  const ordered = [activeUnitId, ...recentIds].flatMap((id) => {
-    const unit = id === null ? undefined : byId.get(id)
+  const kept = recent.shown.filter((id) => byId.has(id))
+  const rest = units
+    .filter((u) => !kept.includes(u.id))
+    .sort(byUnitName)
+    .map((u) => u.id)
+  let ids = [...kept, ...rest].slice(0, RECENT_UNITS_LIMIT)
+  if (activeUnitId !== null && byId.has(activeUnitId)) ids = place(ids, recent.used, activeUnitId)
+  return ids.flatMap((id) => {
+    const unit = byId.get(id)
     return unit ? [unit] : []
   })
-  const picked = [...new Map(ordered.map((u) => [u.id, u])).values()]
-  const rest = units.filter((u) => !picked.includes(u)).sort(byUnitName)
-  return [...picked, ...rest].slice(0, RECENT_UNITS_LIMIT)
+}
+
+/** @remarks The quick list after switching to `unitId` (see `place`). */
+export function rememberUnit(
+  recent: RecentUnits,
+  units: readonly NamedUnit[],
+  activeUnitId: string | null,
+  unitId: string,
+): RecentUnits {
+  const shown = recentUnits(units, recent, activeUnitId).map((u) => u.id)
+  const before = [...new Set([...(activeUnitId === null ? [] : [activeUnitId]), ...recent.used])]
+  const used = [unitId, ...before.filter((id) => id !== unitId)].slice(0, units.length)
+  return { shown: place(shown, before, unitId), used }
 }
 
 /** @remarks Accent- and case-insensitive match on the name, alphabetical. */

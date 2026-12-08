@@ -9,9 +9,10 @@ import {
   recentUnits,
   searchUnits,
   UNIT_MENU_INLINE_LIMIT,
+  type RecentUnits,
 } from '@/features/units/core/unit-switcher'
 import { UnitCreateDialog } from '@/features/units/ui/UnitCreateDialog'
-import { useRecentUnitIds } from '@/features/units/ui/use-recent-units'
+import { useRecentUnits } from '@/features/units/ui/use-recent-units'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import {
   Avatar,
@@ -115,13 +116,13 @@ export function OrgUnitMenuItems() {
   const canCreateOrg = actions !== null && membership.permissions.canManageOperators
   const canCreateUnit = actions !== null && operatesCrossUnit(membership)
   const unitNeedsUpgrade = !unitsUnlimited && units.length > 0
-  const { recentIds, remember } = useRecentUnitIds(org.id)
+  const { recent, remember } = useRecentUnits(org.id)
 
   if (!canSwitchOrg && !canSwitchUnit && !canCreateOrg && !canCreateUnit) return null
 
   function onSelectUnit(unitId: string) {
     if (unitId === activeUnitId) return
-    remember(unitId)
+    remember(unitId, units, activeUnitId)
     startTransition(() => {
       void setActiveUnit(unitId)
     })
@@ -164,7 +165,7 @@ export function OrgUnitMenuItems() {
           {units.length > 0 ? (
             <UnitChoices
               units={units}
-              recentIds={recentIds}
+              recent={recent}
               activeUnitId={activeUnitId}
               dueUnitIds={dueUnitIds}
               disabled={pending || !canSwitchUnit}
@@ -185,14 +186,14 @@ type MenuUnit = { id: string; name: string }
 
 function UnitChoices({
   units,
-  recentIds,
+  recent,
   activeUnitId,
   dueUnitIds,
   disabled,
   onSelect,
 }: {
   units: readonly MenuUnit[]
-  recentIds: readonly string[]
+  recent: RecentUnits
   activeUnitId: string | null
   dueUnitIds: readonly string[]
   disabled: boolean
@@ -200,7 +201,7 @@ function UnitChoices({
 }) {
   const [query, setQuery] = useState('')
   const compact = units.length > UNIT_MENU_INLINE_LIMIT
-  const shown = compact ? recentUnits(units, recentIds, activeUnitId) : units
+  const shown = compact ? recentUnits(units, recent, activeUnitId) : units
   const found = searchUnits(units, query)
   const radio = (list: readonly MenuUnit[]) => (
     <DropdownMenuRadioGroup value={activeUnitId ?? ''} onValueChange={onSelect}>

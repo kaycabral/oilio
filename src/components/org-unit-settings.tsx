@@ -3,7 +3,7 @@
 import { operatesCrossUnit } from '@/domain'
 import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import { searchUnits, UNIT_MENU_INLINE_LIMIT } from '@/features/units/core/unit-switcher'
-import { useRecentUnitIds } from '@/features/units/ui/use-recent-units'
+import { useRecentUnits } from '@/features/units/ui/use-recent-units'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { GroupedList, GroupedListItem, SearchInput } from '@cbrl/design'
 import { Plus, Store } from 'lucide-react'
@@ -24,7 +24,7 @@ export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
   const actions = useOrgMenuActions()
   const [pending, startTransition] = useTransition()
   const [query, setQuery] = useState('')
-  const { remember } = useRecentUnitIds(org.id)
+  const { remember } = useRecentUnits(org.id)
   const { upgrade } = useUpgradeCheckout()
   const unitsUnlimited = useCapability('units.unlimited')
   const canCreateOrg = actions !== null && membership.permissions.canManageOperators
@@ -35,7 +35,7 @@ export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
 
   function onSelectUnit(unitId: string) {
     if (unitId === activeUnitId) return
-    remember(unitId)
+    remember(unitId, units, activeUnitId)
     onSwitched()
     startTransition(() => {
       void setActiveUnit(unitId)

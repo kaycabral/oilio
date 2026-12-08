@@ -59,14 +59,14 @@ describe('OrgUnitMenuItems', () => {
     expect(screen.queryByRole('menuitem', { name: /Todas as unidades/ })).not.toBeInTheDocument()
   })
 
-  it('com mais de 5 mostra 3 recentes e busca as demais em "Todas as unidades"', async () => {
+  it('com mais de 5 mostra 3 na lista rápida e busca as demais em "Todas as unidades"', async () => {
     const user = userEvent.setup()
     ctx = orgContext(8)
     renderMenu()
     expect(screen.getAllByRole('menuitemradio').map((el) => el.textContent)).toEqual([
-      'Centro',
       'Aldeota',
       'Benfica',
+      'Centro',
     ])
     screen.getByRole('menuitem', { name: /Todas as unidades/ }).focus()
     await user.keyboard('{ArrowRight}')
@@ -74,7 +74,10 @@ describe('OrgUnitMenuItems', () => {
     await user.keyboard('fati')
     await user.click(screen.getByRole('menuitemradio', { name: 'Fátima' }))
     expect(setActiveUnit).toHaveBeenCalledWith('u4')
-    expect(JSON.parse(window.localStorage.getItem('oilio:recent-units:o1') ?? '[]')).toEqual(['u4'])
+    expect(JSON.parse(window.localStorage.getItem('oilio:recent-units:o1') ?? '{}')).toEqual({
+      shown: ['u1', 'u0', 'u4'],
+      used: ['u4', 'u0'],
+    })
   })
 
   it('troca de negócio pelo submenu ao lado', async () => {

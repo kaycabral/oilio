@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pushRecentUnit, recentUnits, searchUnits } from './unit-switcher'
+import { recentUnits, rememberUnit, searchUnits } from './unit-switcher'
 
 const units = [
   { id: 'c', name: 'Cocó' },
@@ -9,25 +9,46 @@ const units = [
   { id: 'f', name: 'Fátima' },
 ]
 
-describe('pushRecentUnit', () => {
-  it('põe a unidade usada na frente, sem repetir, até 3', () => {
-    expect(pushRecentUnit(['a', 'b', 'c'], 'b')).toEqual(['b', 'a', 'c'])
-    expect(pushRecentUnit(['a', 'b', 'c'], 'm')).toEqual(['m', 'a', 'b'])
-    expect(pushRecentUnit([], 'a')).toEqual(['a'])
-  })
-})
+const none = { shown: [], used: [] }
 
 describe('recentUnits', () => {
-  it('mostra a ativa primeiro e depois as recentes', () => {
-    expect(recentUnits(units, ['b', 'm'], 'f').map((u) => u.id)).toEqual(['f', 'b', 'm'])
+  it('sem histórico, a ativa entra no lugar das primeiras do A–Z', () => {
+    expect(recentUnits(units, none, null).map((u) => u.id)).toEqual(['a', 'b', 'c'])
+    expect(recentUnits(units, none, 'b').map((u) => u.id)).toEqual(['a', 'b', 'c'])
+    expect(recentUnits(units, none, 'm').map((u) => u.id)).toEqual(['a', 'b', 'm'])
   })
 
   it('ignora ids que não existem mais e completa em ordem alfabética', () => {
-    expect(recentUnits(units, ['x', 'm'], 'm').map((u) => u.id)).toEqual(['m', 'a', 'b'])
+    expect(recentUnits(units, { shown: ['x', 'm'], used: ['m'] }, 'm').map((u) => u.id)).toEqual([
+      'm',
+      'a',
+      'b',
+    ])
+  })
+})
+
+describe('rememberUnit', () => {
+  const start = { shown: ['a', 'b', 'c'], used: ['b', 'c', 'a'] }
+
+  it('trocar entre as que aparecem não mexe na ordem', () => {
+    const next = rememberUnit(start, units, 'b', 'c')
+    expect(next.shown).toEqual(['a', 'b', 'c'])
+    expect(next.used).toEqual(['c', 'b', 'a'])
   })
 
-  it('sem unidade ativa nem histórico, usa as primeiras do A–Z', () => {
-    expect(recentUnits(units, [], null).map((u) => u.id)).toEqual(['a', 'b', 'c'])
+  it('uma escondida entra no fim e sai a menos usada, não a última', () => {
+    expect(rememberUnit(start, units, 'b', 'f').shown).toEqual(['b', 'c', 'f'])
+  })
+
+  it('a unidade de onde se saiu nunca é a que sai', () => {
+    const next = rememberUnit({ shown: ['a', 'b', 'c'], used: [] }, units, 'c', 'f')
+    expect(next.shown).toContain('c')
+    expect(next.shown.at(-1)).toBe('f')
+  })
+
+  it('aceita o formato antigo (lista em ordem de uso)', () => {
+    const legacy = { shown: ['m', 'a'], used: ['m', 'a'] }
+    expect(rememberUnit(legacy, units, 'm', 'f').shown).toEqual(['m', 'a', 'f'])
   })
 })
 
