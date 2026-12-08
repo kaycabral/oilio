@@ -24,7 +24,6 @@ import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 import { getNavSections, getSearchShortcuts, navRowExtra } from './nav-items'
 import { NavRowExtras } from './nav-row-extras'
-import { ShellCreateHost } from './shell-create-host'
 import {
   OrgAvatar,
   OrgDueStatus,
@@ -33,6 +32,7 @@ import {
   UnitPlanStatus,
   useOrgUnitContext,
 } from './org-unit-menu-items'
+import { ShellCreateHost } from './shell-create-host'
 
 const SETTINGS_ENTRY_HASH = settingsHash('account')
 
@@ -58,34 +58,38 @@ export function AppShell({
   return (
     <OrgMenuProvider>
       <ShellCreateHost>
-      <BaseAppShell
-        sections={sections}
-        pathname={pathname}
-        renderNavLink={(item, { onNavigate, children: content }) => (
-          <Link href={toRoute(item.href)} onClick={onNavigate} className="group/nav-row">
-            {content}
-            <NavRowExtras extra={navRowExtra(item)} />
-          </Link>
-        )}
-        notice={banner}
-        appName={{ label: 'Oilio', href: homeHref }}
-        search={{ label: 'Procurar', shortcut: 'Ctrl+K', onSelect: () => setSearchOpen(true) }}
-        headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
-        footer={
-          <SidebarUserMenu name={user.name} secondary={user.secondary} avatarUrl={user.avatarUrl} />
-        }
-        drawerFooter={<DrawerAccountButton />}
-      >
-        {switching ? <RouteSkeleton pathname={pathname} /> : children}
-        <SettingsModal />
-        <GlobalSearch
-          open={searchOpen}
-          onOpenChange={setSearchOpen}
+        <BaseAppShell
           sections={sections}
-          shortcuts={shortcuts}
-        />
-        <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />
-      </BaseAppShell>
+          pathname={pathname}
+          renderNavLink={(item, { onNavigate, children: content }) => (
+            <Link href={toRoute(item.href)} onClick={onNavigate} className="group/nav-row">
+              {content}
+              <NavRowExtras extra={navRowExtra(item)} />
+            </Link>
+          )}
+          notice={banner}
+          appName={{ label: 'Oilio', href: homeHref }}
+          search={{ label: 'Procurar', shortcut: 'Ctrl+K', onSelect: () => setSearchOpen(true) }}
+          headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
+          footer={
+            <SidebarUserMenu
+              name={user.name}
+              secondary={user.secondary}
+              avatarUrl={user.avatarUrl}
+            />
+          }
+          drawerFooter={<DrawerAccountButton />}
+        >
+          {switching ? <RouteSkeleton pathname={pathname} /> : children}
+          <SettingsModal />
+          <GlobalSearch
+            open={searchOpen}
+            onOpenChange={setSearchOpen}
+            sections={sections}
+            shortcuts={shortcuts}
+          />
+          <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />
+        </BaseAppShell>
       </ShellCreateHost>
     </OrgMenuProvider>
   )

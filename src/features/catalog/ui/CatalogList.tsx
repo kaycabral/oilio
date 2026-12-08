@@ -158,8 +158,8 @@ export function CatalogList({
       tabs={
         <Tabs value={tab} onValueChange={onTabChange}>
           <TabsList variant="line" className="w-fit border-b-0">
-            <TabsTrigger value="items">Itens</TabsTrigger>
-            <TabsTrigger value="categories">Categorias</TabsTrigger>
+            <TabsTrigger className={CLAUDE_TAB} value="items">Itens</TabsTrigger>
+            <TabsTrigger className={CLAUDE_TAB} value="categories">Categorias</TabsTrigger>
           </TabsList>
         </Tabs>
       }
@@ -372,3 +372,6 @@ function useCatalogTab(initial: CatalogTab): [CatalogTab, (value: string) => voi
   }
   return [tab, onTabChange]
 }
+
+const CLAUDE_TAB =
+  'text-foreground font-normal data-[state=active]:font-medium not-data-[state=active]:hover:after:bg-muted-foreground not-data-[state=active]:hover:after:opacity-60'

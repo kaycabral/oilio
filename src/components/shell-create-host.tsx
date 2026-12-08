@@ -6,11 +6,16 @@ import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-cat
 import { CatalogItemDialog } from '@/features/catalog/ui/CatalogItemDialog'
 import { CategoryDialog } from '@/features/catalog/ui/CategoryDialog'
 import { CustomerDialog } from '@/features/customers/ui/CustomerDialog'
+import {
+  loadSubscriptionFormAction,
+  type SubscriptionFormData,
+} from '@/features/subscriptions/adapters/subscription-form.action'
+import { SubscriptionDialog } from '@/features/subscriptions/ui/SubscriptionDialog'
 import { useRouter } from 'next/navigation'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
-export type ShellDialog = 'customer' | 'catalog-item' | 'category'
+export type ShellDialog = 'customer' | 'catalog-item' | 'category' | 'subscription'
 
 const ShellCreateContext = createContext<(dialog: ShellDialog) => void>(() => undefined)
 
@@ -27,6 +32,11 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
   const guardCustomer = useQuotaGuard('customers')
   const guardItem = useQuotaGuard('catalogItems')
   const guardCategory = useQuotaGuard('categories')
+  const guardSubscription = useQuotaGuard('subscriptions')
+  const [subscriptionForm, setSubscriptionForm] = useState<Extract<
+    SubscriptionFormData,
+    { ok: true }
+  > | null>(null)
 
   const show = (dialog: ShellDialog) => () => {
     setKey((k) => k + 1)
@@ -44,10 +54,26 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
     })
   }
 
+  const openSubscription = () => {
+    void loadSubscriptionFormAction().then((form) => {
+      if (!form.ok) {
+        toast.error(
+          form.reason === 'locked'
+            ? 'Assinaturas fazem parte do plano Pro.'
+            : 'Você não tem permissão para criar assinaturas.',
+        )
+        return
+      }
+      setSubscriptionForm(form)
+      show('subscription')()
+    })
+  }
+
   const byDialog: Record<ShellDialog, () => void> = {
     customer: guardCustomer(show('customer')),
     'catalog-item': guardItem(openItem),
     category: guardCategory(show('category')),
+    subscription: guardSubscription(openSubscription),
   }
   const openDialog = (dialog: ShellDialog) => byDialog[dialog]()
 
@@ -62,6 +88,16 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
       {children}
       {open === 'customer' ? <CustomerDialog key={key} open onOpenChange={onOpenChange} /> : null}
       {open === 'category' ? <CategoryDialog key={key} open onOpenChange={onOpenChange} /> : null}
+      {open === 'subscription' && subscriptionForm ? (
+        <SubscriptionDialog
+          key={key}
+          open
+          onOpenChange={onOpenChange}
+          customers={subscriptionForm.customers}
+          plans={subscriptionForm.plans}
+          onNewCustomer={show('customer')}
+        />
+      ) : null}
       {open === 'catalog-item' && itemForm ? (
         <CatalogItemDialog
           key={key}
