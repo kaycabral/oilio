@@ -1,11 +1,10 @@
 'use client'
 
 import { type Capability } from '@/domain/billing/capabilities'
+import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import { useCapability } from '@/shared/org/org-context'
-import { toRoute } from '@/shared/routes'
 import { EmptyState } from '@cbrl/design'
-import { Lock } from 'lucide-react'
-import Link from 'next/link'
+import { Lock, Sparkles } from 'lucide-react'
 import { type ReactNode } from 'react'
 
 const UPGRADE_COPY: Record<Capability, { title: string; description: string }> = {
@@ -50,14 +49,20 @@ export function UpgradeGate({ capability, children }: UpgradeGateProps): ReactNo
   return <UpgradeCta capability={capability} />
 }
 
+/** @remarks One tap from the lock to Stripe's checkout (see `useUpgradeCheckout`). */
 export function UpgradeCta({ capability }: { capability: Capability }): ReactNode {
   const { title, description } = UPGRADE_COPY[capability]
+  const { upgrade, pending } = useUpgradeCheckout()
   return (
     <EmptyState
       icon={<Lock />}
       title={title}
       description={description}
-      actionSlot={<Link href={toRoute('/settings/billing')}>Fazer upgrade</Link>}
+      action={{
+        label: pending ? 'Abrindo checkout…' : 'Fazer upgrade',
+        icon: Sparkles,
+        onClick: upgrade,
+      }}
     />
   )
 }

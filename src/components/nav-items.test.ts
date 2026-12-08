@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react'
+import { BarChart3, Lock } from 'lucide-react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { buildMembership } from '@/shared/fixtures/domain-builders'
@@ -75,8 +75,9 @@ describe('getNavSections', () => {
     it('shows plan-gated surfaces to a Free owner behind a lock', () => {
       const items = sectionsFor('owner', withAgenda, 'free').flatMap((s) => s.items)
       const reports = items.find((i) => i.label === 'Relatórios')
-      expect(reports?.icon).toBe(Lock)
-      expect(items.find((i) => i.label === 'Clientes')?.icon).not.toBe(Lock)
+      expect(reports?.icon).toBe(BarChart3)
+      expect(reports?.trailingIcon).toBe(Lock)
+      expect(items.find((i) => i.label === 'Clientes')?.trailingIcon).toBeUndefined()
     })
 
     it('keeps ungated surfaces for a Free owner', () => {
