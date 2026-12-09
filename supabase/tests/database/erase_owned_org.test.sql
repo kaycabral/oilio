@@ -1,9 +1,9 @@
 -- Erasing the business of an owner who is its only member
--- (20261218105000_erase_owned_org.sql): every org row goes, in every table with
+-- (20261219130300_erase_owned_org.sql): every org row goes, in every table with
 -- an org_id (so a new table cannot be forgotten), except production NFC-e kept
 -- for the fiscal retention, which stay unlinked from people under a tombstone.
 BEGIN;
-SELECT plan(20);
+SELECT plan(22);
 
 CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000',
@@ -79,6 +79,9 @@ BEGIN
     VALUES (p_org, 'cash', v_unit, 'sale', 'in', 5000, 'ord-prod', p_owner, now());
   INSERT INTO public.fiscal_documents (org_id, unit_id, order_id, environment, series, number, status, created_by)
     VALUES (p_org, v_unit, 'ord-test', 'homologation', 1, 1, 'pending', p_owner);
+  INSERT INTO public.unit_nfse_settings (org_id, unit_id) VALUES (p_org, v_unit);
+  INSERT INTO public.nfse_documents (org_id, unit_id, order_id, environment, series, number, status, created_by)
+    VALUES (p_org, v_unit, 'ord-test', 'homologation', 1, 1, 'pending', p_owner);
 END
 $$;
 
@@ -86,6 +89,10 @@ SELECT pg_temp.business('biz-a', 'owner-a', 'client-a');
 SELECT pg_temp.business('biz-b', 'owner-b', 'client-b');
 INSERT INTO public.fiscal_documents (org_id, unit_id, order_id, environment, series, number, status, access_key, protocol, xml, buyer_tax_id, created_by)
   VALUES ('biz-b', 'biz-b-u', 'ord-prod', 'production', 1, 7, 'authorized', repeat('1', 44), 'p1', '<nfe/>', '12345678909', 'owner-b');
+INSERT INTO public.nfse_documents (org_id, id, unit_id, order_id, environment, series, number, status, access_key, xml, issued_at, cancelled_at, customer_tax_id, created_by)
+  VALUES ('biz-b', 'nfse-old', 'biz-b-u', 'ord-prod', 'production', 1, 3, 'replaced', repeat('2', 50), '<nfse/>', now(), NULL, '12345678909', 'owner-b');
+INSERT INTO public.nfse_documents (org_id, id, unit_id, order_id, environment, series, number, status, access_key, xml, issued_at, replaces_id, customer_tax_id, created_by)
+  VALUES ('biz-b', 'nfse-new', 'biz-b-u', 'ord-prod', 'production', 1, 4, 'issued', repeat('3', 50), '<nfse/>', now(), 'nfse-old', '12345678909', 'owner-b');
 SELECT pg_temp.business('biz-c', 'owner-c', 'client-c');
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at)
   VALUES ('desk-c', 'd@t', 'Desk', true, true, now(), now());
@@ -115,13 +122,17 @@ SELECT isnt_empty($$ SELECT 1 FROM public.subscriptions WHERE org_id = 'biz-b' $
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner-b');
-SELECT is(public.erase_owned_org('biz-b'), '{"keptFiscalDocuments":1}'::jsonb,
-  'a business with production NFC-e is erased except the fiscal record');
+SELECT is(public.erase_owned_org('biz-b'), '{"keptFiscalDocuments":3}'::jsonb,
+  'a business with production invoices is erased except the fiscal record');
 
 RESET ROLE;
 SELECT set_eq($$ SELECT table_name FROM pg_temp.org_rows('biz-b') $$,
-  ARRAY['public.orgs', 'public.units', 'public.orders', 'public.fiscal_documents'],
-  'only the tombstone, the unit, the order and the NFC-e remain');
+  ARRAY['public.orgs', 'public.units', 'public.orders', 'public.fiscal_documents', 'public.nfse_documents'],
+  'only the tombstone, the unit, the order and the invoices remain');
+SELECT set_eq($$ SELECT id FROM public.nfse_documents WHERE org_id = 'biz-b' $$, ARRAY['nfse-old', 'nfse-new'],
+  'the production NFS-e chain stays, the test one goes');
+SELECT is((SELECT count(*)::int FROM public.nfse_documents WHERE org_id = 'biz-b' AND created_by IS NOT NULL), 0,
+  'the NFS-e no longer name their author');
 SELECT is((SELECT count(*)::int FROM public.fiscal_documents WHERE org_id = 'biz-b'), 1, 'only the production NFC-e stays');
 SELECT is((SELECT created_by FROM public.fiscal_documents WHERE org_id = 'biz-b'), NULL, 'the NFC-e no longer names its author');
 SELECT is((SELECT buyer_tax_id FROM public.fiscal_documents WHERE org_id = 'biz-b'), '12345678909',
