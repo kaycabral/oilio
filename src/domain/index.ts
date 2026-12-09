@@ -19,6 +19,7 @@ export {
   NfceSettings,
   certificateExpiresSoon,
   formatAccessKey,
+  isValidStateRegistration,
 } from './types/fiscal'
 
 export {

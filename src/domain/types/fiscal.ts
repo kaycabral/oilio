@@ -61,6 +61,28 @@ export function certificateExpiresSoon(notAfter: string | null, now: Date): bool
   return remaining < CERTIFICATE_RENEWAL_NOTICE_DAYS * 24 * 60 * 60 * 1000
 }
 
+const AM_STATE_CODE = '13'
+
+function isValidAmazonasRegistration(registration: string): boolean {
+  if (!/^\d{9}$/.test(registration)) return false
+  const sum = [...registration.slice(0, 8)].reduce(
+    (total, digit, index) => total + Number(digit) * (9 - index),
+    0,
+  )
+  return amazonasCheckDigit(sum) === Number(registration[8])
+}
+
+function amazonasCheckDigit(sum: number): number {
+  if (sum < 11) return 11 - sum
+  const remainder = sum % 11
+  return remainder <= 1 ? 0 : 11 - remainder
+}
+
+export function isValidStateRegistration(registration: string, cityIbgeCode: string): boolean {
+  if (cityIbgeCode.startsWith(AM_STATE_CODE)) return isValidAmazonasRegistration(registration)
+  return /^\d{2,14}$/.test(registration)
+}
+
 export function formatAccessKey(key: string): string {
   return key.replace(/(\d{4})(?=\d)/g, '$1 ')
 }

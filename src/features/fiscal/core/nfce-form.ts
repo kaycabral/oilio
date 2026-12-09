@@ -1,4 +1,10 @@
-import { NFCE_CSOSN, NFCE_ENVIRONMENTS, type NfceCsosn, type NfceEnvironment } from '@/domain'
+import {
+  isValidStateRegistration,
+  NFCE_CSOSN,
+  NFCE_ENVIRONMENTS,
+  type NfceCsosn,
+  type NfceEnvironment,
+} from '@/domain'
 
 export type NfceSettingsInput = {
   unitId: string
@@ -46,6 +52,9 @@ export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | s
 
   const cityIbgeCode = digits(field(formData, 'cityIbgeCode'))
   if (cityIbgeCode.length !== 7) return 'O código IBGE do município tem 7 dígitos'
+  if (!isValidStateRegistration(stateRegistration, cityIbgeCode)) {
+    return 'Inscrição Estadual inválida: confira os dígitos'
+  }
 
   const series = Number(field(formData, 'series'))
   if (!Number.isInteger(series) || series < 0 || series > 999) return 'Série inválida'

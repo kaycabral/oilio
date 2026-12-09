@@ -111,7 +111,7 @@ export async function seedDepositoNfce(input: SeedNfceInput): Promise<void> {
       .update({
         enabled: true,
         environment: 'homologation',
-        state_registration: '053123456',
+        state_registration: '053123450',
         city_ibge_code: MANAUS_IBGE,
         series: SERIES,
         next_number: DOCUMENTS.length + 1,
