@@ -823,14 +823,14 @@ isOneToOne: false
                   ]
                 },"orgs": {
                   Row: {
-                    "branding": NonNullable<Json>,"created_at": string,"id": string,"name": string,"org_id": string,"owner_user_id": string,"slug": string,"updated_at": string,"vertical": string,"website": string | null
+                    "branding": NonNullable<Json>,"created_at": string,"erased_at": string | null,"id": string,"name": string,"org_id": string,"owner_user_id": string,"slug": string,"updated_at": string,"vertical": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "branding": NonNullable<Json>,"created_at": string,"id": string,"name": string,"org_id": string,"owner_user_id": string,"slug": string,"updated_at": string,"vertical": string,"website"?: string | null
+                    "branding": NonNullable<Json>,"created_at": string,"erased_at"?: string | null,"id": string,"name": string,"org_id": string,"owner_user_id": string,"slug": string,"updated_at": string,"vertical": string,"website"?: string | null
                   }
                   Update: {
-                    "branding"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"name"?: string,"org_id"?: string,"owner_user_id"?: string,"slug"?: string,"updated_at"?: string,"vertical"?: string,"website"?: string | null
+                    "branding"?: NonNullable<Json>,"created_at"?: string,"erased_at"?: string | null,"id"?: string,"name"?: string,"org_id"?: string,"owner_user_id"?: string,"slug"?: string,"updated_at"?: string,"vertical"?: string,"website"?: string | null
                   }
                   Relationships: [
                     {
@@ -1225,6 +1225,9 @@ isOneToOne: false
                            },
 "duplicate_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: string
+                           },
+"erase_owned_org":
+{ Args: { "p_org_id": string }; Returns: Json
                            },
 "import_job_attach":
 { Args: { "p_addresses": Json,"p_import_id": string,"p_org_id": string }; Returns: undefined

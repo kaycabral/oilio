@@ -82,15 +82,19 @@ describe('org mapper', () => {
   })
 
   it('round-trips and drops a null website', () => {
-    const back = storedOrgFromRow({ ...orgToRow(org), website: null })
+    const back = storedOrgFromRow({ ...orgToRow(org), website: null, erased_at: null })
     expect(back).toMatchObject({ id: 'org-1', name: 'Barbearia', vertical: 'barbershop' })
     expect('website' in back).toBe(false)
   })
 
   it('keeps a present website and normalizes branding', () => {
     const row = orgToRow({ ...org, website: 'https://x.com' })
-    expect(orgFromRow({ ...row, website: 'https://x.com' }).website).toBe('https://x.com')
-    expect(orgFromRow({ ...row, website: null }).branding).toEqual(DEFAULT_ORG_BRANDING)
+    expect(orgFromRow({ ...row, website: 'https://x.com', erased_at: null }).website).toBe(
+      'https://x.com',
+    )
+    expect(orgFromRow({ ...row, website: null, erased_at: null }).branding).toEqual(
+      DEFAULT_ORG_BRANDING,
+    )
   })
 })
 
