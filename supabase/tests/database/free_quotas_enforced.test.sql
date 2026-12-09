@@ -1,5 +1,5 @@
 -- Free limits on the catalog, categories, plans and subscribers
--- (20261219130200_free_quotas_enforced.sql): a staff write past the limit is
+-- (20261220120200_free_quotas_enforced.sql): a staff write past the limit is
 -- refused on INSERT and when a row comes back; a paid org and the service role
 -- are not limited.
 BEGIN;
