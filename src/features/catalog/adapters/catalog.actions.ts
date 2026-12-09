@@ -46,7 +46,7 @@ import {
 } from '@/shared/org/member-operation-read'
 import { listActiveOrgMemberships, requireCan } from '@/shared/org/membership'
 import { listUnitIds } from '@/shared/org/unit-read'
-import { runProductGate } from '@/shared/product'
+import { catalogGtinFor } from '@/shared/product/product-enrichment'
 import { revalidatePath } from 'next/cache'
 
 export type CatalogItemMutationResult = { ok: true } | { ok: false; error: string }
@@ -221,7 +221,7 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
 
   const productFields =
     parsed.kind === 'product'
-      ? await runProductGate(formString(formData, 'gtin'), { name: parsed.name })
+      ? { gtin14: await catalogGtinFor(orgId, formString(formData, 'gtin')) }
       : {}
 
   const id = newId()

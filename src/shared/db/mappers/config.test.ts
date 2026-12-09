@@ -84,8 +84,6 @@ describe('catalog item mapper', () => {
       commission: null,
       duration_minutes: null,
       gtin14: null,
-      reconciliation_last_attempt: null,
-      reconciliation_pending: null,
       required_resources: null,
       sku: null,
       stock: null,
