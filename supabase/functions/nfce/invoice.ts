@@ -99,14 +99,14 @@ export class InvoiceInputError extends Error {
   override name = 'InvoiceInputError'
 }
 
-const PAYMENT_METHODS: Readonly<Record<string, PaymentMethod>> = {
+export const PAYMENT_METHODS: Readonly<Record<string, PaymentMethod>> = {
   cash: '01',
   credit_card: '03',
   debit_card: '04',
   pix: '17',
 }
 
-const TAX_REGIMES: Readonly<Record<string, TaxRegime>> = {
+export const TAX_REGIMES: Readonly<Record<string, TaxRegime>> = {
   simples_nacional: 1,
   mei: 4,
   other: 3,
@@ -270,7 +270,11 @@ export function itemIcms(fiscal: ProductFiscal, settings: Settings, simples: boo
   }
 }
 
-function pisCofins(fiscal: ProductFiscal, settings: Settings, tax: 'pis' | 'cofins'): PisCofins {
+export function pisCofins(
+  fiscal: ProductFiscal,
+  settings: Settings,
+  tax: 'pis' | 'cofins',
+): PisCofins {
   const cst = fiscal.pisCofins?.cst ?? settings.defaultPisCofinsCst
   if (!PIS_COFINS_WITH_RATE.has(cst)) return { cst }
   const rate =
@@ -305,11 +309,11 @@ export function itemIbsCbs(
 }
 
 /** A GTIN-14 with a leading zero is the EAN-13 printed on the product. */
-function gtin(gtin14: string | null): string | undefined {
+export function gtin(gtin14: string | null): string | undefined {
   if (!gtin14) return undefined
   return gtin14.startsWith('0') ? gtin14.slice(1) : gtin14
 }
 
-function digits(value: string | null | undefined): string {
+export function digits(value: string | null | undefined): string {
   return (value ?? '').replace(/\D/g, '')
 }
