@@ -1,11 +1,13 @@
 'use client'
 
-import { certificateExpiresSoon, NFCE_CSOSN, type NfceSettings } from '@/domain'
+import { certificateExpiresSoon, NFCE_CSOSN, NFCE_ICMS_CST, type NfceSettings } from '@/domain'
 import {
   type NfceActionResult,
   saveNfceSettings,
   uploadNfceCertificate,
+  voidNfceNumbers,
 } from '@/features/fiscal/adapters/nfce.actions'
+import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
 import { formatCnpj } from '@cbrl/br/tax-id'
 import {
   Badge,
@@ -28,10 +30,23 @@ import { useActionState, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 const CSOSN_LABELS: Record<(typeof NFCE_CSOSN)[number], string> = {
+  '101': '101 — Tributada com permissão de crédito',
   '102': '102 — Tributada sem permissão de crédito',
   '103': '103 — Isenção do ICMS por faixa de receita',
   '300': '300 — Imune',
   '400': '400 — Não tributada',
+  '500': '500 — ICMS cobrado antes por substituição tributária',
+  '900': '900 — Outros',
+}
+
+const ICMS_CST_LABELS: Record<(typeof NFCE_ICMS_CST)[number], string> = {
+  '00': '00 — Tributada integralmente',
+  '20': '20 — Com redução de base de cálculo',
+  '40': '40 — Isenta',
+  '41': '41 — Não tributada',
+  '50': '50 — Suspensão',
+  '60': '60 — ICMS cobrado antes por substituição tributária',
+  '90': '90 — Outros',
 }
 
 const IDLE: NfceActionResult = { ok: true }
@@ -59,9 +74,15 @@ export function NfceSettingsSection({
     (_: NfceActionResult, formData: FormData) => saveNfceSettings(formData),
     IDLE,
   )
+  const [voidState, voidAction, voidPending] = useActionState(
+    (_: NfceActionResult, formData: FormData) => voidNfceNumbers(formData),
+    IDLE,
+  )
   const [enabled, setEnabled] = useState(settings?.enabled ?? false)
+  const [simplesIbsCbs, setSimplesIbsCbs] = useState(settings?.simplesIbsCbs ?? false)
   useResultToast(certificateState)
   useResultToast(settingsState)
+  useResultToast(voidState)
 
   const hasCertificate = settings?.certificateNotAfter != null
   const expiresSoon = certificateExpiresSoon(settings?.certificateNotAfter ?? null, new Date())
@@ -242,6 +263,89 @@ export function NfceSettingsSection({
                 />
               </Field>
             </div>
+            <p className="text-ui font-medium">Regime normal (Lucro Presumido ou Real)</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="CST do ICMS padrão" htmlFor="nfce-icms-cst">
+                <Select name="defaultIcmsCst" defaultValue={settings?.defaultIcmsCst ?? '00'}>
+                  <SelectTrigger id="nfce-icms-cst">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NFCE_ICMS_CST.map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {ICMS_CST_LABELS[code]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Alíquota do ICMS (%)" htmlFor="nfce-icms-rate">
+                <Input
+                  id="nfce-icms-rate"
+                  name="defaultIcmsRate"
+                  inputMode="decimal"
+                  defaultValue={settings?.defaultIcmsRate ?? 0}
+                />
+              </Field>
+              <Field label="Alíquota do PIS (%)" htmlFor="nfce-pis-rate" hint="Presumido: 0,65">
+                <Input
+                  id="nfce-pis-rate"
+                  name="defaultPisRate"
+                  inputMode="decimal"
+                  defaultValue={settings?.defaultPisRate ?? 0}
+                />
+              </Field>
+              <Field label="Alíquota da COFINS (%)" htmlFor="nfce-cofins-rate" hint="Presumido: 3">
+                <Input
+                  id="nfce-cofins-rate"
+                  name="defaultCofinsRate"
+                  inputMode="decimal"
+                  defaultValue={settings?.defaultCofinsRate ?? 0}
+                />
+              </Field>
+            </div>
+            <p className="text-ui font-medium">Reforma tributária (IBS e CBS)</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label="CST do IBS/CBS padrão"
+                htmlFor="nfce-ibs-cst"
+                hint="000: tributação integral"
+              >
+                <Input
+                  id="nfce-ibs-cst"
+                  name="defaultIbsCbsCst"
+                  inputMode="numeric"
+                  maxLength={3}
+                  defaultValue={settings?.defaultIbsCbsCst ?? '000'}
+                  required
+                />
+              </Field>
+              <Field
+                label="Classificação tributária padrão"
+                htmlFor="nfce-ibs-class"
+                hint="cClassTrib, 6 dígitos"
+              >
+                <Input
+                  id="nfce-ibs-class"
+                  name="defaultIbsCbsClassification"
+                  inputMode="numeric"
+                  maxLength={6}
+                  defaultValue={settings?.defaultIbsCbsClassification ?? '000001'}
+                  required
+                />
+              </Field>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="nfce-simples-ibs-cbs">
+                Informar IBS e CBS no Simples Nacional (obrigatório a partir de 2027)
+              </Label>
+              <Switch
+                id="nfce-simples-ibs-cbs"
+                name="simplesIbsCbs"
+                checked={simplesIbsCbs}
+                onCheckedChange={setSimplesIbsCbs}
+              />
+            </div>
             {!settingsState.ok ? <FieldError>{settingsState.error}</FieldError> : null}
             <div>
               <Button type="submit" pending={settingsPending}>
@@ -250,6 +354,53 @@ export function NfceSettingsSection({
             </div>
           </fieldset>
         </form>
+
+        {hasCertificate ? (
+          <form action={voidAction} className="flex flex-col gap-3">
+            <input type="hidden" name="unitId" value={unitId} />
+            <fieldset disabled={!canManage || voidPending} className="contents">
+              <p className="text-ui font-medium">Inutilizar numeração</p>
+              <p className="text-ui text-muted-foreground">
+                Números pulados sem nota emitida precisam ser inutilizados na SEFAZ até o dia 10 do
+                mês seguinte.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="Série" htmlFor="nfce-void-series">
+                  <Input
+                    id="nfce-void-series"
+                    name="series"
+                    type="number"
+                    min={0}
+                    max={999}
+                    defaultValue={settings?.series ?? 1}
+                    required
+                  />
+                </Field>
+                <Field label="Do número" htmlFor="nfce-void-first">
+                  <Input id="nfce-void-first" name="firstNumber" type="number" min={1} required />
+                </Field>
+                <Field label="Até o número" htmlFor="nfce-void-last">
+                  <Input id="nfce-void-last" name="lastNumber" type="number" min={1} required />
+                </Field>
+              </div>
+              <Field label="Motivo" htmlFor="nfce-void-reason">
+                <Input
+                  id="nfce-void-reason"
+                  name="reason"
+                  minLength={VOID_REASON_MIN}
+                  maxLength={VOID_REASON_MAX}
+                  required
+                />
+              </Field>
+              {!voidState.ok ? <FieldError>{voidState.error}</FieldError> : null}
+              <div>
+                <Button type="submit" variant="outline" pending={voidPending}>
+                  Inutilizar
+                </Button>
+              </div>
+            </fieldset>
+          </form>
+        ) : null}
       </CardContent>
     </Card>
   )

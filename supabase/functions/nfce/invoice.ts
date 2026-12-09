@@ -1,4 +1,15 @@
-import type { ConsumerInvoice, Item, PaymentMethod, TaxRegime } from '@cbrl/dfe'
+import {
+  type ConsumerInvoice,
+  IBS_CBS_RATES_2026,
+  type IbsCbs,
+  type Icms,
+  isValidStateRegistration,
+  type Item,
+  type PaymentMethod,
+  type PisCofins,
+  type TaxRegime,
+  taxSituation,
+} from '@cbrl/dfe'
 
 /** What `public.nfce_reserve` returns. */
 export interface Reservation {
@@ -31,8 +42,15 @@ export interface Reservation {
     readonly cityIbgeCode: string
     readonly cscId: string | null
     readonly defaultCfop: string
-    readonly defaultCsosn: '102' | '103' | '300' | '400'
+    readonly defaultCsosn: string
     readonly defaultPisCofinsCst: string
+    readonly defaultIcmsCst: string
+    readonly defaultIcmsRate: number
+    readonly defaultPisRate: number
+    readonly defaultCofinsRate: number
+    readonly defaultIbsCbsCst: string
+    readonly defaultIbsCbsClassification: string
+    readonly simplesIbsCbs: boolean
   }
   readonly order: {
     readonly id: string
@@ -55,7 +73,27 @@ export interface ReservedItem {
   readonly gtin14: string | null
   readonly ncm: string | null
   readonly cest: string | null
+  readonly fiscal: ProductFiscal | null
 }
+
+/** `catalog_items.fiscal`: the product's own taxation; omitted fields use the unit's defaults. */
+export interface ProductFiscal {
+  readonly origin?: string
+  readonly cfop?: string
+  readonly icms?: {
+    readonly code?: string
+    readonly rate?: number
+    readonly baseReduction?: number
+  }
+  readonly pisCofins?: {
+    readonly cst?: string
+    readonly pisRate?: number
+    readonly cofinsRate?: number
+  }
+  readonly ibsCbs?: { readonly cst?: string; readonly classification?: string }
+}
+
+type Settings = Reservation['settings']
 
 export class InvoiceInputError extends Error {
   override name = 'InvoiceInputError'
@@ -71,7 +109,10 @@ const PAYMENT_METHODS: Readonly<Record<string, PaymentMethod>> = {
 const TAX_REGIMES: Readonly<Record<string, TaxRegime>> = {
   simples_nacional: 1,
   mei: 4,
+  other: 3,
 }
+
+const PIS_COFINS_WITH_RATE = new Set(['01', '02'])
 
 /**
  * Maps a reserved order to the NFC-e input. Only products go into an NFC-e
@@ -86,6 +127,11 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
   const taxRegime = TAX_REGIMES[unit.fiscal.companyProfile?.taxRegime ?? '']
   if (!taxRegime) throw new InvoiceInputError('tax_regime_not_supported')
 
+  const state = unit.address.state.toUpperCase()
+  if (!isValidStateRegistration(state, settings.stateRegistration)) {
+    throw new InvoiceInputError('invalid_state_registration')
+  }
+
   const method = order.paymentMethod ? PAYMENT_METHODS[order.paymentMethod] : undefined
   if (!method) throw new InvoiceInputError('payment_method_missing')
 
@@ -95,20 +141,25 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
   const discounts = productDiscounts(order.items, order.discountCents, order.subtotalCents)
   const items: Item[] = products.map((item, index) => {
     if (!item.ncm) throw new InvoiceInputError('product_without_ncm')
+    const fiscal = item.fiscal ?? {}
+    const simples = taxRegime !== 3
+    const ibsCbs = itemIbsCbs(fiscal, settings, taxRegime)
     return {
       code: (item.sku ?? item.refId).slice(0, 60),
       description: item.name.slice(0, 120),
       gtin: gtin(item.gtin14),
       ncm: item.ncm,
       cest: item.cest ?? undefined,
-      cfop: settings.defaultCfop,
+      cfop: fiscal.cfop ?? settings.defaultCfop,
       unit: (item.measureUnit ?? 'UN').toUpperCase().slice(0, 6),
       quantity: item.quantity,
       unitPriceCents: item.unitPriceCents,
       discountCents: discounts[index],
-      icms: { csosn: settings.defaultCsosn },
-      pis: { cst: settings.defaultPisCofinsCst },
-      cofins: { cst: settings.defaultPisCofinsCst },
+      icms: itemIcms(fiscal, settings, simples),
+      pis: pisCofins(fiscal, settings, 'pis'),
+      cofins: pisCofins(fiscal, settings, 'cofins'),
+      ibsCbs,
+      simplesActivity: simples && ibsCbs ? '01' : undefined,
     }
   })
 
@@ -132,7 +183,7 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
         district: unit.address.neighborhood.slice(0, 60),
         cityCode: settings.cityIbgeCode,
         cityName: unit.address.city.slice(0, 60),
-        state: unit.address.state.toUpperCase(),
+        state,
         postalCode: digits(unit.address.postalCode),
       },
     },
@@ -176,6 +227,81 @@ export function productDiscounts(
     }
   }
   return shares
+}
+
+/** ICMS by regime: CSOSN for Simples/MEI, CST for the regular regime. */
+export function itemIcms(fiscal: ProductFiscal, settings: Settings, simples: boolean): Icms {
+  const origin = Number(fiscal.origin ?? 0) as Icms['origin']
+  const own = fiscal.icms?.code
+  if (simples) {
+    const csosn = own?.length === 3 ? own : settings.defaultCsosn
+    switch (csosn) {
+      case '101':
+        return { origin, csosn, creditRate: fiscal.icms?.rate ?? 0 }
+      case '500':
+        return { origin, csosn }
+      case '900':
+        return { origin, csosn, rate: fiscal.icms?.rate }
+      case '102':
+      case '103':
+      case '300':
+      case '400':
+        return { origin, csosn }
+      default:
+        throw new InvoiceInputError('invalid_csosn')
+    }
+  }
+  const cst = own?.length === 2 ? own : settings.defaultIcmsCst
+  const rate = fiscal.icms?.rate ?? Number(settings.defaultIcmsRate)
+  switch (cst) {
+    case '00':
+      return { origin, cst, rate }
+    case '20':
+      return { origin, cst, rate, baseReduction: fiscal.icms?.baseReduction ?? 0 }
+    case '40':
+    case '41':
+    case '50':
+    case '60':
+      return { origin, cst }
+    case '90':
+      return { origin, cst, rate: fiscal.icms?.rate }
+    default:
+      throw new InvoiceInputError('invalid_icms_cst')
+  }
+}
+
+function pisCofins(fiscal: ProductFiscal, settings: Settings, tax: 'pis' | 'cofins'): PisCofins {
+  const cst = fiscal.pisCofins?.cst ?? settings.defaultPisCofinsCst
+  if (!PIS_COFINS_WITH_RATE.has(cst)) return { cst }
+  const rate =
+    tax === 'pis'
+      ? (fiscal.pisCofins?.pisRate ?? Number(settings.defaultPisRate))
+      : (fiscal.pisCofins?.cofinsRate ?? Number(settings.defaultCofinsRate))
+  return { cst, rate }
+}
+
+/**
+ * IBS/CBS: always for the regular regime (2026 test rates); for Simples/MEI only
+ * when the unit opted in (NT 2026.005, mandatory later).
+ */
+export function itemIbsCbs(
+  fiscal: ProductFiscal,
+  settings: Settings,
+  taxRegime: TaxRegime,
+): IbsCbs | undefined {
+  const regular = taxRegime === 3
+  if (!regular && (taxRegime === 4 || !settings.simplesIbsCbs)) return undefined
+  const cst = fiscal.ibsCbs?.cst ?? settings.defaultIbsCbsCst
+  const classification = fiscal.ibsCbs?.classification ?? settings.defaultIbsCbsClassification
+  const situation = taxSituation(cst)
+  if (!situation) throw new InvoiceInputError('invalid_ibs_cbs_cst')
+  if (!situation.regular) return { cst, classification }
+  if (regular) return { cst, classification, rates: IBS_CBS_RATES_2026 }
+  return {
+    cst,
+    classification,
+    simples: { ibsRate: IBS_CBS_RATES_2026.state, cbsRate: IBS_CBS_RATES_2026.cbs },
+  }
 }
 
 /** A GTIN-14 with a leading zero is the EAN-13 printed on the product. */

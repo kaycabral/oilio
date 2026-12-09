@@ -3,7 +3,7 @@ import type { Tables } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
 
 export const NFCE_SETTINGS_COLUMNS =
-  'unit_id, enabled, environment, state_registration, city_ibge_code, series, next_number, csc_id, certificate_cnpj, certificate_not_after, default_cfop, default_csosn, default_pis_cofins_cst' as const
+  'unit_id, enabled, environment, state_registration, city_ibge_code, series, next_number, csc_id, certificate_cnpj, certificate_not_after, default_cfop, default_csosn, default_pis_cofins_cst, default_icms_cst, default_icms_rate, default_pis_rate, default_cofins_rate, default_ibs_cbs_cst, default_ibs_cbs_classification, simples_ibs_cbs' as const
 
 type NfceSettingsRow = Pick<
   Tables<'unit_nfce_settings'>,
@@ -20,6 +20,13 @@ type NfceSettingsRow = Pick<
   | 'default_cfop'
   | 'default_csosn'
   | 'default_pis_cofins_cst'
+  | 'default_icms_cst'
+  | 'default_icms_rate'
+  | 'default_pis_rate'
+  | 'default_cofins_rate'
+  | 'default_ibs_cbs_cst'
+  | 'default_ibs_cbs_classification'
+  | 'simples_ibs_cbs'
 >
 
 export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
@@ -37,6 +44,13 @@ export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
     defaultCfop: row.default_cfop,
     defaultCsosn: row.default_csosn,
     defaultPisCofinsCst: row.default_pis_cofins_cst,
+    defaultIcmsCst: row.default_icms_cst,
+    defaultIcmsRate: Number(row.default_icms_rate),
+    defaultPisRate: Number(row.default_pis_rate),
+    defaultCofinsRate: Number(row.default_cofins_rate),
+    defaultIbsCbsCst: row.default_ibs_cbs_cst,
+    defaultIbsCbsClassification: row.default_ibs_cbs_classification,
+    simplesIbsCbs: row.simples_ibs_cbs,
   })
 }
 

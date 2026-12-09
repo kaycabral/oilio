@@ -18,6 +18,7 @@ const cement: ReservedItem = {
   gtin14: '07891234567895',
   ncm: '25232910',
   cest: null,
+  fiscal: null,
 }
 
 const service: ReservedItem = {
@@ -55,12 +56,19 @@ const reservation: Reservation = {
     taxIdentity: { legalName: 'TJ CONSTRUCOES LTDA', tradeName: 'TJ Construções' },
   },
   settings: {
-    stateRegistration: '053456789',
+    stateRegistration: '053456785',
     cityIbgeCode: '1302603',
     cscId: null,
     defaultCfop: '5102',
     defaultCsosn: '102',
     defaultPisCofinsCst: '49',
+    defaultIcmsCst: '00',
+    defaultIcmsRate: 20,
+    defaultPisRate: 1.65,
+    defaultCofinsRate: 7.6,
+    defaultIbsCbsCst: '000',
+    defaultIbsCbsClassification: '000001',
+    simplesIbsCbs: false,
   },
   order: {
     id: 'ord',
@@ -110,7 +118,7 @@ Deno.test('refuses what an NFC-e cannot carry', () => {
           ...reservation,
           unit: {
             ...reservation.unit,
-            fiscal: { ...reservation.unit.fiscal, companyProfile: { taxRegime: 'other' } },
+            fiscal: { ...reservation.unit.fiscal, companyProfile: {} },
           },
         },
         at,
@@ -132,5 +140,67 @@ Deno.test('refuses what an NFC-e cannot carry', () => {
       ),
     InvoiceInputError,
     'payment_method_missing',
+  )
+})
+
+Deno.test('regular regime: unit defaults and product overrides, with IBS/CBS', () => {
+  const regular: Reservation = {
+    ...reservation,
+    unit: {
+      ...reservation.unit,
+      fiscal: { ...reservation.unit.fiscal, companyProfile: { taxRegime: 'other' } },
+    },
+    settings: { ...reservation.settings, defaultPisCofinsCst: '01' },
+    order: {
+      ...reservation.order,
+      items: [
+        cement,
+        {
+          ...cement,
+          refId: 'tinta',
+          fiscal: { origin: '1', cfop: '5405', icms: { code: '60' }, pisCofins: { cst: '04' } },
+        },
+      ],
+    },
+  }
+  const invoice = toConsumerInvoice(regular, new Date('2026-12-08T14:00:00Z'))
+  assertEquals(invoice.issuer.taxRegime, 3)
+  assertEquals(invoice.items[0].icms, { origin: 0, cst: '00', rate: 20 })
+  assertEquals(invoice.items[0].pis, { cst: '01', rate: 1.65 })
+  assertEquals(invoice.items[0].cofins, { cst: '01', rate: 7.6 })
+  assertEquals(invoice.items[0].ibsCbs, {
+    cst: '000',
+    classification: '000001',
+    rates: { state: 0.1, city: 0, cbs: 0.9 },
+  })
+  assertEquals(invoice.items[1].cfop, '5405')
+  assertEquals(invoice.items[1].icms, { origin: 1, cst: '60' })
+  assertEquals(invoice.items[1].pis, { cst: '04' })
+})
+
+Deno.test('Simples: IBS/CBS only when the unit opted in', () => {
+  const plain = toConsumerInvoice(reservation, new Date())
+  assertEquals(plain.items[0].ibsCbs, undefined)
+  const opted = toConsumerInvoice(
+    { ...reservation, settings: { ...reservation.settings, simplesIbsCbs: true } },
+    new Date(),
+  )
+  assertEquals(opted.items[0].simplesActivity, '01')
+  assertEquals(opted.items[0].ibsCbs, {
+    cst: '000',
+    classification: '000001',
+    simples: { ibsRate: 0.1, cbsRate: 0.9 },
+  })
+})
+
+Deno.test('the state registration must be valid for the state', () => {
+  assertThrows(
+    () =>
+      toConsumerInvoice(
+        { ...reservation, settings: { ...reservation.settings, stateRegistration: '053456780' } },
+        new Date(),
+      ),
+    InvoiceInputError,
+    'invalid_state_registration',
   )
 })

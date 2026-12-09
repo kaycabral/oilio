@@ -1,4 +1,8 @@
-import { nfceErrorMessage, parseNfceSettingsForm } from '@/features/fiscal/core/nfce-form'
+import {
+  nfceErrorMessage,
+  parseNfceSettingsForm,
+  parseVoidNumbersForm,
+} from '@/features/fiscal/core/nfce-form'
 import { describe, expect, it } from 'vitest'
 
 function form(values: Record<string, string>): FormData {
@@ -20,6 +24,12 @@ const valid = {
   defaultCfop: '5102',
   defaultCsosn: '102',
   defaultPisCofinsCst: '49',
+  defaultIcmsCst: '00',
+  defaultIcmsRate: '',
+  defaultPisRate: '0,65',
+  defaultCofinsRate: '3',
+  defaultIbsCbsCst: '000',
+  defaultIbsCbsClassification: '000001',
 }
 
 describe('parseNfceSettingsForm', () => {
@@ -37,6 +47,13 @@ describe('parseNfceSettingsForm', () => {
       defaultCfop: '5102',
       defaultCsosn: '102',
       defaultPisCofinsCst: '49',
+      defaultIcmsCst: '00',
+      defaultIcmsRate: 0,
+      defaultPisRate: 0.65,
+      defaultCofinsRate: 3,
+      defaultIbsCbsCst: '000',
+      defaultIbsCbsClassification: '000001',
+      simplesIbsCbs: false,
     })
   })
 
@@ -53,10 +70,44 @@ describe('parseNfceSettingsForm', () => {
     ['series', '1000', 'Série inválida'],
     ['nextNumber', '0', 'Próximo número inválido'],
     ['defaultCfop', '510', 'CFOP inválido'],
-    ['defaultCsosn', '101', 'CSOSN inválido'],
+    ['defaultCsosn', '104', 'CSOSN inválido'],
+    ['defaultIcmsCst', '10', 'CST do ICMS inválido'],
+    ['defaultIcmsRate', '101', 'Alíquotas vão de 0 a 100%'],
+    ['defaultIbsCbsCst', '00', 'O CST do IBS/CBS tem 3 dígitos'],
+    ['defaultIbsCbsClassification', '1', 'A classificação tributária tem 6 dígitos'],
     ['defaultPisCofinsCst', '4', 'CST de PIS/COFINS inválido'],
   ])('refuses an invalid %s', (name, value, message) => {
     expect(parseNfceSettingsForm(form({ ...valid, [name]: value }))).toBe(message)
+  })
+})
+
+describe('parseVoidNumbersForm', () => {
+  const voidForm = {
+    unitId: 'unit-a',
+    series: '1',
+    firstNumber: '10',
+    lastNumber: '12',
+    reason: 'Numeração pulada por falha',
+  }
+
+  it('reads the range to void', () => {
+    expect(parseVoidNumbersForm(form(voidForm))).toEqual({
+      unitId: 'unit-a',
+      series: 1,
+      firstNumber: 10,
+      lastNumber: 12,
+      reason: 'Numeração pulada por falha',
+    })
+  })
+
+  it.each([
+    ['unitId', '', 'Unidade não informada'],
+    ['series', '1000', 'Série inválida'],
+    ['firstNumber', '0', 'Informe os números a inutilizar'],
+    ['lastNumber', '9', 'O último número não pode ser menor que o primeiro'],
+    ['reason', 'curto', 'Descreva o motivo com 15 a 255 caracteres'],
+  ])('refuses an invalid %s', (name, value, message) => {
+    expect(parseVoidNumbersForm(form({ ...voidForm, [name]: value }))).toBe(message)
   })
 })
 
