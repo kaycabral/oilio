@@ -63,7 +63,8 @@ test.describe(
       context,
     }) => {
       const subject = await seedOrg({ memberOperationCount: 0 })
-      const customerId = await seedCustomerShadowForUser(subject.orgId, subject.uid)
+      const otherBusiness = await seedOrg({ memberOperationCount: 0 })
+      const customerId = await seedCustomerShadowForUser(otherBusiness.orgId, subject.uid)
 
       const before = (await rowsWhere('users', 'uid', subject.uid))[0] ?? null
       expect(asStr(before?.display_name)).toBeTruthy()
@@ -87,8 +88,9 @@ test.describe(
       expect(JSON.stringify(after)).not.toContain(subject.email)
       expect(JSON.stringify(after)).not.toContain('E2E Owner')
 
-      const custDoc = await readRow('customers', rowRef(subject.orgId, customerId))
+      const custDoc = await readRow('customers', rowRef(otherBusiness.orgId, customerId))
       expect(asStr(custDoc?.user_id)).toEqual(subject.uid)
+      expect(await rowsWhere('orgs', 'org_id', subject.orgId)).toEqual([])
     })
 
     test('Cenário 2: anonymized customer renders the neutral `Cliente ‹CÓDIGO›` label, values intact, no "removido"', async ({
