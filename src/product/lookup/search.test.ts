@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProductSource } from '../port/source'
-import type { NewProduct, StoredProduct } from '../schema'
+import type { StoredProduct } from '../schema'
 import {
   DEFAULT_SEARCH_LIMIT,
   MIN_SEARCH_TERM_LENGTH,
@@ -35,9 +35,6 @@ function stubSource(
     calls,
     findByGtin14(_gtin14: string): Promise<StoredProduct | null> {
       throw new Error('search must not look up by GTIN')
-    },
-    upsert(_input: NewProduct): Promise<StoredProduct> {
-      throw new Error('search must not write')
     },
     searchByName(query: string, limit: number): Promise<StoredProduct[]> {
       calls.push({ query, limit })

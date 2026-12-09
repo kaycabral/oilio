@@ -61,8 +61,6 @@ export const CatalogProductItem = z.object({
   unitStock: z.record(z.string(), z.number()),
   measureUnit: MeasureUnit.optional(),
   gtin14: z.string().nullable(),
-  reconciliationPending: z.boolean().optional(),
-  reconciliationLastAttempt: z.string().optional(),
 })
 export type CatalogProductItem = z.infer<typeof CatalogProductItem>
 
@@ -82,8 +80,6 @@ export const CatalogItemChanges = z
     unitStock: z.record(z.string(), z.number()),
     measureUnit: MeasureUnit,
     gtin14: z.string().nullable(),
-    reconciliationPending: z.boolean(),
-    reconciliationLastAttempt: z.string(),
   })
   .partial()
 export type CatalogItemChanges = z.infer<typeof CatalogItemChanges>

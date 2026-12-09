@@ -64,7 +64,7 @@ export function productToRow(input: NewProduct, now: Date): TablesInsert<'produc
   }
 }
 
-/** @remarks {@link ProductSource} over the Supabase Data API (`product` table). */
+/** @remarks {@link ProductSource} over the Supabase Data API (`products` table); `upsert` needs the service role. */
 export class SupabaseProductSource implements ProductSource {
   constructor(private readonly db: ProductDbClient) {}
 
