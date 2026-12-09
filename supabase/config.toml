@@ -87,3 +87,6 @@ enabled = false
 
 [functions.nfce]
 verify_jwt = false
+
+[functions.nfse]
+verify_jwt = false

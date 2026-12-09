@@ -1,4 +1,7 @@
-import { parseProductFiscalForm } from '@/features/catalog/core/product-fiscal'
+import {
+  parseProductFiscalForm,
+  parseServiceFiscalForm,
+} from '@/features/catalog/core/product-fiscal'
 import { describe, expect, it } from 'vitest'
 
 function form(values: Record<string, string>): FormData {
@@ -59,5 +62,38 @@ describe('parseProductFiscalForm', () => {
     [{ fiscalClassification: '1' }, 'A classificação tributária tem 6 dígitos'],
   ])('refuses %o', (values, error) => {
     expect(parseProductFiscalForm(form(values))).toBe(error)
+  })
+})
+
+describe('parseServiceFiscalForm', () => {
+  it('keeps nothing when every field is blank, so the unit defaults apply', () => {
+    expect(parseServiceFiscalForm(form({}))).toBeNull()
+  })
+
+  it('reads the service codes', () => {
+    expect(
+      parseServiceFiscalForm(
+        form({
+          fiscalNationalCode: '06.01.01',
+          fiscalNbs: '1.2602.10.00',
+          fiscalMunicipalCode: '0601-01',
+          fiscalIbsCbsCst: '200',
+          fiscalClassification: '200001',
+        }),
+      ),
+    ).toEqual({
+      service: { nationalCode: '060101', nbs: '126021000', municipalCode: '060101' },
+      ibsCbs: { cst: '200', classification: '200001' },
+    })
+  })
+
+  it.each([
+    [{ fiscalNationalCode: '0601' }, 'O código de tributação nacional tem 6 dígitos'],
+    [{ fiscalNbs: '1' }, 'O código NBS tem 9 dígitos'],
+    [{ fiscalMunicipalCode: 'x'.repeat(21) }, 'O código municipal tem até 20 caracteres'],
+    [{ fiscalIbsCbsCst: '1' }, 'O CST do IBS/CBS tem 3 dígitos'],
+    [{ fiscalClassification: '1' }, 'A classificação tributária tem 6 dígitos'],
+  ])('refuses %o', (values, error) => {
+    expect(parseServiceFiscalForm(form(values))).toBe(error)
   })
 })
