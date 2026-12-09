@@ -45,8 +45,9 @@ describe('isValidStateRegistration', () => {
     expect(isValidStateRegistration('05345678', MANAUS)).toBe(false)
   })
 
-  it('only checks the length in other states', () => {
-    expect(isValidStateRegistration('123456789', '3550308')).toBe(true)
-    expect(isValidStateRegistration('1', '3550308')).toBe(false)
+  it('checks the digits of the state of the city', () => {
+    expect(isValidStateRegistration('110042490114', '3550308')).toBe(true)
+    expect(isValidStateRegistration('123456789', '3550308')).toBe(false)
+    expect(isValidStateRegistration('123456789', '9900000')).toBe(false)
   })
 })

@@ -35,19 +35,19 @@ $$;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('outsider');
 SELECT throws_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', false, 'homologation',
-  '053456789', '1302603', 1, 1, '1', 'csc', '5102', '102', '49')$$,
+  '053456789', '1302603', 1, 1, '1', 'csc', '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false)$$,
   '42501', NULL, 'someone outside the org cannot configure the unit');
 SELECT is(public.nfce_can_configure('org', 'unit-a'), false, 'nor upload its certificate');
 
 SELECT pg_temp.act_as('owner');
 SELECT is(public.nfce_can_configure('org', 'unit-a'), true, 'the owner may upload the certificate');
 SELECT lives_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', false, 'homologation',
-  '05.345.678-9', '1302603', 1, 1, '000001', 'CSC-SECRET', '5102', '102', '49')$$,
+  '05.345.678-9', '1302603', 1, 1, '000001', 'CSC-SECRET', '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false)$$,
   'the owner saves the setup');
 SELECT is((SELECT state_registration FROM public.unit_nfce_settings WHERE unit_id = 'unit-a'),
   '053456789', 'the state registration keeps only digits');
 SELECT throws_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 'homologation',
-  '053456789', '1302603', 1, 1, '000001', NULL, '5102', '102', '49')$$,
+  '053456789', '1302603', 1, 1, '000001', NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false)$$,
   '23514', NULL, 'issuing cannot be enabled without a certificate');
 SELECT throws_ok($$SELECT csc_secret_id FROM public.unit_nfce_settings$$,
   '42501', NULL, 'members never read the secret ids');
@@ -66,7 +66,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT lives_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 'homologation',
-  '053456789', '1302603', 1, 1, '000001', NULL, '5102', '102', '49')$$,
+  '053456789', '1302603', 1, 1, '000001', NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false)$$,
   'with the certificate, issuing is enabled and the CSC kept');
 SELECT throws_ok($$SELECT public.nfce_reserve('org', 'ord-1', NULL)$$,
   '42501', NULL, 'a unit without a paid plan does not issue');

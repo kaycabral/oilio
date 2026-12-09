@@ -15,6 +15,8 @@ function kindFields(row: CatalogItemRow): Record<string, unknown> {
       measureUnit: row.measure_unit,
       gtin14: row.gtin14,
       ...(row.ncm === null ? {} : { ncm: row.ncm }),
+      ...(row.cest === null ? {} : { cest: row.cest }),
+      ...(row.fiscal === null ? {} : { fiscal: row.fiscal }),
       ...(row.reconciliation_pending === null
         ? {}
         : { reconciliationPending: row.reconciliation_pending }),
@@ -77,6 +79,8 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
       measure_unit: measureUnitOf(item),
       gtin14: item.gtin14,
       ncm: item.ncm ?? null,
+      cest: item.cest ?? null,
+      fiscal: toJsonOrNull(item.fiscal ?? null),
       reconciliation_pending: item.reconciliationPending ?? null,
       reconciliation_last_attempt: item.reconciliationLastAttempt ?? null,
       required_resources: null,
@@ -90,6 +94,8 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
     measure_unit: DEFAULT_MEASURE_UNIT,
     gtin14: null,
     ncm: null,
+    cest: null,
+    fiscal: null,
     reconciliation_pending: null,
     reconciliation_last_attempt: null,
     required_resources: toJsonValue(item.requiredResources),

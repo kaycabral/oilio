@@ -2,8 +2,10 @@ import {
   isValidStateRegistration,
   NFCE_CSOSN,
   NFCE_ENVIRONMENTS,
+  NFCE_ICMS_CST,
   type NfceCsosn,
   type NfceEnvironment,
+  type NfceIcmsCst,
 } from '@/domain'
 
 export type NfceSettingsInput = {
@@ -19,7 +21,25 @@ export type NfceSettingsInput = {
   defaultCfop: string
   defaultCsosn: NfceCsosn
   defaultPisCofinsCst: string
+  defaultIcmsCst: NfceIcmsCst
+  defaultIcmsRate: number
+  defaultPisRate: number
+  defaultCofinsRate: number
+  defaultIbsCbsCst: string
+  defaultIbsCbsClassification: string
+  simplesIbsCbs: boolean
 }
+
+export type VoidNumbersInput = {
+  unitId: string
+  series: number
+  firstNumber: number
+  lastNumber: number
+  reason: string
+}
+
+export const VOID_REASON_MIN = 15
+export const VOID_REASON_MAX = 255
 
 function field(formData: FormData, name: string): string {
   const value = formData.get(name)
@@ -36,6 +56,16 @@ function isEnvironment(value: string): value is NfceEnvironment {
 
 function isCsosn(value: string): value is NfceCsosn {
   return (NFCE_CSOSN as readonly string[]).includes(value)
+}
+
+function isIcmsCst(value: string): value is NfceIcmsCst {
+  return (NFCE_ICMS_CST as readonly string[]).includes(value)
+}
+
+function rate(formData: FormData, name: string): number | null {
+  const raw = field(formData, name).replace(',', '.')
+  const value = raw === '' ? 0 : Number(raw)
+  return Number.isFinite(value) && value >= 0 && value <= 100 ? value : null
 }
 
 export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | string {
@@ -73,6 +103,21 @@ export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | s
   const defaultPisCofinsCst = digits(field(formData, 'defaultPisCofinsCst'))
   if (defaultPisCofinsCst.length !== 2) return 'CST de PIS/COFINS inválido'
 
+  const defaultIcmsCst = field(formData, 'defaultIcmsCst')
+  if (!isIcmsCst(defaultIcmsCst)) return 'CST do ICMS inválido'
+
+  const defaultIcmsRate = rate(formData, 'defaultIcmsRate')
+  const defaultPisRate = rate(formData, 'defaultPisRate')
+  const defaultCofinsRate = rate(formData, 'defaultCofinsRate')
+  if (defaultIcmsRate === null || defaultPisRate === null || defaultCofinsRate === null) {
+    return 'Alíquotas vão de 0 a 100%'
+  }
+
+  const defaultIbsCbsCst = digits(field(formData, 'defaultIbsCbsCst'))
+  if (defaultIbsCbsCst.length !== 3) return 'O CST do IBS/CBS tem 3 dígitos'
+  const defaultIbsCbsClassification = digits(field(formData, 'defaultIbsCbsClassification'))
+  if (defaultIbsCbsClassification.length !== 6) return 'A classificação tributária tem 6 dígitos'
+
   const cscSecret = field(formData, 'cscSecret')
   return {
     unitId,
@@ -87,7 +132,32 @@ export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | s
     defaultCfop,
     defaultCsosn,
     defaultPisCofinsCst,
+    defaultIcmsCst,
+    defaultIcmsRate,
+    defaultPisRate,
+    defaultCofinsRate,
+    defaultIbsCbsCst,
+    defaultIbsCbsClassification,
+    simplesIbsCbs: formData.get('simplesIbsCbs') === 'on',
   }
+}
+
+export function parseVoidNumbersForm(formData: FormData): VoidNumbersInput | string {
+  const unitId = field(formData, 'unitId')
+  if (!unitId) return 'Unidade não informada'
+  const series = Number(field(formData, 'series'))
+  if (!Number.isInteger(series) || series < 0 || series > 999) return 'Série inválida'
+  const firstNumber = Number(field(formData, 'firstNumber'))
+  const lastNumber = Number(field(formData, 'lastNumber'))
+  if (!Number.isInteger(firstNumber) || !Number.isInteger(lastNumber) || firstNumber < 1) {
+    return 'Informe os números a inutilizar'
+  }
+  if (lastNumber < firstNumber) return 'O último número não pode ser menor que o primeiro'
+  const reason = field(formData, 'reason')
+  if (reason.length < VOID_REASON_MIN || reason.length > VOID_REASON_MAX) {
+    return `Descreva o motivo com ${VOID_REASON_MIN} a ${VOID_REASON_MAX} caracteres`
+  }
+  return { unitId, series, firstNumber, lastNumber, reason }
 }
 
 const MESSAGES: Record<string, string> = {
@@ -104,8 +174,16 @@ const MESSAGES: Record<string, string> = {
   product_without_ncm: 'Há produto sem NCM. Preencha o NCM no cadastro do produto.',
   already_issued: 'Esta comanda já tem NFC-e autorizada.',
   unit_without_cnpj: 'A unidade não tem CNPJ.',
-  tax_regime_not_supported:
-    'Por enquanto a emissão atende Simples Nacional e MEI. Fale com o suporte.',
+  tax_regime_not_supported: 'Informe o regime tributário no cadastro fiscal da unidade.',
+  invalid_state_registration: 'Inscrição Estadual inválida para o estado da unidade.',
+  invalid_csosn: 'CSOSN inválido no produto ou na unidade.',
+  invalid_icms_cst: 'CST do ICMS inválido no produto ou na unidade.',
+  invalid_ibs_cbs_cst: 'CST do IBS/CBS inválido no produto ou na unidade.',
+  nfce_not_configured: 'Envie o certificado da unidade antes de inutilizar.',
+  invalid_range: 'Faixa de números inválida.',
+  invalid_reason: 'Descreva o motivo com 15 a 255 caracteres.',
+  number_not_reached: 'Esses números ainda não foram usados. Ajuste o próximo número em vez disso.',
+  number_in_use: 'Há nota emitida nessa faixa; ela não pode ser inutilizada.',
   payment_method_missing: 'A comanda não tem forma de pagamento.',
   certificate_invalid: 'Não foi possível abrir o certificado. Confira o arquivo .pfx e a senha.',
   certificate_missing: 'Envie o certificado digital A1 da unidade.',

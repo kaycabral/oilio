@@ -29,6 +29,7 @@ const FILTER_COLUMN: {
   import_links: 'external_id',
   data_imports: 'id',
   fiscal_documents: 'id',
+  fiscal_number_voids: 'id',
   unit_nfce_settings: 'unit_id',
   cash_movements: 'id',
   catalog_item_units: 'catalog_item_id',
