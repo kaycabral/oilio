@@ -3,8 +3,10 @@ import { isCompanyUnitFiscal, isUnitBookable } from '@/domain'
 import { FiscalSection } from '@/features/company/ui/FiscalSection'
 import { FormalizeFlow } from '@/features/company/ui/FormalizeFlow'
 import { loadNfceSettings } from '@/features/fiscal/adapters/load-nfce'
+import { loadNfeSettings } from '@/features/fiscal/adapters/load-nfe'
 import { loadNfseSettings } from '@/features/fiscal/adapters/load-nfse'
 import { NfceSettingsSection } from '@/features/fiscal/ui/NfceSettingsSection'
+import { NfeSettingsSection } from '@/features/fiscal/ui/NfeSettingsSection'
 import { NfseSettingsSection } from '@/features/fiscal/ui/NfseSettingsSection'
 import { loadUnitForEdit } from '@/features/units/adapters/load-units'
 import { UnitAgendaSettings } from '@/features/units/ui/UnitAgendaSettings'
@@ -19,9 +21,13 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
   await connection()
   const { id } = await params
   const { orgId, unit, org, unitTaxIdentity, canFormalize } = await loadUnitForEdit(id)
-  const [nfceSettings, nfseSettings] = isCompanyUnitFiscal(unit.fiscal)
-    ? await Promise.all([loadNfceSettings(orgId, unit.id), loadNfseSettings(orgId, unit.id)])
-    : [null, null]
+  const [nfceSettings, nfseSettings, nfeSettings] = isCompanyUnitFiscal(unit.fiscal)
+    ? await Promise.all([
+        loadNfceSettings(orgId, unit.id),
+        loadNfseSettings(orgId, unit.id),
+        loadNfeSettings(orgId, unit.id),
+      ])
+    : [null, null, null]
 
   function fiscalBlock() {
     if (isCompanyUnitFiscal(unit.fiscal)) {
@@ -29,6 +35,7 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
         <>
           <FiscalSection unit={unit} taxIdentity={unitTaxIdentity} />
           <NfceSettingsSection unitId={unit.id} settings={nfceSettings} canManage={canFormalize} />
+          <NfeSettingsSection unitId={unit.id} settings={nfeSettings} canManage={canFormalize} />
           <NfseSettingsSection unitId={unit.id} settings={nfseSettings} canManage={canFormalize} />
         </>
       )

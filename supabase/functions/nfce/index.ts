@@ -1,18 +1,23 @@
 import {
   attachProtocol,
-  type Certificate,
   CertificateError,
-  createDenoFetch,
-  createFakeSefaz,
-  createTestCertificate,
-  type Fetch,
   isAuthorizedCode,
-  loadCertificate,
   NfceClient,
   renderDanfe,
 } from '@cbrl/dfe'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { InvoiceInputError, type Reservation, toConsumerInvoice } from './invoice.ts'
+import { nfeAction, type NfeBody } from './nfe.ts'
+import {
+  openSefaz,
+  type Outcome,
+  readCertificate,
+  rpc,
+  RpcError,
+  type Secrets,
+  SOFTWARE,
+  unitCnpj,
+} from './session.ts'
 
 /**
  * NFC-e for the app's units. The app calls it with the signed-in user's JWT:
@@ -21,11 +26,9 @@ import { InvoiceInputError, type Reservation, toConsumerInvoice } from './invoic
  *
  * Actions: `certificate` (store the unit's A1), `issue` (invoice a closed
  * order), `cancel` (cancel an authorized invoice) and `void` (inutilizar a
- * range of skipped numbers).
+ * range of skipped numbers). The `nfe_*` actions handle NF-e (model 55), see nfe.ts.
  */
 
-const SOFTWARE = { name: 'Oilio', version: '1.0' }
-const FAKE_SEFAZ = Deno.env.get('NFCE_SEFAZ_MODE') === 'fake'
 const QR_CODE_VERSION = Deno.env.get('NFCE_QRCODE_VERSION') === '2' ? 2 : 3
 const NOT_FOUND = 217
 
@@ -58,8 +61,7 @@ type Body =
       readonly lastNumber: number
       readonly reason: string
     }
-
-type Outcome = Record<string, unknown> & { readonly ok: boolean }
+  | NfeBody
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405)
@@ -86,6 +88,11 @@ Deno.serve(async (request) => {
         return json(await cancel(user, service, body))
       case 'void':
         return json(await voidNumbers(user, service, body))
+      case 'nfe_issue':
+      case 'nfe_correct':
+      case 'nfe_cancel':
+      case 'nfe_void':
+        return json(await nfeAction(user, service, body))
       default:
         return json({ ok: false, error: 'unknown_action' }, 400)
     }
@@ -373,12 +380,6 @@ async function voidNumbers(
   }
 }
 
-interface Secrets {
-  readonly certificate: string | null
-  readonly password: string | null
-  readonly csc: string | null
-}
-
 async function connect(
   service: SupabaseClient,
   orgId: string,
@@ -404,76 +405,6 @@ async function connect(
         : undefined,
   })
   return { client, close: session.close }
-}
-
-interface SefazSession {
-  readonly certificate: Certificate
-  readonly fetch: Fetch
-  readonly close: () => void
-}
-
-async function openSefaz(
-  secrets: Secrets,
-  environment: 'homologation' | 'production',
-  cnpj: () => Promise<string>,
-): Promise<SefazSession> {
-  if (FAKE_SEFAZ) {
-    if (environment === 'production') throw new CertificateError('fake_sefaz_in_production')
-    return {
-      certificate: await createTestCertificate({ cnpj: await cnpj() }),
-      fetch: createFakeSefaz(),
-      close: () => {},
-    }
-  }
-  const certificate = await loadSecretsCertificate(secrets)
-  const fetch = createDenoFetch(certificate)
-  return { certificate, fetch, close: () => fetch.close() }
-}
-
-async function unitCnpj(service: SupabaseClient, orgId: string, unitId: string): Promise<string> {
-  const { data } = await service
-    .from('units')
-    .select('fiscal')
-    .eq('org_id', orgId)
-    .eq('id', unitId)
-    .single()
-  return String(data?.fiscal?.taxId ?? '').replace(/\D/g, '')
-}
-
-async function loadSecretsCertificate(secrets: Secrets): Promise<Certificate> {
-  if (!secrets.certificate || !secrets.password) {
-    throw new CertificateError('certificate_missing')
-  }
-  return await readCertificate(secrets.certificate, secrets.password)
-}
-
-async function readCertificate(pfxBase64: string, password: string): Promise<Certificate> {
-  try {
-    return await loadCertificate(decodeBase64(pfxBase64), password)
-  } catch {
-    throw new CertificateError('certificate_invalid')
-  }
-}
-
-class RpcError extends Error {
-  override name = 'RpcError'
-  constructor(readonly code: string) {
-    super(code)
-  }
-}
-
-async function rpc<T = unknown>(
-  client: SupabaseClient,
-  name: string,
-  args: Record<string, unknown>,
-): Promise<T> {
-  const { data, error } = await client.rpc(name, args)
-  if (error) throw new RpcError(error.message)
-  return data as T
-}
-
-function decodeBase64(value: string): Uint8Array {
-  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0))
 }
 
 function json(body: Outcome, status = 200): Response {

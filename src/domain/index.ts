@@ -33,6 +33,21 @@ export {
 } from './types/fiscal'
 
 export {
+  FiscalRecipient,
+  IE_INDICATORS,
+  IeIndicator,
+  NFE_CONTINGENCIES,
+  NFE_DOCUMENT_STATUSES,
+  NFE_PURPOSES,
+  NfeContingency,
+  NfeCorrection,
+  NfeDocument,
+  NfeDocumentStatus,
+  NfePurpose,
+  NfeSettings,
+} from './types/nfe'
+
+export {
   InviteStatus,
   MembershipStatus,
   OPERATIONAL_STATUSES,

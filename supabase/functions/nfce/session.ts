@@ -1,0 +1,95 @@
+import {
+  type Certificate,
+  CertificateError,
+  createDenoFetch,
+  createFakeSefaz,
+  createTestCertificate,
+  type Fetch,
+  loadCertificate,
+} from '@cbrl/dfe'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+export const SOFTWARE = { name: 'Oilio', version: '1.0' }
+const FAKE_SEFAZ = Deno.env.get('NFCE_SEFAZ_MODE') === 'fake'
+
+export type Outcome = Record<string, unknown> & { readonly ok: boolean }
+
+export interface Secrets {
+  readonly certificate: string | null
+  readonly password: string | null
+  readonly csc: string | null
+}
+
+export interface SefazSession {
+  readonly certificate: Certificate
+  readonly fetch: Fetch
+  readonly close: () => void
+}
+
+export async function openSefaz(
+  secrets: Secrets,
+  environment: 'homologation' | 'production',
+  cnpj: () => Promise<string>,
+): Promise<SefazSession> {
+  if (FAKE_SEFAZ) {
+    if (environment === 'production') throw new CertificateError('fake_sefaz_in_production')
+    return {
+      certificate: await createTestCertificate({ cnpj: await cnpj() }),
+      fetch: createFakeSefaz(),
+      close: () => {},
+    }
+  }
+  const certificate = await loadSecretsCertificate(secrets)
+  const fetch = createDenoFetch(certificate)
+  return { certificate, fetch, close: () => fetch.close() }
+}
+
+export async function unitCnpj(
+  service: SupabaseClient,
+  orgId: string,
+  unitId: string,
+): Promise<string> {
+  const { data } = await service
+    .from('units')
+    .select('fiscal')
+    .eq('org_id', orgId)
+    .eq('id', unitId)
+    .single()
+  return String(data?.fiscal?.taxId ?? '').replace(/\D/g, '')
+}
+
+export async function loadSecretsCertificate(secrets: Secrets): Promise<Certificate> {
+  if (!secrets.certificate || !secrets.password) {
+    throw new CertificateError('certificate_missing')
+  }
+  return await readCertificate(secrets.certificate, secrets.password)
+}
+
+export async function readCertificate(pfxBase64: string, password: string): Promise<Certificate> {
+  try {
+    return await loadCertificate(decodeBase64(pfxBase64), password)
+  } catch {
+    throw new CertificateError('certificate_invalid')
+  }
+}
+
+export class RpcError extends Error {
+  override name = 'RpcError'
+  constructor(readonly code: string) {
+    super(code)
+  }
+}
+
+export async function rpc<T = unknown>(
+  client: SupabaseClient,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<T> {
+  const { data, error } = await client.rpc(name, args)
+  if (error) throw new RpcError(error.message)
+  return data as T
+}
+
+function decodeBase64(value: string): Uint8Array {
+  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0))
+}
