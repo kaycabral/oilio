@@ -1,5 +1,6 @@
 import { isCatalogProduct, isCatalogService, type Order } from '@/domain'
 import { loadOrderNfce } from '@/features/fiscal/adapters/load-nfce'
+import { loadOrderNfe } from '@/features/fiscal/adapters/load-nfe'
 import { loadOrderNfse } from '@/features/fiscal/adapters/load-nfse'
 import {
   loadActiveSubscriptionForCustomer,
@@ -21,11 +22,12 @@ import { redirect } from 'next/navigation'
 import 'server-only'
 
 async function loadOrderFiscal(orgId: string, unitId: string, orderId: string) {
-  const [nfce, nfse] = await Promise.all([
+  const [nfce, nfse, nfe] = await Promise.all([
     loadOrderNfce(orgId, unitId, orderId),
     loadOrderNfse(orgId, unitId, orderId),
+    loadOrderNfe(orgId, unitId, orderId),
   ])
-  return { ...nfce, nfse }
+  return { ...nfce, nfse, nfe }
 }
 
 export async function loadSubscriptionCoverage(
