@@ -1,4 +1,4 @@
--- The shared product base (20261219130000_products_service_write.sql): every
+-- The shared product base (20261220120000_products_service_write.sql): every
 -- signed-in user reads it; only the service role writes it.
 BEGIN;
 SELECT plan(6);
