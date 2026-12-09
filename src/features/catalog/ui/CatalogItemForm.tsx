@@ -15,6 +15,7 @@ import {
 } from '@/features/catalog/ui/CatalogItemFields'
 import { UnitOverridesFieldset } from '@/features/catalog/ui/CatalogUnitOverrides'
 import { ProductFiscalFields } from '@/features/catalog/ui/ProductFiscalFields'
+import { ServiceFiscalFields } from '@/features/catalog/ui/ServiceFiscalFields'
 import { ServiceProfessionalsField } from '@/features/catalog/ui/ServiceProfessionalsField'
 import {
   useCatalogUnitScope,
@@ -162,7 +163,11 @@ export function CatalogItemFormFields({
         ncmDefault={productItem?.ncm ?? ''}
       />
 
-      {isService ? null : <ProductFiscalFields product={productItem ?? null} />}
+      {isService ? (
+        <ServiceFiscalFields service={serviceItem ?? null} />
+      ) : (
+        <ProductFiscalFields product={productItem ?? null} />
+      )}
 
       <VisibilityFieldset
         activeLabel={activeLabel}

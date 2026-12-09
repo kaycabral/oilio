@@ -1,5 +1,6 @@
 import { isCatalogProduct, isCatalogService, type Order } from '@/domain'
 import { loadOrderNfce } from '@/features/fiscal/adapters/load-nfce'
+import { loadOrderNfse } from '@/features/fiscal/adapters/load-nfse'
 import {
   loadActiveSubscriptionForCustomer,
   loadCommissionsForOrder,
@@ -18,6 +19,14 @@ import {
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import 'server-only'
+
+async function loadOrderFiscal(orgId: string, unitId: string, orderId: string) {
+  const [nfce, nfse] = await Promise.all([
+    loadOrderNfce(orgId, unitId, orderId),
+    loadOrderNfse(orgId, unitId, orderId),
+  ])
+  return { ...nfce, nfse }
+}
 
 export async function loadSubscriptionCoverage(
   orgId: string,
@@ -74,7 +83,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     order?.status === 'closed' ? loadCommissionsForOrder(orgId, order.id) : Promise.resolve([]),
     loadSubscriptionCoverage(orgId, customerId),
     editable ? listActiveCustomersInUnit(orgId, unitId) : Promise.resolve([]),
-    order?.status === 'closed' ? loadOrderNfce(orgId, unitId, order.id) : Promise.resolve(null),
+    order?.status === 'closed' ? loadOrderFiscal(orgId, unitId, order.id) : Promise.resolve(null),
   ])
 
   const catalogItems = allCatalogItems.filter((item) => item.unitIds.includes(unitId))

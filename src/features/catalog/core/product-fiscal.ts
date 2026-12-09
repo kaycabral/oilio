@@ -77,3 +77,29 @@ export function parseProductFiscalForm(formData: FormData): ProductFiscalFields 
   const fiscal = compact<ProductFiscal>({ ...rest, ...taxes })
   return { ncm, cest, fiscal: fiscal ?? null }
 }
+
+export function parseServiceFiscalForm(formData: FormData): ProductFiscal | null | string {
+  const nationalCode = digits(formData, 'fiscalNationalCode')
+  if (nationalCode !== '' && nationalCode.length !== 6) {
+    return 'O código de tributação nacional tem 6 dígitos'
+  }
+  const nbs = digits(formData, 'fiscalNbs')
+  if (nbs !== '' && nbs.length !== 9) return 'O código NBS tem 9 dígitos'
+  const municipalCode = text(formData, 'fiscalMunicipalCode').replace(/[^0-9A-Za-z]/g, '')
+  if (municipalCode.length > 20) return 'O código municipal tem até 20 caracteres'
+  const ibsCbsCst = digits(formData, 'fiscalIbsCbsCst')
+  if (ibsCbsCst !== '' && ibsCbsCst.length !== 3) return 'O CST do IBS/CBS tem 3 dígitos'
+  const classification = digits(formData, 'fiscalClassification')
+  if (classification !== '' && classification.length !== 6) {
+    return 'A classificação tributária tem 6 dígitos'
+  }
+  const fiscal = compact<ProductFiscal>({
+    service: compact({
+      nationalCode: nationalCode || undefined,
+      nbs: nbs || undefined,
+      municipalCode: municipalCode || undefined,
+    }),
+    ibsCbs: compact({ cst: ibsCbsCst || undefined, classification: classification || undefined }),
+  })
+  return fiscal ?? null
+}
