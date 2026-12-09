@@ -1,9 +1,9 @@
 -- Erasing the business of an owner who is its only member
--- (20261219130300_erase_owned_org.sql): every org row goes, in every table with
+-- (20261220120300_erase_owned_org.sql): every org row goes, in every table with
 -- an org_id (so a new table cannot be forgotten), except production NFC-e kept
 -- for the fiscal retention, which stay unlinked from people under a tombstone.
 BEGIN;
-SELECT plan(22);
+SELECT plan(25);
 
 CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000',
@@ -80,6 +80,10 @@ BEGIN
   INSERT INTO public.fiscal_documents (org_id, unit_id, order_id, environment, series, number, status, created_by)
     VALUES (p_org, v_unit, 'ord-test', 'homologation', 1, 1, 'pending', p_owner);
   INSERT INTO public.unit_nfse_settings (org_id, unit_id) VALUES (p_org, v_unit);
+  INSERT INTO public.unit_nfe_settings (org_id, unit_id) VALUES (p_org, v_unit);
+  INSERT INTO public.fiscal_recipients (org_id, id, tax_id, name) VALUES (p_org, p_org || '-rcp', '11222333000181', 'Buyer');
+  INSERT INTO public.nfe_documents (org_id, unit_id, order_id, recipient_id, recipient, environment, series, number, status, created_by)
+    VALUES (p_org, v_unit, 'ord-test', p_org || '-rcp', '{}', 'homologation', 1, 1, 'pending', p_owner);
   INSERT INTO public.nfse_documents (org_id, unit_id, order_id, environment, series, number, status, created_by)
     VALUES (p_org, v_unit, 'ord-test', 'homologation', 1, 1, 'pending', p_owner);
 END
@@ -93,6 +97,11 @@ INSERT INTO public.nfse_documents (org_id, id, unit_id, order_id, environment, s
   VALUES ('biz-b', 'nfse-old', 'biz-b-u', 'ord-prod', 'production', 1, 3, 'replaced', repeat('2', 50), '<nfse/>', now(), NULL, '12345678909', 'owner-b');
 INSERT INTO public.nfse_documents (org_id, id, unit_id, order_id, environment, series, number, status, access_key, xml, issued_at, replaces_id, customer_tax_id, created_by)
   VALUES ('biz-b', 'nfse-new', 'biz-b-u', 'ord-prod', 'production', 1, 4, 'issued', repeat('3', 50), '<nfse/>', now(), 'nfse-old', '12345678909', 'owner-b');
+INSERT INTO public.fiscal_recipients (org_id, id, tax_id, name, email) VALUES ('biz-b', 'rcp-prod', '44555666000172', 'Buyer Ltda', 'b@b');
+INSERT INTO public.nfe_documents (org_id, id, unit_id, order_id, recipient_id, recipient, environment, series, number, status, access_key, protocol, xml, authorized_at, created_by)
+  VALUES ('biz-b', 'nfe-prod', 'biz-b-u', 'ord-prod', 'rcp-prod', '{"name":"Buyer Ltda"}', 'production', 1, 9, 'authorized', repeat('4', 44), 'p9', '<nfe/>', now(), 'owner-b');
+INSERT INTO public.nfe_events (org_id, document_id, unit_id, sequence, correction, protocol, xml, created_by)
+  VALUES ('biz-b', 'nfe-prod', 'biz-b-u', 1, 'Corrige o endereço de entrega', 'pe1', '<evt/>', 'owner-b');
 SELECT pg_temp.business('biz-c', 'owner-c', 'client-c');
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at)
   VALUES ('desk-c', 'd@t', 'Desk', true, true, now(), now());
@@ -122,15 +131,23 @@ SELECT isnt_empty($$ SELECT 1 FROM public.subscriptions WHERE org_id = 'biz-b' $
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner-b');
-SELECT is(public.erase_owned_org('biz-b'), '{"keptFiscalDocuments":3}'::jsonb,
+SELECT is(public.erase_owned_org('biz-b'), '{"keptFiscalDocuments":4}'::jsonb,
   'a business with production invoices is erased except the fiscal record');
 
 RESET ROLE;
 SELECT set_eq($$ SELECT table_name FROM pg_temp.org_rows('biz-b') $$,
-  ARRAY['public.orgs', 'public.units', 'public.orders', 'public.fiscal_documents', 'public.nfse_documents'],
+  ARRAY['public.orgs', 'public.units', 'public.orders', 'public.fiscal_documents', 'public.nfse_documents',
+    'public.nfe_documents', 'public.nfe_events', 'public.fiscal_recipients'],
   'only the tombstone, the unit, the order and the invoices remain');
 SELECT set_eq($$ SELECT id FROM public.nfse_documents WHERE org_id = 'biz-b' $$, ARRAY['nfse-old', 'nfse-new'],
   'the production NFS-e chain stays, the test one goes');
+SELECT set_eq($$ SELECT id FROM public.nfe_documents WHERE org_id = 'biz-b' $$, ARRAY['nfe-prod'],
+  'the production NF-e and its correction letter stay, the test one goes');
+SELECT is((SELECT row(tax_id, name, email, anonymized_at IS NOT NULL)::text FROM public.fiscal_recipients WHERE org_id = 'biz-b'),
+  '(,,,t)', 'the NF-e recipient kept for the invoice is anonymized');
+SELECT is((SELECT count(*)::int FROM public.nfe_documents WHERE org_id = 'biz-b' AND created_by IS NOT NULL)
+  + (SELECT count(*)::int FROM public.nfe_events WHERE org_id = 'biz-b' AND created_by IS NOT NULL), 0,
+  'the NF-e and their letters no longer name their author');
 SELECT is((SELECT count(*)::int FROM public.nfse_documents WHERE org_id = 'biz-b' AND created_by IS NOT NULL), 0,
   'the NFS-e no longer name their author');
 SELECT is((SELECT count(*)::int FROM public.fiscal_documents WHERE org_id = 'biz-b'), 1, 'only the production NFC-e stays');
