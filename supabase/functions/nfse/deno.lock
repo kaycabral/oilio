@@ -1,0 +1,166 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@std/assert@^1.0.13": "1.0.19",
+    "jsr:@std/internal@^1.0.12": "1.0.14",
+    "npm:@supabase/supabase-js@^2.86.0": "2.119.2",
+    "npm:@types/node-forge@^1.3.11": "1.3.14",
+    "npm:node-forge@^1.3.1": "1.4.4",
+    "npm:qrcode-generator@^2.0.4": "2.0.4"
+  },
+  "jsr": {
+    "@std/assert@1.0.19": {
+      "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
+      "dependencies": [
+        "jsr:@std/internal"
+      ]
+    },
+    "@std/internal@1.0.14": {
+      "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
+    }
+  },
+  "npm": {
+    "@supabase/auth-js@2.119.2": {
+      "integrity": "sha512-zWi7pGT6XIMWG0Ja5Unvsv9ixwgLTq/pnWNzGVwVXlr/onraf3v4VwepCFSlxGrvNyKRmhn7O6e4CHF1TJg73Q==",
+      "dependencies": [
+        "tslib"
+      ]
+    },
+    "@supabase/functions-js@2.119.2": {
+      "integrity": "sha512-0pmNQRKahGbezgUV2m02l7j4t0Wdl7KMNNMWGCMe76beA7e1IfTPihtNssqWWw1IjqMDi0axoqLiDPzcdbPuGw==",
+      "dependencies": [
+        "tslib"
+      ]
+    },
+    "@supabase/phoenix@0.4.5": {
+      "integrity": "sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw=="
+    },
+    "@supabase/postgrest-js@2.119.2": {
+      "integrity": "sha512-Q5RIy5wD79jArQSID06JXqS9F+bKLcTr81Yz7hwk2qkMX4fWMru4HLvG3UvoY0FlQzjcjXqVba7+6GeaItq6UQ==",
+      "dependencies": [
+        "tslib"
+      ]
+    },
+    "@supabase/realtime-js@2.119.2": {
+      "integrity": "sha512-1xHRbZ8RgKq8Qn50uNJMnBdkuzK35GQTo1hx2+bC3QvCxbzXnFkbmq2ZyT9xSjOCuLBfD5ve3ZKxJcbWefL3ow==",
+      "dependencies": [
+        "@supabase/phoenix",
+        "tslib"
+      ]
+    },
+    "@supabase/storage-js@2.119.2": {
+      "integrity": "sha512-dbzPuYKYc3/HGz+cRXAK45zR5FWMEH6lr2Is13ZOExhOBCM3F0iO96Z9VuhlLA64vPLeSQP24O/jesWg1QY6fw==",
+      "dependencies": [
+        "iceberg-js",
+        "tslib"
+      ]
+    },
+    "@supabase/supabase-js@2.119.2": {
+      "integrity": "sha512-4HvF4G2DwdqjmwPBpz9RHnXWfdK0wSkw4yBhxe64CdeF8gdxsTF9WZuHFuNWtQnHllq71ZDyAghr4Q8nC0m/NA==",
+      "dependencies": [
+        "@supabase/auth-js",
+        "@supabase/functions-js",
+        "@supabase/postgrest-js",
+        "@supabase/realtime-js",
+        "@supabase/storage-js"
+      ]
+    },
+    "@types/node-forge@1.3.14": {
+      "integrity": "sha512-mhVF2BnD4BO+jtOp7z1CdzaK4mbuK0LLQYAvdOLqHTavxFNq4zA1EmYkpnFjP8HOUzedfQkRnp0E2ulSAYSzAw==",
+      "dependencies": [
+        "@types/node"
+      ]
+    },
+    "@types/node@26.6.6": {
+      "integrity": "sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==",
+      "dependencies": [
+        "undici-types"
+      ]
+    },
+    "iceberg-js@0.8.1": {
+      "integrity": "sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA=="
+    },
+    "node-forge@1.4.4": {
+      "integrity": "sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg=="
+    },
+    "qrcode-generator@2.0.4": {
+      "integrity": "sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g=="
+    },
+    "tslib@2.8.1": {
+      "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="
+    },
+    "undici-types@8.9.0": {
+      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="
+    }
+  },
+  "remote": {
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/mod.ts": "8ebe3fb6500cf7fffaeb0b379688eab7612bbc29fc920fdd223ab5d459cde32c",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/access-key.ts": "60f288d448b6dcf0cb42afecb7d5f456d20a4d519ec07e28c6a07fbe8a12fdfc",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/ca.ts": "d9c55d791936e0fd391bc2567846c4aae7fe5503d6693061a749e88aa6026d5d",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/certificate.ts": "355c4dbaeca85c0050b4ada97c2dafdfdc98062e5929a801e7328bfb9d0d83ae",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/datetime.ts": "888804e822bd61c0bf52be645a225dbfd211ce7fa800197c27634b79d9ab19d8",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/deno.ts": "703a5d43f0e60003cd465e20fd7ab3f96184fe5915792770b7e396066ab14f2e",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/endpoints.ts": "a86bdf081d61ba467111a27d8b2bb79fea0764d4cb063cdb6c8229bdb42cf24f",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/fake.ts": "db4bf4ba5d938fd215f52aaf9519cd4a5fa31c3798d28d7e445f9ad3e837132e",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/barcode.ts": "973434359054769f14c42d999d6394985236cbc1a08b70d06efd76b678752e8b",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/build.ts": "93ef05a416587c082e9e983802c6a033655fa9e34cf87be678fbee9ec2c52c37",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/classification-data.ts": "88a26f51c9a766d90c73f76d59e403092dd3c7a64943a44b8b69984ba9ec1426",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/classification.ts": "150d38dac2f1511512c9245c0fe29ce34df95d6d4c2a875ae06d8466baee762c",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/client.ts": "99d224bc67f154a35f20972cfcad29982277b461476d9e56ed4cd6ad23a3689a",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/danfe-a4.ts": "8906c6d8397c103aa9739d2d6fb7d11ea847051b10d075badea03c80783b9e31",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/danfe.ts": "7a9793a8934c4b20b0745a7b5f365e1d8a3b51bc47e48b6b7f65cd2fabe753d8",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/events.ts": "5fce78291eab9161bdead9438ade13a89f5a7ca69b7a33b9858b3f01eae8344d",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/ibs-cbs.ts": "d0493d77fde67ac616f6c82c3d2615ea9af25845d89dca6de4d22173ff8058da",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/qrcode.ts": "c2968c1f61a684e2761502200dff6af817c796d1e1d8502029c2dee54e7077ac",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/scale.ts": "32eb54513a81c9caa5f0fa07072f446be1c752f1db4d307e5c1940e6f66f76c3",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/taxes.ts": "a3ff1917620ce346830bbd37c8bd45358ef9755feff80dd9eccc5d328cd72de8",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfce/types.ts": "3fd0b53bfb5d265eee72ab0b89a9d647149a7f8e6d32b271c342e89331aa28c3",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfse/client.ts": "a0d7482f2a981663e53aba4a4e0680aba6e564ec4e83f421b1bcf510622a2b45",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/nfse/dps.ts": "dbc3871fd39c948ae3c2b322e2f573ba9be56899e7cc2cb8d4d3fce4cbd5b237",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/signature.ts": "bb784af5abdda64d8360d589108eb5f358137db23c6537b39896b6de1913bde5",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/state-registration.ts": "995f8bb6ab5133dd54de862b11bd8e3a1d22eac590015bd191f1024e052a87a6",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/states.ts": "cb350d28a16c49d486edf653f19474a567865dd4b539bd699c6d4f98dbab8138",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/transport.ts": "71a6a2a8fb9c145b9ec3f1f1cc5760ae4e24aa5f579f07337e3350315cbe6230",
+    "https://raw.githubusercontent.com/kaycabral/dfe/33ff41b664ac4eefbba5f1773c51df47df0651de/src/xml.ts": "18d31d2606031cf9c13e05bf6322154586ccf0d4ee19c0916147128911a23728",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/mod.ts": "b084d0c0ccd2f488f4de39eb7f8fbb91608a2e6cb609b13bafe636ecac1dc5b6",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/access-key.ts": "60f288d448b6dcf0cb42afecb7d5f456d20a4d519ec07e28c6a07fbe8a12fdfc",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/ca.ts": "d9c55d791936e0fd391bc2567846c4aae7fe5503d6693061a749e88aa6026d5d",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/certificate.ts": "355c4dbaeca85c0050b4ada97c2dafdfdc98062e5929a801e7328bfb9d0d83ae",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/datetime.ts": "888804e822bd61c0bf52be645a225dbfd211ce7fa800197c27634b79d9ab19d8",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/deno.ts": "703a5d43f0e60003cd465e20fd7ab3f96184fe5915792770b7e396066ab14f2e",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/nfce/build.ts": "dd7844ea587b07b50c218f787e24801a1f308a8022fb9f1c8ad4943964103c27",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/nfce/client.ts": "2e8d463b77e44521c6722a9b28ecd48466def477f36fbe4f3211eeac3c2bfbd6",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/nfce/danfe.ts": "082a2a5e7f5e5c7ea2fa5d0a335cf5659d876841604b9c3ab220fcc0948687f1",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/nfce/qrcode.ts": "c2968c1f61a684e2761502200dff6af817c796d1e1d8502029c2dee54e7077ac",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/nfce/types.ts": "95319921fc3e14b134d26722781cef3b39c8dba9e2f1836a710f304d22e73e40",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/signature.ts": "bb784af5abdda64d8360d589108eb5f358137db23c6537b39896b6de1913bde5",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/states.ts": "6a652c86b2d1b9532618ee7c9c9d672ab807c923db77c81d6ebb52a29f4b14f3",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/transport.ts": "71a6a2a8fb9c145b9ec3f1f1cc5760ae4e24aa5f579f07337e3350315cbe6230",
+    "https://raw.githubusercontent.com/kaycabral/dfe/c30fb2cb87b649abcb05f51e6f6ea98c4745ce27/src/xml.ts": "18d31d2606031cf9c13e05bf6322154586ccf0d4ee19c0916147128911a23728",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/mod.ts": "d4dd5d4e0bfd151ebe8c4e2cca328d7e3bafc19d818e71fa931bad9371e692e3",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/access-key.ts": "60f288d448b6dcf0cb42afecb7d5f456d20a4d519ec07e28c6a07fbe8a12fdfc",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/ca.ts": "d9c55d791936e0fd391bc2567846c4aae7fe5503d6693061a749e88aa6026d5d",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/certificate.ts": "355c4dbaeca85c0050b4ada97c2dafdfdc98062e5929a801e7328bfb9d0d83ae",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/datetime.ts": "888804e822bd61c0bf52be645a225dbfd211ce7fa800197c27634b79d9ab19d8",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/deno.ts": "703a5d43f0e60003cd465e20fd7ab3f96184fe5915792770b7e396066ab14f2e",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/fake.ts": "0bdbb6faf2ab4a3842ce87ffbafbb7b3c884e371f6699fecb7e5eea4d1636a4e",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/build.ts": "dd7844ea587b07b50c218f787e24801a1f308a8022fb9f1c8ad4943964103c27",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/client.ts": "2e8d463b77e44521c6722a9b28ecd48466def477f36fbe4f3211eeac3c2bfbd6",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/danfe.ts": "082a2a5e7f5e5c7ea2fa5d0a335cf5659d876841604b9c3ab220fcc0948687f1",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/qrcode.ts": "c2968c1f61a684e2761502200dff6af817c796d1e1d8502029c2dee54e7077ac",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/nfce/types.ts": "95319921fc3e14b134d26722781cef3b39c8dba9e2f1836a710f304d22e73e40",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/signature.ts": "bb784af5abdda64d8360d589108eb5f358137db23c6537b39896b6de1913bde5",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/states.ts": "6a652c86b2d1b9532618ee7c9c9d672ab807c923db77c81d6ebb52a29f4b14f3",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/transport.ts": "71a6a2a8fb9c145b9ec3f1f1cc5760ae4e24aa5f579f07337e3350315cbe6230",
+    "https://raw.githubusercontent.com/kaycabral/dfe/d3f5440ac0ba74c29a27cc4d87cba21d9ecb7a10/src/xml.ts": "18d31d2606031cf9c13e05bf6322154586ccf0d4ee19c0916147128911a23728"
+  },
+  "workspace": {
+    "dependencies": [
+      "jsr:@std/assert@^1.0.13",
+      "npm:@supabase/supabase-js@^2.86.0",
+      "npm:@types/node-forge@^1.3.11",
+      "npm:node-forge@^1.3.1",
+      "npm:qrcode-generator@^2.0.4"
+    ]
+  }
+}

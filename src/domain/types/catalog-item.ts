@@ -39,6 +39,7 @@ export const CatalogServiceItem = z.object({
   kind: z.literal('service'),
   durationMinutes: NonNegativeInt,
   requiredResources: z.array(z.string()),
+  fiscal: ProductFiscal.nullable().optional(),
 })
 export type CatalogServiceItem = z.infer<typeof CatalogServiceItem>
 

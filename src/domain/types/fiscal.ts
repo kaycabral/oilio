@@ -17,7 +17,24 @@ export const FISCAL_ORIGINS = ['0', '1', '2', '3', '4', '5', '6', '7', '8'] as c
 
 const Rate = z.number().min(0).max(100)
 
+export const ServiceCodes = z.object({
+  nationalCode: z
+    .string()
+    .regex(/^\d{6}$/)
+    .optional(),
+  nbs: z
+    .string()
+    .regex(/^\d{9}$/)
+    .optional(),
+  municipalCode: z
+    .string()
+    .regex(/^[0-9A-Za-z]{1,20}$/)
+    .optional(),
+})
+export type ServiceCodes = z.infer<typeof ServiceCodes>
+
 export const ProductFiscal = z.object({
+  service: ServiceCodes.optional(),
   origin: z.enum(FISCAL_ORIGINS).optional(),
   cfop: z
     .string()
@@ -81,6 +98,56 @@ export const NfceSettings = z.object({
   simplesIbsCbs: z.boolean(),
 })
 export type NfceSettings = z.infer<typeof NfceSettings>
+
+export const NFSE_SPECIAL_REGIMES = [0, 1, 2, 3, 4, 5, 6, 9] as const
+
+export const NfseSettings = z.object({
+  unitId: z.string(),
+  enabled: z.boolean(),
+  environment: NfceEnvironment,
+  municipalRegistration: z.string().nullable(),
+  cityIbgeCode: z.string().nullable(),
+  series: z.number().int().min(1).max(99999),
+  nextNumber: z.number().int().min(1),
+  defaultNationalCode: z.string().nullable(),
+  defaultNbs: z.string().nullable(),
+  issRate: z.number().min(0).max(5),
+  simplesTaxRate: z.number().min(0).max(100).nullable(),
+  specialRegime: z.number().int(),
+  ibsCbs: z.boolean(),
+  operationCode: z.string().regex(/^\d{6}$/),
+  defaultIbsCbsCst: z.string().regex(/^\d{3}$/),
+  defaultIbsCbsClassification: z.string().regex(/^\d{6}$/),
+})
+export type NfseSettings = z.infer<typeof NfseSettings>
+
+export const NFSE_DOCUMENT_STATUSES = [
+  'pending',
+  'issued',
+  'rejected',
+  'cancelled',
+  'replaced',
+] as const
+export const NfseDocumentStatus = z.enum(NFSE_DOCUMENT_STATUSES)
+export type NfseDocumentStatus = z.infer<typeof NfseDocumentStatus>
+
+export const NfseDocument = z.object({
+  id: z.string(),
+  orderId: z.string(),
+  environment: NfceEnvironment,
+  series: z.number().int(),
+  number: z.number().int(),
+  status: NfseDocumentStatus,
+  accessKey: z.string().nullable(),
+  statusMessage: z.string().nullable(),
+  issuedAt: z.string().nullable(),
+  cancelledAt: z.string().nullable(),
+  danfseUrl: z.string().nullable(),
+  replacesId: z.string().nullable(),
+  amountCents: z.number().int().nullable(),
+  createdAt: z.string(),
+})
+export type NfseDocument = z.infer<typeof NfseDocument>
 
 export const FISCAL_DOCUMENT_STATUSES = [
   'pending',

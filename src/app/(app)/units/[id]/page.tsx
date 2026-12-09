@@ -3,7 +3,9 @@ import { isCompanyUnitFiscal, isUnitBookable } from '@/domain'
 import { FiscalSection } from '@/features/company/ui/FiscalSection'
 import { FormalizeFlow } from '@/features/company/ui/FormalizeFlow'
 import { loadNfceSettings } from '@/features/fiscal/adapters/load-nfce'
+import { loadNfseSettings } from '@/features/fiscal/adapters/load-nfse'
 import { NfceSettingsSection } from '@/features/fiscal/ui/NfceSettingsSection'
+import { NfseSettingsSection } from '@/features/fiscal/ui/NfseSettingsSection'
 import { loadUnitForEdit } from '@/features/units/adapters/load-units'
 import { UnitAgendaSettings } from '@/features/units/ui/UnitAgendaSettings'
 import { UnitBookingQr } from '@/features/units/ui/UnitBookingQr'
@@ -17,9 +19,9 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
   await connection()
   const { id } = await params
   const { orgId, unit, org, unitTaxIdentity, canFormalize } = await loadUnitForEdit(id)
-  const nfceSettings = isCompanyUnitFiscal(unit.fiscal)
-    ? await loadNfceSettings(orgId, unit.id)
-    : null
+  const [nfceSettings, nfseSettings] = isCompanyUnitFiscal(unit.fiscal)
+    ? await Promise.all([loadNfceSettings(orgId, unit.id), loadNfseSettings(orgId, unit.id)])
+    : [null, null]
 
   function fiscalBlock() {
     if (isCompanyUnitFiscal(unit.fiscal)) {
@@ -27,6 +29,7 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
         <>
           <FiscalSection unit={unit} taxIdentity={unitTaxIdentity} />
           <NfceSettingsSection unitId={unit.id} settings={nfceSettings} canManage={canFormalize} />
+          <NfseSettingsSection unitId={unit.id} settings={nfseSettings} canManage={canFormalize} />
         </>
       )
     }
