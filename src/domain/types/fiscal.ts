@@ -1,12 +1,62 @@
+import { isValidStateRegistrationFor, stateOfIbgeCity } from '@/domain/utils/state-registration'
 import { z } from 'zod'
 
 export const NFCE_ENVIRONMENTS = ['homologation', 'production'] as const
 export const NfceEnvironment = z.enum(NFCE_ENVIRONMENTS)
 export type NfceEnvironment = z.infer<typeof NfceEnvironment>
 
-export const NFCE_CSOSN = ['102', '103', '300', '400'] as const
+export const NFCE_CSOSN = ['101', '102', '103', '300', '400', '500', '900'] as const
 export const NfceCsosn = z.enum(NFCE_CSOSN)
 export type NfceCsosn = z.infer<typeof NfceCsosn>
+
+export const NFCE_ICMS_CST = ['00', '20', '40', '41', '50', '60', '90'] as const
+export const NfceIcmsCst = z.enum(NFCE_ICMS_CST)
+export type NfceIcmsCst = z.infer<typeof NfceIcmsCst>
+
+export const FISCAL_ORIGINS = ['0', '1', '2', '3', '4', '5', '6', '7', '8'] as const
+
+const Rate = z.number().min(0).max(100)
+
+export const ProductFiscal = z.object({
+  origin: z.enum(FISCAL_ORIGINS).optional(),
+  cfop: z
+    .string()
+    .regex(/^\d{4}$/)
+    .optional(),
+  icms: z
+    .object({
+      code: z
+        .string()
+        .regex(/^\d{2,3}$/)
+        .optional(),
+      rate: Rate.optional(),
+      baseReduction: Rate.optional(),
+    })
+    .optional(),
+  pisCofins: z
+    .object({
+      cst: z
+        .string()
+        .regex(/^\d{2}$/)
+        .optional(),
+      pisRate: Rate.optional(),
+      cofinsRate: Rate.optional(),
+    })
+    .optional(),
+  ibsCbs: z
+    .object({
+      cst: z
+        .string()
+        .regex(/^\d{3}$/)
+        .optional(),
+      classification: z
+        .string()
+        .regex(/^\d{6}$/)
+        .optional(),
+    })
+    .optional(),
+})
+export type ProductFiscal = z.infer<typeof ProductFiscal>
 
 export const NfceSettings = z.object({
   unitId: z.string(),
@@ -22,6 +72,13 @@ export const NfceSettings = z.object({
   defaultCfop: z.string(),
   defaultCsosn: NfceCsosn,
   defaultPisCofinsCst: z.string(),
+  defaultIcmsCst: NfceIcmsCst,
+  defaultIcmsRate: Rate,
+  defaultPisRate: Rate,
+  defaultCofinsRate: Rate,
+  defaultIbsCbsCst: z.string().regex(/^\d{3}$/),
+  defaultIbsCbsClassification: z.string().regex(/^\d{6}$/),
+  simplesIbsCbs: z.boolean(),
 })
 export type NfceSettings = z.infer<typeof NfceSettings>
 
@@ -61,26 +118,10 @@ export function certificateExpiresSoon(notAfter: string | null, now: Date): bool
   return remaining < CERTIFICATE_RENEWAL_NOTICE_DAYS * 24 * 60 * 60 * 1000
 }
 
-const AM_STATE_CODE = '13'
-
-function isValidAmazonasRegistration(registration: string): boolean {
-  if (!/^\d{9}$/.test(registration)) return false
-  const sum = [...registration.slice(0, 8)].reduce(
-    (total, digit, index) => total + Number(digit) * (9 - index),
-    0,
-  )
-  return amazonasCheckDigit(sum) === Number(registration[8])
-}
-
-function amazonasCheckDigit(sum: number): number {
-  if (sum < 11) return 11 - sum
-  const remainder = sum % 11
-  return remainder <= 1 ? 0 : 11 - remainder
-}
-
 export function isValidStateRegistration(registration: string, cityIbgeCode: string): boolean {
-  if (cityIbgeCode.startsWith(AM_STATE_CODE)) return isValidAmazonasRegistration(registration)
-  return /^\d{2,14}$/.test(registration)
+  const state = stateOfIbgeCity(cityIbgeCode)
+  if (!state) return false
+  return isValidStateRegistrationFor(state, registration)
 }
 
 export function formatAccessKey(key: string): string {

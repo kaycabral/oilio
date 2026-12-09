@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { NonNegativeInt } from '@/domain/value-objects'
+import { ProductFiscal } from './fiscal'
 import { MeasureUnit } from './measure-unit'
 import { CommissionRule } from './member-operation'
 import {
@@ -50,6 +51,12 @@ export const CatalogProductItem = z.object({
     .regex(/^\d{8}$/)
     .nullable()
     .optional(),
+  cest: z
+    .string()
+    .regex(/^\d{7}$/)
+    .nullable()
+    .optional(),
+  fiscal: ProductFiscal.nullable().optional(),
   unitStock: z.record(z.string(), z.number()),
   measureUnit: MeasureUnit.optional(),
   gtin14: z.string().nullable(),
@@ -67,6 +74,8 @@ export const CatalogItemChanges = z
     requiredResources: z.array(z.string()),
     sku: z.string().nullable(),
     ncm: z.string().nullable(),
+    cest: z.string().nullable(),
+    fiscal: ProductFiscal.nullable(),
     unitStock: z.record(z.string(), z.number()),
     measureUnit: MeasureUnit,
     gtin14: z.string().nullable(),

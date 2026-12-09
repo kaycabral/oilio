@@ -93,6 +93,7 @@ describe('catalog item mapper', () => {
       ...catalogItemToRow(item),
       ncm: null,
       cest: null,
+      fiscal: null,
     }
   }
 

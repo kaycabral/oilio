@@ -5,6 +5,7 @@ import {
   CANCEL_REASON_MIN,
   nfceErrorMessage,
   parseNfceSettingsForm,
+  parseVoidNumbersForm,
 } from '@/features/fiscal/core/nfce-form'
 import { sessionDb } from '@/shared/db/client'
 import { formString } from '@/shared/form-data'
@@ -65,6 +66,13 @@ export async function saveNfceSettings(formData: FormData): Promise<NfceActionRe
     p_default_cfop: parsed.defaultCfop,
     p_default_csosn: parsed.defaultCsosn,
     p_default_pis_cofins_cst: parsed.defaultPisCofinsCst,
+    p_default_icms_cst: parsed.defaultIcmsCst,
+    p_default_icms_rate: parsed.defaultIcmsRate,
+    p_default_pis_rate: parsed.defaultPisRate,
+    p_default_cofins_rate: parsed.defaultCofinsRate,
+    p_default_ibs_cbs_cst: parsed.defaultIbsCbsCst,
+    p_default_ibs_cbs_classification: parsed.defaultIbsCbsClassification,
+    p_simples_ibs_cbs: parsed.simplesIbsCbs,
   })
   if (error) {
     if (error.code === '23514') {
@@ -149,4 +157,22 @@ export async function cancelNfce(formData: FormData): Promise<NfceActionResult> 
     return { ok: false, error: nfceErrorMessage(outcome.error ?? '', outcome.message) }
   }
   return { ok: true, message: 'NFC-e cancelada' }
+}
+
+export async function voidNfceNumbers(formData: FormData): Promise<NfceActionResult> {
+  const r = await requireCan('canManageOperators')
+  if (!r.ok) return r
+  const parsed = parseVoidNumbersForm(formData)
+  if (typeof parsed === 'string') return { ok: false, error: parsed }
+
+  const outcome = await invokeNfce({
+    action: 'void',
+    orgId: r.ctx.membership.orgId,
+    ...parsed,
+  })
+  revalidatePath(`/units/${parsed.unitId}`)
+  if (!outcome.ok) {
+    return { ok: false, error: nfceErrorMessage(outcome.error ?? '', outcome.message) }
+  }
+  return { ok: true, message: 'Numeração inutilizada' }
 }

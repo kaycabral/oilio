@@ -20,7 +20,8 @@ import { InvoiceInputError, type Reservation, toConsumerInvoice } from './invoic
  * the secrets and the results go through the service role.
  *
  * Actions: `certificate` (store the unit's A1), `issue` (invoice a closed
- * order) and `cancel` (cancel an authorized invoice).
+ * order), `cancel` (cancel an authorized invoice) and `void` (inutilizar a
+ * range of skipped numbers).
  */
 
 const SOFTWARE = { name: 'Oilio', version: '1.0' }
@@ -46,6 +47,15 @@ type Body =
       readonly action: 'cancel'
       readonly orgId: string
       readonly documentId: string
+      readonly reason: string
+    }
+  | {
+      readonly action: 'void'
+      readonly orgId: string
+      readonly unitId: string
+      readonly series: number
+      readonly firstNumber: number
+      readonly lastNumber: number
       readonly reason: string
     }
 
@@ -74,6 +84,8 @@ Deno.serve(async (request) => {
         return json(await issue(user, service, body))
       case 'cancel':
         return json(await cancel(user, service, body))
+      case 'void':
+        return json(await voidNumbers(user, service, body))
       default:
         return json({ ok: false, error: 'unknown_action' }, 400)
     }
@@ -141,7 +153,7 @@ async function issue(
       if (recovered) return recovered
     }
 
-    const built = await client.build(toConsumerInvoice(reservation, new Date()))
+    const built = await buildInvoice(client, reservation)
     await rpc(service, 'nfce_record_attempt', {
       p_org_id: body.orgId,
       p_document_id: reservation.documentId,
@@ -283,6 +295,77 @@ async function cancel(
       p_reason: body.reason.trim(),
       p_protocol: result.protocol,
       p_xml: result.xml,
+    })
+    return { ok: true, protocol: result.protocol }
+  } finally {
+    session.close()
+  }
+}
+
+async function buildInvoice(client: NfceClient, reservation: Reservation) {
+  const invoice = toConsumerInvoice(reservation, new Date())
+  try {
+    return await client.build(invoice)
+  } catch (error) {
+    if (error instanceof CertificateError) throw error
+    throw new InvoiceInputError(error instanceof Error ? error.message : 'invalid_invoice')
+  }
+}
+
+async function voidNumbers(
+  user: SupabaseClient,
+  service: SupabaseClient,
+  body: Extract<Body, { action: 'void' }>,
+): Promise<Outcome> {
+  const target = await rpc<{
+    environment: 'homologation' | 'production'
+    state: string
+    cnpj: string
+  }>(user, 'nfce_begin_void', {
+    p_org_id: body.orgId,
+    p_unit_id: body.unitId,
+    p_series: body.series,
+    p_first_number: body.firstNumber,
+    p_last_number: body.lastNumber,
+  })
+  const reason = body.reason.trim()
+  if (reason.length < 15 || reason.length > 255) return { ok: false, error: 'invalid_reason' }
+
+  const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
+    p_org_id: body.orgId,
+    p_unit_id: body.unitId,
+  })
+  const session = await openSefaz(secrets, target.environment, () => Promise.resolve(target.cnpj))
+  try {
+    const client = new NfceClient({
+      state: target.state.toUpperCase(),
+      environment: target.environment,
+      certificate: session.certificate,
+      fetch: session.fetch,
+      software: SOFTWARE,
+    })
+    const result = await client.voidNumbers({
+      cnpj: target.cnpj,
+      series: body.series,
+      firstNumber: body.firstNumber,
+      lastNumber: body.lastNumber,
+      reason,
+    })
+    if (result.status !== 'voided') {
+      return { ok: false, error: 'rejected', code: result.code, message: result.message }
+    }
+    const { data: claims } = await user.auth.getClaims()
+    await rpc(service, 'nfce_finish_void', {
+      p_org_id: body.orgId,
+      p_unit_id: body.unitId,
+      p_environment: target.environment,
+      p_series: body.series,
+      p_first_number: body.firstNumber,
+      p_last_number: body.lastNumber,
+      p_reason: reason,
+      p_protocol: result.protocol,
+      p_xml: result.xml,
+      p_created_by: claims?.claims?.app_metadata?.oilio_uid ?? claims?.claims?.sub ?? null,
     })
     return { ok: true, protocol: result.protocol }
   } finally {
