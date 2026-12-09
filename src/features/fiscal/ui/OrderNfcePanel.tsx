@@ -3,6 +3,7 @@
 import { formatAccessKey, type FiscalDocument, type Order } from '@/domain'
 import { cancelNfce, issueNfce } from '@/features/fiscal/adapters/nfce.actions'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN } from '@/features/fiscal/core/nfce-form'
+import { OrderNfePanel, type OrderNfeData } from '@/features/fiscal/ui/OrderNfePanel'
 import { OrderNfsePanel, type OrderNfseData } from '@/features/fiscal/ui/OrderNfsePanel'
 import {
   AlertDialog,
@@ -29,6 +30,7 @@ export type ClosedOrderNfceData = {
   enabled: boolean
   documents: FiscalDocument[]
   nfse: OrderNfseData | null
+  nfe: OrderNfeData | null
 }
 
 export function ClosedOrderNfce({
@@ -50,6 +52,9 @@ export function ClosedOrderNfce({
           defaultBuyerTaxId={null}
           canCharge={canCharge}
         />
+      ) : null}
+      {nfce.nfe?.enabled ? (
+        <OrderNfePanel orderId={order.id} data={nfce.nfe} canCharge={canCharge} />
       ) : null}
       {nfce.nfse?.enabled ? (
         <OrderNfsePanel orderId={order.id} documents={nfce.nfse.documents} canCharge={canCharge} />
