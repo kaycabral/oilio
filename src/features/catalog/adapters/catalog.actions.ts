@@ -323,6 +323,10 @@ export async function archiveCatalogItem(
 ): Promise<CatalogItemMutationResult> {
   const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
+  if (!archived) {
+    const quotaError = await assertFreeQuota(r.ctx.membership.orgId, 'catalogItems')
+    if (quotaError) return { ok: false, error: quotaError }
+  }
   const archivedAt = archived ? new Date().toISOString() : null
   const res = await attempt(() =>
     patchCatalogItem(r.ctx.membership.orgId, catalogItemId, { archived_at: archivedAt }),
