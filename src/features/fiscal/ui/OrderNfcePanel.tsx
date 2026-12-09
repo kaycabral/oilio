@@ -1,8 +1,9 @@
 'use client'
 
-import { type FiscalDocument, formatAccessKey, type Order } from '@/domain'
+import { formatAccessKey, type FiscalDocument, type Order } from '@/domain'
 import { cancelNfce, issueNfce } from '@/features/fiscal/adapters/nfce.actions'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN } from '@/features/fiscal/core/nfce-form'
+import { OrderNfsePanel, type OrderNfseData } from '@/features/fiscal/ui/OrderNfsePanel'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +25,11 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
-export type ClosedOrderNfceData = { enabled: boolean; documents: FiscalDocument[] }
+export type ClosedOrderNfceData = {
+  enabled: boolean
+  documents: FiscalDocument[]
+  nfse: OrderNfseData | null
+}
 
 export function ClosedOrderNfce({
   order,
@@ -35,14 +40,21 @@ export function ClosedOrderNfce({
   nfce: ClosedOrderNfceData | null
   canCharge: boolean
 }) {
-  if (order?.status !== 'closed' || !nfce?.enabled) return null
+  if (order?.status !== 'closed' || !nfce) return null
   return (
-    <OrderNfcePanel
-      orderId={order.id}
-      documents={nfce.documents}
-      defaultBuyerTaxId={null}
-      canCharge={canCharge}
-    />
+    <>
+      {nfce.enabled ? (
+        <OrderNfcePanel
+          orderId={order.id}
+          documents={nfce.documents}
+          defaultBuyerTaxId={null}
+          canCharge={canCharge}
+        />
+      ) : null}
+      {nfce.nfse?.enabled ? (
+        <OrderNfsePanel orderId={order.id} documents={nfce.nfse.documents} canCharge={canCharge} />
+      ) : null}
+    </>
   )
 }
 
