@@ -2,6 +2,8 @@ import { Breadcrumbs } from '@/components/breadcrumbs'
 import { isCompanyUnitFiscal, isUnitBookable } from '@/domain'
 import { FiscalSection } from '@/features/company/ui/FiscalSection'
 import { FormalizeFlow } from '@/features/company/ui/FormalizeFlow'
+import { loadNfceSettings } from '@/features/fiscal/adapters/load-nfce'
+import { NfceSettingsSection } from '@/features/fiscal/ui/NfceSettingsSection'
 import { loadUnitForEdit } from '@/features/units/adapters/load-units'
 import { UnitAgendaSettings } from '@/features/units/ui/UnitAgendaSettings'
 import { UnitBookingQr } from '@/features/units/ui/UnitBookingQr'
@@ -15,10 +17,18 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
   await connection()
   const { id } = await params
   const { orgId, unit, org, unitTaxIdentity, canFormalize } = await loadUnitForEdit(id)
+  const nfceSettings = isCompanyUnitFiscal(unit.fiscal)
+    ? await loadNfceSettings(orgId, unit.id)
+    : null
 
   function fiscalBlock() {
     if (isCompanyUnitFiscal(unit.fiscal)) {
-      return <FiscalSection unit={unit} taxIdentity={unitTaxIdentity} />
+      return (
+        <>
+          <FiscalSection unit={unit} taxIdentity={unitTaxIdentity} />
+          <NfceSettingsSection unitId={unit.id} settings={nfceSettings} canManage={canFormalize} />
+        </>
+      )
     }
     if (canFormalize) return <FormalizeFlow unitId={unit.id} />
     return null

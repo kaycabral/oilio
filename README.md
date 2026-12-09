@@ -49,6 +49,14 @@ pnpm dev
 ```
 
 ```bash
+# Edge Functions locais (NFC-e). Roda com NFCE_SEFAZ_MODE=fake
+# (supabase/functions/local.env): a SEFAZ é simulada em memória e o
+# certificado é gerado na hora, então emitir e cancelar funcionam sem
+# certificado nem CSC reais. A função recusa esse modo em produção.
+pnpm functions:serve
+```
+
+```bash
 # Build de produção
 pnpm build
 ```

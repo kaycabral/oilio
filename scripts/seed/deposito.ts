@@ -8,6 +8,7 @@ import type { MeasureUnit } from '@/domain'
 import { computeItemLineTotal, percentDiscountCents } from '@/domain'
 import type { OrderItem } from '@/domain/types/order'
 import { orderToRow } from '@/shared/db/mappers/order'
+import { unitTaxIdentityToRow } from '@/shared/db/mappers/unit'
 import { must } from '@/shared/db/query'
 import {
   agendaFixed,
@@ -17,11 +18,28 @@ import {
   buildOrg,
   buildProductItem,
   buildUnit,
+  companyFiscal,
 } from '@/shared/fixtures/seed-domain-builders'
 import { seedClosedSale } from './closed-sale'
 import { seedDb } from './db'
+import { seedDepositoNfce } from './nfce'
 import { seedCatalogItem, seedCustomer, seedOrgWithOwner, seedUnit } from './org-base'
 import { daysFromNow, now } from './runtime'
+
+const TAX_ID = '11222333000181'
+
+const NCM: Record<string, string> = {
+  'dep-cimento': '25232910',
+  'dep-areia': '25051000',
+  'dep-brita': '25171000',
+  'dep-tijolo': '69041000',
+  'dep-porcelanato': '69072100',
+  'dep-argamassa': '32149000',
+  'dep-rejunte': '32149000',
+  'dep-vergalhao': '72142000',
+  'dep-fio': '85444900',
+  'dep-tinta': '32091010',
+}
 
 const OWNER = { uid: 'seed-owner', displayName: 'Zé Owner', mobile: '5511999990000' }
 const ORG_ID = 'seed-org-deposito'
@@ -83,6 +101,42 @@ const CUSTOMERS = [
   { name: 'Construtora Alvorada', mobile: '5586999887702' },
   { name: 'Maria das Graças', mobile: '5586999887703' },
   { name: 'Antônio Mestre de Obras', mobile: '5586999887704' },
+]
+
+const NFCE_SALES: {
+  id: string
+  customer: number
+  paymentMethod: 'pix' | 'cash' | 'debit_card'
+  daysAgo: number
+  lines: [string, number][]
+}[] = [
+  {
+    id: 'dep-sale-nfce-authorized',
+    customer: 0,
+    paymentMethod: 'pix',
+    daysAgo: -1,
+    lines: [
+      ['dep-cimento', 10],
+      ['dep-argamassa', 6],
+    ],
+  },
+  {
+    id: 'dep-sale-nfce-cancelled',
+    customer: 2,
+    paymentMethod: 'cash',
+    daysAgo: -3,
+    lines: [['dep-tinta', 2]],
+  },
+  {
+    id: 'dep-sale-no-nfce',
+    customer: 1,
+    paymentMethod: 'debit_card',
+    daysAgo: 0,
+    lines: [
+      ['dep-porcelanato', 24],
+      ['dep-rejunte', 5],
+    ],
+  },
 ]
 
 const customerId = (i: number) => `${ORG_ID}-cust-${i}`
@@ -214,10 +268,39 @@ export async function seedDeposito(): Promise<void> {
     buildUnit(UNIT_ID, ORG_ID, now, {
       name: 'Loja',
       slug: 'deposito-loja',
-      address: buildAddress({ neighborhood: 'Centro', street: 'Av. Frei Serafim' }),
+      address: buildAddress({
+        postalCode: '69010-060',
+        state: 'AM',
+        city: 'Manaus',
+        neighborhood: 'Centro',
+        street: 'Av. Eduardo Ribeiro',
+      }),
       agenda: agendaFixed(),
+      fiscal: companyFiscal(TAX_ID, now, {
+        isMei: false,
+        taxRegime: 'simples_nacional',
+        primaryActivity: {
+          code: '4744099',
+          description: 'Comércio varejista de materiais de construção em geral',
+        },
+        legalNature: 'Sociedade Empresária Limitada',
+      }),
     }),
     OWNER.uid,
+  )
+  must(
+    await seedDb()
+      .from('units')
+      .update(
+        unitTaxIdentityToRow({
+          kind: 'company',
+          taxId: TAX_ID,
+          legalName: 'Depósito São José Materiais de Construção Ltda',
+          tradeName: 'Depósito São José',
+        }),
+      )
+      .eq('org_id', ORG_ID)
+      .eq('id', UNIT_ID),
   )
 
   for (const p of PRODUCTS) {
@@ -228,6 +311,7 @@ export async function seedDeposito(): Promise<void> {
         unitStock: { [UNIT_ID]: p.stock },
         measureUnit: p.measureUnit,
         unitIds: [UNIT_ID],
+        ncm: NCM[p.id] ?? null,
       }),
       OWNER.uid,
     )
@@ -261,6 +345,21 @@ export async function seedDeposito(): Promise<void> {
     now: daysFromNow(-2, 15),
   })
   await markSent('dep-quote-approved', 2)
+
+  for (const sale of NFCE_SALES) {
+    await seedClosedSale({
+      orderId: sale.id,
+      orgId: ORG_ID,
+      unitId: UNIT_ID,
+      customerId: customerId(sale.customer),
+      items: sale.lines.map(([productId, qty], idx) => line(sale.id, idx, productId, qty)),
+      paymentMethod: sale.paymentMethod,
+      recordedByUid: OWNER.uid,
+      memberNames: { [OWNER.uid]: OWNER.displayName },
+      now: daysFromNow(sale.daysAgo, 10),
+    })
+  }
+  await seedDepositoNfce({ orgId: ORG_ID, unitId: UNIT_ID, taxId: TAX_ID, actorId: OWNER.uid })
 
   for (const q of OPEN_QUOTES) await seedOpenQuote(q)
 }

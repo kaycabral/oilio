@@ -8,6 +8,21 @@ export {
 } from './value-objects'
 
 export {
+  CERTIFICATE_RENEWAL_NOTICE_DAYS,
+  FISCAL_DOCUMENT_STATUSES,
+  FiscalDocument,
+  FiscalDocumentStatus,
+  NFCE_CSOSN,
+  NFCE_ENVIRONMENTS,
+  NfceCsosn,
+  NfceEnvironment,
+  NfceSettings,
+  certificateExpiresSoon,
+  formatAccessKey,
+  isValidStateRegistration,
+} from './types/fiscal'
+
+export {
   InviteStatus,
   MembershipStatus,
   OPERATIONAL_STATUSES,

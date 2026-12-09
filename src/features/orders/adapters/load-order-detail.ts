@@ -1,4 +1,5 @@
 import { isCatalogProduct, isCatalogService, type Order } from '@/domain'
+import { loadOrderNfce } from '@/features/fiscal/adapters/load-nfce'
 import {
   loadActiveSubscriptionForCustomer,
   loadCommissionsForOrder,
@@ -58,15 +59,23 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
   const editable = order === null || order.status === 'open'
   const customerId = order?.customerId ?? null
 
-  const [customer, allCatalogItems, orgMembers, commissions, subscriptionCoverage, customers] =
-    await Promise.all([
-      customerId ? getCustomerById(orgId, customerId) : Promise.resolve(null),
-      listCatalogItems(orgId, { activeOnly: true }),
-      listOrgMembers(orgId),
-      order?.status === 'closed' ? loadCommissionsForOrder(orgId, order.id) : Promise.resolve([]),
-      loadSubscriptionCoverage(orgId, customerId),
-      editable ? listActiveCustomersInUnit(orgId, unitId) : Promise.resolve([]),
-    ])
+  const [
+    customer,
+    allCatalogItems,
+    orgMembers,
+    commissions,
+    subscriptionCoverage,
+    customers,
+    nfce,
+  ] = await Promise.all([
+    customerId ? getCustomerById(orgId, customerId) : Promise.resolve(null),
+    listCatalogItems(orgId, { activeOnly: true }),
+    listOrgMembers(orgId),
+    order?.status === 'closed' ? loadCommissionsForOrder(orgId, order.id) : Promise.resolve([]),
+    loadSubscriptionCoverage(orgId, customerId),
+    editable ? listActiveCustomersInUnit(orgId, unitId) : Promise.resolve([]),
+    order?.status === 'closed' ? loadOrderNfce(orgId, unitId, order.id) : Promise.resolve(null),
+  ])
 
   const catalogItems = allCatalogItems.filter((item) => item.unitIds.includes(unitId))
   const members = orgMembers.filter(
@@ -86,5 +95,6 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     canCharge: hasMembershipCapability(ctx.membership, 'canCharge'),
     customers,
     canRegisterCustomer: hasMembershipCapability(ctx.membership, 'canManageCustomers'),
+    nfce,
   }
 }

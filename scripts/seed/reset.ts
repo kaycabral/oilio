@@ -28,6 +28,8 @@ const FILTER_COLUMN: {
   self_booking_blocked: 'id',
   import_links: 'external_id',
   data_imports: 'id',
+  fiscal_documents: 'id',
+  unit_nfce_settings: 'unit_id',
   cash_movements: 'id',
   catalog_item_units: 'catalog_item_id',
   catalog_items: 'id',

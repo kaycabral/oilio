@@ -22,6 +22,7 @@
     "db:start": "supabase start --workdir . -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop --workdir .",
     "db:reset": "supabase db reset --local --workdir .",
+    "functions:serve": "supabase functions serve --workdir . --env-file supabase/functions/local.env",
     "db:types": "supabase gen types typescript --local --schema public --workdir . > src/shared/db/database.types.ts",
     "db:env": "tsx scripts/local-env.ts",
     "pwa:splash": "tsx scripts/generate-splash.ts",
