@@ -22,6 +22,7 @@ function kindFields(row: CatalogItemRow): Record<string, unknown> {
   return {
     durationMinutes: row.duration_minutes,
     requiredResources: row.required_resources,
+    ...(row.fiscal === null ? {} : { fiscal: row.fiscal }),
   }
 }
 
@@ -87,7 +88,7 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
     gtin14: null,
     ncm: null,
     cest: null,
-    fiscal: null,
+    fiscal: toJsonOrNull(item.fiscal ?? null),
     required_resources: toJsonValue(item.requiredResources),
   }
 }

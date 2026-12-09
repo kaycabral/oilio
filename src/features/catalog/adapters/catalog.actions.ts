@@ -4,8 +4,10 @@ import {
   type CatalogItem,
   type CatalogItemKind,
   type CatalogItemUnitOverride,
+  type CatalogServiceItem,
   type MemberOperation,
   type Membership,
+  type ProductFiscal,
   type ServicePriceVisibility,
   MeasureUnit,
   allowsFraction,
@@ -30,7 +32,10 @@ import {
   parseCommissionFromForm,
   parseUnitOverrides,
 } from '@/features/catalog/core/catalog-item-form'
-import { parseProductFiscalForm } from '@/features/catalog/core/product-fiscal'
+import {
+  parseProductFiscalForm,
+  parseServiceFiscalForm,
+} from '@/features/catalog/core/product-fiscal'
 import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { isForeignKeyViolation } from '@/shared/db/errors'
@@ -62,6 +67,10 @@ async function attempt(write: () => Promise<void>): Promise<CatalogItemMutationR
 }
 
 type StoredFields = 'id' | 'orgId' | 'archivedAt' | 'createdAt' | 'updatedAt'
+type ServiceFields = Pick<CatalogServiceItem, 'durationMinutes' | 'requiredResources'> & {
+  fiscal: ProductFiscal | null
+}
+
 type CatalogItemPayload = CatalogItem extends infer T
   ? T extends CatalogItem
     ? Omit<T, StoredFields>
@@ -114,6 +123,20 @@ function editUnitScope(existing: CatalogItem, activeUnitId: string | null): Unit
   }
 }
 
+function parseServiceFields(formData: FormData): ServiceFields | string {
+  const duration = Number(formData.get('durationMinutes'))
+  if (!Number.isFinite(duration) || duration <= 0 || duration > 24 * 60) {
+    return 'Duração inválida (em minutos, > 0)'
+  }
+  const requiredResources = formString(formData, 'requiredResources')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+  const fiscal = parseServiceFiscalForm(formData)
+  if (typeof fiscal === 'string') return fiscal
+  return { durationMinutes: Math.round(duration), requiredResources, fiscal }
+}
+
 async function parseCatalogItemForm(
   orgId: string,
   formData: FormData,
@@ -158,20 +181,8 @@ async function parseCatalogItemForm(
   }
 
   if (kind === 'service') {
-    const duration = Number(formData.get('durationMinutes'))
-    if (!Number.isFinite(duration) || duration <= 0 || duration > 24 * 60) {
-      return 'Duração inválida (em minutos, > 0)'
-    }
-    const requiredResources = formString(formData, 'requiredResources')
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0)
-    return {
-      kind: 'service',
-      ...common,
-      durationMinutes: Math.round(duration),
-      requiredResources,
-    }
+    const fields = parseServiceFields(formData)
+    return typeof fields === 'string' ? fields : { kind: 'service', ...common, ...fields }
   }
 
   const sku = formString(formData, 'sku').trim() || null
