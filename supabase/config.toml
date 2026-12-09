@@ -84,3 +84,6 @@ enabled = false
 
 [analytics]
 enabled = false
+
+[functions.nfce]
+verify_jwt = false
