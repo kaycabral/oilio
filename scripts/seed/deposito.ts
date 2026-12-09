@@ -157,7 +157,7 @@ function line(orderId: string, idx: number, productId: string, quantity: number)
 
 interface Quote {
   id: string
-  customer: number
+  customer: number | null
   lines: [string, number][]
   createdDaysAgo: number
   sentDaysAgo: number | null
