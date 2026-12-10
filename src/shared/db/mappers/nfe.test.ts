@@ -20,6 +20,7 @@ const row = {
   cancelled_at: null,
   total_cents: 3000,
   danfe_html: '<html/>',
+  returned_items: null,
   created_at: AT,
 }
 

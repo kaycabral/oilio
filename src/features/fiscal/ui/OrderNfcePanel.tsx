@@ -4,6 +4,10 @@ import { formatAccessKey, type FiscalDocument, type Order } from '@/domain'
 import { cancelNfce, issueNfce, retransmitNfce } from '@/features/fiscal/adapters/nfce.actions'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN } from '@/features/fiscal/core/nfce-form'
 import { issuesBoth, pendingOrderInvoices } from '@/features/fiscal/core/order-invoices'
+import {
+  ContingencyDeadline,
+  ContingencyRejectedNotice,
+} from '@/features/fiscal/ui/NfceContingencyNotice'
 import { OrderInvoicesForm } from '@/features/fiscal/ui/OrderInvoicesForm'
 import { OrderNfePanel, type OrderNfeData } from '@/features/fiscal/ui/OrderNfePanel'
 import { OrderNfsePanel, type OrderNfseData } from '@/features/fiscal/ui/OrderNfsePanel'
@@ -112,7 +116,10 @@ export function OrderNfcePanel({
         <IssuedDocument orderId={orderId} document={live} canCharge={canCharge} />
       ) : (
         <>
-          {lastRejected?.statusMessage ? (
+          {lastRejected?.contingencyRejectedAt ? (
+            <ContingencyRejectedNotice document={lastRejected} />
+          ) : null}
+          {lastRejected?.statusMessage && !lastRejected.contingencyRejectedAt ? (
             <p className="text-ui text-destructive">
               Última tentativa: {lastRejected.statusMessage}
             </p>
@@ -200,6 +207,9 @@ function IssuedDocument({
           Emitida sem resposta da SEFAZ: o DANFE já vale para o cliente e a nota é transmitida
           automaticamente assim que a SEFAZ voltar.
         </p>
+      ) : null}
+      {document.status === 'contingency' && document.contingencySince ? (
+        <ContingencyDeadline since={document.contingencySince} />
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline">

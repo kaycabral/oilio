@@ -60,6 +60,20 @@ export const NfeCorrection = z.object({
 })
 export type NfeCorrection = z.infer<typeof NfeCorrection>
 
+export const ReturnedLine = z.object({
+  index: z.number().int().min(0),
+  quantity: z.number().positive(),
+})
+export type ReturnedLine = z.infer<typeof ReturnedLine>
+
+export const DifalRate = z.object({
+  state: z.string().regex(/^[A-Z]{2}$/),
+  internalRate: z.number().min(0).max(100),
+  fcpRate: z.number().min(0).max(100),
+  custom: z.boolean(),
+})
+export type DifalRate = z.infer<typeof DifalRate>
+
 export const NfeDocument = z.object({
   id: z.string(),
   orderId: z.string(),
@@ -78,6 +92,7 @@ export const NfeDocument = z.object({
   totalCents: z.number().int().nullable(),
   hasDanfe: z.boolean(),
   corrections: z.array(NfeCorrection),
+  returnedItems: z.array(ReturnedLine),
   createdAt: z.string(),
 })
 export type NfeDocument = z.infer<typeof NfeDocument>

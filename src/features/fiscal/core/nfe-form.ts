@@ -229,6 +229,9 @@ const MESSAGES: Record<string, string> = {
   already_issued: 'Esta comanda já tem NF-e emitida.',
   document_not_found: 'Nota não encontrada.',
   document_not_authorized: 'Só uma NF-e autorizada aceita esse pedido.',
+  invalid_return_items: 'Escolha produtos desta nota para devolver.',
+  return_exceeds_sold: 'A devolução passa da quantidade vendida menos o que já foi devolvido.',
+  nothing_to_return: 'Todos os produtos desta nota já foram devolvidos.',
   difal_rates_missing:
     'Venda para consumidor de outro estado: informe a alíquota interna do estado de destino (DIFAL).',
   tax_regime_not_supported: 'Informe o regime tributário no cadastro fiscal da unidade.',

@@ -1,8 +1,10 @@
 'use client'
 
 import type { NfeActionResult } from '@/features/fiscal/adapters/nfe.actions'
-import { cancelNfe, correctNfe, returnNfe } from '@/features/fiscal/adapters/nfe.actions'
+import { cancelNfe, correctNfe } from '@/features/fiscal/adapters/nfe.actions'
 import { NFE_CORRECTION_MAX, NFE_REASON_MAX, NFE_REASON_MIN } from '@/features/fiscal/core/nfe-form'
+import type { ReturnableLine } from '@/features/fiscal/core/nfe-return'
+import { NfeReturnDialog } from '@/features/fiscal/ui/NfeReturnDialog'
 import { useNfeAction } from '@/features/fiscal/ui/use-nfe-action'
 import {
   AlertDialog,
@@ -61,16 +63,19 @@ const CANCEL: EventDialog = {
 export function NfeDocumentActions({
   orderId,
   documentId,
-  canReturn,
+  returnable,
 }: {
   orderId: string
   documentId: string
-  canReturn: boolean
+  returnable: ReturnableLine[]
 }) {
+  const canReturn = returnable.some((line) => line.remaining > 0)
   return (
     <>
       <NfeEventDialog orderId={orderId} documentId={documentId} dialog={CORRECTION} />
-      {canReturn ? <ReturnNfe orderId={orderId} documentId={documentId} /> : null}
+      {canReturn ? (
+        <NfeReturnDialog orderId={orderId} documentId={documentId} lines={returnable} />
+      ) : null}
       <NfeEventDialog orderId={orderId} documentId={documentId} dialog={CANCEL} />
     </>
   )
@@ -146,44 +151,6 @@ function NfeEventDialog({
             onClick={onConfirm}
           >
             {dialog.confirm}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  )
-}
-
-function ReturnNfe({ orderId, documentId }: { orderId: string; documentId: string }) {
-  const [open, setOpen] = useState(false)
-  const { pending, error, run } = useNfeAction(returnNfe)
-
-  function onConfirm(event: { preventDefault: () => void }) {
-    event.preventDefault()
-    const formData = new FormData()
-    formData.set('orderId', orderId)
-    formData.set('documentId', documentId)
-    run(formData, () => setOpen(false))
-  }
-
-  return (
-    <AlertDialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
-      <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost">
-          Devolução
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Emitir NF-e de devolução?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Uma NF-e de entrada devolve todos os produtos desta nota, referenciando a venda.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {error ? <FieldError>{error}</FieldError> : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Voltar</AlertDialogCancel>
-          <AlertDialogAction pending={pending} pendingLabel="Emitindo…" onClick={onConfirm}>
-            Emitir devolução
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

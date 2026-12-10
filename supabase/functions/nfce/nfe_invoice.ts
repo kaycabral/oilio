@@ -1,11 +1,17 @@
 import type { Icms, Invoice, Item, Recipient } from '@cbrl/dfe'
-import { InvoiceInputError, type Reservation, toConsumerInvoice } from './invoice.ts'
+import {
+  InvoiceInputError,
+  type Reservation,
+  type ReservedItem,
+  toConsumerInvoice,
+} from './invoice.ts'
 
 /** What `public.nfe_reserve` returns on top of the NFC-e reservation. */
 export interface NfeReservation extends Reservation {
   readonly purpose: 'sale' | 'return'
   readonly returnsAccessKey: string | null
   readonly recipient: RecipientSnapshot
+  readonly difal: DifalInput | null
   readonly contingency: {
     readonly type: 'svc-an' | 'svc-rs'
     readonly reason: string
@@ -29,7 +35,7 @@ export interface RecipientSnapshot {
   readonly postalCode: string
 }
 
-/** Destination state rates for DIFAL, entered at issue time (they change by state law). */
+/** Destination state rates for DIFAL: the org's table for the state, a product override or the rates typed at issue time. */
 export interface DifalInput {
   readonly internalRate: number
   readonly fcpRate?: number
@@ -81,17 +87,20 @@ export function toInvoice(
   const interstate = from !== to
   const finalConsumer = reservation.recipient.ieIndicator === 9
   const needsDifal = interstate && finalConsumer && !isReturn
-  if (needsDifal && !difal) throw new InvoiceInputError('difal_rates_missing')
+  const stateDifal = difal ?? reservation.difal ?? null
+  const products = reservation.order.items.filter((item) => item.kind === 'product')
 
-  const items = consumer.items.map((item) =>
-    toInvoiceItem(item, {
+  const items = consumer.items.map((item, index) => {
+    const itemDifal = needsDifal ? productDifal(products[index]?.fiscal, stateDifal) : null
+    if (needsDifal && !itemDifal) throw new InvoiceInputError('difal_rates_missing')
+    return toInvoiceItem(item, {
       from,
       to,
       interstate,
       purpose: reservation.purpose,
-      difal: needsDifal ? difal : null,
-    }),
-  )
+      difal: itemDifal,
+    })
+  })
   if (isReturn && !reservation.returnsAccessKey) throw new InvoiceInputError('return_without_sale')
 
   return {
@@ -109,6 +118,17 @@ export function toInvoice(
       isReturn && reservation.returnsAccessKey ? [reservation.returnsAccessKey] : undefined,
     finalConsumer,
   }
+}
+
+/** A product's own DIFAL rates win over the state's; typed rates win over both. */
+export function productDifal(
+  fiscal: ReservedItem['fiscal'] | undefined,
+  state: DifalInput | null,
+): DifalInput | null {
+  const own = fiscal?.difal
+  const internalRate = own?.internalRate ?? state?.internalRate
+  if (internalRate === undefined) return null
+  return { internalRate, fcpRate: own?.fcpRate ?? state?.fcpRate }
 }
 
 function toInvoiceItem(
