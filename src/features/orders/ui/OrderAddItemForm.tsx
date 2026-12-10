@@ -10,6 +10,11 @@ import {
   parseQuantityInput,
 } from '@/domain'
 import {
+  DEFAULT_SCALE_LAYOUT,
+  matchScaleLabel,
+  type ScaleLabelLayout,
+} from '@/domain/utils/scale-label'
+import {
   attributionLabel,
   clampQuantity,
   type CatalogOption,
@@ -22,6 +27,7 @@ import {
   Field,
   FieldError,
   FieldLabel,
+  Input,
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
@@ -43,11 +49,13 @@ export function OrderAddItemForm({
   members,
   defaultUserId,
   onAdd,
+  scaleLayout = DEFAULT_SCALE_LAYOUT,
 }: {
   catalogOptions: CatalogOption[]
   members: OrgMember[]
   defaultUserId: string
   onAdd: (item: DraftItem) => void
+  scaleLayout?: ScaleLabelLayout
 }) {
   const [selectedKey, setSelectedKey] = useState('')
   const [attributedUserId, setAttributedUserId] = useState(defaultUserId)
@@ -78,6 +86,19 @@ export function OrderAddItemForm({
     setSelectedKey(key)
     setError(null)
     if (key.startsWith('service:')) setQuantityText('1')
+  }
+
+  function readScaleLabel(value: string) {
+    if (value.trim().length < 13) return
+    const products = catalogOptions.filter((o) => o.kind === 'product')
+    const match = matchScaleLabel(value, scaleLayout, products)
+    if (!match) {
+      setError('Etiqueta da balança não reconhecida')
+      return
+    }
+    setSelectedKey(optionKey(match.option))
+    setQuantityText(formatQuantity(match.quantity))
+    setError(null)
   }
 
   function onSubmit() {
@@ -120,6 +141,16 @@ export function OrderAddItemForm({
           placeholder={options.length === 0 ? 'Catálogo vazio' : 'Buscar serviço ou produto…'}
           searchPlaceholder="Nome ou código"
           emptyLabel="Nenhum item encontrado."
+        />
+      </Field>
+      <Field className="sm:col-span-3">
+        <FieldLabel htmlFor="add-item-scale">Etiqueta da balança</FieldLabel>
+        <Input
+          id="add-item-scale"
+          inputMode="numeric"
+          maxLength={13}
+          placeholder="Bipe a etiqueta de um produto pesado"
+          onChange={(e) => readScaleLabel(e.target.value)}
         />
       </Field>
       <Field className="sm:col-span-1">

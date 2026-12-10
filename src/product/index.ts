@@ -33,9 +33,3 @@ export {
   searchProductsByName,
 } from './lookup'
 export type { NameSearchResult } from './lookup'
-
-export { autoContribute } from './contribute'
-export type { ContributableAttributes, ContributionResult } from './contribute'
-
-export { resolveProduct } from './engine'
-export type { ResolveOutcome } from './engine'

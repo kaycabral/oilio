@@ -51,6 +51,8 @@ export interface Reservation {
     readonly defaultIbsCbsCst: string
     readonly defaultIbsCbsClassification: string
     readonly simplesIbsCbs: boolean
+    readonly buyerIdThresholdCents?: number
+    readonly offlineContingency?: boolean
   }
   readonly order: {
     readonly id: string
@@ -91,6 +93,7 @@ export interface ProductFiscal {
     readonly cofinsRate?: number
   }
   readonly ibsCbs?: { readonly cst?: string; readonly classification?: string }
+  readonly taxUnit?: { readonly unit: string; readonly factor: number }
 }
 
 type Settings = Reservation['settings']
@@ -155,6 +158,7 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
       quantity: item.quantity,
       unitPriceCents: item.unitPriceCents,
       discountCents: discounts[index],
+      taxUnit: taxUnit(fiscal, item.quantity),
       icms: itemIcms(fiscal, settings, simples),
       pis: pisCofins(fiscal, settings, 'pis'),
       cofins: pisCofins(fiscal, settings, 'cofins'),
@@ -168,6 +172,10 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
       sum + Math.round(item.quantity * item.unitPriceCents) - (item.discountCents ?? 0),
     0,
   )
+  const threshold = settings.buyerIdThresholdCents
+  if (!reservation.buyerTaxId && threshold !== undefined && totalCents > threshold) {
+    throw new InvoiceInputError('buyer_required')
+  }
 
   return {
     issuer: {
@@ -316,4 +324,16 @@ export function gtin(gtin14: string | null): string | undefined {
 
 export function digits(value: string | null | undefined): string {
   return (value ?? '').replace(/\D/g, '')
+}
+
+/** `uTrib`/`qTrib` when the product is taxed in another unit, e.g. a box of 12 taxed per unit. */
+export function taxUnit(
+  fiscal: ProductFiscal,
+  quantity: number,
+): { unit: string; quantity: number } | undefined {
+  if (!fiscal.taxUnit) return undefined
+  return {
+    unit: fiscal.taxUnit.unit.toUpperCase().slice(0, 6),
+    quantity: Math.round(quantity * fiscal.taxUnit.factor * 10_000) / 10_000,
+  }
 }

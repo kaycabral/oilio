@@ -17,7 +17,7 @@ type SovereignBaseNamespace = {
   readonly knownName: string
   readonly knownSearchTerm: string
   readonly knownSearchTypo: string
-  readonly contributedName: string
+  readonly typedName: string
   readonly ownedGtins: readonly string[]
 }
 
@@ -33,7 +33,7 @@ export function sovereignBaseNamespace(workerIndex: number): SovereignBaseNamesp
     knownName: `Leite Ninho 400g ${tag}`,
     knownSearchTerm: `ninho ${tag}`,
     knownSearchTypo: `leit ninho ${tag}`,
-    contributedName: `Biscoito Recheado 140g ${tag}`,
+    typedName: `Biscoito Recheado 140g ${tag}`,
     ownedGtins: [`0${knownEan13}`, `0${unseenEan13}`],
   }
 }

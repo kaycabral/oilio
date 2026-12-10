@@ -4,6 +4,7 @@ import {
   CANCEL_REASON_MAX,
   CANCEL_REASON_MIN,
   nfceErrorMessage,
+  parseNfceRetailForm,
   parseNfceSettingsForm,
   parseVoidNumbersForm,
 } from '@/features/fiscal/core/nfce-form'
@@ -19,6 +20,7 @@ type FunctionOutcome = {
   error?: string
   message?: string | null
   protocol?: string
+  contingency?: boolean
 }
 
 const MAX_CERTIFICATE_BYTES = 50_000
@@ -125,6 +127,46 @@ export async function issueNfce(formData: FormData): Promise<NfceActionResult> {
     orgId: r.ctx.membership.orgId,
     orderId,
     buyerTaxId: buyerTaxId || null,
+  })
+  revalidatePath(`/orders/${orderId}`)
+  if (!outcome.ok) {
+    return { ok: false, error: nfceErrorMessage(outcome.error ?? '', outcome.message) }
+  }
+  if (outcome.contingency === true) {
+    return { ok: true, message: 'NFC-e emitida em contingência; será transmitida em seguida' }
+  }
+  return { ok: true, message: 'NFC-e autorizada' }
+}
+
+export async function saveNfceRetailSettings(formData: FormData): Promise<NfceActionResult> {
+  const r = await requireCan('canManageOperators')
+  if (!r.ok) return r
+  const parsed = parseNfceRetailForm(formData)
+  if (typeof parsed === 'string') return { ok: false, error: parsed }
+  const db = await sessionDb()
+  const { error } = await db.rpc('save_unit_nfce_retail', {
+    p_org_id: r.ctx.membership.orgId,
+    p_unit_id: parsed.unitId,
+    p_buyer_id_threshold_cents: parsed.buyerIdThresholdCents,
+    p_scale_code_length: parsed.scaleCodeLength,
+    p_scale_value: parsed.scaleValue,
+    p_offline_contingency: parsed.offlineContingency,
+  })
+  if (error) return { ok: false, error: nfceErrorMessage(rpcCode(error.message)) }
+  revalidatePath(`/units/${parsed.unitId}`)
+  return { ok: true, message: 'Configuração de varejo salva' }
+}
+
+export async function retransmitNfce(formData: FormData): Promise<NfceActionResult> {
+  const r = await requireCan('canCharge')
+  if (!r.ok) return r
+  const orderId = formString(formData, 'orderId').trim()
+  const documentId = formString(formData, 'documentId').trim()
+  if (!orderId || !documentId) return { ok: false, error: 'Nota não informada' }
+  const outcome = await invokeNfce({
+    action: 'retransmit',
+    orgId: r.ctx.membership.orgId,
+    documentId,
   })
   revalidatePath(`/orders/${orderId}`)
   if (!outcome.ok) {

@@ -1841,12 +1841,30 @@ export async function readProductBase(
 
 export async function deleteProductBaseForWorker(gtins: readonly string[]): Promise<void> {
   if (gtins.length === 0) return
+  const db = adminDb()
   must(
-    await adminDb()
+    await db
       .from('products')
       .delete()
       .in('gtin14', [...gtins]),
   )
+  must(
+    await db
+      .from('product_enrichment_queue')
+      .delete()
+      .in('gtin14', [...gtins]),
+  )
+}
+
+export async function isQueuedForEnrichment(gtin14: string): Promise<boolean> {
+  const row = must(
+    await adminDb()
+      .from('product_enrichment_queue')
+      .select('gtin14')
+      .eq('gtin14', gtin14)
+      .maybeSingle(),
+  )
+  return row !== null
 }
 
 async function memberIdOf(orgId: string, memberOperationId: string | null): Promise<string | null> {
