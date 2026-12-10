@@ -1,5 +1,6 @@
 import {
   nfceErrorMessage,
+  parseNfceRetailForm,
   parseNfceSettingsForm,
   parseVoidNumbersForm,
 } from '@/features/fiscal/core/nfce-form'
@@ -108,6 +109,35 @@ describe('parseVoidNumbersForm', () => {
     ['reason', 'curto', 'Descreva o motivo com 15 a 255 caracteres'],
   ])('refuses an invalid %s', (name, value, message) => {
     expect(parseVoidNumbersForm(form({ ...voidForm, [name]: value }))).toBe(message)
+  })
+})
+
+describe('parseNfceRetailForm', () => {
+  const retail = {
+    unitId: 'unit-a',
+    buyerIdThreshold: '10.000,00',
+    scaleCodeLength: '5',
+    scaleValue: 'price',
+    offlineContingency: 'on',
+  }
+
+  it('reads the retail settings', () => {
+    expect(parseNfceRetailForm(form(retail))).toEqual({
+      unitId: 'unit-a',
+      buyerIdThresholdCents: 1000000,
+      scaleCodeLength: 5,
+      scaleValue: 'price',
+      offlineContingency: true,
+    })
+  })
+
+  it.each([
+    ['unitId', '', 'Unidade não informada'],
+    ['buyerIdThreshold', '', 'Informe o valor a partir do qual o CPF é exigido'],
+    ['scaleCodeLength', '7', 'O código do produto na etiqueta tem 4, 5 ou 6 dígitos'],
+    ['scaleValue', 'both', 'Escolha o que a etiqueta traz'],
+  ])('refuses an invalid %s', (name, value, message) => {
+    expect(parseNfceRetailForm(form({ ...retail, [name]: value }))).toBe(message)
   })
 })
 

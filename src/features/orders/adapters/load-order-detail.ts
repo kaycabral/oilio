@@ -1,5 +1,5 @@
 import { isCatalogProduct, isCatalogService, type Order } from '@/domain'
-import { loadOrderNfce } from '@/features/fiscal/adapters/load-nfce'
+import { loadOrderNfce, loadScaleLayout } from '@/features/fiscal/adapters/load-nfce'
 import { loadOrderNfe } from '@/features/fiscal/adapters/load-nfe'
 import { loadOrderNfse } from '@/features/fiscal/adapters/load-nfse'
 import {
@@ -78,6 +78,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     subscriptionCoverage,
     customers,
     nfce,
+    scaleLayout,
   ] = await Promise.all([
     customerId ? getCustomerById(orgId, customerId) : Promise.resolve(null),
     listCatalogItems(orgId, { activeOnly: true }),
@@ -86,6 +87,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     loadSubscriptionCoverage(orgId, customerId),
     editable ? listActiveCustomersInUnit(orgId, unitId) : Promise.resolve([]),
     order?.status === 'closed' ? loadOrderFiscal(orgId, unitId, order.id) : Promise.resolve(null),
+    loadScaleLayout(orgId, unitId),
   ])
 
   const catalogItems = allCatalogItems.filter((item) => item.unitIds.includes(unitId))
@@ -107,5 +109,6 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     customers,
     canRegisterCustomer: hasMembershipCapability(ctx.membership, 'canManageCustomers'),
     nfce,
+    scaleLayout,
   }
 }

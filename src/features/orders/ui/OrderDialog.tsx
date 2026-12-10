@@ -10,6 +10,7 @@ import {
   type OrderStatus,
   type PaymentMethod,
 } from '@/domain'
+import type { ScaleLabelLayout } from '@/domain/utils/scale-label'
 import { ClosedOrderNfce, type ClosedOrderNfceData } from '@/features/fiscal/ui/OrderNfcePanel'
 import { buildCatalogOptions, statusLine } from '@/features/orders/core/order-detail-format'
 import {
@@ -57,6 +58,7 @@ export type OrderDetailProps = {
   customers: Customer[]
   canRegisterCustomer: boolean
   nfce: ClosedOrderNfceData | null
+  scaleLayout: ScaleLabelLayout
 }
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
@@ -465,6 +467,7 @@ export function OrderDialog({
                   members={members}
                   defaultUserId={props.currentUserId}
                   onAdd={edit.addItem}
+                  scaleLayout={props.scaleLayout}
                 />
               ) : null
             }

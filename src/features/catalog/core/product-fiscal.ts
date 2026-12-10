@@ -68,13 +68,27 @@ function parseTaxes(
   }
 }
 
+function parseTaxUnit(formData: FormData): ProductFiscal['taxUnit'] | string {
+  const unit = text(formData, 'fiscalTaxUnit').toUpperCase()
+  const factorText = text(formData, 'fiscalTaxFactor').replace(',', '.')
+  if (unit === '' && factorText === '') return undefined
+  if (!/^[A-Z0-9]{1,6}$/.test(unit)) return 'A unidade tributável tem até 6 letras ou números'
+  const factor = Number(factorText)
+  if (factorText === '' || !Number.isFinite(factor) || factor <= 0) {
+    return 'Informe quantas unidades tributáveis há em cada unidade vendida'
+  }
+  return { unit, factor }
+}
+
 export function parseProductFiscalForm(formData: FormData): ProductFiscalFields | string {
   const codes = parseCodes(formData)
   if (typeof codes === 'string') return codes
   const taxes = parseTaxes(formData)
   if (typeof taxes === 'string') return taxes
+  const taxUnit = parseTaxUnit(formData)
+  if (typeof taxUnit === 'string') return taxUnit
   const { ncm, cest, ...rest } = codes
-  const fiscal = compact<ProductFiscal>({ ...rest, ...taxes })
+  const fiscal = compact<ProductFiscal>({ ...rest, ...taxes, taxUnit })
   return { ncm, cest, fiscal: fiscal ?? null }
 }
 

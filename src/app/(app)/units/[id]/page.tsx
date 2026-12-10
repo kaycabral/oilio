@@ -5,6 +5,7 @@ import { FormalizeFlow } from '@/features/company/ui/FormalizeFlow'
 import { loadNfceSettings } from '@/features/fiscal/adapters/load-nfce'
 import { loadNfeSettings } from '@/features/fiscal/adapters/load-nfe'
 import { loadNfseSettings } from '@/features/fiscal/adapters/load-nfse'
+import { NfceRetailSection } from '@/features/fiscal/ui/NfceRetailSection'
 import { NfceSettingsSection } from '@/features/fiscal/ui/NfceSettingsSection'
 import { NfeSettingsSection } from '@/features/fiscal/ui/NfeSettingsSection'
 import { NfseSettingsSection } from '@/features/fiscal/ui/NfseSettingsSection'
@@ -35,6 +36,7 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
         <>
           <FiscalSection unit={unit} taxIdentity={unitTaxIdentity} />
           <NfceSettingsSection unitId={unit.id} settings={nfceSettings} canManage={canFormalize} />
+          <NfceRetailSection unitId={unit.id} settings={nfceSettings} canManage={canFormalize} />
           <NfeSettingsSection unitId={unit.id} settings={nfeSettings} canManage={canFormalize} />
           <NfseSettingsSection unitId={unit.id} settings={nfseSettings} canManage={canFormalize} />
         </>
