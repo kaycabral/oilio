@@ -1,6 +1,7 @@
-import { SQLSTATE_CODES, sqlStateOf } from '@/shared/db/errors'
+import { PG_PROGRAM_LIMIT_EXCEEDED, SQLSTATE_CODES, sqlStateOf } from '@/shared/db/errors'
 
-export type ErrorCategory = 'conflict' | 'integrity' | 'forbidden' | 'validation' | 'unknown'
+export type ErrorCategory =
+  'conflict' | 'integrity' | 'forbidden' | 'quota' | 'validation' | 'unknown'
 
 export const INSUFFICIENT_PRIVILEGE = SQLSTATE_CODES.insufficientPrivilege
 
@@ -14,6 +15,8 @@ export function classifyError(defect: unknown): ErrorCategory {
       return 'integrity'
     case SQLSTATE_CODES.insufficientPrivilege:
       return 'forbidden'
+    case PG_PROGRAM_LIMIT_EXCEEDED:
+      return 'quota'
     default:
       return 'unknown'
   }

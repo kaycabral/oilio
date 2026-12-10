@@ -90,12 +90,27 @@ async function loadUnitBilling(db: OilioClient, ref: UnitRef): Promise<StoredUni
   return row ? unitBillingFromRow(row) : null
 }
 
-/** @remarks Merges `changes` into the unit's billing row (created on first write). */
+async function unitStillExists(db: OilioClient, ref: UnitRef): Promise<boolean> {
+  const [unit, org] = await Promise.all([
+    db.from('units').select('id').eq('org_id', ref.orgId).eq('id', ref.unitId).maybeSingle(),
+    db.from('orgs').select('erased_at').eq('org_id', ref.orgId).maybeSingle(),
+  ])
+  return must(unit) !== null && must(org)?.erased_at === null
+}
+
+/** @remarks
+ * Merges `changes` into the unit's billing row (created on first write). An event
+ * for a unit or business deleted since then is acknowledged and ignored.
+ */
 async function applyChanges(
   db: OilioClient,
   ref: UnitRef,
   changes: Partial<StoredUnitBilling>,
-): Promise<void> {
+): Promise<boolean> {
+  if (!(await unitStillExists(db, ref))) {
+    logger.info('billing event for a deleted unit', { scope: 'stripeWebhook', ...ref })
+    return false
+  }
   const existing = await loadUnitBilling(db, ref)
   const now = new Date().toISOString()
   const status = changes.status ?? existing?.status ?? 'incomplete'
@@ -117,6 +132,7 @@ async function applyChanges(
   must(
     await db.from('unit_billing').upsert(unitBillingToRow(next), { onConflict: 'org_id,unit_id' }),
   )
+  return true
 }
 
 /** @remarks Keeps the org's Stripe customer on `org_billing` (one customer per org). */
@@ -176,8 +192,8 @@ async function handleSubscriptionChange(
   }
   const changes = fieldsFromSubscription(sub)
   if (canceled) changes.status = 'canceled'
-  await applyChanges(db, ref, changes)
-  await bindCustomer(db, ref.orgId, customerId(sub.customer))
+  if (await applyChanges(db, ref, changes))
+    await bindCustomer(db, ref.orgId, customerId(sub.customer))
 }
 
 async function handleCheckoutCompleted(
@@ -193,8 +209,8 @@ async function handleCheckoutCompleted(
     logger.warn('checkout without a unit', { scope: 'stripeWebhook', sessionId: session.id })
     return
   }
-  await applyChanges(db, ref, fieldsFromSubscription(sub))
-  await bindCustomer(db, ref.orgId, customerId(sub.customer) ?? customerId(session.customer))
+  if (await applyChanges(db, ref, fieldsFromSubscription(sub)))
+    await bindCustomer(db, ref.orgId, customerId(sub.customer) ?? customerId(session.customer))
 }
 
 function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {

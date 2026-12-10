@@ -15,16 +15,16 @@ describe('planAccountDeletion', () => {
       [m('a', 'u1', 'manager'), m('b', 'u1', 'receptionist'), m('c', 'u1', 'manager', 'revoked')],
       new Map(),
     )
-    expect(plan).toEqual({ ok: true, leaveOrgIds: ['a', 'b'] })
+    expect(plan).toEqual({ ok: true, leaveOrgIds: ['a', 'b'], eraseOrgIds: [] })
   })
 
-  it('allows deleting the sole member of an org', () => {
+  it('erases the business when the user is its only active member', () => {
     const plan = planAccountDeletion(
       'u1',
       [m('a', 'u1', 'owner')],
       new Map([['a', [m('a', 'u1', 'owner'), m('a', 'u2', 'manager', 'revoked')]]]),
     )
-    expect(plan).toEqual({ ok: true, leaveOrgIds: [] })
+    expect(plan).toEqual({ ok: true, leaveOrgIds: [], eraseOrgIds: ['a'] })
   })
 
   it('refuses when the user is the only owner of an org with other active members', () => {
@@ -42,6 +42,6 @@ describe('planAccountDeletion', () => {
       [m('a', 'u1', 'owner')],
       new Map([['a', [m('a', 'u1', 'owner'), m('a', 'u2', 'owner'), m('a', 'u3', 'manager')]]]),
     )
-    expect(plan).toEqual({ ok: true, leaveOrgIds: [] })
+    expect(plan).toEqual({ ok: true, leaveOrgIds: [], eraseOrgIds: [] })
   })
 })

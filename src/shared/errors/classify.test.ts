@@ -27,6 +27,10 @@ describe('classifyError', () => {
     expect(classifyError(pgError('42501'))).toBe('forbidden')
   })
 
+  it('classifies a 54000 Free limit refusal as quota', () => {
+    expect(classifyError(postgrestError('54000'))).toBe('quota')
+  })
+
   it('classifies a 23P01 exclusion (double-book) violation as integrity, not unknown', () => {
     expect(classifyError(pgError('23P01'))).toBe('integrity')
   })
@@ -62,6 +66,7 @@ describe('ERROR_MESSAGES', () => {
       'conflict',
       'integrity',
       'forbidden',
+      'quota',
       'validation',
       'unknown',
     ] as const) {
