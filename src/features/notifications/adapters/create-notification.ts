@@ -26,35 +26,29 @@ export async function createNotification(
   db: OilioClient,
   input: CreateNotificationInput,
 ): Promise<boolean> {
-  const existing = must(
+  const now = new Date().toISOString()
+  const inserted = must(
     await db
       .from('notifications')
-      .select('id')
-      .eq('org_id', input.orgId)
-      .eq('type', input.type)
-      .eq('event_key', input.eventKey)
-      .eq('unit_id', input.unitId)
-      .limit(1),
+      .upsert(
+        {
+          org_id: input.orgId,
+          id: randomUUID(),
+          unit_id: input.unitId,
+          type: input.type,
+          source: input.source,
+          event_key: input.eventKey,
+          customer_id: input.customerId,
+          appointment_id: input.appointmentId,
+          subscription_id: input.subscriptionId,
+          payload: toJsonValue(input.payload),
+          valid_until: input.validUntil,
+          created_at: now,
+          updated_at: now,
+        },
+        { onConflict: 'org_id,event_key,type,unit_id', ignoreDuplicates: true },
+      )
+      .select('id'),
   )
-  if (existing.length > 0) return false
-
-  const now = new Date().toISOString()
-  must(
-    await db.from('notifications').insert({
-      org_id: input.orgId,
-      id: randomUUID(),
-      unit_id: input.unitId,
-      type: input.type,
-      source: input.source,
-      event_key: input.eventKey,
-      customer_id: input.customerId,
-      appointment_id: input.appointmentId,
-      subscription_id: input.subscriptionId,
-      payload: toJsonValue(input.payload),
-      valid_until: input.validUntil,
-      created_at: now,
-      updated_at: now,
-    }),
-  )
-  return true
+  return inserted.length > 0
 }
