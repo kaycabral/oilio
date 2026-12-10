@@ -63,6 +63,7 @@ export function NfceRetailSection({
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="nfce-buyer-threshold">Exigir CPF a partir de (R$)</Label>
                 <Input
+                  autoComplete="off"
                   id="nfce-buyer-threshold"
                   name="buyerIdThreshold"
                   inputMode="decimal"
