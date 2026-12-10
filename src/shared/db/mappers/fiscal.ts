@@ -3,7 +3,7 @@ import type { Tables } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
 
 export const NFCE_SETTINGS_COLUMNS =
-  'unit_id, enabled, environment, state_registration, city_ibge_code, series, next_number, csc_id, certificate_cnpj, certificate_not_after, default_cfop, default_csosn, default_pis_cofins_cst, default_icms_cst, default_icms_rate, default_pis_rate, default_cofins_rate, default_ibs_cbs_cst, default_ibs_cbs_classification, simples_ibs_cbs' as const
+  'unit_id, enabled, environment, state_registration, city_ibge_code, series, next_number, csc_id, certificate_cnpj, certificate_not_after, default_cfop, default_csosn, default_pis_cofins_cst, default_icms_cst, default_icms_rate, default_pis_rate, default_cofins_rate, default_ibs_cbs_cst, default_ibs_cbs_classification, simples_ibs_cbs, buyer_id_threshold_cents, scale_code_length, scale_value, offline_contingency' as const
 
 type NfceSettingsRow = Pick<
   Tables<'unit_nfce_settings'>,
@@ -27,6 +27,10 @@ type NfceSettingsRow = Pick<
   | 'default_ibs_cbs_cst'
   | 'default_ibs_cbs_classification'
   | 'simples_ibs_cbs'
+  | 'buyer_id_threshold_cents'
+  | 'scale_code_length'
+  | 'scale_value'
+  | 'offline_contingency'
 >
 
 export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
@@ -51,11 +55,15 @@ export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
     defaultIbsCbsCst: row.default_ibs_cbs_cst,
     defaultIbsCbsClassification: row.default_ibs_cbs_classification,
     simplesIbsCbs: row.simples_ibs_cbs,
+    buyerIdThresholdCents: row.buyer_id_threshold_cents,
+    scaleCodeLength: row.scale_code_length,
+    scaleValue: row.scale_value,
+    offlineContingency: row.offline_contingency,
   })
 }
 
 export const FISCAL_DOCUMENT_COLUMNS =
-  'id, order_id, environment, series, number, status, access_key, status_code, status_message, protocol, authorized_at, cancelled_at, total_cents, created_at' as const
+  'id, order_id, environment, series, number, status, access_key, status_code, status_message, protocol, authorized_at, cancelled_at, total_cents, contingency_since, created_at' as const
 
 type FiscalDocumentRow = Pick<
   Tables<'fiscal_documents'>,
@@ -72,6 +80,7 @@ type FiscalDocumentRow = Pick<
   | 'authorized_at'
   | 'cancelled_at'
   | 'total_cents'
+  | 'contingency_since'
   | 'created_at'
 >
 
@@ -90,6 +99,7 @@ export function fiscalDocumentFromRow(row: FiscalDocumentRow): FiscalDocument {
     authorizedAt: isoOrNull(row.authorized_at),
     cancelledAt: isoOrNull(row.cancelled_at),
     totalCents: row.total_cents,
+    contingencySince: isoOrNull(row.contingency_since),
     createdAt: iso(row.created_at),
   })
 }

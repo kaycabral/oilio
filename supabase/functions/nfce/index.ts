@@ -3,10 +3,22 @@ import {
   CertificateError,
   isAuthorizedCode,
   NfceClient,
+  type NfceClientOptions,
   renderDanfe,
 } from '@cbrl/dfe'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { InvoiceInputError, type Reservation, toConsumerInvoice } from './invoice.ts'
+import {
+  buildInvoice,
+  CONTINGENCY_REASON,
+  isParalyzed,
+  isSefazUnavailable,
+  issueOffline,
+  type RetryJob,
+  runRetryQueue,
+  type Store,
+  transmit,
+} from './contingency.ts'
+import { InvoiceInputError, type Reservation } from './invoice.ts'
 import { nfeAction, type NfeBody } from './nfe.ts'
 import {
   openSefaz,
@@ -26,7 +38,10 @@ import {
  *
  * Actions: `certificate` (store the unit's A1), `issue` (invoice a closed
  * order), `cancel` (cancel an authorized invoice) and `void` (inutilizar a
- * range of skipped numbers). The `nfe_*` actions handle NF-e (model 55), see nfe.ts.
+ * range of skipped numbers), `retransmit` (send a contingency invoice now).
+ * The `nfe_*` actions handle NF-e (model 55), see nfe.ts. A request with the
+ * dispatch token (pg_cron through pg_net) drains the retry queue, see
+ * contingency.ts.
  */
 
 const QR_CODE_VERSION = Deno.env.get('NFCE_QRCODE_VERSION') === '2' ? 2 : 3
@@ -61,19 +76,26 @@ type Body =
       readonly lastNumber: number
       readonly reason: string
     }
+  | {
+      readonly action: 'retransmit'
+      readonly orgId: string
+      readonly documentId: string
+    }
   | NfeBody
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405)
-  const authorization = request.headers.get('Authorization')
-  if (!authorization) return json({ ok: false, error: 'unauthorized' }, 401)
-
   const url = Deno.env.get('SUPABASE_URL')!
-  const user = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
-    global: { headers: { Authorization: authorization } },
+  const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   })
-  const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  const dispatchToken = request.headers.get('x-oilio-dispatch-token')
+  if (dispatchToken) return await dispatch(service, dispatchToken)
+
+  const authorization = request.headers.get('Authorization')
+  if (!authorization) return json({ ok: false, error: 'unauthorized' }, 401)
+  const user = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    global: { headers: { Authorization: authorization } },
     auth: { persistSession: false },
   })
 
@@ -88,6 +110,8 @@ Deno.serve(async (request) => {
         return json(await cancel(user, service, body))
       case 'void':
         return json(await voidNumbers(user, service, body))
+      case 'retransmit':
+        return json(await retransmit(user, service, body))
       case 'nfe_issue':
       case 'nfe_correct':
       case 'nfe_cancel':
@@ -153,14 +177,14 @@ async function issue(
     p_order_id: body.orderId,
     p_buyer_tax_id: body.buyerTaxId ?? null,
   })
-  const { client, close } = await connect(service, body.orgId, reservation)
+  const { client, offline, close } = await connect(service, body.orgId, reservation)
   try {
     if (reservation.pendingAccessKey) {
       const recovered = await recover(service, client, body.orgId, reservation)
       if (recovered) return recovered
     }
 
-    const built = await buildInvoice(client, reservation)
+    const built = await buildInvoice(client, reservation, new Date())
     await rpc(service, 'nfce_record_attempt', {
       p_org_id: body.orgId,
       p_document_id: reservation.documentId,
@@ -169,7 +193,28 @@ async function issue(
       p_total_cents: built.totalCents,
     })
 
-    const result = await client.send(built)
+    const goOffline =
+      offline && reservation.settings.offlineContingency
+        ? () => {
+            const since = new Date()
+            return issueOffline(storeOf(service), offline(since), body.orgId, reservation, since)
+          }
+        : null
+    let result: Awaited<ReturnType<NfceClient['send']>>
+    try {
+      result = await client.send(built)
+    } catch (error) {
+      if (!isSefazUnavailable(error)) throw error
+      if (goOffline) return await goOffline()
+      await rpc(service, 'nfce_schedule_recovery', {
+        p_org_id: body.orgId,
+        p_document_id: reservation.documentId,
+      })
+      throw error
+    }
+    if (result.status !== 'authorized' && isParalyzed(result.code) && goOffline) {
+      return await goOffline()
+    }
     if (result.status === 'authorized') {
       return await finishAuthorized(service, body.orgId, reservation.documentId, {
         code: result.code,
@@ -309,16 +354,6 @@ async function cancel(
   }
 }
 
-async function buildInvoice(client: NfceClient, reservation: Reservation) {
-  const invoice = toConsumerInvoice(reservation, new Date())
-  try {
-    return await client.build(invoice)
-  } catch (error) {
-    if (error instanceof CertificateError) throw error
-    throw new InvoiceInputError(error instanceof Error ? error.message : 'invalid_invoice')
-  }
-}
-
 async function voidNumbers(
   user: SupabaseClient,
   service: SupabaseClient,
@@ -384,7 +419,11 @@ async function connect(
   service: SupabaseClient,
   orgId: string,
   reservation: Reservation,
-): Promise<{ client: NfceClient; close: () => void }> {
+): Promise<{
+  client: NfceClient
+  offline: ((since: Date) => NfceClient) | null
+  close: () => void
+}> {
   const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
     p_org_id: orgId,
     p_unit_id: reservation.unit.id,
@@ -392,19 +431,83 @@ async function connect(
   const session = await openSefaz(secrets, reservation.environment, () =>
     Promise.resolve((reservation.unit.fiscal.taxId ?? '').replace(/\D/g, '')),
   )
-  const client = new NfceClient({
+  const csc =
+    reservation.settings.cscId && secrets.csc
+      ? { id: reservation.settings.cscId, secret: secrets.csc }
+      : undefined
+  const options: NfceClientOptions = {
     state: reservation.unit.address.state.toUpperCase(),
     environment: reservation.environment,
     certificate: session.certificate,
     fetch: session.fetch,
     software: SOFTWARE,
     qrCodeVersion: QR_CODE_VERSION,
-    csc:
-      reservation.settings.cscId && secrets.csc
-        ? { id: reservation.settings.cscId, secret: secrets.csc }
-        : undefined,
+    csc,
+  }
+  const offline = csc
+    ? (since: Date) =>
+        new NfceClient({
+          ...options,
+          qrCodeVersion: 2,
+          contingency: { type: 'offline', since, reason: CONTINGENCY_REASON },
+        })
+    : null
+  return { client: new NfceClient(options), offline, close: session.close }
+}
+
+function storeOf(service: SupabaseClient): Store {
+  return (name, args) => rpc(service, name, args)
+}
+
+async function openJob(
+  service: SupabaseClient,
+  job: RetryJob,
+): Promise<{ client: NfceClient; close: () => void }> {
+  const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
+    p_org_id: job.orgId,
+    p_unit_id: job.unitId,
+  })
+  const session = await openSefaz(secrets, job.environment, () => Promise.resolve(job.cnpj))
+  const client = new NfceClient({
+    state: job.state.toUpperCase(),
+    environment: job.environment,
+    certificate: session.certificate,
+    fetch: session.fetch,
+    software: SOFTWARE,
   })
   return { client, close: session.close }
+}
+
+async function retransmit(
+  user: SupabaseClient,
+  service: SupabaseClient,
+  body: Extract<Body, { action: 'retransmit' }>,
+): Promise<Outcome> {
+  const job = await rpc<RetryJob>(user, 'nfce_begin_retransmit', {
+    p_org_id: body.orgId,
+    p_document_id: body.documentId,
+  })
+  const { client, close } = await openJob(service, job)
+  try {
+    return await transmit(storeOf(service), client, job)
+  } finally {
+    close()
+  }
+}
+
+async function dispatch(service: SupabaseClient, token: string): Promise<Response> {
+  const expected = await rpc<string | null>(service, 'import_job_dispatch_token', {})
+  if (!expected || !sameToken(token, expected)) {
+    return json({ ok: false, error: 'unauthorized' }, 401)
+  }
+  return json(await runRetryQueue(storeOf(service), (job) => openJob(service, job)))
+}
+
+function sameToken(a: string, b: string): boolean {
+  const left = new TextEncoder().encode(a)
+  const right = new TextEncoder().encode(b)
+  if (left.length !== right.length) return false
+  return left.reduce((diff, byte, index) => diff | (byte ^ right[index]), 0) === 0
 }
 
 function json(body: Outcome, status = 200): Response {

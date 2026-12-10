@@ -64,6 +64,20 @@ export function ProductFiscalFields({ product }: { product: CatalogProductItem |
       hint: 'cClassTrib, 6 dígitos',
       max: 6,
     },
+    {
+      name: 'fiscalTaxUnit',
+      label: 'Unidade tributável',
+      value: fiscal?.taxUnit?.unit ?? '',
+      hint: 'Se diferente da venda, ex.: UN',
+      max: 6,
+    },
+    {
+      name: 'fiscalTaxFactor',
+      label: 'Unidades tributáveis por unidade vendida',
+      value: fiscal?.taxUnit?.factor.toString() ?? '',
+      hint: 'Ex.: 12 numa caixa com 12',
+      max: 8,
+    },
   ]
   return (
     <fieldset className="flex flex-col gap-3">

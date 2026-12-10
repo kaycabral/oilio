@@ -53,6 +53,8 @@ pnpm dev
 # (supabase/functions/local.env): a SEFAZ é simulada em memória e o
 # certificado é gerado na hora, então emitir e cancelar funcionam sem
 # certificado nem CSC reais. A função recusa esse modo em produção.
+# Com NFCE_SEFAZ_FAKE_OUTAGE=true a autorização falha de propósito, para
+# testar a contingência offline e a fila de reenvio.
 pnpm functions:serve
 ```
 

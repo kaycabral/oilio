@@ -11,6 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 export const SOFTWARE = { name: 'Oilio', version: '1.0' }
 const FAKE_SEFAZ = Deno.env.get('NFCE_SEFAZ_MODE') === 'fake'
+const FAKE_OUTAGE = Deno.env.get('NFCE_SEFAZ_FAKE_OUTAGE') === 'true'
 
 export type Outcome = Record<string, unknown> & { readonly ok: boolean }
 
@@ -35,7 +36,7 @@ export async function openSefaz(
     if (environment === 'production') throw new CertificateError('fake_sefaz_in_production')
     return {
       certificate: await createTestCertificate({ cnpj: await cnpj() }),
-      fetch: createFakeSefaz(),
+      fetch: FAKE_OUTAGE ? withoutAuthorization(createFakeSefaz()) : createFakeSefaz(),
       close: () => {},
     }
   }
@@ -92,4 +93,13 @@ export async function rpc<T = unknown>(
 
 function decodeBase64(value: string): Uint8Array {
   return Uint8Array.from(atob(value), (char) => char.charCodeAt(0))
+}
+
+/** The fake SEFAZ with authorization out of reach, to try offline contingency locally. */
+export function withoutAuthorization(fetch: Fetch): Fetch {
+  return (url, init) => {
+    const action = new Headers(init.headers).get('content-type') ?? ''
+    if (action.includes('NFeAutorizacao4')) return Promise.reject(new TypeError('fake_outage'))
+    return fetch(url, init)
+  }
 }
