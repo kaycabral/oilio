@@ -50,7 +50,20 @@ describe('parseProductFiscalForm', () => {
     })
   })
 
+  it('reads the taxable unit of a box sold whole', () => {
+    expect(parseProductFiscalForm(form({ fiscalTaxUnit: 'un', fiscalTaxFactor: '12' }))).toEqual({
+      ncm: null,
+      cest: null,
+      fiscal: { taxUnit: { unit: 'UN', factor: 12 } },
+    })
+  })
+
   it.each([
+    [
+      { fiscalTaxUnit: 'unidade', fiscalTaxFactor: '1' },
+      'A unidade tributável tem até 6 letras ou números',
+    ],
+    [{ fiscalTaxUnit: 'UN' }, 'Informe quantas unidades tributáveis há em cada unidade vendida'],
     [{ ncm: '2523' }, 'O NCM tem 8 dígitos'],
     [{ cest: '123' }, 'O CEST tem 7 dígitos'],
     [{ fiscalOrigin: '9' }, 'Origem da mercadoria vai de 0 a 8'],

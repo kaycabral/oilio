@@ -1,4 +1,5 @@
 import type { FiscalDocument, NfceSettings } from '@/domain'
+import { DEFAULT_SCALE_LAYOUT, type ScaleLabelLayout } from '@/domain/utils/scale-label'
 import { sessionDb } from '@/shared/db/client'
 import {
   FISCAL_DOCUMENT_COLUMNS,
@@ -23,6 +24,12 @@ export async function loadNfceSettings(
       .maybeSingle(),
   )
   return row ? nfceSettingsFromRow(row) : null
+}
+
+export async function loadScaleLayout(orgId: string, unitId: string): Promise<ScaleLabelLayout> {
+  const settings = await loadNfceSettings(orgId, unitId)
+  if (!settings) return DEFAULT_SCALE_LAYOUT
+  return { codeLength: settings.scaleCodeLength, value: settings.scaleValue }
 }
 
 export type OrderNfce = { enabled: boolean; documents: FiscalDocument[] }

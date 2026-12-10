@@ -26,6 +26,8 @@ export {
   NfseDocumentStatus,
   NfseSettings,
   ProductFiscal,
+  SCALE_CODE_LENGTHS,
+  SCALE_VALUES,
   ServiceCodes,
   certificateExpiresSoon,
   formatAccessKey,
