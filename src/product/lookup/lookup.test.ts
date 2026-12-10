@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProductSource } from '../port/source'
-import type { NewProduct, StoredProduct } from '../schema'
+import type { StoredProduct } from '../schema'
 import { lookupByGtin } from './lookup'
 
 function storedFrom(gtin14: string, name: string): StoredProduct {
@@ -29,9 +29,6 @@ function stubSource(rows: Record<string, StoredProduct>): ProductSource & { quer
     findByGtin14(gtin14: string): Promise<StoredProduct | null> {
       queries.push(gtin14)
       return Promise.resolve(rows[gtin14] ?? null)
-    },
-    upsert(_input: NewProduct): Promise<StoredProduct> {
-      throw new Error('lookup must not write')
     },
     searchByName(): Promise<StoredProduct[]> {
       throw new Error('lookup by GTIN must not search by name')

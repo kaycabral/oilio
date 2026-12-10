@@ -17,12 +17,6 @@ function kindFields(row: CatalogItemRow): Record<string, unknown> {
       ...(row.ncm === null ? {} : { ncm: row.ncm }),
       ...(row.cest === null ? {} : { cest: row.cest }),
       ...(row.fiscal === null ? {} : { fiscal: row.fiscal }),
-      ...(row.reconciliation_pending === null
-        ? {}
-        : { reconciliationPending: row.reconciliation_pending }),
-      ...(row.reconciliation_last_attempt === null
-        ? {}
-        : { reconciliationLastAttempt: iso(row.reconciliation_last_attempt) }),
     }
   }
   return {
@@ -82,8 +76,6 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
       ncm: item.ncm ?? null,
       cest: item.cest ?? null,
       fiscal: toJsonOrNull(item.fiscal ?? null),
-      reconciliation_pending: item.reconciliationPending ?? null,
-      reconciliation_last_attempt: item.reconciliationLastAttempt ?? null,
       required_resources: null,
     }
   }
@@ -97,8 +89,6 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
     ncm: null,
     cest: null,
     fiscal: toJsonOrNull(item.fiscal ?? null),
-    reconciliation_pending: null,
-    reconciliation_last_attempt: null,
     required_resources: toJsonValue(item.requiredResources),
   }
 }

@@ -148,6 +148,10 @@ export async function deletePlan(planId: string): Promise<PlanMutationResult> {
 export async function archivePlan(planId: string, archived = true): Promise<PlanMutationResult> {
   const r = await requireRecurringCan('canManagePlans')
   if (!r.ok) return r
+  if (!archived) {
+    const quotaError = await assertFreeQuota(r.ctx.membership.orgId, 'plans')
+    if (quotaError) return { ok: false, error: quotaError }
+  }
   const archivedAt = archived ? new Date().toISOString() : null
   const res = await attempt(() => setPlanArchivedAt(r.ctx.membership.orgId, planId, archivedAt))
   if (!res.ok) return { ok: false, error: res.error }

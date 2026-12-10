@@ -142,6 +142,10 @@ export async function archiveCategory(
 ): Promise<CategoryMutationResult> {
   const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
+  if (!archived) {
+    const quotaError = await assertFreeQuota(r.ctx.membership.orgId, 'categories')
+    if (quotaError) return { ok: false, error: quotaError }
+  }
   const archivedAt = archived ? new Date().toISOString() : null
   const res = await patchCategory(r.ctx.membership.orgId, categoryId, { archived_at: archivedAt })
   if (!res.ok) return { ok: false, error: res.error }
