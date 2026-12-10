@@ -1,4 +1,4 @@
--- One notification per event (20261220120500_notifications_unique_event.sql):
+-- One notification per event (20261221120500_notifications_unique_event.sql):
 -- the same (org, unit, type, event_key) cannot be stored twice, and an insert
 -- that loses the race does nothing.
 BEGIN;
