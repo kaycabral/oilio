@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import {
   deleteProductBaseForWorker,
+  isQueuedForEnrichment,
   readCatalogItemByNameForAssert,
   readProductBase,
   seedProductBase,
@@ -96,7 +97,7 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
     expect(await catalogItemGtin14(org.orgId, ns.knownName)).toBe(ns.knownGtin14)
   })
 
-  test('Cenário 2: miss — código novo contribui com o mínimo (GTIN + nome)', async ({
+  test('Cenário 2: miss — código novo fica no item e vai pra fila de enriquecimento', async ({
     org,
     authedPage,
   }, testInfo) => {
@@ -114,22 +115,19 @@ test.describe('Base de Produtos C+D — autofill por código e nome (DoD #1166/#
     await authedPage.locator('input[name="priceCents"]').fill('3,50')
     await authedPage.locator('input[name="stock"]').fill('20')
 
-    await fillProductName(authedPage, ns.contributedName)
+    await fillProductName(authedPage, ns.typedName)
     await submitNewItem(authedPage)
 
-    const contributed = await readProductBase(ns.unseenGtin14)
-    expect(contributed?.name).toBe(ns.contributedName)
-    expect(contributed?.source).toBe('org-contributed')
-
-    expect(await catalogItemGtin14(org.orgId, ns.contributedName)).toBe(ns.unseenGtin14)
+    expect(await catalogItemGtin14(org.orgId, ns.typedName)).toBe(ns.unseenGtin14)
+    expect(await readProductBase(ns.unseenGtin14)).toBeNull()
+    expect(await isQueuedForEnrichment(ns.unseenGtin14)).toBe(true)
 
     await startNewProduct(authedPage)
     const code2 = authedPage.getByLabel('Código do produto')
     await code2.fill(ns.unseenEan13)
     await code2.press('Enter')
     const name2 = authedPage.locator('input[name="name"][id$="-catalog-name"]')
-    await expect(name2).toHaveValue(ns.contributedName)
-    await expect(name2).toHaveAttribute('readonly', '')
+    await expect(name2).not.toHaveAttribute('readonly', '')
   })
 
   test('D · Cenário 1: busca por nome → escolher → referencia (read-only, gtin14)', async ({

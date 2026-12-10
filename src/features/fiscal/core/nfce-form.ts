@@ -160,6 +160,42 @@ export function parseVoidNumbersForm(formData: FormData): VoidNumbersInput | str
   return { unitId, series, firstNumber, lastNumber, reason }
 }
 
+export type NfceRetailInput = {
+  unitId: string
+  buyerIdThresholdCents: number
+  scaleCodeLength: 4 | 5 | 6
+  scaleValue: 'price' | 'weight'
+  offlineContingency: boolean
+}
+
+const SCALE_CODE_LENGTH: Record<string, 4 | 5 | 6> = { '4': 4, '5': 5, '6': 6 }
+
+function cents(value: string): number | null {
+  const normalized = value.replace(/\./g, '').replace(',', '.')
+  const amount = Number(normalized)
+  return normalized !== '' && Number.isFinite(amount) && amount >= 0
+    ? Math.round(amount * 100)
+    : null
+}
+
+export function parseNfceRetailForm(formData: FormData): NfceRetailInput | string {
+  const unitId = field(formData, 'unitId')
+  if (!unitId) return 'Unidade não informada'
+  const buyerIdThresholdCents = cents(field(formData, 'buyerIdThreshold'))
+  if (buyerIdThresholdCents === null) return 'Informe o valor a partir do qual o CPF é exigido'
+  const scaleCodeLength = SCALE_CODE_LENGTH[field(formData, 'scaleCodeLength')]
+  if (!scaleCodeLength) return 'O código do produto na etiqueta tem 4, 5 ou 6 dígitos'
+  const scaleValue = field(formData, 'scaleValue')
+  if (scaleValue !== 'price' && scaleValue !== 'weight') return 'Escolha o que a etiqueta traz'
+  return {
+    unitId,
+    buyerIdThresholdCents,
+    scaleCodeLength,
+    scaleValue,
+    offlineContingency: formData.get('offlineContingency') === 'on',
+  }
+}
+
 const MESSAGES: Record<string, string> = {
   not_allowed: 'Você não tem permissão para isso.',
   unit_not_found: 'Unidade não encontrada.',
@@ -172,7 +208,10 @@ const MESSAGES: Record<string, string> = {
   unit_not_company: 'Formalize a unidade com o CNPJ antes de emitir notas.',
   no_products: 'A NFC-e lista produtos; esta comanda não tem nenhum.',
   product_without_ncm: 'Há produto sem NCM. Preencha o NCM no cadastro do produto.',
-  already_issued: 'Esta comanda já tem NFC-e autorizada.',
+  already_issued: 'Esta comanda já tem NFC-e autorizada ou emitida em contingência.',
+  buyer_required: 'Acima do limite da unidade, informe o CPF ou CNPJ do comprador.',
+  csc_required: 'Para a contingência offline, cadastre o CSC da unidade.',
+  document_not_in_contingency: 'Esta nota não está em contingência.',
   unit_without_cnpj: 'A unidade não tem CNPJ.',
   tax_regime_not_supported: 'Informe o regime tributário no cadastro fiscal da unidade.',
   invalid_state_registration: 'Inscrição Estadual inválida para o estado da unidade.',

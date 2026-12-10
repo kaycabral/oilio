@@ -60,6 +60,12 @@ export const ProductFiscal = z.object({
       cofinsRate: Rate.optional(),
     })
     .optional(),
+  taxUnit: z
+    .object({
+      unit: z.string().regex(/^[A-Za-z0-9]{1,6}$/),
+      factor: z.number().positive(),
+    })
+    .optional(),
   ibsCbs: z
     .object({
       cst: z
@@ -74,6 +80,11 @@ export const ProductFiscal = z.object({
     .optional(),
 })
 export type ProductFiscal = z.infer<typeof ProductFiscal>
+
+export const SCALE_CODE_LENGTHS = [4, 5, 6] as const
+export const ScaleCodeLength = z.union([z.literal(4), z.literal(5), z.literal(6)])
+export const SCALE_VALUES = ['price', 'weight'] as const
+export const ScaleValue = z.enum(SCALE_VALUES)
 
 export const NfceSettings = z.object({
   unitId: z.string(),
@@ -96,6 +107,10 @@ export const NfceSettings = z.object({
   defaultIbsCbsCst: z.string().regex(/^\d{3}$/),
   defaultIbsCbsClassification: z.string().regex(/^\d{6}$/),
   simplesIbsCbs: z.boolean(),
+  buyerIdThresholdCents: z.number().int().min(0),
+  scaleCodeLength: ScaleCodeLength,
+  scaleValue: ScaleValue,
+  offlineContingency: z.boolean(),
 })
 export type NfceSettings = z.infer<typeof NfceSettings>
 
@@ -151,6 +166,7 @@ export type NfseDocument = z.infer<typeof NfseDocument>
 
 export const FISCAL_DOCUMENT_STATUSES = [
   'pending',
+  'contingency',
   'authorized',
   'rejected',
   'denied',
@@ -173,6 +189,7 @@ export const FiscalDocument = z.object({
   authorizedAt: z.string().nullable(),
   cancelledAt: z.string().nullable(),
   totalCents: z.number().int().nullable(),
+  contingencySince: z.string().nullable(),
   createdAt: z.string(),
 })
 export type FiscalDocument = z.infer<typeof FiscalDocument>

@@ -3,7 +3,6 @@
 import { stockUnitFor, withStockAt } from '@/domain'
 import { insertCatalogItem, toCatalogItem } from '@/features/catalog/adapters/catalog-item-write'
 import { parseScanInput, placeholderName, type ScanResult } from '@/features/catalog/core/scan'
-import { lookupByGtin } from '@/product'
 import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { sessionDb } from '@/shared/db/client'
 import { newId } from '@/shared/db/new-id'
@@ -14,44 +13,10 @@ import { formString } from '@/shared/form-data'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { requireCan } from '@/shared/org/membership'
 import { listUnitIds } from '@/shared/org/unit-read'
-import { getProductSource } from '@/shared/product/product-source'
-import { resolveBaseUrl } from '@/shared/site-url'
+import { knownProduct, requestProductEnrichment } from '@/shared/product/product-enrichment'
 import { logger } from '@cbrl/log'
 import { revalidatePath } from 'next/cache'
-import { after } from 'next/server'
 import { z } from 'zod'
-
-const WELL_NAMED_SCORE = 75
-
-async function requestEnrichment(orgId: string, gtin14: string): Promise<void> {
-  const db = await sessionDb()
-  const queued = must(
-    await db.rpc('request_product_enrichment', { p_org_id: orgId, p_gtin14: gtin14 }),
-  )
-  const secret = process.env.CRON_SECRET
-  if (!queued || !secret) return
-  const baseUrl = await resolveBaseUrl()
-  after(async () => {
-    try {
-      await fetch(`${baseUrl}/api/cron/enrich-products?gtin14=${gtin14}`, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${secret}` },
-      })
-    } catch (err) {
-      logger.warn('enrichment trigger failed; the daily cron retries', { scope: 'scan', err })
-    }
-  })
-}
-
-async function knownProduct(gtin14: string): Promise<{ name: string; wellNamed: boolean } | null> {
-  const result = await lookupByGtin(await getProductSource(), gtin14)
-  if (result.kind !== 'hit') return null
-  const db = await sessionDb()
-  const row = must(
-    await db.from('products').select('name_score').eq('gtin14', gtin14).maybeSingle(),
-  )
-  return { name: result.product.name, wellNamed: (row?.name_score ?? 0) >= WELL_NAMED_SCORE }
-}
 
 /**
  * @remarks One scan of the "Escanear produtos" mode: an item the org already has
@@ -149,7 +114,7 @@ export async function scanProductAction(
         updatedAt: now,
       }),
     )
-    if (known === null || !known.wellNamed) await requestEnrichment(orgId, gtin14)
+    if (known === null || !known.wellNamed) await requestProductEnrichment(orgId, gtin14)
     revalidatePath('/catalog')
     return {
       ok: true,
