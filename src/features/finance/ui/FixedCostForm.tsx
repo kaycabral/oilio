@@ -84,6 +84,7 @@ function FixedCostDialog({
         <div className="flex flex-col gap-2">
           <Label htmlFor={nameId}>Nome</Label>
           <Input
+            autoComplete="off"
             id={nameId}
             name="name"
             placeholder="Aluguel"
@@ -96,6 +97,7 @@ function FixedCostDialog({
         <div className="flex flex-col gap-2">
           <Label htmlFor={amountId}>Valor mensal (R$)</Label>
           <Input
+            autoComplete="off"
             id={amountId}
             name="amount"
             type="number"

@@ -115,6 +115,7 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
           </Field>
           <Field label="Série" htmlFor="nfe-series">
             <Input
+              autoComplete="off"
               id="nfe-series"
               name="series"
               type="number"
@@ -126,6 +127,7 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
           </Field>
           <Field label="Próximo número" htmlFor="nfe-number">
             <Input
+              autoComplete="off"
               id="nfe-number"
               name="nextNumber"
               type="number"
@@ -176,6 +178,7 @@ function ContingencyForm({ unitId, settings, canManage }: FormProps & { settings
             </Field>
             <Field label="Motivo" htmlFor="nfe-contingency-reason">
               <Input
+                autoComplete="off"
                 id="nfe-contingency-reason"
                 name="reason"
                 minLength={NFE_REASON_MIN}
@@ -206,6 +209,7 @@ function VoidForm({ unitId, settings, canManage }: FormProps & { settings: NfeSe
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Série" htmlFor="nfe-void-series">
             <Input
+              autoComplete="off"
               id="nfe-void-series"
               name="series"
               type="number"
@@ -216,14 +220,29 @@ function VoidForm({ unitId, settings, canManage }: FormProps & { settings: NfeSe
             />
           </Field>
           <Field label="Do número" htmlFor="nfe-void-first">
-            <Input id="nfe-void-first" name="firstNumber" type="number" min={1} required />
+            <Input
+              autoComplete="off"
+              id="nfe-void-first"
+              name="firstNumber"
+              type="number"
+              min={1}
+              required
+            />
           </Field>
           <Field label="Até o número" htmlFor="nfe-void-last">
-            <Input id="nfe-void-last" name="lastNumber" type="number" min={1} required />
+            <Input
+              autoComplete="off"
+              id="nfe-void-last"
+              name="lastNumber"
+              type="number"
+              min={1}
+              required
+            />
           </Field>
         </div>
         <Field label="Motivo" htmlFor="nfe-void-reason">
           <Input
+            autoComplete="off"
             id="nfe-void-reason"
             name="reason"
             minLength={VOID_REASON_MIN}

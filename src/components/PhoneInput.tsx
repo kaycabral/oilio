@@ -20,7 +20,7 @@ export function PhoneInput({
     <Input
       type="tel"
       inputMode="numeric"
-      autoComplete="tel"
+      autoComplete="off"
       placeholder={placeholder}
       value={value}
       onChange={(e) => {

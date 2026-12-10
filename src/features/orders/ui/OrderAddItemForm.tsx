@@ -155,6 +155,7 @@ export function OrderAddItemForm({
             </Button>
           </InputGroupAddon>
           <InputGroupInput
+            autoComplete="off"
             id="add-item-quantity"
             inputMode="decimal"
             value={isService ? '1' : quantityText}

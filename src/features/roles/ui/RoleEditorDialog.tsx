@@ -131,6 +131,7 @@ export function RoleEditorDialog({
       <Field>
         <FieldLabel htmlFor={descriptionId}>Descrição</FieldLabel>
         <Textarea
+          autoComplete="off"
           id={descriptionId}
           name="description"
           rows={2}

@@ -243,6 +243,7 @@ function UnitChoices({
         <DropdownMenuSubContent className="min-w-64">
           <div className="p-1">
             <SearchInput
+              autoComplete="off"
               aria-label="Buscar unidade"
               placeholder="Buscar unidade"
               value={query}

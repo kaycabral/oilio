@@ -54,6 +54,7 @@ export function CategoryDialog({
           <div className="flex flex-col gap-2">
             <Label htmlFor="category-name">Nome</Label>
             <Input
+              autoComplete="off"
               id="category-name"
               name="name"
               placeholder="Ex.: Cabelo, Barba, Cosméticos"

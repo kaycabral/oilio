@@ -90,6 +90,7 @@ export function MultiSelect({
       <DropdownMenuTrigger asChild>
         <InputGroup className="cursor-pointer">
           <InputGroupInput
+            autoComplete="off"
             id={id}
             readOnly
             role="combobox"

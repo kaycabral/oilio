@@ -62,6 +62,7 @@ export function NewOrgDialog({
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-org-name">Nome do negócio</Label>
           <Input
+            autoComplete="off"
             id="new-org-name"
             name="name"
             required

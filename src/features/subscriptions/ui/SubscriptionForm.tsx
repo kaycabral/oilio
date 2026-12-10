@@ -156,6 +156,7 @@ export function SubscriptionForm({
       <div className="flex flex-col gap-2">
         <Label htmlFor="subscription-startAt">Início da vigência</Label>
         <Input
+          autoComplete="off"
           id="subscription-startAt"
           name="startAt"
           type="date"

@@ -124,6 +124,7 @@ function NfeEventDialog({
             {dialog.field === 'correction' ? 'Correção' : 'Motivo'}
           </Label>
           <Textarea
+            autoComplete="off"
             id={`${uid}-text`}
             value={text}
             maxLength={dialog.max}
