@@ -80,6 +80,13 @@ function parseTaxUnit(formData: FormData): ProductFiscal['taxUnit'] | string {
   return { unit, factor }
 }
 
+function parseDifal(formData: FormData): ProductFiscal['difal'] | string {
+  const internalRate = rate(formData, 'fiscalDifalRate')
+  const fcpRate = rate(formData, 'fiscalDifalFcp')
+  if (internalRate === null || fcpRate === null) return 'Alíquotas do DIFAL vão de 0 a 100%'
+  return compact({ internalRate, fcpRate })
+}
+
 export function parseProductFiscalForm(formData: FormData): ProductFiscalFields | string {
   const codes = parseCodes(formData)
   if (typeof codes === 'string') return codes
@@ -87,8 +94,10 @@ export function parseProductFiscalForm(formData: FormData): ProductFiscalFields 
   if (typeof taxes === 'string') return taxes
   const taxUnit = parseTaxUnit(formData)
   if (typeof taxUnit === 'string') return taxUnit
+  const difal = parseDifal(formData)
+  if (typeof difal === 'string') return difal
   const { ncm, cest, ...rest } = codes
-  const fiscal = compact<ProductFiscal>({ ...rest, ...taxes, taxUnit })
+  const fiscal = compact<ProductFiscal>({ ...rest, ...taxes, taxUnit, difal })
   return { ncm, cest, fiscal: fiscal ?? null }
 }
 

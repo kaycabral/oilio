@@ -1,5 +1,6 @@
 'use client'
 
+import type { FiscalRecipient } from '@/domain'
 import { saveFiscalRecipient } from '@/features/fiscal/adapters/nfe.actions'
 import { useNfeAction } from '@/features/fiscal/ui/use-nfe-action'
 import {
@@ -21,7 +22,20 @@ import {
 } from '@cbrl/design'
 import { useId, useState } from 'react'
 
-const TEXT_FIELDS: { name: string; label: string; max: number; numeric?: boolean }[] = [
+type TextField =
+  | 'taxId'
+  | 'name'
+  | 'email'
+  | 'postalCode'
+  | 'street'
+  | 'number'
+  | 'complement'
+  | 'district'
+  | 'cityName'
+  | 'cityIbgeCode'
+  | 'state'
+
+const TEXT_FIELDS: { name: TextField; label: string; max: number; numeric?: boolean }[] = [
   { name: 'taxId', label: 'CPF ou CNPJ', max: 18, numeric: true },
   { name: 'name', label: 'Nome ou razão social', max: 60 },
   { name: 'email', label: 'E-mail (opcional)', max: 60 },
@@ -37,21 +51,25 @@ const TEXT_FIELDS: { name: string; label: string; max: number; numeric?: boolean
 
 export function NfeRecipientDialog({
   orderId,
+  recipient,
   onSaved,
 }: {
-  orderId: string
-  onSaved: (id: string) => void
+  orderId?: string
+  recipient?: FiscalRecipient
+  onSaved?: (id: string) => void
 }) {
   const uid = useId()
   const [open, setOpen] = useState(false)
-  const [indicator, setIndicator] = useState('9')
+  const [indicator, setIndicator] = useState(String(recipient?.ieIndicator ?? 9))
   const { pending, error, run } = useNfeAction(saveFiscalRecipient)
+  const title = recipient ? 'Editar destinatário' : 'Novo destinatário'
 
   function onSubmit(formData: FormData) {
-    formData.set('orderId', orderId)
+    if (orderId) formData.set('orderId', orderId)
+    if (recipient) formData.set('id', recipient.id)
     formData.set('ieIndicator', indicator)
     run(formData, (result) => {
-      if (result.id) onSaved(result.id)
+      if (result.id) onSaved?.(result.id)
       setOpen(false)
     })
   }
@@ -59,13 +77,13 @@ export function NfeRecipientDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline">
-          Novo destinatário
+        <Button type="button" variant={recipient ? 'ghost' : 'outline'}>
+          {recipient ? 'Editar' : 'Novo destinatário'}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Novo destinatário</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <form action={onSubmit} className="flex flex-col gap-3">
           <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-2">
@@ -77,6 +95,7 @@ export function NfeRecipientDialog({
                   name={field.name}
                   maxLength={field.max}
                   inputMode={field.numeric ? 'numeric' : undefined}
+                  defaultValue={recipient?.[field.name] ?? ''}
                 />
               </div>
             ))}
@@ -96,7 +115,12 @@ export function NfeRecipientDialog({
             {indicator === '1' ? (
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${uid}-ie`}>Inscrição Estadual</Label>
-                <Input id={`${uid}-ie`} name="stateRegistration" inputMode="numeric" />
+                <Input
+                  id={`${uid}-ie`}
+                  name="stateRegistration"
+                  inputMode="numeric"
+                  defaultValue={recipient?.stateRegistration ?? ''}
+                />
               </div>
             ) : null}
           </fieldset>

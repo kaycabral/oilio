@@ -1,7 +1,12 @@
 'use client'
 
-import { formatAccessKey, type FiscalRecipient, type NfeDocument } from '@/domain'
+import { formatAccessKey, type DifalRate, type FiscalRecipient, type NfeDocument } from '@/domain'
 import { issueNfe } from '@/features/fiscal/adapters/nfe.actions'
+import {
+  returnableLines,
+  type ReturnableLine,
+  type SoldItem,
+} from '@/features/fiscal/core/nfe-return'
 import { NfeDocumentActions } from '@/features/fiscal/ui/NfeDocumentActions'
 import { NfeRecipientDialog } from '@/features/fiscal/ui/NfeRecipientDialog'
 import { useNfeAction } from '@/features/fiscal/ui/use-nfe-action'
@@ -25,6 +30,8 @@ export type OrderNfeData = {
   documents: NfeDocument[]
   recipients: FiscalRecipient[]
   unitState: string | null
+  difalRates: DifalRate[]
+  soldItems: SoldItem[]
 }
 
 const STATUS_LABEL: Record<NfeDocument['status'], string> = {
@@ -51,11 +58,12 @@ export function OrderNfePanel({
   const sales = data.documents.filter((d) => d.purpose === 'sale')
   const sale =
     sales.find((d) => d.status === 'authorized') ?? sales.find((d) => d.status === 'cancelled')
-  const returned = data.documents.find(
+  const returns = data.documents.filter(
     (d) => d.purpose === 'return' && (d.status === 'authorized' || d.status === 'pending'),
   )
   const attempt = data.documents.find((d) => d.status === 'rejected' || d.status === 'pending')
-  const shown = [sale, returned].filter((d): d is NfeDocument => d !== undefined)
+  const shown = [...(sale ? [sale] : []), ...returns]
+  const returnable = sale ? returnableLines(data.soldItems, data.documents, sale.id) : []
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4" aria-label="NF-e">
@@ -69,11 +77,16 @@ export function OrderNfePanel({
           orderId={orderId}
           document={document}
           canCharge={canCharge}
-          canReturn={document.purpose === 'sale' && !returned}
+          returnable={document.purpose === 'sale' ? returnable : []}
         />
       ))}
       {!sale && canCharge ? (
-        <IssueForm orderId={orderId} recipients={data.recipients} unitState={data.unitState} />
+        <IssueForm
+          orderId={orderId}
+          recipients={data.recipients}
+          unitState={data.unitState}
+          difalRates={data.difalRates}
+        />
       ) : null}
     </section>
   )
@@ -83,16 +96,19 @@ function IssueForm({
   orderId,
   recipients,
   unitState,
+  difalRates,
 }: {
   orderId: string
   recipients: FiscalRecipient[]
   unitState: string | null
+  difalRates: DifalRate[]
 }) {
   const [recipientId, setRecipientId] = useState(recipients[0]?.id ?? '')
   const { pending, error, run } = useNfeAction(issueNfe)
   const recipient = recipients.find((r) => r.id === recipientId)
   const needsDifal =
     recipient !== undefined && recipient.ieIndicator === 9 && recipient.state !== unitState
+  const stateRate = difalRates.find((rate) => rate.state === recipient?.state)
 
   return (
     <form action={(formData) => run(formData)} className="flex flex-col gap-3">
@@ -117,18 +133,29 @@ function IssueForm({
         </div>
       </div>
       {needsDifal ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div key={recipient.state} className="grid gap-3 sm:grid-cols-2">
           <p className="text-caption text-muted-foreground sm:col-span-2">
-            Consumidor final de outro estado: informe as alíquotas do estado de destino para o
-            DIFAL.
+            Consumidor final de outro estado: o DIFAL usa as alíquotas de {recipient.state} da
+            tabela em Cadastros fiscais. Produtos com alíquota própria usam a deles; altere aqui só
+            para esta nota.
           </p>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="nfe-difal-rate">Alíquota interna do destino (%)</Label>
-            <Input id="nfe-difal-rate" name="difalInternalRate" inputMode="decimal" required />
+            <Input
+              id="nfe-difal-rate"
+              name="difalInternalRate"
+              inputMode="decimal"
+              placeholder={stateRate ? String(stateRate.internalRate) : undefined}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="nfe-difal-fcp">Fundo de pobreza (%)</Label>
-            <Input id="nfe-difal-fcp" name="difalFcpRate" inputMode="decimal" />
+            <Input
+              id="nfe-difal-fcp"
+              name="difalFcpRate"
+              inputMode="decimal"
+              placeholder={stateRate ? String(stateRate.fcpRate) : undefined}
+            />
           </div>
         </div>
       ) : null}
@@ -151,12 +178,12 @@ function IssuedNfe({
   orderId,
   document,
   canCharge,
-  canReturn,
+  returnable,
 }: {
   orderId: string
   document: NfeDocument
   canCharge: boolean
-  canReturn: boolean
+  returnable: ReturnableLine[]
 }) {
   return (
     <div className="flex flex-col gap-2 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0">
@@ -201,7 +228,7 @@ function IssuedNfe({
           </Button>
         ) : null}
         {document.status === 'authorized' && canCharge ? (
-          <NfeDocumentActions orderId={orderId} documentId={document.id} canReturn={canReturn} />
+          <NfeDocumentActions orderId={orderId} documentId={document.id} returnable={returnable} />
         ) : null}
       </div>
     </div>
