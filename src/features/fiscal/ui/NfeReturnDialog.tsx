@@ -86,6 +86,7 @@ export function NfeReturnDialog({
                 </span>
               </Label>
               <Input
+                autoComplete="off"
                 id={`${uid}-${line.index}`}
                 inputMode="decimal"
                 className="w-24"

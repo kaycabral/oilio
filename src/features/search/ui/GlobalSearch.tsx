@@ -94,6 +94,7 @@ export function GlobalSearch({
       commandProps={{ shouldFilter: false }}
     >
       <CommandInput
+        autoComplete="off"
         value={query}
         onValueChange={setQuery}
         placeholder="Procurar produto, código, cliente ou página…"

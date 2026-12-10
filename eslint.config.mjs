@@ -1,5 +1,6 @@
 import baseConfig from '@cbrl/eslint-config'
 import checkFile from 'eslint-plugin-check-file'
+import autocompleteOff from './eslint/autocomplete-off.mjs'
 
 export default [
   ...baseConfig,
@@ -41,6 +42,14 @@ export default [
     files: ['src/**/*.{ts,tsx}', 'tests/**/*.ts'],
     rules: {
       'cbrl/no-non-doc-comments': 'error',
+    },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx'],
+    plugins: { oilio: { rules: { 'autocomplete-off': autocompleteOff } } },
+    rules: {
+      'oilio/autocomplete-off': 'error',
     },
   },
   {

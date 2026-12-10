@@ -91,6 +91,7 @@ export function NfeRecipientDialog({
               <div key={field.name} className="flex flex-col gap-1.5">
                 <Label htmlFor={`${uid}-${field.name}`}>{field.label}</Label>
                 <Input
+                  autoComplete="off"
                   id={`${uid}-${field.name}`}
                   name={field.name}
                   maxLength={field.max}
@@ -116,6 +117,7 @@ export function NfeRecipientDialog({
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${uid}-ie`}>Inscrição Estadual</Label>
                 <Input
+                  autoComplete="off"
                   id={`${uid}-ie`}
                   name="stateRegistration"
                   inputMode="numeric"

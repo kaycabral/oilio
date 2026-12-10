@@ -34,7 +34,14 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
       <fieldset disabled={!canManage} className="contents">
         <SettingsGroup title="Negócio">
           <SettingsItem htmlFor="company-name" label="Nome" description={error ?? undefined}>
-            <Input id="company-name" name="name" defaultValue={org.name} required minLength={2} />
+            <Input
+              autoComplete="off"
+              id="company-name"
+              name="name"
+              defaultValue={org.name}
+              required
+              minLength={2}
+            />
           </SettingsItem>
 
           <SettingsItem htmlFor="company-vertical" label="Segmento">
@@ -58,6 +65,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
             description="Site ou domínio da marca (opcional)."
           >
             <Input
+              autoComplete="off"
               id="company-website"
               name="website"
               type="url"
@@ -75,6 +83,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
             description={`Aparece na página pública app/${org.slug || 'sua-empresa'}.`}
           >
             <Input
+              autoComplete="off"
               id="company-brandingLogoUrl"
               name="brandingLogoUrl"
               type="url"
@@ -85,6 +94,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
           </SettingsItem>
           <SettingsItem htmlFor="company-brandingBannerUrl" label="URL do banner">
             <Input
+              autoComplete="off"
               id="company-brandingBannerUrl"
               name="brandingBannerUrl"
               type="url"
@@ -99,6 +109,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
             description={`Até ${ORG_DESCRIPTION_MAX} caracteres.`}
           >
             <Textarea
+              autoComplete="off"
               id="company-brandingDescription"
               name="brandingDescription"
               defaultValue={org.branding.description ?? ''}

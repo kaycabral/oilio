@@ -56,6 +56,7 @@ function DifalRateRow({ rate, canManage }: { rate: DifalRate; canManage: boolean
       <span className="text-ui w-8 font-medium">{rate.state}</span>
       <fieldset disabled={!canManage || pending} className="contents">
         <Input
+          autoComplete="off"
           name="internalRate"
           aria-label={`Alíquota interna de ${rate.state} (%)`}
           inputMode="decimal"
@@ -63,6 +64,7 @@ function DifalRateRow({ rate, canManage }: { rate: DifalRate; canManage: boolean
           defaultValue={formatRate(rate.internalRate)}
         />
         <Input
+          autoComplete="off"
           name="fcpRate"
           aria-label={`Fundo de pobreza de ${rate.state} (%)`}
           inputMode="decimal"

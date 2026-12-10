@@ -172,6 +172,7 @@ export function NfceSettingsSection({
               </Field>
               <Field label="Inscrição Estadual" htmlFor="nfce-ie">
                 <Input
+                  autoComplete="off"
                   id="nfce-ie"
                   name="stateRegistration"
                   inputMode="numeric"
@@ -181,6 +182,7 @@ export function NfceSettingsSection({
               </Field>
               <Field label="Código IBGE do município" htmlFor="nfce-city" hint="Manaus: 1302603">
                 <Input
+                  autoComplete="off"
                   id="nfce-city"
                   name="cityIbgeCode"
                   inputMode="numeric"
@@ -191,6 +193,7 @@ export function NfceSettingsSection({
               </Field>
               <Field label="Série" htmlFor="nfce-series">
                 <Input
+                  autoComplete="off"
                   id="nfce-series"
                   name="series"
                   type="number"
@@ -206,6 +209,7 @@ export function NfceSettingsSection({
                 hint="Continue de onde o sistema anterior parou."
               >
                 <Input
+                  autoComplete="off"
                   id="nfce-number"
                   name="nextNumber"
                   type="number"
@@ -219,7 +223,12 @@ export function NfceSettingsSection({
                 htmlFor="nfce-csc-id"
                 hint="Gerado no portal da SEFAZ."
               >
-                <Input id="nfce-csc-id" name="cscId" defaultValue={settings?.cscId ?? ''} />
+                <Input
+                  autoComplete="off"
+                  id="nfce-csc-id"
+                  name="cscId"
+                  defaultValue={settings?.cscId ?? ''}
+                />
               </Field>
               <Field
                 label="CSC"
@@ -230,6 +239,7 @@ export function NfceSettingsSection({
               </Field>
               <Field label="CFOP padrão" htmlFor="nfce-cfop">
                 <Input
+                  autoComplete="off"
                   id="nfce-cfop"
                   name="defaultCfop"
                   inputMode="numeric"
@@ -254,6 +264,7 @@ export function NfceSettingsSection({
               </Field>
               <Field label="CST de PIS/COFINS" htmlFor="nfce-cst">
                 <Input
+                  autoComplete="off"
                   id="nfce-cst"
                   name="defaultPisCofinsCst"
                   inputMode="numeric"
@@ -281,6 +292,7 @@ export function NfceSettingsSection({
               </Field>
               <Field label="Alíquota do ICMS (%)" htmlFor="nfce-icms-rate">
                 <Input
+                  autoComplete="off"
                   id="nfce-icms-rate"
                   name="defaultIcmsRate"
                   inputMode="decimal"
@@ -289,6 +301,7 @@ export function NfceSettingsSection({
               </Field>
               <Field label="Alíquota do PIS (%)" htmlFor="nfce-pis-rate" hint="Presumido: 0,65">
                 <Input
+                  autoComplete="off"
                   id="nfce-pis-rate"
                   name="defaultPisRate"
                   inputMode="decimal"
@@ -297,6 +310,7 @@ export function NfceSettingsSection({
               </Field>
               <Field label="Alíquota da COFINS (%)" htmlFor="nfce-cofins-rate" hint="Presumido: 3">
                 <Input
+                  autoComplete="off"
                   id="nfce-cofins-rate"
                   name="defaultCofinsRate"
                   inputMode="decimal"
@@ -312,6 +326,7 @@ export function NfceSettingsSection({
                 hint="000: tributação integral"
               >
                 <Input
+                  autoComplete="off"
                   id="nfce-ibs-cst"
                   name="defaultIbsCbsCst"
                   inputMode="numeric"
@@ -326,6 +341,7 @@ export function NfceSettingsSection({
                 hint="cClassTrib, 6 dígitos"
               >
                 <Input
+                  autoComplete="off"
                   id="nfce-ibs-class"
                   name="defaultIbsCbsClassification"
                   inputMode="numeric"
@@ -367,6 +383,7 @@ export function NfceSettingsSection({
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="Série" htmlFor="nfce-void-series">
                   <Input
+                    autoComplete="off"
                     id="nfce-void-series"
                     name="series"
                     type="number"
@@ -377,14 +394,29 @@ export function NfceSettingsSection({
                   />
                 </Field>
                 <Field label="Do número" htmlFor="nfce-void-first">
-                  <Input id="nfce-void-first" name="firstNumber" type="number" min={1} required />
+                  <Input
+                    autoComplete="off"
+                    id="nfce-void-first"
+                    name="firstNumber"
+                    type="number"
+                    min={1}
+                    required
+                  />
                 </Field>
                 <Field label="Até o número" htmlFor="nfce-void-last">
-                  <Input id="nfce-void-last" name="lastNumber" type="number" min={1} required />
+                  <Input
+                    autoComplete="off"
+                    id="nfce-void-last"
+                    name="lastNumber"
+                    type="number"
+                    min={1}
+                    required
+                  />
                 </Field>
               </div>
               <Field label="Motivo" htmlFor="nfce-void-reason">
                 <Input
+                  autoComplete="off"
                   id="nfce-void-reason"
                   name="reason"
                   minLength={VOID_REASON_MIN}

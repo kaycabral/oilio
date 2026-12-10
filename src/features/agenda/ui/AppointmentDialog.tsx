@@ -429,6 +429,7 @@ export function AppointmentDialog({
           <div className="flex flex-col gap-2">
             <Label htmlFor="appointment-date">Data</Label>
             <Input
+              autoComplete="off"
               id="appointment-date"
               type="date"
               name="date"

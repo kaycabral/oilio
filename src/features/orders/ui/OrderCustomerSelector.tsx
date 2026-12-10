@@ -27,6 +27,7 @@ function NewCustomerFields({
             Nome
           </FieldLabel>
           <Input
+            autoComplete="off"
             id="order-new-customer-name"
             placeholder="Nome do cliente"
             minLength={2}

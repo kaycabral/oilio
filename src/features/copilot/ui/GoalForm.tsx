@@ -42,6 +42,7 @@ export function GoalForm({ unitId, period, goal }: GoalFormProps) {
       <div className="flex flex-col gap-2">
         <Label htmlFor={targetId}>Meta de lucro do mês (R$)</Label>
         <Input
+          autoComplete="off"
           id={targetId}
           name="target"
           inputMode="decimal"

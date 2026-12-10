@@ -162,6 +162,7 @@ function IssueForm({
       <Label htmlFor="nfce-buyer">CPF ou CNPJ na nota (opcional)</Label>
       <div className="flex gap-2">
         <Input
+          autoComplete="off"
           id="nfce-buyer"
           name="buyerTaxId"
           inputMode="numeric"
@@ -305,6 +306,7 @@ function CancelDocument({ orderId, documentId }: { orderId: string; documentId: 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="nfce-cancel-reason">Motivo</Label>
           <Textarea
+            autoComplete="off"
             id="nfce-cancel-reason"
             value={reason}
             maxLength={CANCEL_REASON_MAX}

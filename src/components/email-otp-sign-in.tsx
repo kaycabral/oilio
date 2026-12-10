@@ -50,7 +50,7 @@ export function EmailOtpSignIn({ next, leading }: EmailOtpSignInProps) {
               id={AUTH_EMAIL_INPUT_ID}
               aria-label="E-mail"
               type="email"
-              autoComplete="email"
+              autoComplete="off"
               inputMode="email"
               placeholder="Digite seu e-mail"
               value={email}
@@ -100,7 +100,7 @@ export function EmailOtpSignIn({ next, leading }: EmailOtpSignInProps) {
           <Input
             aria-label="Código"
             className="text-center tracking-widest placeholder:tracking-normal"
-            autoComplete="one-time-code"
+            autoComplete="off"
             inputMode="numeric"
             pattern="[0-9]*"
             maxLength={6}

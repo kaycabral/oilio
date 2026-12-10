@@ -142,6 +142,7 @@ function IssueForm({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="nfe-difal-rate">Alíquota interna do destino (%)</Label>
             <Input
+              autoComplete="off"
               id="nfe-difal-rate"
               name="difalInternalRate"
               inputMode="decimal"
@@ -151,6 +152,7 @@ function IssueForm({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="nfe-difal-fcp">Fundo de pobreza (%)</Label>
             <Input
+              autoComplete="off"
               id="nfe-difal-fcp"
               name="difalFcpRate"
               inputMode="decimal"
