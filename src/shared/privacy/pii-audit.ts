@@ -6,7 +6,7 @@ export type PiiAuditName = 'pii_erasure_requested' | 'pii_anonymized' | 'pii_rec
 export type PiiAuditPayload = {
   readonly orgId: string | null
   readonly subjectRef: string
-  readonly scope: 'account'
+  readonly scope: 'account' | 'org'
   readonly requestedBy?: string
   readonly fieldsChanged?: readonly string[]
 }

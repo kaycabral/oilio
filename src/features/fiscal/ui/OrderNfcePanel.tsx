@@ -1,8 +1,10 @@
 'use client'
 
 import { formatAccessKey, type FiscalDocument, type Order } from '@/domain'
-import { cancelNfce, issueNfce } from '@/features/fiscal/adapters/nfce.actions'
+import { cancelNfce, issueNfce, retransmitNfce } from '@/features/fiscal/adapters/nfce.actions'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN } from '@/features/fiscal/core/nfce-form'
+import { issuesBoth, pendingOrderInvoices } from '@/features/fiscal/core/order-invoices'
+import { OrderInvoicesForm } from '@/features/fiscal/ui/OrderInvoicesForm'
 import { OrderNfePanel, type OrderNfeData } from '@/features/fiscal/ui/OrderNfePanel'
 import { OrderNfsePanel, type OrderNfseData } from '@/features/fiscal/ui/OrderNfsePanel'
 import {
@@ -38,13 +40,23 @@ export function ClosedOrderNfce({
   nfce,
   canCharge,
 }: {
-  order: Pick<Order, 'id' | 'status'> | null
+  order: Pick<Order, 'id' | 'status' | 'items'> | null
   nfce: ClosedOrderNfceData | null
   canCharge: boolean
 }) {
   if (order?.status !== 'closed' || !nfce) return null
+  const both = issuesBoth(
+    pendingOrderInvoices({
+      items: order.items,
+      nfce: { enabled: nfce.enabled, statuses: nfce.documents.map((d) => d.status) },
+      nfse: nfce.nfse
+        ? { enabled: nfce.nfse.enabled, statuses: nfce.nfse.documents.map((d) => d.status) }
+        : null,
+    }),
+  )
   return (
     <>
+      {both && canCharge ? <OrderInvoicesForm orderId={order.id} /> : null}
       {nfce.enabled ? (
         <OrderNfcePanel
           orderId={order.id}
@@ -65,6 +77,7 @@ export function ClosedOrderNfce({
 
 const STATUS_LABEL: Record<FiscalDocument['status'], string> = {
   pending: 'Aguardando SEFAZ',
+  contingency: 'Em contingência',
   authorized: 'Autorizada',
   rejected: 'Rejeitada',
   denied: 'Denegada',
@@ -82,7 +95,9 @@ export function OrderNfcePanel({
   defaultBuyerTaxId: string | null
   canCharge: boolean
 }) {
-  const live = documents.find((d) => d.status === 'authorized' || d.status === 'cancelled')
+  const live = documents.find(
+    (d) => d.status === 'authorized' || d.status === 'cancelled' || d.status === 'contingency',
+  )
   const lastRejected = documents.find((d) => d.status === 'rejected' || d.status === 'pending')
 
   return (
@@ -90,9 +105,7 @@ export function OrderNfcePanel({
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-ui font-medium">Nota fiscal (NFC-e)</h3>
         {live ? (
-          <Badge variant={live.status === 'authorized' ? 'success' : 'destructive'}>
-            {STATUS_LABEL[live.status]}
-          </Badge>
+          <Badge variant={BADGE_VARIANT[live.status]}>{STATUS_LABEL[live.status]}</Badge>
         ) : null}
       </div>
       {live ? (
@@ -181,6 +194,12 @@ function IssuedDocument({
           {document.accessKey ? formatAccessKey(document.accessKey) : '—'}
         </dd>
       </dl>
+      {document.status === 'contingency' ? (
+        <p className="text-ui text-muted-foreground">
+          Emitida sem resposta da SEFAZ: o DANFE já vale para o cliente e a nota é transmitida
+          automaticamente assim que a SEFAZ voltar.
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline">
           <a href={`/api/fiscal-documents/${document.id}/danfe`} target="_blank" rel="noopener">
@@ -190,8 +209,44 @@ function IssuedDocument({
         {document.status === 'authorized' && canCharge ? (
           <CancelDocument orderId={orderId} documentId={document.id} />
         ) : null}
+        {document.status === 'contingency' && canCharge ? (
+          <RetransmitDocument orderId={orderId} documentId={document.id} />
+        ) : null}
       </div>
     </div>
+  )
+}
+
+const BADGE_VARIANT: Record<FiscalDocument['status'], 'success' | 'secondary' | 'destructive'> = {
+  pending: 'secondary',
+  contingency: 'secondary',
+  authorized: 'success',
+  rejected: 'destructive',
+  denied: 'destructive',
+  cancelled: 'destructive',
+}
+
+function RetransmitDocument({ orderId, documentId }: { orderId: string; documentId: string }) {
+  const router = useRouter()
+  const [pending, startTransition] = useTransition()
+
+  function onSubmit(formData: FormData) {
+    startTransition(async () => {
+      const result = await retransmitNfce(formData)
+      router.refresh()
+      if (result.ok) toast.success(result.message ?? 'NFC-e autorizada')
+      else toast.error(result.error)
+    })
+  }
+
+  return (
+    <form action={onSubmit}>
+      <input type="hidden" name="orderId" value={orderId} />
+      <input type="hidden" name="documentId" value={documentId} />
+      <Button type="submit" variant="outline" pending={pending} pendingLabel="Transmitindo…">
+        Transmitir agora
+      </Button>
+    </form>
   )
 }
 

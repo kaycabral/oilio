@@ -1,84 +1,11 @@
 import { assertEquals, assertThrows } from '@std/assert'
+import { cement, reservation, service } from './fixtures_test_data.ts'
 import {
   InvoiceInputError,
   productDiscounts,
   type Reservation,
-  type ReservedItem,
   toConsumerInvoice,
 } from './invoice.ts'
-
-const cement: ReservedItem = {
-  kind: 'product',
-  refId: 'cimento',
-  name: 'Cimento CP II 50kg',
-  quantity: 2,
-  measureUnit: 'sc',
-  unitPriceCents: 3990,
-  sku: 'CIM50',
-  gtin14: '07891234567895',
-  ncm: '25232910',
-  cest: null,
-  fiscal: null,
-}
-
-const service: ReservedItem = {
-  ...cement,
-  kind: 'service',
-  refId: 'frete',
-  name: 'Entrega',
-  quantity: 1,
-  unitPriceCents: 2020,
-  sku: null,
-  gtin14: null,
-  ncm: null,
-}
-
-const reservation: Reservation = {
-  documentId: 'doc',
-  pendingAccessKey: null,
-  environment: 'homologation',
-  series: 1,
-  number: 7,
-  buyerTaxId: '12345678909',
-  unit: {
-    id: 'unit-a',
-    name: 'TJ Construções',
-    address: {
-      postalCode: '69005-000',
-      state: 'am',
-      city: 'Manaus',
-      neighborhood: 'Centro',
-      street: 'Rua A',
-      number: null,
-      complement: null,
-    },
-    fiscal: { taxId: '11.222.333/0001-81', companyProfile: { taxRegime: 'simples_nacional' } },
-    taxIdentity: { legalName: 'TJ CONSTRUCOES LTDA', tradeName: 'TJ Construções' },
-  },
-  settings: {
-    stateRegistration: '053456785',
-    cityIbgeCode: '1302603',
-    cscId: null,
-    defaultCfop: '5102',
-    defaultCsosn: '102',
-    defaultPisCofinsCst: '49',
-    defaultIcmsCst: '00',
-    defaultIcmsRate: 20,
-    defaultPisRate: 1.65,
-    defaultCofinsRate: 7.6,
-    defaultIbsCbsCst: '000',
-    defaultIbsCbsClassification: '000001',
-    simplesIbsCbs: false,
-  },
-  order: {
-    id: 'ord',
-    closedAt: '2026-12-08T14:00:00Z',
-    paymentMethod: 'pix',
-    discountCents: 1000,
-    subtotalCents: 10000,
-    items: [cement, service],
-  },
-}
 
 Deno.test("maps a closed order's products to the NFC-e input", () => {
   const invoice = toConsumerInvoice(reservation, new Date('2026-12-08T14:00:00Z'))
@@ -203,4 +130,20 @@ Deno.test('the state registration must be valid for the state', () => {
     InvoiceInputError,
     'invalid_state_registration',
   )
+})
+
+Deno.test('above the threshold the buyer must be identified', () => {
+  const anonymous = { ...reservation, buyerTaxId: null }
+  const strict = { ...anonymous, settings: { ...anonymous.settings, buyerIdThresholdCents: 5000 } }
+  assertThrows(() => toConsumerInvoice(strict, new Date()), InvoiceInputError, 'buyer_required')
+  assertEquals(toConsumerInvoice(anonymous, new Date()).buyer, undefined)
+})
+
+Deno.test('a box sold as one unit is taxed per unit', () => {
+  const box = { ...cement, fiscal: { taxUnit: { unit: 'un', factor: 12 } } }
+  const invoice = toConsumerInvoice(
+    { ...reservation, order: { ...reservation.order, items: [box] } },
+    new Date(),
+  )
+  assertEquals(invoice.items[0].taxUnit, { unit: 'UN', quantity: 24 })
 })

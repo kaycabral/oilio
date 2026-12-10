@@ -22,7 +22,7 @@ async function confirmDeleteAccount(page: Page): Promise<void> {
 }
 
 test.describe('delete account from Perfil', () => {
-  test('the sole member of an org deletes the account and lands signed out on home', async ({
+  test('the sole member deletes the account, the business is erased and lands signed out', async ({
     context,
   }) => {
     const subject = await seedOrg({ memberOperationCount: 0 })
@@ -36,6 +36,9 @@ test.describe('delete account from Perfil', () => {
     expect(after?.display_name).toBeNull()
     expect(after?.email).toBeNull()
     expect(timestamptzToIso(after?.anonymized_at)).toBeTruthy()
+    expect(await rowsWhere('orgs', 'org_id', subject.orgId)).toEqual([])
+    expect(await rowsWhere('units', 'org_id', subject.orgId)).toEqual([])
+    expect(await rowsWhere('memberships', 'org_id', subject.orgId)).toEqual([])
 
     await page.goto('/agenda')
     await page.waitForURL('**/login**')
@@ -53,5 +56,6 @@ test.describe('delete account from Perfil', () => {
     const after = await readUserRow(subject.uid)
     expect(after?.display_name).toBeTruthy()
     expect(after?.anonymized_at ?? null).toBeNull()
+    expect(await rowsWhere('orgs', 'org_id', subject.orgId)).toHaveLength(1)
   })
 })
