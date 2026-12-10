@@ -124,11 +124,17 @@ function IssueForm({
           </p>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="nfe-difal-rate">Alíquota interna do destino (%)</Label>
-            <Input id="nfe-difal-rate" name="difalInternalRate" inputMode="decimal" required />
+            <Input
+              autoComplete="off"
+              id="nfe-difal-rate"
+              name="difalInternalRate"
+              inputMode="decimal"
+              required
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="nfe-difal-fcp">Fundo de pobreza (%)</Label>
-            <Input id="nfe-difal-fcp" name="difalFcpRate" inputMode="decimal" />
+            <Input autoComplete="off" id="nfe-difal-fcp" name="difalFcpRate" inputMode="decimal" />
           </div>
         </div>
       ) : null}

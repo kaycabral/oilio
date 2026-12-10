@@ -98,6 +98,7 @@ function EditValueDialog({
           <div className="flex flex-col gap-2">
             <Label htmlFor={amountId}>Novo valor mensal (R$)</Label>
             <Input
+              autoComplete="off"
               id={amountId}
               name="amount"
               type="number"
@@ -110,7 +111,13 @@ function EditValueDialog({
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor={effectiveFromId}>A partir do mês</Label>
-            <Input id={effectiveFromId} name="effectiveFrom" type="month" required />
+            <Input
+              autoComplete="off"
+              id={effectiveFromId}
+              name="effectiveFrom"
+              type="month"
+              required
+            />
           </div>
           {error ? <p className="text-destructive text-ui">{error}</p> : null}
           <DialogFooter>

@@ -146,6 +146,7 @@ export function OrderAddItemForm({
       <Field className="sm:col-span-3">
         <FieldLabel htmlFor="add-item-scale">Etiqueta da balança</FieldLabel>
         <Input
+          autoComplete="off"
           id="add-item-scale"
           inputMode="numeric"
           maxLength={13}
@@ -186,6 +187,7 @@ export function OrderAddItemForm({
             </Button>
           </InputGroupAddon>
           <InputGroupInput
+            autoComplete="off"
             id="add-item-quantity"
             inputMode="decimal"
             value={isService ? '1' : quantityText}

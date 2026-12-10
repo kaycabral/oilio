@@ -46,7 +46,14 @@ export function CompleteProfileForm({
             <FieldLabel htmlFor={nameId} required>
               Nome
             </FieldLabel>
-            <Input id={nameId} name="name" defaultValue={prefill.name} required minLength={2} />
+            <Input
+              autoComplete="off"
+              id={nameId}
+              name="name"
+              defaultValue={prefill.name}
+              required
+              minLength={2}
+            />
           </Field>
         ) : (
           <>
@@ -60,7 +67,13 @@ export function CompleteProfileForm({
           <FieldLabel htmlFor={mobileId} required>
             WhatsApp
           </FieldLabel>
-          <PhoneInput id={mobileId} name="mobile" defaultValue={prefill.mobile} required />
+          <PhoneInput
+            autoComplete="off"
+            id={mobileId}
+            name="mobile"
+            defaultValue={prefill.mobile}
+            required
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor={birthDateId} required>

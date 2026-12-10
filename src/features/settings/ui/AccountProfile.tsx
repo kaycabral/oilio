@@ -39,6 +39,7 @@ export function AccountProfile({
               description={error ?? undefined}
             >
               <Input
+                autoComplete="off"
                 id={`${uid}-profile-name`}
                 name="name"
                 defaultValue={defaults.name}
@@ -48,6 +49,7 @@ export function AccountProfile({
             </SettingsItem>
             <SettingsItem htmlFor={`${uid}-profile-mobile`} label="Celular">
               <PhoneInput
+                autoComplete="off"
                 id={`${uid}-profile-mobile`}
                 name="mobile"
                 defaultValue={defaults.mobile}

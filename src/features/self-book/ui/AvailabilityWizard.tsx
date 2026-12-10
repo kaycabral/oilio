@@ -94,6 +94,7 @@ export function AvailabilityWizard({
         <div className="flex flex-col gap-2">
           <Label htmlFor="booking-date">Data</Label>
           <Input
+            autoComplete="off"
             id="booking-date"
             type="date"
             value={date}

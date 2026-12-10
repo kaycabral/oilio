@@ -90,6 +90,7 @@ export function ProductFiscalFields({ product }: { product: CatalogProductItem |
           <div key={field.name} className="flex flex-col gap-2">
             <Label htmlFor={`${uid}-${field.name}`}>{field.label}</Label>
             <Input
+              autoComplete="off"
               id={`${uid}-${field.name}`}
               name={field.name}
               inputMode="decimal"

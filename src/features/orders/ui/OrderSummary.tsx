@@ -77,6 +77,7 @@ export function OrderSummary({
             <InputGroup>
               {isPercent ? null : <InputGroupAddon>R$</InputGroupAddon>}
               <InputGroupInput
+                autoComplete="off"
                 id="order-discount"
                 name="discount"
                 inputMode="decimal"

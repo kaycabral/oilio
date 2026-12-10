@@ -109,7 +109,13 @@ function IssueForm({ orderId }: { orderId: string }) {
       <input type="hidden" name="orderId" value={orderId} />
       <Label htmlFor="nfse-customer">CPF ou CNPJ do cliente (opcional)</Label>
       <div className="flex gap-2">
-        <Input id="nfse-customer" name="customerTaxId" inputMode="numeric" disabled={pending} />
+        <Input
+          autoComplete="off"
+          id="nfse-customer"
+          name="customerTaxId"
+          inputMode="numeric"
+          disabled={pending}
+        />
         <Button type="submit" pending={pending} pendingLabel="Emitindo…">
           Emitir NFS-e
         </Button>
@@ -194,6 +200,7 @@ function ReplaceNfse({ orderId, documentId }: { orderId: string; documentId: str
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="nfse-replace-reason">Motivo</Label>
           <Textarea
+            autoComplete="off"
             id="nfse-replace-reason"
             value={description}
             maxLength={NFSE_REASON_MAX}
@@ -265,6 +272,7 @@ function CancelNfse({ orderId, documentId }: { orderId: string; documentId: stri
           </Select>
           <Label htmlFor="nfse-cancel-reason">Descrição</Label>
           <Textarea
+            autoComplete="off"
             id="nfse-cancel-reason"
             value={description}
             maxLength={NFSE_REASON_MAX}

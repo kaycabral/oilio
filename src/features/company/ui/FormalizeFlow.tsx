@@ -209,6 +209,7 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
         <div className="flex flex-col gap-2">
           <Label htmlFor="formalize-cnpj">CNPJ</Label>
           <Input
+            autoComplete="off"
             id="formalize-cnpj"
             name="cnpj"
             inputMode="numeric"
