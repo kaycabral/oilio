@@ -22,7 +22,7 @@ import {
   cn,
 } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 
 const CYCLE_LABELS: Record<BillingCycle, string> = {
   monthly: 'Mensal',
@@ -50,6 +50,7 @@ export function SubscriptionForm({
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+  const submitting = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [planId, setPlanId] = useState<string>(plans[0]?.id ?? '')
   const [billingCycle, setBillingCycle] = useState<BillingCycle>(
@@ -62,11 +63,13 @@ export function SubscriptionForm({
   useEditorSheetPending(pending)
 
   function onSubmit(formData: FormData) {
-    if (pending) return
+    if (submitting.current) return
+    submitting.current = true
     setError(null)
     startTransition(async () => {
       const res = await createSubscription(formData)
       if (!res.ok) {
+        submitting.current = false
         setError(res.error)
         return
       }
