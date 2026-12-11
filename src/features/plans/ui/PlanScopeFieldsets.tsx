@@ -74,6 +74,7 @@ export function PlanTimeScopeFieldset({
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${uid}-plan-hourRangeStart`}>Início</Label>
             <Input
+              autoComplete="off"
               id={`${uid}-plan-hourRangeStart`}
               name="hourRangeStart"
               type="time"
@@ -84,6 +85,7 @@ export function PlanTimeScopeFieldset({
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${uid}-plan-hourRangeEnd`}>Fim</Label>
             <Input
+              autoComplete="off"
               id={`${uid}-plan-hourRangeEnd`}
               name="hourRangeEnd"
               type="time"
@@ -111,6 +113,7 @@ export function PlanTimeScopeFieldset({
             Dias máximos antecipados
           </Label>
           <Input
+            autoComplete="off"
             id={`${uid}-plan-advanceBookingDays`}
             name="advanceBookingDays"
             type="number"
@@ -162,6 +165,7 @@ export function PlanBookingLimitsFieldset({
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${uid}-plan-maxPerDay`}>Máximo por dia</Label>
             <Input
+              autoComplete="off"
               id={`${uid}-plan-maxPerDay`}
               name="maxPerDay"
               type="number"
@@ -178,6 +182,7 @@ export function PlanBookingLimitsFieldset({
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${uid}-plan-maxConcurrent`}>Máximo de futuros simultâneos</Label>
             <Input
+              autoComplete="off"
               id={`${uid}-plan-maxConcurrent`}
               name="maxConcurrent"
               type="number"

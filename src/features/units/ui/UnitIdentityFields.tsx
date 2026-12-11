@@ -112,6 +112,7 @@ export function UnitIdentityFields({
           Nome
         </FieldLabel>
         <Input
+          autoComplete="off"
           id={`${uid}-unit-name`}
           name="name"
           value={name}
@@ -127,6 +128,7 @@ export function UnitIdentityFields({
             WhatsApp
           </FieldLabel>
           <PhoneInput
+            autoComplete="off"
             id={`${uid}-unit-mobile`}
             name="mobile"
             defaultValue={unit?.mobile ?? ''}
@@ -136,6 +138,7 @@ export function UnitIdentityFields({
         <Field>
           <FieldLabel htmlFor={`${uid}-unit-email`}>Email</FieldLabel>
           <Input
+            autoComplete="off"
             id={`${uid}-unit-email`}
             name="email"
             type="email"
@@ -172,6 +175,7 @@ export function UnitSlugField({
           @
         </InputGroupAddon>
         <InputGroupInput
+          autoComplete="off"
           id={`${uid}-unit-slug`}
           name="slug"
           value={slug}

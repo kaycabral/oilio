@@ -1,6 +1,14 @@
-import { FiscalRecipient, NfeDocument, NfeSettings, type NfeCorrection } from '@/domain/types/nfe'
+import {
+  DifalRate,
+  FiscalRecipient,
+  NfeDocument,
+  NfeSettings,
+  ReturnedLine,
+  type NfeCorrection,
+} from '@/domain/types/nfe'
 import type { Json, Tables } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
+import { z } from 'zod'
 
 export const NFE_SETTINGS_COLUMNS =
   'unit_id, enabled, environment, series, next_number, contingency, contingency_reason, contingency_since' as const
@@ -71,7 +79,7 @@ export function fiscalRecipientFromRow(row: FiscalRecipientRow): FiscalRecipient
 }
 
 export const NFE_DOCUMENT_COLUMNS =
-  'id, order_id, purpose, returns_id, recipient, environment, series, number, status, emission_type, access_key, status_message, authorized_at, cancelled_at, total_cents, danfe_html, created_at' as const
+  'id, order_id, purpose, returns_id, recipient, environment, series, number, status, emission_type, access_key, status_message, authorized_at, cancelled_at, total_cents, danfe_html, returned_items, created_at' as const
 
 type NfeDocumentRow = Pick<
   Tables<'nfe_documents'>,
@@ -91,6 +99,7 @@ type NfeDocumentRow = Pick<
   | 'cancelled_at'
   | 'total_cents'
   | 'danfe_html'
+  | 'returned_items'
   | 'created_at'
 >
 
@@ -107,6 +116,28 @@ function recipientName(recipient: Json): string {
   if (typeof recipient !== 'object' || recipient === null || Array.isArray(recipient)) return ''
   const name = recipient.name
   return typeof name === 'string' ? name : ''
+}
+
+function returnedLines(value: Json | null): ReturnedLine[] {
+  const parsed = z.array(ReturnedLine).safeParse(value)
+  return parsed.success ? parsed.data : []
+}
+
+export const DIFAL_STATE_COLUMNS = 'state, internal_rate, fcp_rate' as const
+
+type DifalRow = { state: string; internal_rate: number; fcp_rate: number }
+
+export function difalRatesFrom(defaults: DifalRow[], custom: DifalRow[]): DifalRate[] {
+  return defaults.map((row) => {
+    const own = custom.find((entry) => entry.state === row.state)
+    const source = own ?? row
+    return DifalRate.parse({
+      state: row.state,
+      internalRate: Number(source.internal_rate),
+      fcpRate: Number(source.fcp_rate),
+      custom: own !== undefined,
+    })
+  })
 }
 
 export function nfeDocumentFromRow(row: NfeDocumentRow, events: NfeEventRow[]): NfeDocument {
@@ -136,6 +167,7 @@ export function nfeDocumentFromRow(row: NfeDocumentRow, events: NfeEventRow[]): 
     totalCents: row.total_cents,
     hasDanfe: row.danfe_html !== null,
     corrections,
+    returnedItems: returnedLines(row.returned_items),
     createdAt: iso(row.created_at),
   })
 }

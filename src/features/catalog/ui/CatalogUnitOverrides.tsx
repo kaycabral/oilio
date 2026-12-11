@@ -38,6 +38,7 @@ function UnitOverrideRow({
         <div className="flex flex-col gap-2">
           <Label htmlFor={`override-priceCents-${unit.id}`}>Preço (R$)</Label>
           <Input
+            autoComplete="off"
             id={`override-priceCents-${unit.id}`}
             name={`override_${unit.id}__priceCents`}
             type="text"
@@ -55,6 +56,7 @@ function UnitOverrideRow({
           <div className="flex flex-col gap-2">
             <Label htmlFor={`override-durationMinutes-${unit.id}`}>Duração (min)</Label>
             <Input
+              autoComplete="off"
               id={`override-durationMinutes-${unit.id}`}
               name={`override_${unit.id}__durationMinutes`}
               type="number"
@@ -104,6 +106,7 @@ function UnitOverrideRow({
         </Select>
         {oKind === 'percentage' || oKind === 'fixed' ? (
           <Input
+            autoComplete="off"
             name={`override_${unit.id}__commissionValue`}
             type="text"
             inputMode="decimal"

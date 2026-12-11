@@ -108,6 +108,7 @@ export function SearchCombobox({
       <PopoverTrigger asChild>
         <InputGroup className="cursor-pointer">
           <InputGroupInput
+            autoComplete="off"
             id={id}
             readOnly
             role="combobox"
@@ -130,7 +131,12 @@ export function SearchCombobox({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
         <Command shouldFilter={false}>
-          <CommandInput placeholder={searchPlaceholder} value={query} onValueChange={setQuery} />
+          <CommandInput
+            autoComplete="off"
+            placeholder={searchPlaceholder}
+            value={query}
+            onValueChange={setQuery}
+          />
           <CommandList>
             <CommandEmpty>{emptyLabel}</CommandEmpty>
             {results.length > 0 ? (

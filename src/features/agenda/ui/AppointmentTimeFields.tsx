@@ -61,6 +61,7 @@ function TimeSelect({
         </Select>
       ) : (
         <Input
+          autoComplete="off"
           id={id}
           type="time"
           name={name}

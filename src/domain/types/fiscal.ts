@@ -66,6 +66,12 @@ export const ProductFiscal = z.object({
       factor: z.number().positive(),
     })
     .optional(),
+  difal: z
+    .object({
+      internalRate: Rate.optional(),
+      fcpRate: Rate.optional(),
+    })
+    .optional(),
   ibsCbs: z
     .object({
       cst: z
@@ -190,6 +196,7 @@ export const FiscalDocument = z.object({
   cancelledAt: z.string().nullable(),
   totalCents: z.number().int().nullable(),
   contingencySince: z.string().nullable(),
+  contingencyRejectedAt: z.string().nullable(),
   createdAt: z.string(),
 })
 export type FiscalDocument = z.infer<typeof FiscalDocument>

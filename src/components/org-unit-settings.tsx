@@ -87,6 +87,7 @@ export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
         {searchable ? (
           <div className="p-2">
             <SearchInput
+              autoComplete="off"
               aria-label="Buscar unidade"
               placeholder="Buscar unidade"
               value={query}

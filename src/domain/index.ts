@@ -35,6 +35,7 @@ export {
 } from './types/fiscal'
 
 export {
+  DifalRate,
   FiscalRecipient,
   IE_INDICATORS,
   IeIndicator,
@@ -47,6 +48,7 @@ export {
   NfeDocumentStatus,
   NfePurpose,
   NfeSettings,
+  ReturnedLine,
 } from './types/nfe'
 
 export {

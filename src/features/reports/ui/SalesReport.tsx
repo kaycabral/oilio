@@ -159,6 +159,7 @@ export function SalesReport({
         <div className="flex flex-col gap-2">
           <Label htmlFor={fromId}>De</Label>
           <Input
+            autoComplete="off"
             id={fromId}
             type="date"
             name="from"
@@ -169,7 +170,15 @@ export function SalesReport({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor={toId}>Até</Label>
-          <Input id={toId} type="date" name="to" defaultValue={toDate} aria-label="Até" required />
+          <Input
+            autoComplete="off"
+            id={toId}
+            type="date"
+            name="to"
+            defaultValue={toDate}
+            aria-label="Até"
+            required
+          />
         </div>
         <div className="flex items-end justify-end gap-2">
           <Button type="submit" disabled={applyPending}>

@@ -96,6 +96,7 @@ export function NfseSettingsSection({
               </Field>
               <Field label="Inscrição Municipal" htmlFor="nfse-im" hint="Se o município exigir">
                 <Input
+                  autoComplete="off"
                   id="nfse-im"
                   name="municipalRegistration"
                   defaultValue={settings?.municipalRegistration ?? ''}
@@ -103,6 +104,7 @@ export function NfseSettingsSection({
               </Field>
               <Field label="Código IBGE do município" htmlFor="nfse-city" hint="Manaus: 1302603">
                 <Input
+                  autoComplete="off"
                   id="nfse-city"
                   name="cityIbgeCode"
                   inputMode="numeric"
@@ -113,6 +115,7 @@ export function NfseSettingsSection({
               </Field>
               <Field label="Série da DPS" htmlFor="nfse-series">
                 <Input
+                  autoComplete="off"
                   id="nfse-series"
                   name="series"
                   type="number"
@@ -128,6 +131,7 @@ export function NfseSettingsSection({
                 hint="Continue de onde o sistema anterior parou."
               >
                 <Input
+                  autoComplete="off"
                   id="nfse-number"
                   name="nextNumber"
                   type="number"
@@ -142,6 +146,7 @@ export function NfseSettingsSection({
                 hint="cTribNac, 6 dígitos"
               >
                 <Input
+                  autoComplete="off"
                   id="nfse-code"
                   name="defaultNationalCode"
                   inputMode="numeric"
@@ -151,6 +156,7 @@ export function NfseSettingsSection({
               </Field>
               <Field label="Código NBS padrão" htmlFor="nfse-nbs" hint="9 dígitos, opcional">
                 <Input
+                  autoComplete="off"
                   id="nfse-nbs"
                   name="defaultNbs"
                   inputMode="numeric"
@@ -160,6 +166,7 @@ export function NfseSettingsSection({
               </Field>
               <Field label="Alíquota do ISS (%)" htmlFor="nfse-iss" hint="De 2 a 5%">
                 <Input
+                  autoComplete="off"
                   id="nfse-iss"
                   name="issRate"
                   inputMode="decimal"
@@ -172,6 +179,7 @@ export function NfseSettingsSection({
                 hint="Obrigatória para ME e EPP do Simples"
               >
                 <Input
+                  autoComplete="off"
                   id="nfse-simples"
                   name="simplesTaxRate"
                   inputMode="decimal"
@@ -205,6 +213,7 @@ export function NfseSettingsSection({
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Indicador da operação" htmlFor="nfse-op" hint="cIndOp">
                 <Input
+                  autoComplete="off"
                   id="nfse-op"
                   name="operationCode"
                   inputMode="numeric"
@@ -215,6 +224,7 @@ export function NfseSettingsSection({
               </Field>
               <Field label="CST do IBS/CBS" htmlFor="nfse-ibs-cst">
                 <Input
+                  autoComplete="off"
                   id="nfse-ibs-cst"
                   name="defaultIbsCbsCst"
                   inputMode="numeric"
@@ -225,6 +235,7 @@ export function NfseSettingsSection({
               </Field>
               <Field label="Classificação tributária" htmlFor="nfse-ibs-class">
                 <Input
+                  autoComplete="off"
                   id="nfse-ibs-class"
                   name="defaultIbsCbsClassification"
                   inputMode="numeric"

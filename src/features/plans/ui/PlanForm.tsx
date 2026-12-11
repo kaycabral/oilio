@@ -104,6 +104,7 @@ export function PlanForm({
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${uid}-plan-name`}>Nome do plano</Label>
         <Input
+          autoComplete="off"
           id={`${uid}-plan-name`}
           name="name"
           defaultValue={plan?.name ?? ''}
@@ -115,6 +116,7 @@ export function PlanForm({
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${uid}-plan-description`}>Descrição</Label>
         <Input
+          autoComplete="off"
           id={`${uid}-plan-description`}
           name="description"
           defaultValue={plan?.description ?? ''}
@@ -126,6 +128,7 @@ export function PlanForm({
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${uid}-plan-priceCents`}>Preço (R$)</Label>
           <Input
+            autoComplete="off"
             id={`${uid}-plan-priceCents`}
             name="priceCents"
             type="text"
@@ -226,6 +229,7 @@ export function PlanForm({
               Quantidade por ciclo
             </Label>
             <Input
+              autoComplete="off"
               id={`${uid}-plan-limitQuantity`}
               name="limitQuantity"
               type="number"

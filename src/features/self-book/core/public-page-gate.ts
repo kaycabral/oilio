@@ -11,6 +11,7 @@ export const APP_TOP_LEVEL_SEGMENTS: ReadonlySet<string> = new Set([
   'customers',
   'dashboard',
   'finance',
+  'fiscal',
   'invites',
   'login',
   'me',

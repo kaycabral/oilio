@@ -11,6 +11,14 @@ function form(values: Record<string, string>): FormData {
 }
 
 describe('parseProductFiscalForm', () => {
+  it('keeps the product DIFAL override', () => {
+    const parsed = parseProductFiscalForm(form({ fiscalDifalRate: '20', fiscalDifalFcp: '2' }))
+    expect(typeof parsed === 'object' && parsed.fiscal?.difal).toEqual({
+      internalRate: 20,
+      fcpRate: 2,
+    })
+  })
+
   it('keeps nothing when every field is blank, so the unit defaults apply', () => {
     expect(parseProductFiscalForm(form({}))).toEqual({ ncm: null, cest: null, fiscal: null })
   })
@@ -73,6 +81,7 @@ describe('parseProductFiscalForm', () => {
     [{ fiscalPisCofinsCst: '1' }, 'O CST de PIS/COFINS tem 2 dígitos'],
     [{ fiscalIbsCbsCst: '00' }, 'O CST do IBS/CBS tem 3 dígitos'],
     [{ fiscalClassification: '1' }, 'A classificação tributária tem 6 dígitos'],
+    [{ fiscalDifalRate: '120' }, 'Alíquotas do DIFAL vão de 0 a 100%'],
   ])('refuses %o', (values, error) => {
     expect(parseProductFiscalForm(form(values))).toBe(error)
   })

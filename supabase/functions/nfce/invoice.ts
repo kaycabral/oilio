@@ -94,6 +94,7 @@ export interface ProductFiscal {
   }
   readonly ibsCbs?: { readonly cst?: string; readonly classification?: string }
   readonly taxUnit?: { readonly unit: string; readonly factor: number }
+  readonly difal?: { readonly internalRate?: number; readonly fcpRate?: number }
 }
 
 type Settings = Reservation['settings']
