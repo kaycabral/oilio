@@ -1,4 +1,4 @@
--- One live subscription per customer (20261221120600_subscriptions_one_active.sql).
+-- One live subscription per customer (20261222120600_subscriptions_one_active.sql).
 BEGIN;
 SELECT plan(3);
 
