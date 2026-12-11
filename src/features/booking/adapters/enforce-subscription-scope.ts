@@ -3,8 +3,8 @@ import { checkBookingLimits } from '@/features/booking/adapters/check-booking-li
 import { resolveCustomerSubscriptionScope } from '@/features/booking/adapters/subscription-scope.repo'
 import {
   checkCategoryCoverage,
+  checkSubscribedUnit,
   checkTimeScope,
-  checkUnitAllowlist,
   type ScopeBlocked,
 } from '@/features/booking/core/subscription-scope-rules'
 import { getCustomerUserId } from '@/shared/org/customer-read'
@@ -70,7 +70,7 @@ export async function enforceSubscriptionScope(args: {
   const todayIso = getTodayInOrgTz(orgTimezone)
 
   return (
-    checkUnitAllowlist(scope, unitId) ??
+    checkSubscribedUnit(scope, unitId) ??
     checkCategoryCoverage(scope, serviceCategoryId) ??
     checkTimeScope(scope, startAt, orgTimezone, todayIso) ??
     (await checkLimits({

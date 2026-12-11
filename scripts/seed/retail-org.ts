@@ -84,7 +84,7 @@ export async function seedRetailOrg(spec: RetailOrgSpec): Promise<void> {
         name: p.name,
         priceCents: p.priceCents,
         unitStock: { [spec.unitId]: p.stock },
-        unitIds: [spec.unitId],
+        unitId: spec.unitId,
       }),
       owner.uid,
     )

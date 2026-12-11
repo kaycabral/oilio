@@ -44,13 +44,13 @@ async function PublicOrgPageContent({ params }: PageProps) {
   if (units.length === 0) notFound()
 
   const scope = await resolveScopeForSession(org.id)
-  const allowlist = scope?.unitAllowlist
+  const allowlist = scope?.subscribedUnitIds
   const visibleUnits = allowlist ? units.filter((u) => allowlist.has(u.id)) : units
   if (visibleUnits.length === 0) notFound()
 
   const coverageBanner = scope ? (
     <PlanCoverageBanner
-      unitAllowlist={scope.unitAllowlist}
+      subscribedUnitIds={scope.subscribedUnitIds}
       allowedTimeScope={scope.allowedTimeScope}
       bookingLimits={scope.bookingLimits}
       units={units}

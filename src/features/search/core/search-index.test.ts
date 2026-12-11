@@ -15,8 +15,7 @@ function service(over: Partial<CatalogServiceItem> = {}): CatalogServiceItem {
     categoryId: null,
     priceCents: 8000,
     commission: null,
-    unitIds: ['u1'],
-    unitOverrides: null,
+    unitId: 'u1',
     publicVisible: true,
     priceVisibility: 'visible',
     active: true,
@@ -62,12 +61,8 @@ describe('catalogEntries', () => {
     expect(plain(entry?.detail)).toBe('R$ 180,00 · Estoque 3')
   })
 
-  it('labels services and uses the unit price override', () => {
-    const [entry] = catalogEntries(
-      [service({ unitOverrides: { u1: { priceCents: 9000 } } })],
-      'u1',
-      true,
-    )
+  it('labels services with their price', () => {
+    const [entry] = catalogEntries([service({ priceCents: 9000 })], 'u1', true)
     expect(plain(entry?.detail)).toBe('Serviço · R$ 90,00')
   })
 
@@ -94,7 +89,7 @@ describe('catalogEntries', () => {
         product({ id: 'a', name: 'Areia' }),
         product({ id: 'x', active: false }),
         product({ id: 'y', archivedAt: '2026-02-01T00:00:00.000Z' }),
-        product({ id: 'z', unitIds: ['u2'] }),
+        product({ id: 'z', unitId: 'u2' }),
       ],
       'u1',
       false,
@@ -103,7 +98,7 @@ describe('catalogEntries', () => {
   })
 
   it('keeps every unit when there is no active unit', () => {
-    expect(catalogEntries([product({ unitIds: ['u2'] })], null, true)).toHaveLength(1)
+    expect(catalogEntries([product({ unitId: 'u2' })], null, true)).toHaveLength(1)
   })
 
   it('makes the entry read-only for a member who does not manage the catalog', () => {

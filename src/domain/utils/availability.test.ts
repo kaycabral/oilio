@@ -26,8 +26,7 @@ function svc(o: Partial<CatalogServiceItem> = {}): CatalogServiceItem {
     active: true,
     publicVisible: true,
     priceVisibility: 'visible',
-    unitIds: [UNIT_ID],
-    unitOverrides: null,
+    unitId: UNIT_ID,
     archivedAt: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -220,8 +219,8 @@ describe('computeAvailabilityForDay', () => {
     expect(localHs).not.toContain('2026-08-17T13:30:00.000Z')
   })
 
-  it('respects per-unit duration via resolveCatalogItemForUnit', () => {
-    const longer = svc({ unitOverrides: { [UNIT_ID]: { durationMinutes: 60 } } })
+  it('uses the service duration', () => {
+    const longer = svc({ durationMinutes: 60 })
     const slots = computeAvailabilityForDay({
       service: longer,
       unitId: UNIT_ID,

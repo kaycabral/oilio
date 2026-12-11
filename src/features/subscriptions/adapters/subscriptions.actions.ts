@@ -35,7 +35,6 @@ import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getCustomerUserId, listCustomerIdsInUnit } from '@/shared/org/customer-read'
 import { requireCan, requireRecurringCan } from '@/shared/org/membership'
 import { getSubscriptionPlanById } from '@/shared/org/subscription-plan-read'
-import { planAvailableInUnit } from './load-subscription-form'
 
 import type {
   ChargeMutationResult,
@@ -92,7 +91,7 @@ export async function createSubscription(formData: FormData): Promise<Subscripti
   if (plan.archivedAt) {
     return { ok: false, error: 'Plano foi descontinuado e não aceita novas adesões' }
   }
-  if (!planAvailableInUnit(plan, activeUnitId)) {
+  if (plan.unitId !== activeUnitId) {
     return { ok: false, error: 'Plano não está disponível nesta unidade' }
   }
 
@@ -218,7 +217,7 @@ export async function changeSubscriptionPlan(
   if (!plan.active || plan.archivedAt) {
     return { ok: false, error: 'Plano de destino está inativo' }
   }
-  if (!planAvailableInUnit(plan, sub.unitId)) {
+  if (plan.unitId !== sub.unitId) {
     return { ok: false, error: 'Plano de destino não está disponível nesta unidade' }
   }
 

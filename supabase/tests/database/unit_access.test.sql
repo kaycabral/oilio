@@ -36,9 +36,9 @@ FROM (VALUES ('owner', 'owner', NULL::jsonb),
 INSERT INTO public.member_operations (org_id, id, user_id, member_id, unit_ids, catalog_service_ids, created_at, updated_at)
 VALUES ('org', 'op-pro', 'pro', 'org_pro', '["u1"]', '["svc-1","svc-2"]', now(), now());
 
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, unit_ids, public_visible, created_at, updated_at) VALUES
-  ('org', 'svc-1', 'service', 'Corte', 3000, 'visible', true, 30, '["u1"]', true, now(), now()),
-  ('org', 'svc-2', 'service', 'Barba', 3000, 'visible', true, 30, '["u2"]', true, now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, unit_id, public_visible, created_at, updated_at) VALUES
+  ('org', 'svc-1', 'service', 'Corte', 3000, 'visible', true, 30, 'u1', true, now(), now()),
+  ('org', 'svc-2', 'service', 'Barba', 3000, 'visible', true, 30, 'u2', true, now(), now());
 
 INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES
   ('org', 'cust', 'client', now(), now());

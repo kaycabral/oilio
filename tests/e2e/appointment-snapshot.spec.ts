@@ -28,7 +28,6 @@ test.describe('Snapshot do agendamento', () => {
       name: 'Corte',
       durationMinutes: 30,
       priceCents: 5000,
-      unitIds: org.unitIds,
     })
     const customerId = await seedCustomer(org.orgId, {
       name: 'Cliente Snapshot',
@@ -72,7 +71,6 @@ test.describe('Snapshot do agendamento', () => {
       durationMinutes: 30,
       priceCents: 5000,
       commission: { kind: 'percentage', value: 50 },
-      unitIds: org.unitIds,
     })
     const customerId = await seedCustomer(org.orgId, {
       name: 'Cliente Drift',

@@ -135,7 +135,7 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
         durationMinutes: 30,
         priceCents: 5000,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
 
       expect(await listMemberOperations(org.orgId)).toHaveLength(0)
@@ -211,7 +211,7 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
         durationMinutes: 30,
         priceCents: 5000,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
 
       const prosPage = new MemberOperationsPage(authedPage)

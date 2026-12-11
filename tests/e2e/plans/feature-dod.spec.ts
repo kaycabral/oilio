@@ -92,7 +92,7 @@ test.describe('Feature 0024 — Definition of Done (cobertura por itens granular
       name: `Barba ${ts}`,
       priceCents: 4000,
       durationMinutes: 30,
-      unitIds: [unitId],
+      unitId: unitId,
       commission: { kind: 'percentage', value: 50 },
     })
     const productId = await seedCatalogItem(org.orgId, {
@@ -100,7 +100,7 @@ test.describe('Feature 0024 — Definition of Done (cobertura por itens granular
       name: `Pomada ${ts}`,
       priceCents: 1500,
       categoryId: productCategoryId,
-      unitIds: [unitId],
+      unitId: unitId,
       stock: 10,
     })
     const customerId = await seedCustomer(org.orgId, {

@@ -26,7 +26,7 @@ test.describe('Feature 0052 — Definition of Done (renames de catálogo, B2)', 
         durationMinutes: 30,
         priceCents: 5000,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
       await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 
@@ -62,7 +62,7 @@ test.describe('Feature 0052 — Definition of Done (renames de catálogo, B2)', 
         durationMinutes: 30,
         priceCents: 4000,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
       const booking = new PublicBookingPage(page, orgSlug(org.orgId))
       await booking.gotoAvailability('unidade-1', { serviceId, from: nextWeekday('Wed') })
@@ -91,7 +91,6 @@ test.describe('Feature 0052 — Definition of Done (renames de catálogo, B2)', 
         priceCents: 6000,
         publicVisible: true,
         commission: { kind: 'percentage', value: 50 },
-        unitIds: org.unitIds,
       })
       const customerName = `Cliente Com ${Date.now()}`
       const customerId = await seedCustomer(org.orgId, {

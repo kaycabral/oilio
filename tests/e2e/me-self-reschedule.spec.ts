@@ -31,7 +31,6 @@ test.describe('Me — reagendamento self-service do cliente', { tag: '@critical'
     const serviceId = await seedService(seed.orgId, {
       name: 'Corte Reagendável',
       publicVisible: true,
-      unitIds: seed.unitIds,
     })
     const customer = await seedAuthUser()
     const customerId = await seedCustomerShadowForUser(seed.orgId, customer.uid)

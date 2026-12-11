@@ -32,7 +32,7 @@ test.describe('Comissão por membro (brief 0030, #1057)', { tag: '@critical' }, 
       name: 'Argamassa Comissionada',
       priceCents: 3000,
       commission: { kind: 'percentage', value: 50 },
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     await seedProduct(org.orgId, { name: 'Prego Sem Comissao', priceCents: 1000 })
     await seedMember(org.orgId, { role: 'receptionist', displayName: 'Recepção Caixa' })

@@ -4,18 +4,11 @@ import { NonNegativeInt } from '@/domain/value-objects'
 import { ProductFiscal } from './fiscal'
 import { MeasureUnit } from './measure-unit'
 import { CommissionRule } from './member-operation'
-import {
-  ServicePriceVisibility,
-  ServiceUnitOverride,
-  normalizeServicePriceVisibility,
-} from './service'
+import { ServicePriceVisibility, normalizeServicePriceVisibility } from './service'
 
 export const CATALOG_ITEM_KINDS = ['service', 'product'] as const
 export const CatalogItemKind = z.literal(CATALOG_ITEM_KINDS)
 export type CatalogItemKind = z.infer<typeof CatalogItemKind>
-
-export const CatalogItemUnitOverride = ServiceUnitOverride
-export type CatalogItemUnitOverride = z.infer<typeof CatalogItemUnitOverride>
 
 const CatalogItemBaseFields = {
   id: z.string(),
@@ -24,8 +17,7 @@ const CatalogItemBaseFields = {
   categoryId: z.string().nullable(),
   priceCents: NonNegativeInt,
   commission: CommissionRule.nullable(),
-  unitIds: z.array(z.string()),
-  unitOverrides: z.record(z.string(), CatalogItemUnitOverride).nullable(),
+  unitId: z.string(),
   publicVisible: z.boolean(),
   priceVisibility: ServicePriceVisibility,
   active: z.boolean(),
@@ -102,11 +94,6 @@ export function stockAt(item: CatalogProductItem, unitId: string | null): number
   return Object.values(item.unitStock).reduce((acc, qty) => acc + qty, 0)
 }
 
-/** @remarks The unit whose count a form shows: the active one when the item is sold there, else its first unit. */
-export function stockUnitFor(unitIds: readonly string[], activeUnitId: string | null): string {
-  return activeUnitId !== null && unitIds.includes(activeUnitId) ? activeUnitId : (unitIds[0] ?? '')
-}
-
 export function withStockAt(
   unitStock: Readonly<Record<string, number>>,
   unitId: string,
@@ -123,20 +110,15 @@ export function normalizeCatalogItemKind(value: unknown): CatalogItemKind {
   return value === 'product' ? 'product' : 'service'
 }
 
-export function resolveCatalogItemForUnit(
-  item: CatalogItem,
-  unitId: string,
-): {
+export function catalogItemTerms(item: CatalogItem): {
   priceCents: number
   durationMinutes: number
   commission: CommissionRule | null
 } {
-  const o = item.unitOverrides?.[unitId] ?? {}
-  const baseDuration = isCatalogService(item) ? item.durationMinutes : 0
   return {
-    priceCents: o.priceCents ?? item.priceCents,
-    durationMinutes: o.durationMinutes ?? baseDuration,
-    commission: o.commission !== undefined ? o.commission : item.commission,
+    priceCents: item.priceCents,
+    durationMinutes: isCatalogService(item) ? item.durationMinutes : 0,
+    commission: item.commission,
   }
 }
 
@@ -154,10 +136,8 @@ export type PublicCatalogItem = z.infer<typeof PublicCatalogItem>
 
 export function toPublicCatalogItem(
   item: CatalogItem,
-  unitId: string,
   categoryNameById?: ReadonlyMap<string, string>,
 ): PublicCatalogItem {
-  const resolved = resolveCatalogItemForUnit(item, unitId)
   const priceVisibility = normalizeServicePriceVisibility(item.priceVisibility)
   return {
     id: item.id,
@@ -167,7 +147,7 @@ export function toPublicCatalogItem(
     categoryName:
       item.categoryId !== null ? (categoryNameById?.get(item.categoryId) ?? null) : null,
     requiredResources: isCatalogService(item) ? item.requiredResources : [],
-    priceCents: priceVisibility === 'on_request' ? null : resolved.priceCents,
-    durationMinutes: isCatalogService(item) ? resolved.durationMinutes : null,
+    priceCents: priceVisibility === 'on_request' ? null : item.priceCents,
+    durationMinutes: isCatalogService(item) ? item.durationMinutes : null,
   }
 }

@@ -18,8 +18,8 @@ test.describe('Vínculo Serviço ↔ Profissional', { tag: '@critical' }, () => 
       authedPage,
       baseURL,
     }) => {
-      await seedService(org.orgId, { name: 'Corte', unitIds: [org.unitIds[0]!] })
-      await seedService(org.orgId, { name: 'Manicure', unitIds: [org.unitIds[1]!] })
+      await seedService(org.orgId, { name: 'Corte', unitId: org.unitIds[0] })
+      await seedService(org.orgId, { name: 'Manicure', unitId: org.unitIds[1] })
 
       await setActiveUnitCookie(context, org.unitIds[0]!, baseURL ?? undefined)
 
@@ -41,7 +41,6 @@ test.describe('Vínculo Serviço ↔ Profissional', { tag: '@critical' }, () => 
     }) => {
       const serviceId = await seedService(org.orgId, {
         name: 'Corte',
-        unitIds: org.unitIds,
       })
       const services = new ServicesPage(authedPage)
       await services.gotoById(serviceId)
@@ -78,7 +77,7 @@ test.describe('Vínculo Serviço ↔ Profissional', { tag: '@critical' }, () => 
 
     test('membro removido não aparece entre os profissionais', async ({ org, authedPage }) => {
       await revokeMemberOperationMembership(org.orgId, org.memberOperationIds[1]!)
-      const serviceId = await seedService(org.orgId, { name: 'Corte', unitIds: org.unitIds })
+      const serviceId = await seedService(org.orgId, { name: 'Corte' })
       const services = new ServicesPage(authedPage)
       await services.gotoById(serviceId)
       await services.professionalsSelect().click()

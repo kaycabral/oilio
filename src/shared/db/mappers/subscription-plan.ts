@@ -8,6 +8,7 @@ export function subscriptionPlanFromRow(row: Tables<'subscription_plans'>): Subs
   return decodeSubscriptionPlan({
     id: row.id,
     orgId: row.org_id,
+    unitId: row.unit_id,
     name: row.name,
     description: row.description,
     priceCents: row.price_cents,
@@ -17,7 +18,6 @@ export function subscriptionPlanFromRow(row: Tables<'subscription_plans'>): Subs
     usageLimit: row.usage_limit,
     includedItemIds: row.included_item_ids,
     includedCategoryIds: row.included_category_ids,
-    ...(row.unit_allowlist === null ? {} : { unitAllowlist: row.unit_allowlist }),
     ...(row.allowed_time_scope === null ? {} : { allowedTimeScope: row.allowed_time_scope }),
     ...(row.booking_limits === null ? {} : { bookingLimits: row.booking_limits }),
     createdAt: iso(row.created_at),
@@ -29,6 +29,7 @@ export function subscriptionPlanToRow(plan: SubscriptionPlan): TablesInsert<'sub
   return {
     org_id: plan.orgId,
     id: plan.id,
+    unit_id: plan.unitId,
     name: plan.name,
     description: plan.description,
     price_cents: plan.priceCents,
@@ -39,7 +40,6 @@ export function subscriptionPlanToRow(plan: SubscriptionPlan): TablesInsert<'sub
     usage_limit: toJsonValue(plan.usageLimit),
     included_item_ids: toJsonValue(plan.includedItemIds),
     included_category_ids: toJsonValue(plan.includedCategoryIds),
-    unit_allowlist: toJsonOrNull(plan.unitAllowlist),
     allowed_time_scope: toJsonOrNull(plan.allowedTimeScope),
     booking_limits: toJsonOrNull(plan.bookingLimits),
     created_at: plan.createdAt,
@@ -64,16 +64,5 @@ export function subscriptionPlanIncludedCategoryRows(
     org_id: plan.orgId,
     plan_id: plan.id,
     category_id: categoryId,
-  }))
-}
-
-export function subscriptionPlanUnitAllowlistRows(
-  plan: SubscriptionPlan,
-): TablesInsert<'plan_unit_allowlist'>[] {
-  if (plan.unitAllowlist == null) return []
-  return plan.unitAllowlist.map((unitId) => ({
-    org_id: plan.orgId,
-    plan_id: plan.id,
-    unit_id: unitId,
   }))
 }

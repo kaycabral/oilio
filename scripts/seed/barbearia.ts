@@ -74,6 +74,12 @@ const SVC_SOBRANCELHA = 'seed-svc-sobrancelha'
 const PROD_POMADA = 'seed-prod-pomada'
 const PROD_SHAMPOO = 'seed-prod-shampoo'
 
+const OTHER_UNITS = [UNIT_ZONA_SUL, UNIT_EXPRESSO] as const
+
+function inUnit(itemId: string, unitId: string): string {
+  return unitId === UNIT_CENTRO ? itemId : `${itemId}--${unitId.replace('seed-unit-', '')}`
+}
+
 const PLAN_MENSAL = 'seed-plan-mensal'
 const PLAN_TRIMESTRAL = 'seed-plan-trimestral'
 const PLAN_SEMESTRAL = 'seed-plan-semestral'
@@ -173,68 +179,71 @@ export async function seedBarbearia(): Promise<void> {
     now,
   })
 
-  // — Category + catalog (4 services, 2 products) —
+  // — Category + catalog (4 services, 2 products per unit) —
   await seedCategory(buildCategory(CAT_CABELO, ORG_ID, now, { name: 'Cabelo' }), OWNER.uid)
-  await seedCatalogItem(
-    buildServiceItem(SVC_CORTE, ORG_ID, now, {
-      name: 'Corte',
-      categoryId: CAT_CABELO,
-      priceCents: 4500,
-      unitIds: allUnits,
-    }),
-    OWNER.uid,
-  )
-  await seedCatalogItem(
-    buildServiceItem(SVC_BARBA, ORG_ID, now, {
-      name: 'Barba',
-      categoryId: CAT_CABELO,
-      priceCents: 3000,
-      durationMinutes: 20,
-      unitIds: allUnits,
-    }),
-    OWNER.uid,
-  )
-  await seedCatalogItem(
-    buildServiceItem(SVC_COMBO, ORG_ID, now, {
-      name: 'Combo (Corte + Barba)',
-      categoryId: CAT_CABELO,
-      priceCents: 7000,
-      durationMinutes: 50,
-      unitIds: allUnits,
-    }),
-    OWNER.uid,
-  )
-  await seedCatalogItem(
-    buildServiceItem(SVC_SOBRANCELHA, ORG_ID, now, {
-      name: 'Sobrancelha',
-      categoryId: CAT_CABELO,
-      priceCents: 2000,
-      durationMinutes: 15,
-      unitIds: allUnits,
-    }),
-    OWNER.uid,
-  )
-  await seedCatalogItem(
-    buildProductItem(PROD_POMADA, ORG_ID, now, {
-      name: 'Pomada Modeladora',
-      priceCents: 3500,
-      unitStock: Object.fromEntries(allUnits.map((u) => [u, 40])),
-      unitIds: allUnits,
-    }),
-    OWNER.uid,
-  )
-  await seedCatalogItem(
-    buildProductItem(PROD_SHAMPOO, ORG_ID, now, {
-      name: 'Shampoo Premium',
-      priceCents: 2800,
-      unitStock: Object.fromEntries(allUnits.map((u) => [u, 25])),
-      unitIds: allUnits,
-    }),
-    OWNER.uid,
-  )
+  for (const unitId of allUnits) {
+    await seedCatalogItem(
+      buildServiceItem(inUnit(SVC_CORTE, unitId), ORG_ID, now, {
+        name: 'Corte',
+        categoryId: CAT_CABELO,
+        priceCents: 4500,
+        unitId,
+      }),
+      OWNER.uid,
+    )
+    await seedCatalogItem(
+      buildServiceItem(inUnit(SVC_BARBA, unitId), ORG_ID, now, {
+        name: 'Barba',
+        categoryId: CAT_CABELO,
+        priceCents: 3000,
+        durationMinutes: 20,
+        unitId,
+      }),
+      OWNER.uid,
+    )
+    await seedCatalogItem(
+      buildServiceItem(inUnit(SVC_COMBO, unitId), ORG_ID, now, {
+        name: 'Combo (Corte + Barba)',
+        categoryId: CAT_CABELO,
+        priceCents: 7000,
+        durationMinutes: 50,
+        unitId,
+      }),
+      OWNER.uid,
+    )
+    await seedCatalogItem(
+      buildServiceItem(inUnit(SVC_SOBRANCELHA, unitId), ORG_ID, now, {
+        name: 'Sobrancelha',
+        categoryId: CAT_CABELO,
+        priceCents: 2000,
+        durationMinutes: 15,
+        unitId,
+      }),
+      OWNER.uid,
+    )
+    await seedCatalogItem(
+      buildProductItem(inUnit(PROD_POMADA, unitId), ORG_ID, now, {
+        name: 'Pomada Modeladora',
+        priceCents: 3500,
+        unitStock: { [unitId]: 40 },
+        unitId,
+      }),
+      OWNER.uid,
+    )
+    await seedCatalogItem(
+      buildProductItem(inUnit(PROD_SHAMPOO, unitId), ORG_ID, now, {
+        name: 'Shampoo Premium',
+        priceCents: 2800,
+        unitStock: { [unitId]: 25 },
+        unitId,
+      }),
+      OWNER.uid,
+    )
+  }
 
   // — Plans: monthly base + cycle variants —
   const monthlyPlan = buildSubscriptionPlan(PLAN_MENSAL, ORG_ID, now, {
+    unitId: UNIT_CENTRO,
     name: 'Plano Mensal Corte',
     priceCents: 9900,
     billingCycle: 'monthly',
@@ -244,6 +253,7 @@ export async function seedBarbearia(): Promise<void> {
   await seedPlan(monthlyPlan, OWNER.uid)
   await seedPlan(
     buildSubscriptionPlan(PLAN_TRIMESTRAL, ORG_ID, now, {
+      unitId: UNIT_CENTRO,
       name: 'Plano Trimestral Corte',
       priceCents: 26900,
       billingCycle: 'quarterly',
@@ -254,6 +264,7 @@ export async function seedBarbearia(): Promise<void> {
   )
   await seedPlan(
     buildSubscriptionPlan(PLAN_SEMESTRAL, ORG_ID, now, {
+      unitId: UNIT_CENTRO,
       name: 'Plano Semestral Corte+Barba',
       priceCents: 49900,
       billingCycle: 'semiannual',
@@ -264,6 +275,7 @@ export async function seedBarbearia(): Promise<void> {
   )
   await seedPlan(
     buildSubscriptionPlan(PLAN_ANUAL, ORG_ID, now, {
+      unitId: UNIT_CENTRO,
       name: 'Plano Anual VIP',
       priceCents: 89900,
       billingCycle: 'annual',
@@ -284,7 +296,9 @@ export async function seedBarbearia(): Promise<void> {
     displayName: 'Zé Barbeiro',
     mobile: '5511988880001',
     unitIds: [UNIT_CENTRO, UNIT_ZONA_SUL],
-    catalogServiceIds: [SVC_CORTE, SVC_BARBA, SVC_COMBO],
+    catalogServiceIds: [UNIT_CENTRO, UNIT_ZONA_SUL].flatMap((u) =>
+      [SVC_CORTE, SVC_BARBA, SVC_COMBO].map((svc) => inUnit(svc, u)),
+    ),
     defaultCommission: { kind: 'percentage', value: 50 },
     invitedBy: OWNER.uid,
     now,
@@ -307,8 +321,10 @@ export async function seedBarbearia(): Promise<void> {
     userId: PRO_JOAO,
     displayName: 'João Navalha',
     mobile: '5511988880003',
-    unitIds: [UNIT_ZONA_SUL, UNIT_EXPRESSO],
-    catalogServiceIds: [SVC_BARBA, SVC_COMBO],
+    unitIds: [...OTHER_UNITS],
+    catalogServiceIds: OTHER_UNITS.flatMap((u) =>
+      [SVC_BARBA, SVC_COMBO].map((svc) => inUnit(svc, u)),
+    ),
     defaultCommission: { kind: 'fixed', value: 1500 },
     invitedBy: OWNER.uid,
     now,

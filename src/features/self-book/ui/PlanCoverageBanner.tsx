@@ -1,20 +1,20 @@
 import type { AllowedTimeScope, BookingLimits, StoredUnit } from '@/domain'
 
 export function PlanCoverageBanner({
-  unitAllowlist,
+  subscribedUnitIds,
   allowedTimeScope,
   bookingLimits,
   units,
 }: {
-  unitAllowlist: Set<string> | null
+  subscribedUnitIds: Set<string> | null
   allowedTimeScope: AllowedTimeScope | null
   bookingLimits: BookingLimits | null
   units: Pick<StoredUnit, 'id' | 'name'>[]
 }) {
   const parts: string[] = []
 
-  if (unitAllowlist) {
-    const names = units.filter((u) => unitAllowlist.has(u.id)).map((u) => u.name)
+  if (subscribedUnitIds) {
+    const names = units.filter((u) => subscribedUnitIds.has(u.id)).map((u) => u.name)
     if (names.length > 0) parts.push(formatUnitsList(names))
   }
 

@@ -47,7 +47,7 @@ test.describe(
         durationMinutes: 30,
         priceCents: 5000,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
 
       const pros = new MemberOperationsPage(authedPage)
@@ -78,7 +78,7 @@ test.describe(
         durationMinutes: 30,
         priceCents: 5000,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
 
       const pros = new MemberOperationsPage(authedPage)

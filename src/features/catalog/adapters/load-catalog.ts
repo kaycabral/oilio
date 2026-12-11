@@ -9,11 +9,7 @@ import {
   type MemberOperation,
   type StoredUnit,
 } from '@/domain'
-import {
-  filterCatalogItems,
-  isOfferedInUnit,
-  normalizeKindFilter,
-} from '@/features/catalog/core/catalog-item-form'
+import { filterCatalogItems, normalizeKindFilter } from '@/features/catalog/core/catalog-item-form'
 import {
   matchesStatus,
   normalizeStatusFilter,
@@ -75,14 +71,16 @@ export async function loadCatalogPage(rawParams: {
   const searchQuery = rawParams.q ?? ''
   const words = searchWords(searchQuery)
 
-  const [catalogItems, allCategories, createForm, { activeUnitId }] = await Promise.all([
-    listCatalogItems(ctx.membership.orgId),
+  const { activeUnitId } = await resolveActiveUnit(ctx.membership)
+  const [catalogItems, allCategories, createForm] = await Promise.all([
+    activeUnitId === null
+      ? Promise.resolve([])
+      : listCatalogItems(ctx.membership.orgId, { unitIds: [activeUnitId] }),
     listCategoriesForOrg(ctx.membership.orgId),
     canManage ? loadCatalogCreateForm(ctx.membership.orgId) : Promise.resolve(null),
-    resolveActiveUnit(ctx.membership),
   ])
 
-  const allItems = catalogItems.filter((it) => !it.archivedAt && isOfferedInUnit(it, activeUnitId))
+  const allItems = catalogItems.filter((it) => !it.archivedAt)
   const categories = allCategories.filter((c) => !c.archivedAt)
 
   const categoryLabelById = new Map(categories.map((c) => [c.id, c.name]))
@@ -105,7 +103,7 @@ export async function loadCatalogPage(rawParams: {
 
   const editItem =
     createForm !== null && rawParams.edit
-      ? await loadEditableItem(ctx.membership.orgId, rawParams.edit)
+      ? await loadEditableItem(ctx.membership.orgId, rawParams.edit, activeUnitId)
       : null
 
   const state = resolveListSurfaceState({
@@ -134,12 +132,13 @@ export async function loadCatalogPage(rawParams: {
 async function loadEditableItem(
   orgId: string,
   itemId: string,
+  activeUnitId: string | null,
 ): Promise<WithCanDelete<CatalogItem & { id: string }> | null> {
   const [item, referenced] = await Promise.all([
     getCatalogItemById(orgId, itemId),
     catalogItemHasActiveReference(orgId, itemId),
   ])
-  if (!item || item.archivedAt) return null
+  if (!item || item.archivedAt || item.unitId !== activeUnitId) return null
   return { ...item, canDelete: !referenced }
 }
 

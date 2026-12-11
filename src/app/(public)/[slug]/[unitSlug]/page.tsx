@@ -63,7 +63,7 @@ async function PublicUnitCatalogPageContent({ params, searchParams }: PageProps)
   }
 
   const scope = await resolveScopeForSession(bundle.org.id)
-  if (scope?.unitAllowlist && !scope.unitAllowlist.has(bundle.unit.id)) notFound()
+  if (scope?.subscribedUnitIds && !scope.subscribedUnitIds.has(bundle.unit.id)) notFound()
 
   const session = await getSessionUser()
   const isLoggedIn = session !== null
@@ -89,7 +89,7 @@ async function PublicUnitCatalogPageContent({ params, searchParams }: PageProps)
       coverageBanner={
         scope ? (
           <PlanCoverageBanner
-            unitAllowlist={scope.unitAllowlist}
+            subscribedUnitIds={scope.subscribedUnitIds}
             allowedTimeScope={scope.allowedTimeScope}
             bookingLimits={scope.bookingLimits}
             units={bundle.units}

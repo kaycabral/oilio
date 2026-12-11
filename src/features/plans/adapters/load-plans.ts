@@ -3,13 +3,9 @@ import {
   type BillingCycle,
   type CatalogItem,
   type Category,
-  type Membership,
-  type StoredUnit,
   type SubscriptionPlan,
 } from '@/domain'
 import { isCapabilityLocked } from '@/features/billing/adapters/capability-lock'
-import { isOfferedInUnit } from '@/features/catalog/core/catalog-item-form'
-import { isPlanAvailableInUnit } from '@/features/plans/core/plan-form'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { filterBySearch } from '@/shared/list/filter-by-search'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
@@ -23,9 +19,8 @@ import {
 import { requireCapabilityPage } from '@/shared/org/membership'
 import {
   getSubscriptionPlanById,
-  listSubscriptionPlansForOrg,
+  listSubscriptionPlansForUnit,
 } from '@/shared/org/subscription-plan-read'
-import { listStoredUnitsForOrg } from '@/shared/org/unit-read'
 import { notFound } from 'next/navigation'
 import 'server-only'
 
@@ -74,13 +69,12 @@ export async function loadPlansPage(
     }
   }
 
-  const [allPlansForOrg, { activeUnitId }] = await Promise.all([
-    listSubscriptionPlansForOrg(ctx.membership.orgId),
-    resolveActiveUnit(ctx.membership),
-  ])
-  const activePlans = allPlansForOrg.filter(
-    (p) => !p.archivedAt && isPlanAvailableInUnit(p, activeUnitId),
-  )
+  const { activeUnitId } = await resolveActiveUnit(ctx.membership)
+  const unitPlans =
+    activeUnitId === null
+      ? []
+      : await listSubscriptionPlansForUnit(ctx.membership.orgId, activeUnitId)
+  const activePlans = unitPlans.filter((p) => !p.archivedAt)
   const allPlans = await attachCanDelete(activePlans, (id) =>
     planHasActiveReference(ctx.membership.orgId, id),
   )
@@ -108,28 +102,18 @@ export async function loadPlansPage(
 }
 
 export type PlanMasterData = {
-  units: StoredUnit[]
   catalogItems: CatalogItem[]
   categories: Category[]
 }
 
-async function loadPlanMasterData(
-  membership: Membership,
-  keepItemIds: readonly string[] = [],
-): Promise<PlanMasterData> {
-  const orgId = membership.orgId
-  const [allUnits, items, allCategories, { activeUnitId }] = await Promise.all([
-    listStoredUnitsForOrg(orgId),
-    listCatalogItems(orgId),
+async function loadPlanMasterData(orgId: string, unitId: string | null): Promise<PlanMasterData> {
+  const [items, allCategories] = await Promise.all([
+    unitId === null ? Promise.resolve([]) : listCatalogItems(orgId, { unitIds: [unitId] }),
     listCategoriesForOrg(orgId),
-    resolveActiveUnit(membership),
   ])
-  const units = allUnits.filter((u) => !u.archivedAt)
-  const catalogItems = items.filter(
-    (it) => !it.archivedAt && (isOfferedInUnit(it, activeUnitId) || keepItemIds.includes(it.id)),
-  )
+  const catalogItems = items.filter((it) => !it.archivedAt)
   const categories = allCategories.filter((c) => !c.archivedAt)
-  return { units, catalogItems, categories }
+  return { catalogItems, categories }
 }
 
 export type PlanFormPageData = PlanMasterData & { locked: boolean }
@@ -137,9 +121,10 @@ export type PlanFormPageData = PlanMasterData & { locked: boolean }
 export async function loadNewPlanPage(): Promise<PlanFormPageData> {
   const ctx = await requireCapabilityPage('canManagePlans')
   if (await isCapabilityLocked(ctx.membership.orgId, 'plans.recurring')) {
-    return { units: [], catalogItems: [], categories: [], locked: true }
+    return { catalogItems: [], categories: [], locked: true }
   }
-  const masterData = await loadPlanMasterData(ctx.membership)
+  const { activeUnitId } = await resolveActiveUnit(ctx.membership)
+  const masterData = await loadPlanMasterData(ctx.membership.orgId, activeUnitId)
   return { ...masterData, locked: false }
 }
 
@@ -150,8 +135,11 @@ export async function loadEditPlanPage(planId: string): Promise<EditPlanPageData
   const ctx = await requireCapabilityPage('canManagePlans')
   const orgId = ctx.membership.orgId
   if (await isCapabilityLocked(orgId, 'plans.recurring')) return { locked: true }
-  const plan = await getSubscriptionPlanById(orgId, planId)
-  if (!plan) notFound()
-  const masterData = await loadPlanMasterData(ctx.membership, plan.includedItemIds)
+  const [plan, { activeUnitId }] = await Promise.all([
+    getSubscriptionPlanById(orgId, planId),
+    resolveActiveUnit(ctx.membership),
+  ])
+  if (!plan || plan.unitId !== activeUnitId) notFound()
+  const masterData = await loadPlanMasterData(orgId, plan.unitId)
   return { locked: false, plan, ...masterData }
 }

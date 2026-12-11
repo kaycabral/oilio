@@ -12,7 +12,7 @@ test.describe('Landing pública — catálogo por unidade', () => {
         durationMinutes: 30,
         priceCents: 6500,
         publicVisible: true,
-        unitIds: [org.unitIds[0]!],
+        unitId: org.unitIds[0],
       })
 
       const booking = new PublicBookingPage(page, orgSlug(org.orgId))
@@ -33,13 +33,13 @@ test.describe('Landing pública — catálogo por unidade', () => {
         name: 'Corte Centro',
         priceCents: 5000,
         publicVisible: true,
-        unitIds: [unitA],
+        unitId: unitA,
       })
       await seedService(org.orgId, {
         name: 'Corte Filial',
         priceCents: 7500,
         publicVisible: true,
-        unitIds: [unitB],
+        unitId: unitB,
       })
 
       const slug = orgSlug(org.orgId)
@@ -70,7 +70,7 @@ test.describe('Landing pública — catálogo por unidade', () => {
         priceCents: 99999,
         publicVisible: true,
         priceVisibility: 'on_request',
-        unitIds: [org.unitIds[0]!],
+        unitId: org.unitIds[0],
       })
 
       const booking = new PublicBookingPage(page, orgSlug(org.orgId))
@@ -95,13 +95,13 @@ test.describe('Landing pública — catálogo por unidade', () => {
         name: 'Corte Pro-A',
         priceCents: 5000,
         publicVisible: true,
-        unitIds: [unitA],
+        unitId: unitA,
       })
       await seedService(org.orgId, {
         name: 'Corte Pro-Outro',
         priceCents: 6000,
         publicVisible: true,
-        unitIds: [unitA],
+        unitId: unitA,
       })
 
       await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [svcA])

@@ -52,7 +52,7 @@ test.describe(
         name: `Corte ${ts}`,
         priceCents: 4500,
         durationMinutes: 30,
-        unitIds: [unitId],
+        unitId: unitId,
         publicVisible: true,
       })
       await seedCatalogItem(org.orgId, {
@@ -60,7 +60,7 @@ test.describe(
         name: `Sobrancelha ${ts}`,
         priceCents: 2000,
         durationMinutes: 15,
-        unitIds: [unitId],
+        unitId: unitId,
         publicVisible: true,
       })
 
@@ -93,7 +93,7 @@ test.describe(
         name: `Corte ${ts}`,
         priceCents: 4500,
         durationMinutes: 30,
-        unitIds: [unitId],
+        unitId: unitId,
       })
       const customerId = await seedCustomer(org.orgId, { name: `Cliente ${ts}` })
       const subId = await seedSubscription(org.orgId, customerId, {
@@ -143,7 +143,7 @@ test.describe(
         name: `Corte ${ts}`,
         priceCents: 4500,
         durationMinutes: 30,
-        unitIds: [unitId],
+        unitId: unitId,
         publicVisible: true,
       })
       const customerId = await seedCustomer(org.orgId, { name: `Assinante ${ts}`, userId: org.uid })

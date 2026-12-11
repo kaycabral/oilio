@@ -1,7 +1,7 @@
 'use server'
 
 import {
-  resolveCatalogItemForUnit,
+  catalogItemTerms,
   unitAllowsRetroactiveAppointments,
   unitCancellationPolicySnapshot,
   type Appointment,
@@ -230,7 +230,7 @@ export async function updateAppointment(
   }
 
   const [item, memberOperation] = await Promise.all([
-    loadActiveCatalogService(r.ctx.membership.orgId, parsed.serviceId),
+    loadActiveCatalogService(r.ctx.membership.orgId, parsed.serviceId, parsed.unitId),
     loadApprovedMemberOperation(r.ctx.membership.orgId, parsed.memberOperationId),
   ])
   if (typeof item === 'string') return { ok: false, error: item }
@@ -246,7 +246,7 @@ export async function updateAppointment(
     return { ok: false, error: `${memberOperation.name} não faz este serviço` }
   }
 
-  const resolved = resolveCatalogItemForUnit(item, parsed.unitId)
+  const resolved = catalogItemTerms(item)
   const { serviceOrUnitChanged, effectiveDurationMinutes } = decideSnapshotRefresh({
     parsed,
     previous,
@@ -299,14 +299,14 @@ export async function createAppointment(formData: FormData): Promise<Appointment
   if (!unit) return { ok: false, error: 'Unidade não encontrada' }
 
   const [item, memberOperation] = await Promise.all([
-    loadActiveCatalogService(r.ctx.membership.orgId, parsed.serviceId),
+    loadActiveCatalogService(r.ctx.membership.orgId, parsed.serviceId, parsed.unitId),
     loadApprovedMemberOperation(r.ctx.membership.orgId, parsed.memberOperationId),
   ])
   if (typeof item === 'string') return { ok: false, error: item }
   const bookableError = resolveBookableError(r.ctx.membership, memberOperation)
   if (bookableError) return bookableError
 
-  const resolved = resolveCatalogItemForUnit(item, parsed.unitId)
+  const resolved = catalogItemTerms(item)
 
   const duration = resolveAppointmentDuration(parsed, resolved.durationMinutes)
   if (typeof duration === 'string') return { ok: false, error: duration }

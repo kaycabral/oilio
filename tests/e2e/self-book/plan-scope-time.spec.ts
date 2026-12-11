@@ -25,7 +25,7 @@ test.describe(
         name: 'Corte Tempo',
         durationMinutes: 30,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
       await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 

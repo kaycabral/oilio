@@ -33,8 +33,8 @@ INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUE
   ('org', 'cust', 'client', now(), now());
 
 SELECT pg_temp.add_unit('org', 'u1');
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_ids, public_visible, duration_minutes, required_resources, created_at, updated_at) VALUES
-  ('org', 'svc', 'service', 'Corte', 5000, 'visible', true, '["u1"]', true, 30, '[]', now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_id, public_visible, duration_minutes, required_resources, created_at, updated_at) VALUES
+  ('org', 'svc', 'service', 'Corte', 5000, 'visible', true, 'u1', true, 30, '[]', now(), now());
 INSERT INTO public.member_operations (org_id, id, user_id, member_id, unit_ids, catalog_service_ids, created_at, updated_at) VALUES
   ('org', 'mo', 'owner', 'org_owner', '["u1"]', '["svc"]', now(), now());
 

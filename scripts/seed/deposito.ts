@@ -310,7 +310,7 @@ export async function seedDeposito(): Promise<void> {
         priceCents: p.priceCents,
         unitStock: { [UNIT_ID]: p.stock },
         measureUnit: p.measureUnit,
-        unitIds: [UNIT_ID],
+        unitId: UNIT_ID,
         ncm: NCM[p.id] ?? null,
       }),
       OWNER.uid,

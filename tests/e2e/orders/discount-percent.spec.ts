@@ -18,12 +18,12 @@ test.describe('Desconto em percentual no total da venda (#225)', () => {
     await seedProduct(org.orgId, {
       name: 'Cimento CP-II',
       priceCents: 4000,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     await seedProduct(org.orgId, {
       name: 'Cal hidratada',
       priceCents: 1000,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
 
     await authedPage.goto('/orders/new')
@@ -70,7 +70,7 @@ test.describe('Desconto em percentual no total da venda (#225)', () => {
   })
 
   test('percentual acima de 100 mostra erro e bloqueia o salvar', async ({ org, authedPage }) => {
-    await seedProduct(org.orgId, { name: 'Brita 1', priceCents: 5000, unitIds: [org.unitIds[0]!] })
+    await seedProduct(org.orgId, { name: 'Brita 1', priceCents: 5000, unitId: org.unitIds[0] })
     await authedPage.goto('/orders/new')
     await addCatalogItemToOrder(authedPage, 'Brita 1')
     await authedPage.getByRole('radio', { name: '%' }).click()

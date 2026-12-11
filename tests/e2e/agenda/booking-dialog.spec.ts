@@ -29,7 +29,7 @@ test.describe('Agenda — diálogo de novo agendamento', () => {
       name: 'Corte',
       durationMinutes: 30,
       priceCents: 5000,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     await seedLoginableMemberOperation(org.orgId, {
       unitIds: [org.unitIds[0]!],

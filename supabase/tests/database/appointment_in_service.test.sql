@@ -21,8 +21,8 @@ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, pe
   ('org-s', 'org-s_pro-s', 'pro-s', 'member_operator', 'active', now(), '{}', now());
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, created_at, updated_at) VALUES
   ('org-s', 'unit-s', 'Unit S', 'unit-s', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now());
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, commission, unit_ids, unit_overrides, public_visible, created_at, updated_at) VALUES
-  ('org-s', 'svc-s', 'service', 'Corte', 5000, 'visible', true, 30, '{"kind":"percent","value":40}', '["unit-s"]', '{}', false, now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, commission, unit_id, public_visible, created_at, updated_at) VALUES
+  ('org-s', 'svc-s', 'service', 'Corte', 5000, 'visible', true, 30, '{"kind":"percent","value":40}', 'unit-s', false, now(), now());
 INSERT INTO public.member_operations (org_id, id, user_id, member_id, unit_ids, catalog_service_ids, created_at, updated_at) VALUES
   ('org-s', 'mo-s', 'pro-s', 'org-s_pro-s', '["unit-s"]', '["svc-s"]', now(), now());
 INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES

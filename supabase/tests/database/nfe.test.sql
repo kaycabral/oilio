@@ -20,8 +20,8 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
    '{"postalCode":"69005000","state":"AM","city":"Manaus","neighborhood":"Centro","street":"Rua A","number":"1","complement":null}',
    '{}', '{"taxId":"11222333000181","companyProfile":{"taxRegime":"simples_nacional"}}', now(), now());
 INSERT INTO public.unit_billing_holds (org_id, unit_id) VALUES ('org', 'unit-a');
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_ids, public_visible, sku, unit_stock, measure_unit, ncm, created_at, updated_at) VALUES
-  ('org', 'pomada', 'product', 'Pomada', 3000, 'visible', true, '["unit-a"]', false, 'POM', '{}', 'un', '33059000', now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_id, public_visible, sku, unit_stock, measure_unit, ncm, created_at, updated_at) VALUES
+  ('org', 'pomada', 'product', 'Pomada', 3000, 'visible', true, 'unit-a', false, 'POM', '{}', 'un', '33059000', now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_method, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
   ('org', 'ord-1', 'unit-a', 'closed', now(), 'pix', 0, 3000, 3000,
    '[{"id":"i1","kind":"product","refId":"pomada","name":"Pomada","quantity":1,"unitPriceCents":3000}]', now(), now());

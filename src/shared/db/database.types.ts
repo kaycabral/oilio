@@ -137,48 +137,16 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
-                },"catalog_item_units": {
-                  Row: {
-                    "catalog_item_id": string,"org_id": string,"unit_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "catalog_item_id": string,"org_id": string,"unit_id": string
-                  }
-                  Update: {
-                    "catalog_item_id"?: string,"org_id"?: string,"unit_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "catalog_item_units_catalog_item_id_fk"
-      columns: ["org_id","catalog_item_id"]
-isOneToOne: false
-      referencedRelation: "catalog_items"
-      referencedColumns: ["org_id","id"]
-    },{
-      foreignKeyName: "catalog_item_units_org_id_fk"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["org_id"]
-    },{
-      foreignKeyName: "catalog_item_units_unit_id_fk"
-      columns: ["org_id","unit_id"]
-isOneToOne: false
-      referencedRelation: "units"
-      referencedColumns: ["org_id","id"]
-    }
-                  ]
                 },"catalog_items": {
                   Row: {
-                    "active": boolean,"archived_at": string | null,"category_id": string | null,"cest": string | null,"commission": Json | null,"created_at": string,"duration_minutes": number | null,"fiscal": Json | null,"gtin14": string | null,"id": string,"kind": string,"measure_unit": string,"name": string,"ncm": string | null,"org_id": string,"price_cents": number,"price_visibility": string,"public_visible": boolean,"required_resources": Json | null,"sku": string | null,"unit_ids": NonNullable<Json>,"unit_overrides": Json | null,"unit_stock": NonNullable<Json>,"updated_at": string
+                    "active": boolean,"archived_at": string | null,"category_id": string | null,"cest": string | null,"commission": Json | null,"created_at": string,"duration_minutes": number | null,"fiscal": Json | null,"gtin14": string | null,"id": string,"kind": string,"measure_unit": string,"name": string,"ncm": string | null,"org_id": string,"price_cents": number,"price_visibility": string,"public_visible": boolean,"required_resources": Json | null,"sku": string | null,"unit_id": string,"unit_stock": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active": boolean,"archived_at"?: string | null,"category_id"?: string | null,"cest"?: string | null,"commission"?: Json | null,"created_at": string,"duration_minutes"?: number | null,"fiscal"?: Json | null,"gtin14"?: string | null,"id": string,"kind": string,"measure_unit"?: string,"name": string,"ncm"?: string | null,"org_id": string,"price_cents": number,"price_visibility": string,"public_visible": boolean,"required_resources"?: Json | null,"sku"?: string | null,"unit_ids": NonNullable<Json>,"unit_overrides"?: Json | null,"unit_stock"?: NonNullable<Json>,"updated_at": string
+                    "active": boolean,"archived_at"?: string | null,"category_id"?: string | null,"cest"?: string | null,"commission"?: Json | null,"created_at": string,"duration_minutes"?: number | null,"fiscal"?: Json | null,"gtin14"?: string | null,"id": string,"kind": string,"measure_unit"?: string,"name": string,"ncm"?: string | null,"org_id": string,"price_cents": number,"price_visibility": string,"public_visible": boolean,"required_resources"?: Json | null,"sku"?: string | null,"unit_id": string,"unit_stock"?: NonNullable<Json>,"updated_at": string
                   }
                   Update: {
-                    "active"?: boolean,"archived_at"?: string | null,"category_id"?: string | null,"cest"?: string | null,"commission"?: Json | null,"created_at"?: string,"duration_minutes"?: number | null,"fiscal"?: Json | null,"gtin14"?: string | null,"id"?: string,"kind"?: string,"measure_unit"?: string,"name"?: string,"ncm"?: string | null,"org_id"?: string,"price_cents"?: number,"price_visibility"?: string,"public_visible"?: boolean,"required_resources"?: Json | null,"sku"?: string | null,"unit_ids"?: NonNullable<Json>,"unit_overrides"?: Json | null,"unit_stock"?: NonNullable<Json>,"updated_at"?: string
+                    "active"?: boolean,"archived_at"?: string | null,"category_id"?: string | null,"cest"?: string | null,"commission"?: Json | null,"created_at"?: string,"duration_minutes"?: number | null,"fiscal"?: Json | null,"gtin14"?: string | null,"id"?: string,"kind"?: string,"measure_unit"?: string,"name"?: string,"ncm"?: string | null,"org_id"?: string,"price_cents"?: number,"price_visibility"?: string,"public_visible"?: boolean,"required_resources"?: Json | null,"sku"?: string | null,"unit_id"?: string,"unit_stock"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -186,6 +154,12 @@ isOneToOne: false
       columns: ["org_id","category_id"]
 isOneToOne: false
       referencedRelation: "categories"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "catalog_items_unit_fk"
+      columns: ["org_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
       referencedColumns: ["org_id","id"]
     }
                   ]
@@ -1055,38 +1029,6 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
-                },"plan_unit_allowlist": {
-                  Row: {
-                    "org_id": string,"plan_id": string,"unit_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "org_id": string,"plan_id": string,"unit_id": string
-                  }
-                  Update: {
-                    "org_id"?: string,"plan_id"?: string,"unit_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "plan_unit_allowlist_org_id_fk"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["org_id"]
-    },{
-      foreignKeyName: "plan_unit_allowlist_plan_id_fk"
-      columns: ["org_id","plan_id"]
-isOneToOne: false
-      referencedRelation: "subscription_plans"
-      referencedColumns: ["org_id","id"]
-    },{
-      foreignKeyName: "plan_unit_allowlist_unit_id_fk"
-      columns: ["org_id","unit_id"]
-isOneToOne: false
-      referencedRelation: "units"
-      referencedColumns: ["org_id","id"]
-    }
-                  ]
                 },"product_enrichment_queue": {
                   Row: {
                     "attempts": number,"gtin14": string,"next_attempt_at": string,"requested_at": string
@@ -1165,14 +1107,14 @@ isOneToOne: false
                   ]
                 },"subscription_plans": {
                   Row: {
-                    "active": boolean,"allowed_time_scope": Json | null,"archived_at": string | null,"billing_cycle": string,"booking_limits": Json | null,"created_at": string,"description": string | null,"id": string,"included_category_ids": NonNullable<Json>,"included_item_ids": NonNullable<Json>,"name": string,"org_id": string,"price_cents": number,"unit_allowlist": Json | null,"updated_at": string,"usage_limit": NonNullable<Json>,"usage_limit_kind": string
+                    "active": boolean,"allowed_time_scope": Json | null,"archived_at": string | null,"billing_cycle": string,"booking_limits": Json | null,"created_at": string,"description": string | null,"id": string,"included_category_ids": NonNullable<Json>,"included_item_ids": NonNullable<Json>,"name": string,"org_id": string,"price_cents": number,"unit_id": string,"updated_at": string,"usage_limit": NonNullable<Json>,"usage_limit_kind": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active": boolean,"allowed_time_scope"?: Json | null,"archived_at"?: string | null,"billing_cycle": string,"booking_limits"?: Json | null,"created_at": string,"description"?: string | null,"id": string,"included_category_ids": NonNullable<Json>,"included_item_ids": NonNullable<Json>,"name": string,"org_id": string,"price_cents": number,"unit_allowlist"?: Json | null,"updated_at": string,"usage_limit": NonNullable<Json>,"usage_limit_kind": string
+                    "active": boolean,"allowed_time_scope"?: Json | null,"archived_at"?: string | null,"billing_cycle": string,"booking_limits"?: Json | null,"created_at": string,"description"?: string | null,"id": string,"included_category_ids": NonNullable<Json>,"included_item_ids": NonNullable<Json>,"name": string,"org_id": string,"price_cents": number,"unit_id": string,"updated_at": string,"usage_limit": NonNullable<Json>,"usage_limit_kind": string
                   }
                   Update: {
-                    "active"?: boolean,"allowed_time_scope"?: Json | null,"archived_at"?: string | null,"billing_cycle"?: string,"booking_limits"?: Json | null,"created_at"?: string,"description"?: string | null,"id"?: string,"included_category_ids"?: NonNullable<Json>,"included_item_ids"?: NonNullable<Json>,"name"?: string,"org_id"?: string,"price_cents"?: number,"unit_allowlist"?: Json | null,"updated_at"?: string,"usage_limit"?: NonNullable<Json>,"usage_limit_kind"?: string
+                    "active"?: boolean,"allowed_time_scope"?: Json | null,"archived_at"?: string | null,"billing_cycle"?: string,"booking_limits"?: Json | null,"created_at"?: string,"description"?: string | null,"id"?: string,"included_category_ids"?: NonNullable<Json>,"included_item_ids"?: NonNullable<Json>,"name"?: string,"org_id"?: string,"price_cents"?: number,"unit_id"?: string,"updated_at"?: string,"usage_limit"?: NonNullable<Json>,"usage_limit_kind"?: string
                   }
                   Relationships: [
                     {
@@ -1181,6 +1123,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["org_id"]
+    },{
+      foreignKeyName: "subscription_plans_unit_fk"
+      columns: ["org_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["org_id","id"]
     }
                   ]
                 },"subscriptions": {

@@ -151,7 +151,7 @@ async function WizardBookPageContent({ params, searchParams }: PageProps) {
 
       {scope ? (
         <PlanCoverageBanner
-          unitAllowlist={scope.unitAllowlist}
+          subscribedUnitIds={scope.subscribedUnitIds}
           allowedTimeScope={scope.allowedTimeScope}
           bookingLimits={scope.bookingLimits}
           units={bundle.units}

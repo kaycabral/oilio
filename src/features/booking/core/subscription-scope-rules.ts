@@ -1,7 +1,7 @@
 import { type AllowedTimeScope, isInstantWithinTimeScope } from '@/domain'
 
 export type SubscriptionScopeView = {
-  unitAllowlist: Set<string> | null
+  subscribedUnitIds: Set<string> | null
   includedCategoryIds: Set<string> | null
   allowedTimeScope: AllowedTimeScope | null
 }
@@ -10,7 +10,7 @@ export type ScopeBlocked = {
   ok: false
   error: string
   rule:
-    | 'unitAllowlist'
+    | 'subscribedUnit'
     | 'allowedTimeScope'
     | 'includedCategoryIds'
     | 'maxPerDay'
@@ -18,14 +18,14 @@ export type ScopeBlocked = {
     | 'requireCompleteBeforeNext'
 }
 
-export function checkUnitAllowlist(
-  scope: Pick<SubscriptionScopeView, 'unitAllowlist'>,
+export function checkSubscribedUnit(
+  scope: Pick<SubscriptionScopeView, 'subscribedUnitIds'>,
   unitId: string,
 ): ScopeBlocked | null {
-  if (scope.unitAllowlist && !scope.unitAllowlist.has(unitId)) {
+  if (scope.subscribedUnitIds && !scope.subscribedUnitIds.has(unitId)) {
     return {
       ok: false,
-      rule: 'unitAllowlist',
+      rule: 'subscribedUnit',
       error: 'Unidade fora das permitidas pelo plano do cliente.',
     }
   }

@@ -26,7 +26,7 @@ test.describe('Publish self-booking — happy path (#988)', { tag: '@critical' }
       name: 'Corte Publicado',
       priceCents: 5000,
       publicVisible: true,
-      unitIds: [unitId],
+      unitId: unitId,
     })
     await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 

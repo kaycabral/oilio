@@ -27,7 +27,6 @@ export const SubscriptionPlanSnapshot = z.object({
   includedItemIds: z.array(z.string()),
   includedCategoryIds: z.array(z.string()),
   usageLimit: UsageLimit,
-  unitAllowlist: z.array(z.string()).optional(),
   allowedTimeScope: AllowedTimeScope.optional(),
   bookingLimits: BookingLimits.optional(),
 })

@@ -4,11 +4,7 @@ import type { Category } from '@/domain/types/category'
 import type { Notification } from '@/domain/types/notification'
 import type { Tables } from '@/shared/db/database.types'
 import { agendaBlockFromRow, agendaBlockToRow } from '@/shared/db/mappers/agenda-block'
-import {
-  catalogItemFromRow,
-  catalogItemToRow,
-  catalogItemUnitRows,
-} from '@/shared/db/mappers/catalog-item'
+import { catalogItemFromRow, catalogItemToRow } from '@/shared/db/mappers/catalog-item'
 import { categoryFromRow, categoryToRow } from '@/shared/db/mappers/category'
 import { notificationFromRow, notificationToRow } from '@/shared/db/mappers/notification'
 import { describe, expect, it } from 'vitest'
@@ -44,8 +40,7 @@ describe('catalog item mapper', () => {
     categoryId: 'cat-1',
     priceCents: 5000,
     commission: { kind: 'percentage', value: 50 },
-    unitIds: ['u1'],
-    unitOverrides: null,
+    unitId: 'u1',
     publicVisible: true,
     priceVisibility: 'visible',
     active: true,
@@ -63,8 +58,7 @@ describe('catalog item mapper', () => {
     categoryId: null,
     priceCents: 3000,
     commission: null,
-    unitIds: ['u1', 'u2'],
-    unitOverrides: null,
+    unitId: 'u1',
     publicVisible: false,
     priceVisibility: 'visible',
     active: true,
@@ -88,7 +82,6 @@ describe('catalog item mapper', () => {
       sku: null,
       unit_stock: {},
       measure_unit: 'un',
-      unit_overrides: null,
       ...catalogItemToRow(item),
       ncm: null,
       cest: null,
@@ -104,10 +97,6 @@ describe('catalog item mapper', () => {
   it('round-trips a product and blanks the service columns', () => {
     expect(catalogItemToRow(product).duration_minutes).toBeNull()
     expect(catalogItemFromRow(row(product))).toEqual(product)
-  })
-
-  it('builds one join row per unit', () => {
-    expect(catalogItemUnitRows(product).map((r) => r.unit_id)).toEqual(['u1', 'u2'])
   })
 })
 

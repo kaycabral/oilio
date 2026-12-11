@@ -50,14 +50,12 @@ test.describe('Landing pública — branding + catálogo + agendamento', () => {
           durationMinutes: 30,
           priceCents: 6500,
           publicVisible: true,
-          unitIds: org.unitIds,
         })
         await seedService(org.orgId, {
           name: 'Serviço Interno',
           durationMinutes: 30,
           priceCents: 4500,
           publicVisible: false,
-          unitIds: org.unitIds,
         })
         await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 

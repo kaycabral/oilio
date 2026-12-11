@@ -19,6 +19,7 @@ function buildPlan(overrides: Partial<SubscriptionPlan> = {}): WithCanDelete<Sub
   return {
     id: 'plan-1',
     orgId: 'org-1',
+    unitId: 'unit-1',
     name: 'Plano Ouro',
     description: null,
     active: true,

@@ -27,7 +27,6 @@ import {
   subscriptionPlanIncludedCategoryRows,
   subscriptionPlanIncludedItemRows,
   subscriptionPlanToRow,
-  subscriptionPlanUnitAllowlistRows,
 } from '@/shared/db/mappers/subscription-plan'
 import { describe, expect, it } from 'vitest'
 
@@ -386,6 +385,7 @@ describe('subscription-plan mapper', () => {
   const plan: SubscriptionPlan = {
     id: 'plan-1',
     orgId: 'org-1',
+    unitId: 'unit-1',
     name: 'Mensal',
     description: null,
     priceCents: 9900,
@@ -393,7 +393,6 @@ describe('subscription-plan mapper', () => {
     includedItemIds: ['item-1', 'item-2'],
     includedCategoryIds: ['cat-1'],
     usageLimit: { kind: 'unlimited' },
-    unitAllowlist: ['unit-1'],
     active: true,
     archivedAt: null,
     createdAt: '2026-06-01T00:00:00.000Z',
@@ -413,7 +412,7 @@ describe('subscription-plan mapper', () => {
     name: '',
     org_id: '',
     price_cents: 0,
-    unit_allowlist: null,
+    unit_id: '',
     updated_at: '',
     usage_limit: {},
     usage_limit_kind: '',
@@ -433,10 +432,6 @@ describe('subscription-plan mapper', () => {
     expect(subscriptionPlanIncludedCategoryRows(plan)).toEqual([
       { org_id: 'org-1', plan_id: 'plan-1', category_id: 'cat-1' },
     ])
-    expect(subscriptionPlanUnitAllowlistRows(plan)).toEqual([
-      { org_id: 'org-1', plan_id: 'plan-1', unit_id: 'unit-1' },
-    ])
-    expect(subscriptionPlanUnitAllowlistRows({ ...plan, unitAllowlist: null })).toEqual([])
   })
 })
 

@@ -42,7 +42,7 @@ test.describe('Profissional — escopo dos próprios dados (brief 0075)', () => 
     const serviceId = await seedService(org.orgId, {
       name: 'Corte Own-Scope',
       publicVisible: true,
-      unitIds: [unitId],
+      unitId: unitId,
     })
     const me = await seedLoginableMemberOperation(org.orgId, {
       unitIds: [unitId],
@@ -134,7 +134,7 @@ test.describe('Profissional — escopo dos próprios dados (brief 0075)', () => 
     const serviceId = await seedService(org.orgId, {
       name: 'Corte Picker',
       publicVisible: true,
-      unitIds: [unitId],
+      unitId: unitId,
     })
     const me = await seedLoginableMemberOperation(org.orgId, {
       unitIds: [unitId],
@@ -166,7 +166,7 @@ test.describe('Profissional — escopo dos próprios dados (brief 0075)', () => 
     const serviceId = await seedService(org.orgId, {
       name: 'Corte Balcão',
       publicVisible: true,
-      unitIds: [unitId],
+      unitId: unitId,
     })
     const me = await seedLoginableMemberOperation(org.orgId, {
       unitIds: [unitId],

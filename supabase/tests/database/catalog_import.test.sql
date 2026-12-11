@@ -3,7 +3,7 @@
 -- created items land in the import's unit with the chosen branch's stock,
 -- linking never changes the org's item, and the Free limit leaves the rest out.
 BEGIN;
-SELECT plan(19);
+SELECT plan(18);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -18,8 +18,8 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
    '{"postalCode":"1","state":"SP","city":"SP","neighborhood":"C","street":"R"}', '{}', '{}', now(), now());
 INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at) VALUES
   ('org', 'cat-own', 'Barba', true, now(), now());
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, unit_ids, public_visible, created_at, updated_at) VALUES
-  ('org', 'svc-own', 'service', 'Barba completa', 4000, 'visible', true, 30, '["unit-a"]', true, now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, unit_id, public_visible, created_at, updated_at) VALUES
+  ('org', 'svc-own', 'service', 'Barba completa', 4000, 'visible', true, 30, 'unit-a', true, now(), now());
 
 CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated', 'app_metadata', json_build_object('oilio_uid', uid))::text, true);
@@ -72,12 +72,10 @@ SELECT is((SELECT count(*)::int FROM public.categories WHERE org_id = 'org'), 2,
   'only the category chosen to be created is created');
 SELECT is((SELECT c.name FROM public.catalog_items i JOIN public.categories c ON c.id = i.category_id
   WHERE i.org_id = 'org' AND i.name = 'Corte'), 'Cabelo', 'a created service goes into its created category');
-SELECT results_eq($$SELECT duration_minutes, price_cents, unit_ids FROM public.catalog_items WHERE name = 'Corte'$$,
-  $$VALUES (40::bigint, 4500::bigint, '["unit-a"]'::jsonb)$$, 'a created service keeps duration and price, in the import unit');
+SELECT results_eq($$SELECT duration_minutes, price_cents, unit_id FROM public.catalog_items WHERE name = 'Corte'$$,
+  $$VALUES (40::bigint, 4500::bigint, 'unit-a'::text)$$, 'a created service keeps duration and price, in the import unit');
 SELECT is((SELECT required_resources FROM public.catalog_items WHERE name = 'Corte'), '[]'::jsonb,
   'a created service has the shape the app reads');
-SELECT is((SELECT count(*)::int FROM public.catalog_item_units u JOIN public.catalog_items i ON i.id = u.catalog_item_id
-  WHERE i.name = 'Corte' AND u.unit_id = 'unit-a'), 1, 'the created item is offered in the unit');
 SELECT results_eq($$SELECT name, price_cents FROM public.catalog_items WHERE id = 'svc-own'$$,
   $$VALUES ('Barba completa'::text, 4000::bigint)$$, 'linking never changes the org item');
 SELECT is((SELECT count(*)::int FROM public.catalog_items WHERE name = 'Pezinho'), 0, 'a left-out item is not created');

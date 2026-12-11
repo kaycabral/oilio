@@ -25,7 +25,7 @@ test.describe('brief 0077 — Feature-level DoD', { tag: '@critical' }, () => {
       name: 'Corte Anon',
       durationMinutes: 30,
       publicVisible: true,
-      unitIds: [unitId],
+      unitId: unitId,
     })
     await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 
@@ -86,7 +86,7 @@ test.describe('brief 0077 — Feature-level DoD', { tag: '@critical' }, () => {
       name: 'Corte Incompleto',
       durationMinutes: 30,
       publicVisible: true,
-      unitIds: [unitId],
+      unitId: unitId,
     })
     await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 

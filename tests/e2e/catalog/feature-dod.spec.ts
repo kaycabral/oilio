@@ -121,7 +121,6 @@ test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () =>
       priceCents: 5000,
       publicVisible: true,
       commission: { kind: 'percentage', value: 50 },
-      unitIds: org.unitIds,
     })
     await seedProduct(org.orgId, { name: 'Pomada Cons', priceCents: 3000 })
     expect((await readCatalogItem(org.orgId, serviceId))?.kind).toBe('service')

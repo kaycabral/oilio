@@ -1,6 +1,6 @@
 'use server'
 
-import { stockUnitFor, withStockAt } from '@/domain'
+import { withStockAt } from '@/domain'
 import { insertCatalogItem, toCatalogItem } from '@/features/catalog/adapters/catalog-item-write'
 import { parseScanInput, placeholderName, type ScanResult } from '@/features/catalog/core/scan'
 import { assertFreeQuota } from '@/shared/billing/free-quota'
@@ -12,7 +12,6 @@ import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { requireCan } from '@/shared/org/membership'
-import { listUnitIds } from '@/shared/org/unit-read'
 import { knownProduct, requestProductEnrichment } from '@/shared/product/product-enrichment'
 import { logger } from '@cbrl/log'
 import { revalidatePath } from 'next/cache'
@@ -44,11 +43,15 @@ export async function scanProductAction(
   try {
     const db = await sessionDb()
     const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
+    if (activeUnitId === null) {
+      return fail('Cadastre ao menos uma unidade antes de escanear produtos.')
+    }
     const existing = must(
       await db
         .from('catalog_items')
-        .select('id, name, unit_stock, unit_ids')
+        .select('id, name, unit_stock')
         .eq('org_id', orgId)
+        .eq('unit_id', activeUnitId)
         .eq('kind', 'product')
         .eq('gtin14', gtin14)
         .limit(1),
@@ -56,13 +59,12 @@ export async function scanProductAction(
 
     if (existing !== undefined) {
       const unitStock = UnitStock.parse(existing.unit_stock)
-      const stockUnitId = stockUnitFor(UnitIds.parse(existing.unit_ids), activeUnitId)
-      const stock = (unitStock[stockUnitId] ?? 0) + quantity
+      const stock = (unitStock[activeUnitId] ?? 0) + quantity
       must(
         await db
           .from('catalog_items')
           .update({
-            unit_stock: withStockAt(unitStock, stockUnitId, stock),
+            unit_stock: withStockAt(unitStock, activeUnitId, stock),
             ...(priceCents === null ? {} : { price_cents: priceCents, active: true }),
             updated_at: new Date().toISOString(),
           })
@@ -84,9 +86,6 @@ export async function scanProductAction(
 
     const quotaError = await assertFreeQuota(orgId, 'catalogItems')
     if (quotaError) return fail(quotaError)
-    const unitIds = activeUnitId !== null ? [activeUnitId] : await listUnitIds(orgId)
-    if (unitIds.length === 0)
-      return fail('Cadastre ao menos uma unidade antes de escanear produtos.')
 
     const known = await knownProduct(gtin14)
     const name = known?.name ?? placeholderName(gtin14)
@@ -100,13 +99,12 @@ export async function scanProductAction(
         categoryId: null,
         priceCents: priceCents ?? 0,
         commission: null,
-        unitIds,
-        unitOverrides: null,
+        unitId: activeUnitId,
         publicVisible: false,
         priceVisibility: 'visible',
         active: priceCents !== null,
         sku: null,
-        unitStock: { [stockUnitFor(unitIds, activeUnitId)]: quantity },
+        unitStock: { [activeUnitId]: quantity },
         measureUnit: 'un',
         gtin14,
         archivedAt: null,
@@ -133,7 +131,6 @@ export async function scanProductAction(
 }
 
 const UnitStock = z.record(z.string(), z.number())
-const UnitIds = z.array(z.string())
 
 const GTIN14 = /^[0-9]{14}$/
 const MAX_REFRESH = 50
@@ -178,26 +175,27 @@ async function updateScannedItem(
   try {
     const db = await sessionDb()
     const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
+    if (activeUnitId === null) return { ok: false, error: 'Item não encontrado' }
     const item = must(
       await db
         .from('catalog_items')
-        .select('id, name, unit_stock, unit_ids')
+        .select('id, name, unit_stock')
         .eq('org_id', orgId)
+        .eq('unit_id', activeUnitId)
         .eq('kind', 'product')
         .eq('gtin14', gtin14)
         .limit(1),
     )[0]
     if (item === undefined) return { ok: false, error: 'Item não encontrado' }
     const unitStock = UnitStock.parse(item.unit_stock)
-    const stockUnitId = stockUnitFor(UnitIds.parse(item.unit_ids), activeUnitId)
-    const next = change({ name: item.name, stock: unitStock[stockUnitId] ?? 0 })
+    const next = change({ name: item.name, stock: unitStock[activeUnitId] ?? 0 })
     if (typeof next === 'string') return { ok: false, error: next }
     must(
       await db
         .from('catalog_items')
         .update({
           name: next.name,
-          unit_stock: withStockAt(unitStock, stockUnitId, next.stock),
+          unit_stock: withStockAt(unitStock, activeUnitId, next.stock),
           updated_at: new Date().toISOString(),
         })
         .eq('org_id', orgId)

@@ -103,7 +103,6 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
       name,
       categoryId: null,
       commission: null,
-      unitIds: org.unitIds,
     })
 
     await authedPage.goto(`/catalog/${id}`)
@@ -129,7 +128,6 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
       name,
       categoryId: null,
       commission: null,
-      unitIds: org.unitIds,
     })
 
     await authedPage.goto('/catalog')

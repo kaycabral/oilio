@@ -45,7 +45,7 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       await seedService(org.orgId, {
         name: 'Corte Detalhe',
         publicVisible: true,
-        unitIds: [org.unitIds[0]!],
+        unitId: org.unitIds[0],
       })
 
       const pros = new MemberOperationsPage(authedPage)

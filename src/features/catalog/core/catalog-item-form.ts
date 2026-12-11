@@ -1,12 +1,7 @@
-import type {
-  CatalogItem,
-  CatalogItemKind,
-  CatalogItemUnitOverride,
-  CommissionRule,
-} from '@/domain'
+import type { CatalogItem, CatalogItemKind, CommissionRule } from '@/domain'
 import type { NameSearchResult, ProductMeasures } from '@/product'
 
-import { formCents, formString, parseCentsInput } from '@/shared/form-data'
+import { formCents, formString } from '@/shared/form-data'
 
 export function parseCommissionFromForm(
   kindField: string,
@@ -24,51 +19,6 @@ export function parseCommissionFromForm(
   const raw = Number(formString(formData, valueField).replace(',', '.'))
   if (!Number.isFinite(raw) || raw < 0) return 'Valor de comissão inválido'
   return { kind, value: raw }
-}
-
-export function parseSingleUnitOverride(
-  formData: FormData,
-  unitId: string,
-): CatalogItemUnitOverride | string {
-  const o: CatalogItemUnitOverride = {}
-  const priceRaw = formString(formData, `override_${unitId}__priceCents`).trim()
-  if (priceRaw.length > 0) {
-    const v = parseCentsInput(priceRaw)
-    if (v === null) return `Preço da exceção inválido (unit ${unitId})`
-    o.priceCents = v
-  }
-  const durRaw = formString(formData, `override_${unitId}__durationMinutes`).trim()
-  if (durRaw.length > 0) {
-    const v = Number(durRaw)
-    if (!Number.isFinite(v) || v <= 0 || v > 24 * 60) {
-      return `Duração da exceção inválida (unit ${unitId})`
-    }
-    o.durationMinutes = Math.round(v)
-  }
-  const commissionKind = formString(formData, `override_${unitId}__commissionKind`)
-  if (commissionKind.length > 0 && commissionKind !== 'inherit') {
-    const c = parseCommissionFromForm(
-      `override_${unitId}__commissionKind`,
-      `override_${unitId}__commissionValue`,
-      formData,
-    )
-    if (typeof c === 'string') return `${c} (unit ${unitId})`
-    o.commission = c
-  }
-  return o
-}
-
-export function parseUnitOverrides(
-  formData: FormData,
-  unitIds: string[],
-): Record<string, CatalogItemUnitOverride> | null | string {
-  const out: Record<string, CatalogItemUnitOverride> = {}
-  for (const unitId of unitIds) {
-    const o = parseSingleUnitOverride(formData, unitId)
-    if (typeof o === 'string') return o
-    if (Object.keys(o).length > 0) out[unitId] = o
-  }
-  return Object.keys(out).length === 0 ? null : out
 }
 
 export function normalizeKindFilter(value: string | undefined): 'all' | CatalogItemKind {
@@ -191,12 +141,4 @@ export function codeNotice(state: CodeFormState): string | null {
   return state.reason === 'unavailable'
     ? 'Não foi possível consultar a base agora — você pode preencher os dados normalmente.'
     : 'Código não reconhecido — preencha os dados do produto normalmente.'
-}
-
-export function isOfferedInUnit(
-  item: Pick<CatalogItem, 'unitIds'>,
-  activeUnitId: string | null,
-): boolean {
-  if (activeUnitId === null) return true
-  return (item.unitIds ?? []).includes(activeUnitId)
 }

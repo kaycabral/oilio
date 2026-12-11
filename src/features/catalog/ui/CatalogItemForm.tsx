@@ -1,7 +1,7 @@
 'use client'
 
 import type { CatalogItem, CatalogItemKind, Category, MemberOperation, StoredUnit } from '@/domain'
-import { isCatalogProduct, isCatalogService, measureUnitOf, stockAt, stockUnitFor } from '@/domain'
+import { isCatalogProduct, isCatalogService, measureUnitOf, stockAt } from '@/domain'
 import { formatCents } from '@/features/catalog/core/catalog-item-format'
 import {
   CategoryPicker,
@@ -13,14 +13,9 @@ import {
   ResourcesOrSkuField,
   VisibilityFieldset,
 } from '@/features/catalog/ui/CatalogItemFields'
-import { UnitOverridesFieldset } from '@/features/catalog/ui/CatalogUnitOverrides'
 import { ProductFiscalFields } from '@/features/catalog/ui/ProductFiscalFields'
 import { ServiceFiscalFields } from '@/features/catalog/ui/ServiceFiscalFields'
 import { ServiceProfessionalsField } from '@/features/catalog/ui/ServiceProfessionalsField'
-import {
-  useCatalogUnitScope,
-  type CatalogUnitScope,
-} from '@/features/catalog/ui/use-catalog-unit-scope'
 import {
   useProductCodeAutofill,
   type ProductCodeAutofill,
@@ -29,7 +24,6 @@ import { useOrg } from '@/shared/org/org-context'
 import { useState } from 'react'
 
 export type CatalogItemFormState = {
-  scope: CatalogUnitScope
   autofill: ProductCodeAutofill
   selectedKind: CatalogItemKind
   changeKind: (next: CatalogItemKind) => void
@@ -44,8 +38,6 @@ export function useCatalogItemFormState(
   units: StoredUnit[],
   memberOperations: readonly MemberOperation[],
 ): CatalogItemFormState {
-  const { activeUnitId } = useOrg()
-  const scope = useCatalogUnitScope(item, units, activeUnitId)
   const autofill = useProductCodeAutofill()
   const [selectedKind, setSelectedKind] = useState<CatalogItemKind>(item?.kind ?? kind)
   const [professionals, setProfessionals] = useState<Set<string>>(
@@ -65,7 +57,6 @@ export function useCatalogItemFormState(
   }
 
   return {
-    scope,
     autofill,
     selectedKind,
     changeKind,
@@ -90,7 +81,7 @@ export function CatalogItemFormFields({
   memberOperations: readonly MemberOperation[]
   refresh: () => void
 }) {
-  const { scope, autofill, selectedKind } = state
+  const { autofill, selectedKind } = state
   const { activeUnitId } = useOrg()
   const isEdit = item != null
   const resolvedKind: CatalogItemKind = isEdit ? item.kind : selectedKind
@@ -124,9 +115,7 @@ export function CatalogItemFormFields({
       <PriceAndKindFields
         isService={isService}
         durationDefault={serviceItem?.durationMinutes ?? 30}
-        stockDefault={
-          productItem ? stockAt(productItem, stockUnitFor(productItem.unitIds, activeUnitId)) : 0
-        }
+        stockDefault={productItem ? stockAt(productItem, productItem.unitId) : 0}
         measureUnitDefault={productItem ? measureUnitOf(productItem) : undefined}
         initialPrice={item != null ? formatCents(item.priceCents) : ''}
       />
@@ -135,22 +124,10 @@ export function CatalogItemFormFields({
 
       {isEdit ? null : <NoUnitsNotice units={units} />}
 
-      {scope.overrideUnitIds.length > 0 ? (
-        <UnitOverridesFieldset
-          units={units}
-          overrideUnitIds={scope.overrideUnitIds}
-          overrides={scope.overrides}
-          setOverride={scope.setOverride}
-          overridesOpen={scope.overridesOpen}
-          setOverridesOpen={scope.setOverridesOpen}
-          isService={isService}
-        />
-      ) : null}
-
       {isService ? (
         <ServiceProfessionalsField
           memberOperations={memberOperations}
-          unitIds={scope.professionalUnitIds}
+          unitId={item?.unitId ?? activeUnitId}
           selected={state.professionals}
           onChange={state.setProfessionals}
         />

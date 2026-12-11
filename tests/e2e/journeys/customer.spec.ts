@@ -53,7 +53,7 @@ test.describe('Jornada do cliente — caminho feliz', { tag: ['@journey', '@crit
       durationMinutes: 30,
       priceCents: 6500,
       publicVisible: true,
-      unitIds: [unitId],
+      unitId: unitId,
     })
     await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 

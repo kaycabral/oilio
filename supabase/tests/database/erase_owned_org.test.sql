@@ -50,13 +50,13 @@ BEGIN
   UPDATE public.users SET current_org_id = p_org WHERE uid IN (p_owner, p_client);
   INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at) VALUES (p_org, 'cat', 'Cortes', true, now(), now());
   INSERT INTO public.catalog_items (org_id, id, kind, name, category_id, price_cents, price_visibility, active,
-    duration_minutes, unit_ids, public_visible, created_at, updated_at)
-    VALUES (p_org, 'svc', 'service', 'Corte', 'cat', 5000, 'visible', true, 30, jsonb_build_array(v_unit), true, now(), now());
+    duration_minutes, unit_id, public_visible, created_at, updated_at)
+    VALUES (p_org, 'svc', 'service', 'Corte', 'cat', 5000, 'visible', true, 30, v_unit, true, now(), now());
   INSERT INTO public.member_operations (org_id, id, user_id, member_id, unit_ids, catalog_service_ids, created_at, updated_at)
     VALUES (p_org, 'mo', p_owner, p_org || '_' || p_owner, jsonb_build_array(v_unit), '["svc"]', now(), now());
-  INSERT INTO public.subscription_plans (org_id, id, name, price_cents, billing_cycle, active, usage_limit_kind,
+  INSERT INTO public.subscription_plans (org_id, id, unit_id, name, price_cents, billing_cycle, active, usage_limit_kind,
     usage_limit, included_item_ids, included_category_ids, created_at, updated_at)
-    VALUES (p_org, 'plan', 'Mensal', 9000, 'monthly', true, 'unlimited', '{}', '["svc"]', '["cat"]', now(), now());
+    VALUES (p_org, 'plan', v_unit, 'Mensal', 9000, 'monthly', true, 'unlimited', '{}', '["svc"]', '["cat"]', now(), now());
   INSERT INTO public.subscriptions (org_id, id, unit_id, customer_id, status, billing_cycle, cancel_at_period_end,
     past_due_cycles, past_due_threshold, plan, current_period, created_at, updated_at)
     VALUES (p_org, 'sub', v_unit, 'cust', 'active', 'monthly', false, 0, 3, '{}', '{}', now(), now());

@@ -27,7 +27,6 @@ test.describe('Me — auto-cancelamento de cliente', { tag: '@critical' }, () =>
     const serviceId = await seedService(seed.orgId, {
       name: 'Corte',
       publicVisible: true,
-      unitIds: seed.unitIds,
     })
     const customer = await seedAuthUser()
     const customerId = await seedCustomerShadowForUser(seed.orgId, customer.uid)
@@ -74,7 +73,6 @@ test.describe('Me — auto-cancelamento de cliente', { tag: '@critical' }, () =>
     const serviceId = await seedService(seed.orgId, {
       name: 'Corte Tight',
       publicVisible: true,
-      unitIds: seed.unitIds,
     })
     const customer = await seedAuthUser()
     const customerId = await seedCustomerShadowForUser(seed.orgId, customer.uid)
@@ -111,7 +109,6 @@ test.describe('Me — auto-cancelamento de cliente', { tag: '@critical' }, () =>
     const serviceId = await seedService(seed.orgId, {
       name: 'Corte Snapshot',
       publicVisible: true,
-      unitIds: seed.unitIds,
     })
     const customer = await seedAuthUser()
     const customerId = await seedCustomerShadowForUser(seed.orgId, customer.uid)

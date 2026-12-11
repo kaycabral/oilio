@@ -251,17 +251,15 @@ export {
   CATALOG_ITEM_KINDS,
   CatalogItem,
   CatalogItemKind,
-  CatalogItemUnitOverride,
   CatalogProductItem,
   CatalogServiceItem,
   PublicCatalogItem,
+  catalogItemTerms,
   catalogSearchFields,
   isCatalogProduct,
   isCatalogService,
   normalizeCatalogItemKind,
-  resolveCatalogItemForUnit,
   stockAt,
-  stockUnitFor,
   toPublicCatalogItem,
   withStockAt,
 } from './types/catalog-item'
@@ -323,7 +321,6 @@ export {
 export {
   SERVICE_PRICE_VISIBILITIES,
   ServicePriceVisibility,
-  ServiceUnitOverride,
   normalizeServicePriceVisibility,
   normalizeServicePublicVisible,
 } from './types/service'
@@ -452,7 +449,6 @@ export { matchesSearch, normalizeSearch, searchWords } from './utils/search'
 export {
   isItemCoveredBySubscription,
   isItemCoveredWithBalance,
-  isUnitCoveredBySubscription,
   type SubscriptionCoverageEntry,
 } from './utils/subscription-coverage'
 

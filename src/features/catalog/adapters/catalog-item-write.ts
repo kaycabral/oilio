@@ -3,7 +3,7 @@ import 'server-only'
 import { CatalogItem } from '@/domain'
 import { sessionDb } from '@/shared/db/client'
 import type { TablesUpdate } from '@/shared/db/database.types'
-import { catalogItemToRow, catalogItemUnitRows } from '@/shared/db/mappers/catalog-item'
+import { catalogItemToRow } from '@/shared/db/mappers/catalog-item'
 import { toJsonValue } from '@/shared/db/mappers/json'
 import { must } from '@/shared/db/query'
 
@@ -14,36 +14,26 @@ export function toCatalogItem(value: unknown): CatalogItem {
   return decodeCatalogItem(value)
 }
 
-async function replaceUnitRows(item: CatalogItem): Promise<void> {
-  const db = await sessionDb()
-  must(
-    await db
-      .from('catalog_item_units')
-      .delete()
-      .eq('org_id', item.orgId)
-      .eq('catalog_item_id', item.id),
-  )
-  const rows = catalogItemUnitRows(item)
-  if (rows.length > 0) must(await db.from('catalog_item_units').insert(rows))
+function rowWithoutUnit(item: CatalogItem) {
+  const { unit_id: _unitId, ...row } = catalogItemToRow(item)
+  return row
 }
 
 export async function insertCatalogItem(item: CatalogItem): Promise<void> {
   const db = await sessionDb()
   must(await db.from('catalog_items').insert(catalogItemToRow(item)))
-  await replaceUnitRows(item)
 }
 
-/** @remarks Rewrites the whole row and its unit links from `item`. */
+/** @remarks Rewrites the whole row from `item`; the unit never changes. */
 export async function saveCatalogItem(item: CatalogItem): Promise<void> {
   const db = await sessionDb()
   must(
     await db
       .from('catalog_items')
-      .update(catalogItemToRow(item))
+      .update(rowWithoutUnit(item))
       .eq('org_id', item.orgId)
       .eq('id', item.id),
   )
-  await replaceUnitRows(item)
 }
 
 export async function patchCatalogItem(
@@ -63,9 +53,6 @@ export async function patchCatalogItem(
 
 export async function deleteCatalogItemRow(orgId: string, itemId: string): Promise<void> {
   const db = await sessionDb()
-  must(
-    await db.from('catalog_item_units').delete().eq('org_id', orgId).eq('catalog_item_id', itemId),
-  )
   must(await db.from('catalog_items').delete().eq('org_id', orgId).eq('id', itemId))
 }
 

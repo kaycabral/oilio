@@ -7,11 +7,7 @@ import {
   savePlan,
   setPlanArchivedAt,
 } from '@/features/plans/adapters/plan-write'
-import {
-  defaultPlanUnitAllowlist,
-  findDanglingCoverageRef,
-  parsePlanForm,
-} from '@/features/plans/core/plan-form'
+import { findDanglingCoverageRef, parsePlanForm } from '@/features/plans/core/plan-form'
 import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { listCatalogItemIds } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
@@ -22,7 +18,6 @@ import { listCategoriesForOrg } from '@/shared/org/category-read'
 import { canDeletePlan } from '@/shared/org/delete-guard'
 import { requireRecurringCan } from '@/shared/org/membership'
 import { getSubscriptionPlanById } from '@/shared/org/subscription-plan-read'
-import { listStoredUnitsForOrg } from '@/shared/org/unit-read'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -39,12 +34,13 @@ async function attempt(write: () => Promise<void>): Promise<PlanMutationResult> 
 
 async function validateCoverageRefs(
   orgId: string,
+  unitId: string,
   includedItemIds: string[],
   includedCategoryIds: string[],
 ): Promise<string | null> {
   if (includedItemIds.length === 0 && includedCategoryIds.length === 0) return null
   const [itemIds, categories] = await Promise.all([
-    listCatalogItemIds(orgId),
+    listCatalogItemIds(orgId, unitId),
     listCategoriesForOrg(orgId),
   ])
   const existingItemIds = new Set(itemIds)
@@ -65,28 +61,25 @@ export async function createPlan(formData: FormData): Promise<PlanMutationResult
   const parsed = parsePlanForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
+  const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
+  if (activeUnitId === null) return { ok: false, error: 'Nenhuma unidade ativa.' }
+
   const coverageError = await validateCoverageRefs(
     r.ctx.membership.orgId,
+    activeUnitId,
     parsed.includedItemIds,
     parsed.includedCategoryIds,
   )
   if (coverageError) return { ok: false, error: coverageError }
 
-  const [orgUnitIds, { activeUnitId }] = await Promise.all([
-    listStoredUnitsForOrg(r.ctx.membership.orgId).then((us) =>
-      us.filter((u) => !u.archivedAt).map((u) => u.id),
-    ),
-    resolveActiveUnit(r.ctx.membership),
-  ])
-  const unitAllowlist = defaultPlanUnitAllowlist(orgUnitIds, activeUnitId)
   const id = newId()
   const now = new Date().toISOString()
   const { allowedTimeScope, bookingLimits, ...rest } = parsed
   const plan: SubscriptionPlan = {
     id,
     orgId: r.ctx.membership.orgId,
+    unitId: activeUnitId,
     ...rest,
-    ...(unitAllowlist ? { unitAllowlist } : {}),
     ...(allowedTimeScope ? { allowedTimeScope } : {}),
     ...(bookingLimits ? { bookingLimits } : {}),
     archivedAt: null,
@@ -106,15 +99,21 @@ export async function updatePlan(planId: string, formData: FormData): Promise<Pl
   const parsed = parsePlanForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
+  const [existing, { activeUnitId }] = await Promise.all([
+    getSubscriptionPlanById(r.ctx.membership.orgId, planId),
+    resolveActiveUnit(r.ctx.membership),
+  ])
+  if (!existing || existing.unitId !== activeUnitId) {
+    return { ok: false, error: 'Plano não encontrado nesta unidade' }
+  }
+
   const coverageError = await validateCoverageRefs(
     r.ctx.membership.orgId,
+    existing.unitId,
     parsed.includedItemIds,
     parsed.includedCategoryIds,
   )
   if (coverageError) return { ok: false, error: coverageError }
-
-  const existing = await getSubscriptionPlanById(r.ctx.membership.orgId, planId)
-  if (!existing) return { ok: false, error: 'Plano não encontrado' }
   const { allowedTimeScope, bookingLimits, ...rest } = parsed
   const { allowedTimeScope: _allowedTimeScope, bookingLimits: _bookingLimits, ...base } = existing
   const next: SubscriptionPlan = {

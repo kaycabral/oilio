@@ -23,7 +23,6 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
       kind: 'product',
       name: itemName,
       commission: null,
-      unitIds: org.unitIds,
     })
 
     const surfaces: Array<{ path: string; row: RegExp }> = [
@@ -124,7 +123,6 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
       name: `Corte Cat ${ts}`,
       categoryId: archivedCatId,
       commission: null,
-      unitIds: org.unitIds,
     })
 
     await authedPage.goto('/catalog')
@@ -146,7 +144,6 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
       name: `Corte Órfão ${ts}`,
       categoryId: orphanCatId,
       commission: null,
-      unitIds: org.unitIds,
     })
     await deleteCategory(org.orgId, orphanCatId)
 
@@ -170,7 +167,6 @@ test.describe('Ação destrutiva uniforme — brief 0033 (#1070)', { tag: '@crit
         name: `Item Cat${n} ${ts}`,
         categoryId: catId,
         commission: null,
-        unitIds: org.unitIds,
       })
     }
 

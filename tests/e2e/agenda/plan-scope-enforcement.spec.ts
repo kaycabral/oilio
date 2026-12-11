@@ -18,7 +18,6 @@ async function seedScopeFixture(org: SeededOrg): Promise<{ customerName: string 
     name: 'Corte',
     durationMinutes: 30,
     priceCents: 5000,
-    unitIds: org.unitIds,
   })
   const customerName = `Plano Limitado ${Date.now()}`
   const customerId = await seedCustomer(org.orgId, {

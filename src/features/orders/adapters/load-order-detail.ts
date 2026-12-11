@@ -72,7 +72,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
 
   const [
     customer,
-    allCatalogItems,
+    catalogItems,
     orgMembers,
     commissions,
     subscriptionCoverage,
@@ -81,7 +81,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     scaleLayout,
   ] = await Promise.all([
     customerId ? getCustomerById(orgId, customerId) : Promise.resolve(null),
-    listCatalogItems(orgId, { activeOnly: true }),
+    listCatalogItems(orgId, { activeOnly: true, unitIds: [unitId] }),
     listOrgMembers(orgId),
     order?.status === 'closed' ? loadCommissionsForOrder(orgId, order.id) : Promise.resolve([]),
     loadSubscriptionCoverage(orgId, customerId),
@@ -90,7 +90,6 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     loadScaleLayout(orgId, unitId),
   ])
 
-  const catalogItems = allCatalogItems.filter((item) => item.unitIds.includes(unitId))
   const members = orgMembers.filter(
     (m) => m.role === 'owner' || m.accessUnitIds === null || m.accessUnitIds.includes(unitId),
   )

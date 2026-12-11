@@ -7,24 +7,25 @@ import { useId } from 'react'
 
 export function eligibleProfessionals(
   memberOperations: readonly MemberOperation[],
-  unitIds: ReadonlySet<string>,
+  unitId: string | null,
 ): MemberOperation[] {
-  return memberOperations.filter((p) => (p.unitIds ?? []).some((u) => unitIds.has(u)))
+  if (unitId === null) return []
+  return memberOperations.filter((p) => (p.unitIds ?? []).includes(unitId))
 }
 
 export function ServiceProfessionalsField({
   memberOperations,
-  unitIds,
+  unitId,
   selected,
   onChange,
 }: {
   memberOperations: readonly MemberOperation[]
-  unitIds: ReadonlySet<string>
+  unitId: string | null
   selected: ReadonlySet<string>
   onChange: (next: Set<string>) => void
 }) {
   const id = useId()
-  const eligible = eligibleProfessionals(memberOperations, unitIds)
+  const eligible = eligibleProfessionals(memberOperations, unitId)
   const marker = <input type="hidden" name="memberOperationsField" value="on" />
 
   if (eligible.length === 0) {

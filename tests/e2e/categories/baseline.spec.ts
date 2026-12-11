@@ -60,7 +60,6 @@ test.describe('Category — baseline (#1003)', () => {
       kind: 'service',
       name: 'Corte Referenciando',
       categoryId,
-      unitIds: org.unitIds,
     })
     await seedSubscriptionPlan(org.orgId, { includedCategoryIds: [categoryId] })
 

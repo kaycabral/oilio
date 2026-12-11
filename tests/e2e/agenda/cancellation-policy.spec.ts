@@ -27,7 +27,6 @@ test.describe('Política de cancelamento — aviso na página pública', () => {
         durationMinutes: 30,
         priceCents: 5000,
         publicVisible: true,
-        unitIds: org.unitIds,
       })
       await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
       const booking = new PublicBookingPage(authedPage, orgSlug(org.orgId))
@@ -58,7 +57,6 @@ test.describe('Política de cancelamento — aviso na página pública', () => {
         durationMinutes: 30,
         priceCents: 5000,
         publicVisible: true,
-        unitIds: org.unitIds,
       })
       await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
       const booking = new PublicBookingPage(authedPage, orgSlug(org.orgId))

@@ -16,9 +16,8 @@ import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/li
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getCustomerById, listCustomersForOrg } from '@/shared/org/customer-read'
 import { requireCapabilityPage } from '@/shared/org/membership'
-import { listSubscriptionPlansForOrg } from '@/shared/org/subscription-plan-read'
+import { listSubscriptionPlansForUnit } from '@/shared/org/subscription-plan-read'
 import 'server-only'
-import { planAvailableInUnit } from './load-subscription-form'
 
 export type SubscriptionsFilter = 'open' | 'cancelled' | 'all'
 
@@ -143,12 +142,12 @@ export async function loadSubscriptionDetail(id: string): Promise<SubscriptionDe
   const [customer, charges, allPlans] = await Promise.all([
     getCustomerById(orgId, subscription.customerId),
     loadChargesForSubscription(orgId, id),
-    canManage ? listSubscriptionPlansForOrg(orgId) : Promise.resolve<SubscriptionPlan[]>([]),
+    canManage
+      ? listSubscriptionPlansForUnit(orgId, subscription.unitId)
+      : Promise.resolve<SubscriptionPlan[]>([]),
   ])
 
-  const activePlans = allPlans.filter(
-    (p) => p.active && !p.archivedAt && planAvailableInUnit(p, subscription.unitId),
-  )
+  const activePlans = allPlans.filter((p) => p.active && !p.archivedAt)
 
   return { locked: false, subscription, customer, charges, activePlans, canManage }
 }

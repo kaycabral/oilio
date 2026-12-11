@@ -25,10 +25,10 @@ const ANA = pro('a', 'Ana', ['u1'])
 const BIA = pro('b', 'Bia', ['u2'])
 
 describe('eligibleProfessionals', () => {
-  it('mantém só quem atende em alguma das unidades escolhidas', () => {
-    expect(eligibleProfessionals([ANA, BIA], new Set(['u1']))).toEqual([ANA])
-    expect(eligibleProfessionals([ANA, BIA], new Set(['u1', 'u2']))).toEqual([ANA, BIA])
-    expect(eligibleProfessionals([ANA, BIA], new Set())).toEqual([])
+  it('mantém só quem atende na unidade do serviço', () => {
+    expect(eligibleProfessionals([ANA, BIA], 'u1')).toEqual([ANA])
+    expect(eligibleProfessionals([ANA, BIA], 'u2')).toEqual([BIA])
+    expect(eligibleProfessionals([ANA, BIA], null)).toEqual([])
   })
 })
 
@@ -38,7 +38,7 @@ describe('ServiceProfessionalsField', () => {
       <form aria-label="Item">
         <ServiceProfessionalsField
           memberOperations={[ANA, BIA]}
-          unitIds={new Set(['u1'])}
+          unitId="u1"
           selected={new Set(['a', 'b'])}
           onChange={vi.fn()}
         />
@@ -52,11 +52,11 @@ describe('ServiceProfessionalsField', () => {
     expect(screen.getByRole('combobox', { name: 'Profissionais que executam' })).toHaveValue('Ana')
   })
 
-  it('explica quando ninguém atende nas unidades escolhidas', () => {
+  it('explica quando ninguém atende na unidade do serviço', () => {
     render(
       <ServiceProfessionalsField
         memberOperations={[BIA]}
-        unitIds={new Set(['u1'])}
+        unitId="u1"
         selected={new Set()}
         onChange={vi.fn()}
       />,
