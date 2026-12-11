@@ -31,7 +31,7 @@ import {
 } from '@cbrl/design'
 import { Repeat, UserPlus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 const CYCLE_LABELS: Record<BillingCycle, string> = {
@@ -73,6 +73,7 @@ export function SubscriptionDialog({
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+  const submitting = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [customerId, setCustomerId] = useState('')
   const [planId, setPlanId] = useState(plans.length === 1 ? (plans[0]?.id ?? '') : '')
@@ -94,10 +95,12 @@ export function SubscriptionDialog({
   )
 
   function onSubmit(formData: FormData): void {
-    if (pending) return
+    if (submitting.current) return
+    submitting.current = true
     setError(null)
     startTransition(async () => {
       const res = await createSubscription(formData)
+      submitting.current = false
       if (!res.ok) {
         setError(res.error)
         return

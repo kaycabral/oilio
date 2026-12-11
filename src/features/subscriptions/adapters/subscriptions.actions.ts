@@ -47,6 +47,7 @@ export type {
 } from '@/features/subscriptions/core/subscription-results'
 
 const ACTIVE_SUBSCRIPTION_STATUSES = ['active', 'past_due'] as const
+const ALREADY_SUBSCRIBED = 'Cliente já possui assinatura ativa — cancele antes de criar nova'
 
 async function customerHasActiveSubscription(orgId: string, customerId: string): Promise<boolean> {
   const db = await sessionDb()
@@ -97,7 +98,7 @@ export async function createSubscription(formData: FormData): Promise<Subscripti
   }
 
   if (await customerHasActiveSubscription(orgId, parsed.customerId)) {
-    return { ok: false, error: 'Cliente já possui assinatura ativa — cancele antes de criar nova' }
+    return { ok: false, error: ALREADY_SUBSCRIBED }
   }
 
   const startAt = resolveVigenciaStart(parsed.startDate, unitTimezone)
@@ -161,7 +162,12 @@ export async function createSubscription(formData: FormData): Promise<Subscripti
       newCharge: charge,
     }),
   )
-  if (!outcome.ok) return { ok: false, error: outcome.error }
+  if (!outcome.ok) {
+    if (await customerHasActiveSubscription(orgId, parsed.customerId)) {
+      return { ok: false, error: ALREADY_SUBSCRIBED }
+    }
+    return { ok: false, error: outcome.error }
+  }
   revalidatePath('/subscriptions')
   return { ok: true, subscriptionId: subId }
 }

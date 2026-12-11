@@ -76,7 +76,8 @@ test.describe('Copiloto — isolamento por unidade (Cenário 2)', () => {
     const paidAt = new Date().toISOString()
 
     const subA = await seedSubscription(org.orgId, customerId, { unitId: activeUnitId })
-    const subB = await seedSubscription(org.orgId, customerId, { unitId: otherUnitId })
+    const otherCustomerId = await seedCustomer(org.orgId, {})
+    const subB = await seedSubscription(org.orgId, otherCustomerId, { unitId: otherUnitId })
 
     await seedPaidCharge(org.orgId, {
       unitId: activeUnitId,
@@ -89,7 +90,7 @@ test.describe('Copiloto — isolamento por unidade (Cenário 2)', () => {
       unitId: otherUnitId,
       amountCents: 50000,
       paidAt,
-      customerId,
+      customerId: otherCustomerId,
       subscriptionId: subB,
     })
 

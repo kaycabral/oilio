@@ -64,4 +64,20 @@ describe('SubscriptionForm — billing cycle follows the plan (#B5)', () => {
     expect(fd.get('billingCycle')).toBe('monthly')
     expect(fd.get('planId')).toBe('plan-monthly')
   })
+
+  it('creates once when submit is clicked twice in a row', async () => {
+    let resolve: (value: ActionResult) => void = () => {}
+    mocks.createSubscription.mockReturnValue(new Promise((r) => (resolve = r)))
+    render(<SubscriptionForm customers={CUSTOMERS} plans={PLANS} />)
+
+    fireEvent.click(screen.getByRole('combobox', { name: /cliente/i }))
+    fireEvent.click(screen.getByRole('option', { name: 'João' }))
+    const submit = screen.getByRole('button', { name: /criar assinatura/i })
+    fireEvent.click(submit)
+    fireEvent.click(submit)
+    resolve({ ok: true, subscriptionId: 'sub1' })
+
+    await waitFor(() => expect(mocks.routerPush).toHaveBeenCalledTimes(1))
+    expect(mocks.createSubscription).toHaveBeenCalledTimes(1)
+  })
 })
