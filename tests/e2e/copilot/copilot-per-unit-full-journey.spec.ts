@@ -86,12 +86,13 @@ test.describe('brief 0045 — Feature-level DoD (Copiloto por unidade)', { tag: 
       attributedUserId: org.uid,
       totalCents: 99900,
     })
-    const subB2 = await seedSubscription(org.orgId, customerId, { unitId: unitB })
+    const customerB = await seedCustomer(org.orgId, {})
+    const subB2 = await seedSubscription(org.orgId, customerB, { unitId: unitB })
     await seedPaidCharge(org.orgId, {
       unitId: unitB,
       amountCents: 50000,
       paidAt,
-      customerId,
+      customerId: customerB,
       subscriptionId: subB2,
     })
 

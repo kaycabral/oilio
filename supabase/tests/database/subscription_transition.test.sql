@@ -22,7 +22,8 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
   ('org-a', 'unit-a', 'Centro', 'centro', 'America/Sao_Paulo', 'fixed', 'informal',
    '{"postalCode":"1","state":"SP","city":"SP","neighborhood":"C","street":"R"}', '{}', '{}', now(), now());
 INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES
-  ('org-a', 'cust-c', 'client-c', now(), now());
+  ('org-a', 'cust-c', 'client-c', now(), now()),
+  ('org-a', 'cust-d', 'client-c', now(), now());
 
 CREATE FUNCTION pg_temp.sub(id text) RETURNS jsonb LANGUAGE sql AS $$
   SELECT jsonb_build_object('org_id','org-a','id',id,'unit_id','unit-a','customer_id','cust-c',
@@ -46,7 +47,7 @@ SELECT results_eq($$ SELECT (SELECT count(*) FROM public.subscriptions)::int, (S
   $$ VALUES (1, 1) $$, 'both rows exist');
 
 SELECT throws_ok($$ SELECT public.apply_subscription_transition('org-a', 'sub-2', NULL,
-  p_new_subscription => pg_temp.sub('sub-2'), p_new_charge => pg_temp.charge('ch-2', 'sub-2', -1)) $$,
+  p_new_subscription => pg_temp.sub('sub-2') || '{"customer_id":"cust-d"}', p_new_charge => pg_temp.charge('ch-2', 'sub-2', -1)) $$,
   '23514', NULL, 'an invalid charge fails the whole call');
 SELECT is_empty($$ SELECT id FROM public.subscriptions WHERE id = 'sub-2' $$,
   'no orphan subscription is left behind');
