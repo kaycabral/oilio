@@ -39,7 +39,13 @@ export function OrderInvoicesForm({ orderId }: { orderId: string }) {
       </p>
       <Label htmlFor="order-invoices-tax-id">CPF ou CNPJ nas notas (opcional)</Label>
       <div className="flex gap-2">
-        <Input id="order-invoices-tax-id" name="taxId" inputMode="numeric" disabled={pending} />
+        <Input
+          autoComplete="off"
+          id="order-invoices-tax-id"
+          name="taxId"
+          inputMode="numeric"
+          disabled={pending}
+        />
         <Button type="submit" pending={pending} pendingLabel="Emitindo…">
           Emitir NFC-e e NFS-e
         </Button>

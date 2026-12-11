@@ -100,6 +100,7 @@ export function UnitAgendaConfigFields({
             Antecedência mínima (minutos)
           </FieldLabel>
           <Input
+            autoComplete="off"
             id={`${uid}-cancellationMinNotice`}
             name="cancellationMinNotice"
             type="number"
@@ -119,6 +120,7 @@ export function UnitAgendaConfigFields({
         <Field>
           <FieldLabel htmlFor={`${uid}-templateConfirmation`}>Confirmação</FieldLabel>
           <Textarea
+            autoComplete="off"
             id={`${uid}-templateConfirmation`}
             name="templateConfirmation"
             rows={3}
@@ -128,6 +130,7 @@ export function UnitAgendaConfigFields({
         <Field>
           <FieldLabel htmlFor={`${uid}-templateReminder`}>Lembrete</FieldLabel>
           <Textarea
+            autoComplete="off"
             id={`${uid}-templateReminder`}
             name="templateReminder"
             rows={3}
@@ -137,6 +140,7 @@ export function UnitAgendaConfigFields({
         <Field>
           <FieldLabel htmlFor={`${uid}-templateCancellation`}>Cancelamento</FieldLabel>
           <Textarea
+            autoComplete="off"
             id={`${uid}-templateCancellation`}
             name="templateCancellation"
             rows={3}

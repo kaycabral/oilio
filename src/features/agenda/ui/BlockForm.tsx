@@ -154,6 +154,7 @@ export function BlockForm({
         <div className="flex flex-col gap-2">
           <Label htmlFor={reasonId}>Motivo</Label>
           <Input
+            autoComplete="off"
             id={reasonId}
             name="reason"
             defaultValue={block?.reason ?? ''}
@@ -188,6 +189,7 @@ export function BlockForm({
             <div className="flex flex-col gap-2">
               <Label htmlFor={openId}>Início</Label>
               <Input
+                autoComplete="off"
                 id={openId}
                 type="time"
                 name="open"
@@ -199,6 +201,7 @@ export function BlockForm({
             <div className="flex flex-col gap-2">
               <Label htmlFor={closeId}>Fim</Label>
               <Input
+                autoComplete="off"
                 id={closeId}
                 type="time"
                 name="close"
@@ -213,6 +216,7 @@ export function BlockForm({
             <div className="flex flex-col gap-2">
               <Label htmlFor={dateId}>Data</Label>
               <Input
+                autoComplete="off"
                 id={dateId}
                 type="date"
                 name="date"
@@ -223,6 +227,7 @@ export function BlockForm({
             <div className="flex flex-col gap-2">
               <Label htmlFor={startId}>Início</Label>
               <Input
+                autoComplete="off"
                 id={startId}
                 type="time"
                 name="start"
@@ -234,6 +239,7 @@ export function BlockForm({
             <div className="flex flex-col gap-2">
               <Label htmlFor={endId}>Fim</Label>
               <Input
+                autoComplete="off"
                 id={endId}
                 type="time"
                 name="end"

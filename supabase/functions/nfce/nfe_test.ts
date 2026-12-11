@@ -5,6 +5,7 @@ import {
   interstateRate,
   type NfeReservation,
   operationCfop,
+  productDifal,
   type RecipientSnapshot,
   toInvoice,
 } from './nfe_invoice.ts'
@@ -48,6 +49,7 @@ function reservation(overrides: Partial<NfeReservation> = {}): NfeReservation {
     purpose: 'sale',
     returnsAccessKey: null,
     recipient: company,
+    difal: null,
     contingency: null,
     unit: {
       id: 'unit-a',
@@ -150,6 +152,20 @@ Deno.test('a sale to a non-contributor in another state needs and carries DIFAL'
     fcpRate: 2,
   })
   assertEquals(invoice.finalConsumer, true)
+})
+
+Deno.test('DIFAL falls back to the state table and a product overrides it', () => {
+  const fromTable = toInvoice(
+    reservation({ recipient: person, difal: { internalRate: 18, fcpRate: 0 } }),
+    NOW,
+    null,
+  )
+  assertEquals(fromTable.items[0].destinationIcms?.internalRate, 18)
+  assertEquals(productDifal({ difal: { internalRate: 20 } }, { internalRate: 18, fcpRate: 2 }), {
+    internalRate: 20,
+    fcpRate: 2,
+  })
+  assertEquals(productDifal(null, null), null)
 })
 
 Deno.test('a return references the sale and comes in without payment', () => {

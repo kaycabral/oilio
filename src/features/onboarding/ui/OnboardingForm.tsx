@@ -59,6 +59,7 @@ export function OnboardingForm() {
       <div className="flex flex-col gap-2">
         <Label htmlFor="onboarding-name">Nome do negócio</Label>
         <Input
+          autoComplete="off"
           id="onboarding-name"
           name="name"
           required

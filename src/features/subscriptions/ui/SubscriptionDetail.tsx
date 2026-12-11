@@ -150,6 +150,7 @@ function SubscriptionActions({
                 Motivo (opcional, apenas para histórico)
               </span>
               <Input
+                autoComplete="off"
                 id="subscription-cancel-reason"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

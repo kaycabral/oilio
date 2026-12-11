@@ -100,6 +100,7 @@ export function CommissionField({
             {kind === 'percentage' ? 'Percentual' : 'Valor por atendimento'}
           </FieldLabel>
           <Input
+            autoComplete="off"
             id={id}
             name="commissionValue"
             inputMode="decimal"

@@ -78,6 +78,20 @@ export function ProductFiscalFields({ product }: { product: CatalogProductItem |
       hint: 'Ex.: 12 numa caixa com 12',
       max: 8,
     },
+    {
+      name: 'fiscalDifalRate',
+      label: 'Alíquota interna do destino (%)',
+      value: fiscal?.difal?.internalRate?.toString() ?? '',
+      hint: 'DIFAL, se diferente do padrão do estado',
+      max: 8,
+    },
+    {
+      name: 'fiscalDifalFcp',
+      label: 'Fundo de pobreza do destino (%)',
+      value: fiscal?.difal?.fcpRate?.toString() ?? '',
+      hint: 'DIFAL, se diferente do padrão do estado',
+      max: 8,
+    },
   ]
   return (
     <fieldset className="flex flex-col gap-3">
@@ -90,6 +104,7 @@ export function ProductFiscalFields({ product }: { product: CatalogProductItem |
           <div key={field.name} className="flex flex-col gap-2">
             <Label htmlFor={`${uid}-${field.name}`}>{field.label}</Label>
             <Input
+              autoComplete="off"
               id={`${uid}-${field.name}`}
               name={field.name}
               inputMode="decimal"

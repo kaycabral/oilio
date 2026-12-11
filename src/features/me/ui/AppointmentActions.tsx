@@ -126,6 +126,7 @@ function ReschedulePanel({
         <div className="flex flex-col gap-2">
           <Label htmlFor={`reschedule-date-${data.appointmentId}`}>Nova data</Label>
           <Input
+            autoComplete="off"
             id={`reschedule-date-${data.appointmentId}`}
             type="date"
             min={today}

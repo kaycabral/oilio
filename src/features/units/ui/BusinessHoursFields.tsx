@@ -142,6 +142,7 @@ export function BusinessHoursFields({
           return (
             <div key={i} className="flex h-9 items-center gap-2">
               <Input
+                autoComplete="off"
                 type="time"
                 name={`bh_${day}_${i}_open`}
                 value={r.open}
@@ -151,6 +152,7 @@ export function BusinessHoursFields({
               />
               <span className="text-muted-foreground text-xs">até</span>
               <Input
+                autoComplete="off"
                 type="time"
                 name={`bh_${day}_${i}_close`}
                 value={r.close}

@@ -138,6 +138,7 @@ export function CommissionReport({
         <div className="text-ui flex flex-col gap-2">
           <Label htmlFor={fromId}>De</Label>
           <Input
+            autoComplete="off"
             id={fromId}
             type="date"
             name="from"
@@ -149,6 +150,7 @@ export function CommissionReport({
         <div className="text-ui flex flex-col gap-2">
           <Label htmlFor={toId}>Até</Label>
           <Input
+            autoComplete="off"
             id={toId}
             type="date"
             name="to"
@@ -297,6 +299,7 @@ export function CommissionReport({
           <div className="text-ui flex flex-col gap-2">
             <Label htmlFor={paymentProofId}>Comprovante (opcional)</Label>
             <Input
+              autoComplete="off"
               id={paymentProofId}
               type="text"
               name="paymentProof"

@@ -171,6 +171,7 @@ export function CommissionFieldset({ commission }: { commission: CommissionRule 
             {commissionKind === 'percentage' ? 'Percentual (%)' : 'Valor (R$)'}
           </Label>
           <Input
+            autoComplete="off"
             id={`${uid}-catalog-commissionValue`}
             name="commissionValue"
             type="text"
@@ -226,6 +227,7 @@ export function CatalogNameField({
         />
       ) : (
         <Input
+          autoComplete="off"
           key={lockedValue ?? 'editable-name'}
           id={`${uid}-catalog-name`}
           name="name"
@@ -321,6 +323,7 @@ export function PriceAndKindFields({
     <div className="flex flex-col gap-2">
       <Label htmlFor={`${uid}-catalog-priceCents`}>Preço (R$)</Label>
       <Input
+        autoComplete="off"
         id={`${uid}-catalog-priceCents`}
         name="priceCents"
         type="text"
@@ -337,6 +340,7 @@ export function PriceAndKindFields({
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${uid}-catalog-durationMinutes`}>Duração (min)</Label>
           <Input
+            autoComplete="off"
             id={`${uid}-catalog-durationMinutes`}
             name="durationMinutes"
             type="number"
@@ -371,6 +375,7 @@ export function PriceAndKindFields({
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${uid}-catalog-stock`}>Estoque atual</Label>
         <Input
+          autoComplete="off"
           id={`${uid}-catalog-stock`}
           name="stock"
           type="text"
@@ -400,6 +405,7 @@ export function ResourcesOrSkuField({
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${uid}-catalog-requiredResources`}>Recursos necessários</Label>
         <Input
+          autoComplete="off"
           id={`${uid}-catalog-requiredResources`}
           name="requiredResources"
           defaultValue={requiredResourcesDefault}
@@ -413,6 +419,7 @@ export function ResourcesOrSkuField({
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${uid}-catalog-sku`}>SKU</Label>
         <Input
+          autoComplete="off"
           id={`${uid}-catalog-sku`}
           name="sku"
           defaultValue={skuDefault}
@@ -422,6 +429,7 @@ export function ResourcesOrSkuField({
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${uid}-catalog-ncm`}>NCM</Label>
         <Input
+          autoComplete="off"
           id={`${uid}-catalog-ncm`}
           name="ncm"
           inputMode="numeric"

@@ -122,6 +122,7 @@ export function AddressFields({
 function PendingLookupConstraint() {
   return (
     <Input
+      autoComplete="off"
       type="text"
       className="hidden"
       name="addressResolved"

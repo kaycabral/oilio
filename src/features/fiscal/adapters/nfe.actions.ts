@@ -1,5 +1,6 @@
 'use server'
 
+import { parseDifalRateForm } from '@/features/fiscal/core/difal-form'
 import { parseVoidNumbersForm } from '@/features/fiscal/core/nfce-form'
 import {
   nfeErrorMessage,
@@ -10,6 +11,7 @@ import {
   parseNfeIssueForm,
   parseNfeSettingsForm,
 } from '@/features/fiscal/core/nfe-form'
+import { parseNfeReturnForm } from '@/features/fiscal/core/nfe-return'
 import { sessionDb } from '@/shared/db/client'
 import { formString } from '@/shared/form-data'
 import { requireCan } from '@/shared/org/membership'
@@ -133,6 +135,7 @@ export async function saveFiscalRecipient(formData: FormData): Promise<NfeAction
   }
   const orderId = formString(formData, 'orderId').trim()
   if (orderId) revalidatePath(`/orders/${orderId}`)
+  revalidatePath('/fiscal')
   return { ok: true, message: 'Destinatário salvo', id: data }
 }
 
@@ -156,17 +159,17 @@ export async function issueNfe(formData: FormData): Promise<NfeActionResult> {
 export async function returnNfe(formData: FormData): Promise<NfeActionResult> {
   const r = await requireCan('canCharge')
   if (!r.ok) return r
-  const orderId = formString(formData, 'orderId').trim()
-  const documentId = formString(formData, 'documentId').trim()
-  if (!orderId || !documentId) return { ok: false, error: 'Nota não informada' }
+  const parsed = parseNfeReturnForm(formData)
+  if (typeof parsed === 'string') return { ok: false, error: parsed }
 
   const outcome = await invokeNfe({
     action: 'nfe_issue',
     orgId: r.ctx.membership.orgId,
-    orderId,
-    returnsDocumentId: documentId,
+    orderId: parsed.orderId,
+    returnsDocumentId: parsed.documentId,
+    returnItems: parsed.items,
   })
-  revalidatePath(`/orders/${orderId}`)
+  revalidatePath(`/orders/${parsed.orderId}`)
   return outcome.ok ? { ok: true, message: 'NF-e de devolução autorizada' } : failure(outcome)
 }
 
@@ -200,4 +203,45 @@ export async function cancelNfe(formData: FormData): Promise<NfeActionResult> {
   })
   revalidatePath(`/orders/${parsed.orderId}`)
   return outcome.ok ? { ok: true, message: 'NF-e cancelada' } : failure(outcome)
+}
+
+export async function anonymizeFiscalRecipient(formData: FormData): Promise<NfeActionResult> {
+  const r = await requireCan('canManageOperators')
+  if (!r.ok) return r
+  const id = formString(formData, 'id').trim()
+  if (!id) return { ok: false, error: 'Destinatário não informado' }
+
+  const db = await sessionDb()
+  const { error } = await db.rpc('anonymize_fiscal_recipient', {
+    p_org_id: r.ctx.membership.orgId,
+    p_id: id,
+  })
+  if (error) return rpcFailure(error.message)
+  revalidatePath('/fiscal')
+  return { ok: true, message: 'Dados do destinatário apagados' }
+}
+
+export async function saveDifalRate(formData: FormData): Promise<NfeActionResult> {
+  const r = await requireCan('canManageOperators')
+  if (!r.ok) return r
+  const parsed = parseDifalRateForm(formData)
+  if (typeof parsed === 'string') return { ok: false, error: parsed }
+
+  const db = await sessionDb()
+  const orgId = r.ctx.membership.orgId
+  const { error } =
+    parsed.internalRate === null
+      ? await db.rpc('reset_org_difal_rate', { p_org_id: orgId, p_state: parsed.state })
+      : await db.rpc('save_org_difal_rate', {
+          p_org_id: orgId,
+          p_state: parsed.state,
+          p_internal_rate: parsed.internalRate,
+          p_fcp_rate: parsed.fcpRate,
+        })
+  if (error) return rpcFailure(error.message)
+  revalidatePath('/fiscal')
+  return {
+    ok: true,
+    message: parsed.internalRate === null ? 'Alíquota padrão restaurada' : 'Alíquota salva',
+  }
 }
