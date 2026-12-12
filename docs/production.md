@@ -61,6 +61,16 @@ A **Data API precisa estar ligada** no projeto (Settings → API, schema `public
   - `NOT NULL` em coluna existente: backfill numa migration, constraint em outra.
 - **Nunca `supabase db push` da própria máquina** em prod. O histórico fica em `supabase_migrations.schema_migrations`.
 
+## Edge Functions
+
+O CI não publica as funções de `supabase/functions/` (`nfce`, `data-import`, `enrich-products`). Publicar à mão, **depois** que o deploy do PR (com as migrations) terminar, porque a função nova pode chamar RPC que só existe no schema novo:
+
+```bash
+pnpm exec supabase functions deploy nfce --project-ref <ref> --no-verify-jwt
+```
+
+As três rodam com `verify_jwt` desligado (autenticam por conta própria); manter assim. Antes de publicar: `deno test` na pasta da função. Rollback: publicar de novo a partir do commit anterior.
+
 ## Rollback
 
 - **App**: Vercel → Deployments → deploy anterior → _Instant Rollback_. Seguro por causa do expand → contract.
