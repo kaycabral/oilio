@@ -38,7 +38,6 @@ export function memberOperationToRow(
     unit_ids: toJsonValue(memberOperation.unitIds),
     catalog_service_ids: toJsonValue(memberOperation.catalogServiceIds),
     created_at: memberOperation.createdAt,
-    updated_at: memberOperation.updatedAt,
   }
 }
 

@@ -36,6 +36,5 @@ export function orgBillingToRow(billing: StoredOrgBilling): TablesInsert<'org_bi
     cancel_at_period_end: billing.cancelAtPeriodEnd,
     payment_due_since: billing.paymentDueSince ?? null,
     created_at: billing.createdAt,
-    updated_at: billing.updatedAt,
   }
 }

@@ -47,7 +47,7 @@ export function productFromRow(row: ProductRow): StoredProduct {
   }
 }
 
-export function productToRow(input: NewProduct, now: Date): TablesInsert<'products'> {
+export function productToRow(input: NewProduct): TablesInsert<'products'> {
   return {
     gtin14: input.gtin14,
     name: input.name,
@@ -60,7 +60,6 @@ export function productToRow(input: NewProduct, now: Date): TablesInsert<'produc
     utrib: input.utrib ?? null,
     category: input.category ?? null,
     source: input.source,
-    updated_at: now.toISOString(),
   }
 }
 
@@ -81,7 +80,7 @@ export class SupabaseProductSource implements ProductSource {
   async upsert(input: NewProduct): Promise<StoredProduct> {
     const { data, error } = await this.db
       .from('products')
-      .upsert(productToRow(input, new Date()), { onConflict: 'gtin14' })
+      .upsert(productToRow(input), { onConflict: 'gtin14' })
       .select('*')
       .single()
     if (error) throw error

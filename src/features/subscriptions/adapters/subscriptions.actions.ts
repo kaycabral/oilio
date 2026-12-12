@@ -184,11 +184,7 @@ export async function cancelSubscription(
   if (sub.status === 'cancelled') return { ok: false, error: 'Assinatura já cancelada' }
 
   const scheduled = await attemptWrite(() =>
-    updateSubscription(
-      orgId,
-      subscriptionId,
-      cancelScheduledPatch(reason?.trim() || null, new Date().toISOString()),
-    ),
+    updateSubscription(orgId, subscriptionId, cancelScheduledPatch(reason?.trim() || null)),
   )
   if (!scheduled.ok) return { ok: false, error: scheduled.error }
 
@@ -230,11 +226,7 @@ export async function changeSubscriptionPlan(
   const planSnapshot = buildPlanSnapshot(plan, { billingCycle: sub.plan.billingCycle })
 
   const changed = await attemptWrite(() =>
-    updateSubscription(
-      orgId,
-      subscriptionId,
-      planChangedPatch(planSnapshot, new Date().toISOString()),
-    ),
+    updateSubscription(orgId, subscriptionId, planChangedPatch(planSnapshot)),
   )
   if (!changed.ok) return { ok: false, error: changed.error }
 
@@ -257,7 +249,7 @@ export async function reactivateSubscription(
   if (sub.status === 'cancelled') return { ok: false, error: 'Assinatura já encerrada' }
 
   const reactivated = await attemptWrite(() =>
-    updateSubscription(orgId, subscriptionId, reactivatedPatch(new Date().toISOString())),
+    updateSubscription(orgId, subscriptionId, reactivatedPatch()),
   )
   if (!reactivated.ok) return { ok: false, error: reactivated.error }
 

@@ -61,7 +61,6 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
     unit_id: item.unitId,
     public_visible: item.publicVisible,
     created_at: item.createdAt,
-    updated_at: item.updatedAt,
   }
   if (isCatalogProduct(item)) {
     return {

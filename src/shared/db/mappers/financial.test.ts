@@ -88,7 +88,7 @@ describe('order mapper', () => {
       subtotal_cents: 0,
       total_cents: 0,
       unit_id: '',
-      updated_at: '',
+      updated_at: '2026-06-01T12:00:00.000Z',
     },
     {},
   )
@@ -252,7 +252,7 @@ describe('charge mapper', () => {
     status: '',
     subscription_id: '',
     unit_id: '',
-    updated_at: '',
+    updated_at: '2026-06-01T00:00:00.000Z',
   }
 
   it('round-trips a failed charge', () => {
@@ -308,7 +308,7 @@ describe('subscription mapper', () => {
     plan: {},
     status: '',
     unit_id: '',
-    updated_at: '',
+    updated_at: '2026-06-01T00:00:00.000Z',
   }
 
   it('round-trips and denormalizes the billing cycle', () => {
@@ -363,7 +363,7 @@ describe('appointment mapper', () => {
     status: '',
     tracking: null,
     unit_id: '',
-    updated_at: '',
+    updated_at: '2026-06-01T00:00:00.000Z',
   }
 
   it('round-trips, packing the tracking fields into one jsonb', () => {
@@ -416,7 +416,7 @@ describe('subscription-plan mapper', () => {
     org_id: '',
     price_cents: 0,
     unit_id: '',
-    updated_at: '',
+    updated_at: '2026-06-01T00:00:00.000Z',
     usage_limit: {},
     usage_limit_kind: '',
   }
@@ -466,7 +466,7 @@ describe('fixed-cost, override and goal mappers', () => {
       org_id: '',
       series_id: '',
       unit_id: '',
-      updated_at: '',
+      updated_at: '2026-06-01T00:00:00.000Z',
     }
     expect(fixedCostFromRow(fill(defaults, fixedCostToRow(cost)))).toEqual(cost)
   })
@@ -490,7 +490,7 @@ describe('fixed-cost, override and goal mappers', () => {
       org_id: '',
       series_id: '',
       unit_id: '',
-      updated_at: '',
+      updated_at: '2026-06-01T00:00:00.000Z',
     }
     expect(fixedCostOverrideFromRow(fill(defaults, fixedCostOverrideToRow(override)))).toEqual(
       override,
@@ -516,7 +516,7 @@ describe('fixed-cost, override and goal mappers', () => {
       target_cents: 0,
       type: '',
       unit_id: '',
-      updated_at: '',
+      updated_at: '2026-06-01T00:00:00.000Z',
     }
     expect(goalFromRow(fill(defaults, goalToRow(goal)))).toEqual(goal)
   })
@@ -538,7 +538,7 @@ describe('message-template mapper', () => {
     last_actor_uid: null,
     org_id: '',
     type: '',
-    updated_at: '',
+    updated_at: '2026-06-01T00:00:00.000Z',
   }
 
   it('round-trips, using the type as id', () => {
