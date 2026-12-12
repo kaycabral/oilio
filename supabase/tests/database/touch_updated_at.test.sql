@@ -1,7 +1,8 @@
--- touch_updated_at (20261225100000): the database stamps updated_at when a
--- write forgets it, keeps an explicit value, and covers every table with it.
+-- touch_updated_at (20261225100000, 20261225110000): every UPDATE gets
+-- updated_at from the database clock in milliseconds, even when the write sent
+-- one, and every table with the column has the trigger.
 BEGIN;
-SELECT plan(3);
+SELECT plan(4);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at)
 VALUES ('touch-u', 't@t', 'Touch', true, false, now(), '2020-01-01T00:00:00Z');
@@ -13,10 +14,15 @@ SELECT ok(
 );
 
 UPDATE public.users SET display_name = 'Versioned', updated_at = '2021-06-01T00:00:00Z' WHERE uid = 'touch-u';
+SELECT ok(
+  (SELECT updated_at > '2021-06-02T00:00:00Z' FROM public.users WHERE uid = 'touch-u'),
+  'an explicit updated_at is replaced by the database clock'
+);
+
 SELECT is(
   (SELECT updated_at FROM public.users WHERE uid = 'touch-u'),
-  '2021-06-01T00:00:00Z'::timestamptz,
-  'an explicit updated_at is kept'
+  (SELECT date_trunc('milliseconds', updated_at) FROM public.users WHERE uid = 'touch-u'),
+  'the stamp has millisecond precision, as the app reads it'
 );
 
 SELECT is_empty(

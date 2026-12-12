@@ -146,7 +146,7 @@ export async function updateFixedCostMeta(
   const db = await sessionDb()
   const { error } = await db
     .from('fixed_costs')
-    .update({ ...changes, updated_at: new Date().toISOString() })
+    .update({ ...changes })
     .eq('org_id', orgId)
     .eq('id', fixedCostId)
   return error ? failure(error) : done()
@@ -166,7 +166,7 @@ export async function archiveFixedCost(
   const db = await sessionDb()
   const { error } = await db
     .from('fixed_costs')
-    .update({ archived_at: archivedAt, updated_at: new Date().toISOString() })
+    .update({ archived_at: archivedAt })
     .eq('org_id', orgId)
     .eq('id', fixedCostId)
   return error ? failure(error) : done()
@@ -194,7 +194,7 @@ export async function setFixedCostOverride(
     const db = await sessionDb()
     const { error } = await db
       .from('fixed_cost_overrides')
-      .update({ amount_cents: amountCents, updated_at: now })
+      .update({ amount_cents: amountCents })
       .eq('org_id', orgId)
       .eq('id', existing.id)
     return error ? failure(error) : done()

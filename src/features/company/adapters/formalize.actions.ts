@@ -54,7 +54,6 @@ export async function formalizeUnit(formData: FormData): Promise<FormalizeResult
             tradeName: parsed.tradeName,
           }),
           ...(parsed.address ? { address: toJsonValue(parsed.address) } : {}),
-          updated_at: formalizedAt,
         })
         .eq('org_id', orgId)
         .eq('id', unitId),

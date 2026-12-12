@@ -39,7 +39,7 @@ async function patchCategory(
     const rows = must(
       await db
         .from('categories')
-        .update({ ...patch, updated_at: new Date().toISOString() })
+        .update({ ...patch })
         .eq('org_id', orgId)
         .eq('id', categoryId)
         .select('id'),

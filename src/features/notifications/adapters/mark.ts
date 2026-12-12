@@ -14,7 +14,7 @@ async function updateNotification(
   const db = await sessionDb()
   const { data, error } = await db
     .from('notifications')
-    .update({ ...changes, updated_at: new Date().toISOString() })
+    .update({ ...changes })
     .eq('org_id', orgId)
     .eq('id', notificationId)
     .select('id')

@@ -52,7 +52,7 @@ export async function anonymizeAccount(userId: string): Promise<AnonymizeAccount
 
   const scrubbedPiiDocs = await scrubOrgPii(orgIds, userId)
 
-  const scrubbed = await patchUser(userId, anonymizationColumnPatch(now), now)
+  const scrubbed = await patchUser(userId, anonymizationColumnPatch(now))
   if (!scrubbed) {
     return { scrubbedAccount: false, scrubbedPiiDocs, hadActiveSubscription }
   }

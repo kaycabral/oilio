@@ -431,7 +431,6 @@ async function writeOrder(ctx: Ctx, data: SaveOrderInput): Promise<SaveOrderResu
         subtotalCents: order.subtotalCents,
         totalCents: order.totalCents,
         customerId: order.customerId,
-        updatedAt: order.updatedAt,
       })
     : await insertOrder(order)
   if (writeError === ORDER_CHANGED) return { changed: true, customerId: order.customerId }

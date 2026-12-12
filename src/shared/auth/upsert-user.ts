@@ -40,5 +40,5 @@ export async function upsertUser(session: SessionUser): Promise<void> {
   if (session.email !== null) patch.email = session.email
   if (session.displayName !== null) patch.display_name = session.displayName
   if (session.picture !== null) patch.avatar_url = session.picture
-  await patchUser(session.uid, patch, now)
+  await patchUser(session.uid, patch)
 }

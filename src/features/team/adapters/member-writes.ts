@@ -53,7 +53,6 @@ export async function updateMemberOperationRow(
         default_commission: toJsonOrNull(changes.defaultCommission),
         unit_ids: toJsonValue(changes.unitIds),
         catalog_service_ids: toJsonValue(changes.catalogServiceIds),
-        updated_at: new Date().toISOString(),
       })
       .eq('org_id', orgId)
       .eq('id', memberOperationId)
@@ -120,7 +119,7 @@ export async function revokePendingInvites(
   const db = await sessionDb()
   const base = db
     .from('invites')
-    .update({ status: 'revoked', updated_at: new Date().toISOString() })
+    .update({ status: 'revoked' })
     .eq('org_id', orgId)
     .eq('status', 'pending')
   const scoped =

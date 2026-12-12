@@ -30,18 +30,12 @@ export const completeProfile = withActionContext(
     if (typeof parsed === 'string') return { ok: false, error: parsed }
     const { name, mobile, birthDate } = parsed
 
-    const now = new Date().toISOString()
-
-    await patchUser(
-      session.uid,
-      {
-        display_name: name,
-        mobile,
-        birth_date: birthDate,
-        completion_completed: true,
-      },
-      now,
-    )
+    await patchUser(session.uid, {
+      display_name: name,
+      mobile,
+      birth_date: birthDate,
+      completion_completed: true,
+    })
 
     await materializeSelfSignupCustomer(formData, session.uid)
 

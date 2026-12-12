@@ -21,7 +21,7 @@ export async function setActiveOrg(orgId: string): Promise<SetActiveOrgResult> {
     return { ok: false, error: 'Org not accessible' }
   }
 
-  await patchUser(session.uid, { current_org_id: orgId }, new Date().toISOString())
+  await patchUser(session.uid, { current_org_id: orgId })
 
   const unit = await unitForOrgSwitch(membership)
   await setActiveUnitCookie(unit?.id ?? null)

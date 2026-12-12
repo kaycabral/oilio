@@ -86,7 +86,7 @@ export async function updateGoal(goalId: string, formData: FormData): Promise<Go
   const db = await sessionDb()
   const { data, error } = await db
     .from('goals')
-    .update({ target_cents: parsed.targetCents, updated_at: new Date().toISOString() })
+    .update({ target_cents: parsed.targetCents })
     .eq('org_id', orgId)
     .eq('id', goalId)
     .select('id')

@@ -46,13 +46,13 @@ async function saveOwnAppointment(
   next: Appointment,
   expectedStatus: Appointment['status'],
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { start_at, end_at, status, tracking, updated_at } = appointmentToRow(next, '')
+  const { start_at, end_at, status, tracking } = appointmentToRow(next, '')
   try {
     const db = await sessionDb()
     const rows = must(
       await db
         .from('appointments')
-        .update({ start_at, end_at, status, tracking, updated_at })
+        .update({ start_at, end_at, status, tracking })
         .eq('org_id', next.orgId)
         .eq('id', next.id)
         .eq('status', expectedStatus)
