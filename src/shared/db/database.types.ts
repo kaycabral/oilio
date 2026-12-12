@@ -1330,7 +1330,7 @@ isOneToOne: false
 { Args: { "p_import_id": string,"p_org_id": string }; Returns: Json
                            },
 "apply_subscription_transition":
-{ Args: { "p_charge_id"?: string,"p_charge_patch"?: Json,"p_new_charge"?: Json,"p_new_subscription"?: Json,"p_org_id": string,"p_subscription_id": string,"p_subscription_patch": Json }; Returns: undefined
+{ Args: { "p_charge_expected_at"?: string,"p_charge_id"?: string,"p_charge_patch"?: Json,"p_new_charge"?: Json,"p_new_subscription"?: Json,"p_org_id": string,"p_subscription_expected_at"?: string,"p_subscription_id": string,"p_subscription_patch": Json }; Returns: undefined
                            },
 "assign_member_role":
 { Args: { "p_membership_id": string,"p_org_id": string,"p_role_id": string }; Returns: string
