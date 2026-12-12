@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseFormalizationFromForm } from './formalize'
+import { parseFormalizationFromForm, sameStateAndCity } from './formalize'
 
 const CNPJ = '40148980000199'
 
@@ -76,5 +76,49 @@ describe('parseFormalizationFromForm (brief 0048)', () => {
 
   it('rejects when the looked-up razão social is missing', () => {
     expect(parseFormalizationFromForm(formFor({ legalName: '' }))).toMatch(/Razão social/)
+  })
+})
+
+describe('Receita address on formalization (#367)', () => {
+  const address = {
+    postalCode: '69005070',
+    state: 'AM',
+    city: 'MANAUS',
+    neighborhood: 'CENTRO',
+    street: 'RUA DOS ANDRADAS',
+    number: '10',
+    complement: null,
+  }
+
+  it('keeps the unit address unless the owner opts in', () => {
+    const fd = formFor()
+    fd.set('address', JSON.stringify(address))
+    const result = parseFormalizationFromForm(fd)
+    expect(typeof result !== 'string' && result.address).toBeNull()
+  })
+
+  it('carries the Receita address when the owner opts in', () => {
+    const fd = formFor()
+    fd.set('useReceitaAddress', 'on')
+    fd.set('address', JSON.stringify(address))
+    const result = parseFormalizationFromForm(fd)
+    expect(typeof result !== 'string' && result.address).toEqual(address)
+  })
+
+  it('rejects a malformed Receita address', () => {
+    const fd = formFor()
+    fd.set('useReceitaAddress', 'on')
+    fd.set('address', '{')
+    expect(parseFormalizationFromForm(fd)).toBe('Endereço da Receita inválido. Consulte novamente.')
+    fd.set('address', JSON.stringify({ state: 'AM' }))
+    expect(parseFormalizationFromForm(fd)).toBe('Endereço da Receita inválido. Consulte novamente.')
+  })
+
+  it('compares state and city ignoring case and accents', () => {
+    expect(sameStateAndCity(address, { ...address, state: 'am', city: 'Manaus' })).toBe(true)
+    expect(
+      sameStateAndCity({ ...address, city: 'SÃO PAULO' }, { ...address, city: 'Sao Paulo' }),
+    ).toBe(true)
+    expect(sameStateAndCity(address, { ...address, state: 'SP' })).toBe(false)
   })
 })
