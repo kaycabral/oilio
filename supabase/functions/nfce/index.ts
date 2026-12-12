@@ -28,6 +28,7 @@ import {
   RpcError,
   type Secrets,
   SOFTWARE,
+  TECHNICAL_CONTACT,
   unitCnpj,
 } from './session.ts'
 
@@ -332,6 +333,7 @@ async function cancel(
       certificate: session.certificate,
       fetch: session.fetch,
       software: SOFTWARE,
+      technicalContact: TECHNICAL_CONTACT,
     })
     const result = await client.cancel({
       accessKey: target.accessKey,
@@ -385,6 +387,7 @@ async function voidNumbers(
       certificate: session.certificate,
       fetch: session.fetch,
       software: SOFTWARE,
+      technicalContact: TECHNICAL_CONTACT,
     })
     const result = await client.voidNumbers({
       cnpj: target.cnpj,
@@ -441,6 +444,7 @@ async function connect(
     certificate: session.certificate,
     fetch: session.fetch,
     software: SOFTWARE,
+    technicalContact: TECHNICAL_CONTACT,
     qrCodeVersion: QR_CODE_VERSION,
     csc,
   }
@@ -474,6 +478,7 @@ async function openJob(
     certificate: session.certificate,
     fetch: session.fetch,
     software: SOFTWARE,
+    technicalContact: TECHNICAL_CONTACT,
   })
   return { client, close: session.close }
 }
