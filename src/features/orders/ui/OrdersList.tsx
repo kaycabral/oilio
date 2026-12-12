@@ -9,6 +9,7 @@ import { formatRelativeDate } from '@/shared/relative-date'
 import { Badge, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { Clock, Plus, Receipt } from 'lucide-react'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 
 import type { OrdersFilter } from '@/features/orders/adapters/load-orders'
 import { quoteSentLabel } from '@/features/orders/core/quote'
@@ -30,7 +31,9 @@ export function OrdersList({
   filter,
   searchQuery,
   isFiltered,
+  notice,
 }: {
+  notice?: ReactNode
   orders: Order[]
   customers: Record<string, Customer>
   filter: OrdersFilter
@@ -42,7 +45,7 @@ export function OrdersList({
     resetKey: `${filter}|${searchQuery}`,
   })
 
-  const header = (
+  const pageHeader = (
     <PageHeader
       title="Vendas"
       primaryAction={{
@@ -78,6 +81,14 @@ export function OrdersList({
         </>
       }
     />
+  )
+  const header = notice ? (
+    <>
+      {pageHeader}
+      {notice}
+    </>
+  ) : (
+    pageHeader
   )
 
   return (
