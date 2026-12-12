@@ -7,11 +7,13 @@ import {
   loadCommissionsForOrder,
   loadOrderById,
 } from '@/features/orders/adapters/order-financial-read'
+import { canPerformServices } from '@/features/orders/core/order-helpers'
 import type { OrderDetailProps } from '@/features/orders/ui/OrderDialog'
 import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getCustomerById, listActiveCustomersInUnit } from '@/shared/org/customer-read'
+import { listMemberOperationStatuses } from '@/shared/org/member-operation-read'
 import {
   getActiveOrgContext,
   hasMembershipCapability,
@@ -79,6 +81,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     customers,
     nfce,
     scaleLayout,
+    operationStatuses,
   ] = await Promise.all([
     customerId ? getCustomerById(orgId, customerId) : Promise.resolve(null),
     listCatalogItems(orgId, { activeOnly: true, unitIds: [unitId] }),
@@ -88,10 +91,15 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     editable ? listActiveCustomersInUnit(orgId, unitId) : Promise.resolve([]),
     order?.status === 'closed' ? loadOrderFiscal(orgId, unitId, order.id) : Promise.resolve(null),
     loadScaleLayout(orgId, unitId),
+    listMemberOperationStatuses(orgId),
   ])
 
   const members = orgMembers.filter(
     (m) => m.role === 'owner' || m.accessUnitIds === null || m.accessUnitIds.includes(unitId),
+  )
+  const statusByUserId = new Map(operationStatuses.map((s) => [s.userId, s.operationalStatus]))
+  const serviceMembers = members.filter((m) =>
+    canPerformServices(m.role, statusByUserId.get(m.userId)),
   )
 
   return {
@@ -100,6 +108,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     services: catalogItems.filter(isCatalogService),
     products: catalogItems.filter(isCatalogProduct),
     members,
+    serviceMembers,
     currentUserId: session.uid,
     commissions,
     subscriptionCoverage,

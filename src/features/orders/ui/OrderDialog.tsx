@@ -50,6 +50,7 @@ export type OrderDetailProps = {
   services: CatalogServiceItem[]
   products: CatalogProductItem[]
   members: OrgMember[]
+  serviceMembers: OrgMember[]
   currentUserId: string
   commissions: Commission[]
   subscriptionCoverage: { remaining: number | null } | null
@@ -143,6 +144,7 @@ function OrderStatusRow({
 function ItemsSection({
   items,
   members,
+  serviceMembers,
   memberByUserId,
   editable,
   subscriptionCoverage,
@@ -153,6 +155,7 @@ function ItemsSection({
 }: {
   items: DraftItem[]
   members: OrgMember[]
+  serviceMembers: OrgMember[]
   memberByUserId: Record<string, OrgMember>
   editable: boolean
   subscriptionCoverage: { remaining: number | null } | null
@@ -178,7 +181,7 @@ function ItemsSection({
             <OrderItemRow
               key={item.key}
               item={item}
-              members={members}
+              members={item.kind === 'service' ? serviceMembers : members}
               memberByUserId={memberByUserId}
               editable={editable}
               subscriptionCoverage={subscriptionCoverage}
@@ -454,6 +457,7 @@ export function OrderDialog({
           <ItemsSection
             items={draft.items}
             members={members}
+            serviceMembers={props.serviceMembers}
             memberByUserId={memberByUserId}
             editable={editable}
             subscriptionCoverage={planCoverage}
@@ -465,6 +469,7 @@ export function OrderDialog({
                 <OrderAddItemForm
                   catalogOptions={catalogOptions}
                   members={members}
+                  serviceMembers={props.serviceMembers}
                   defaultUserId={props.currentUserId}
                   onAdd={edit.addItem}
                   scaleLayout={props.scaleLayout}

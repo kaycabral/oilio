@@ -1,10 +1,12 @@
 import {
   type CatalogItem,
   type MeasureUnit,
+  type OperationalStatus,
   type Order,
   type OrderItem,
   type OrderItemKind,
   type PaymentMethod,
+  type Role,
   DEFAULT_MEASURE_UNIT,
   MAX_ITEM_QUANTITY,
   PAYMENT_METHODS,
@@ -12,6 +14,7 @@ import {
   computeOrderTotals,
   isCatalogProduct,
   isCatalogService,
+  isOperational,
   lawfulPriceCents,
   measureUnitOf,
   normalizeItemQuantity,
@@ -139,4 +142,22 @@ export function validateClosableItems(items: OrderItem[]): string | null {
     if (!item.attributedUserId) return `Item "${item.name}" sem membro atribuído`
   }
   return null
+}
+
+/** @remarks The owner performs any service; anyone else needs an operational professional profile (#361). */
+export function canPerformServices(
+  role: Role,
+  operationalStatus: OperationalStatus | undefined,
+): boolean {
+  if (role === 'owner') return true
+  return operationalStatus !== undefined && isOperational(operationalStatus)
+}
+
+/** @remarks Keeps the preferred member when they are a candidate, else the first candidate (`''` when none). */
+export function pickAttributedUserId(
+  candidates: readonly { userId: string }[],
+  preferred: string,
+): string {
+  if (candidates.some((c) => c.userId === preferred)) return preferred
+  return candidates[0]?.userId ?? ''
 }
