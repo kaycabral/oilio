@@ -70,6 +70,7 @@ describe('order mapper', () => {
     {
       appointment_id: null,
       client_ref: null,
+      covered_subscription_id: null,
       offline_sold_at: null,
       closed_at: null,
       customer_id: null,
