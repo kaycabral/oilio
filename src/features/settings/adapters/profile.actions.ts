@@ -22,16 +22,11 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
 
   const fieldsChanged = changedProfileFields(parsed, user)
 
-  const now = new Date().toISOString()
-  await patchUser(
-    session.uid,
-    {
-      display_name: parsed.name,
-      mobile: parsed.mobile,
-      birth_date: parsed.birthDate,
-    },
-    now,
-  )
+  await patchUser(session.uid, {
+    display_name: parsed.name,
+    mobile: parsed.mobile,
+    birth_date: parsed.birthDate,
+  })
 
   if (fieldsChanged.length > 0) {
     logPiiAudit('pii_rectified', {

@@ -105,7 +105,7 @@ async function cancelAppointments(
     must(
       await db
         .from('appointments')
-        .update({ status: next.status, tracking: next.tracking, updated_at: next.updated_at })
+        .update({ status: next.status, tracking: next.tracking })
         .eq('org_id', orgId)
         .eq('id', row.id),
     )
@@ -152,7 +152,7 @@ async function offboardMemberRows(args: {
     must(
       await db
         .from('member_operations')
-        .update({ catalog_service_ids: [], updated_at: new Date().toISOString() })
+        .update({ catalog_service_ids: [] })
         .eq('org_id', orgId)
         .eq('id', memberOperationId),
     )

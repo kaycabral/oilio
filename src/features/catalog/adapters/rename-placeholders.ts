@@ -10,13 +10,12 @@ import { must } from '@/shared/db/query'
 export async function renameScanPlaceholders(
   db: OilioClient,
   renamed: readonly { readonly gtin14: string; readonly name: string }[],
-  now: Date = new Date(),
 ): Promise<void> {
   for (const { gtin14, name } of renamed) {
     must(
       await db
         .from('catalog_items')
-        .update({ name, updated_at: now.toISOString() })
+        .update({ name })
         .eq('kind', 'product')
         .eq('gtin14', gtin14)
         .eq('name', placeholderName(gtin14)),

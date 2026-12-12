@@ -175,7 +175,7 @@ async function writeIfUnchanged(
   const rows = must(
     await db
       .from('catalog_items')
-      .update({ ...patch, updated_at: new Date().toISOString() })
+      .update({ ...patch })
       .eq('org_id', orgId)
       .eq('id', item.id)
       .eq('updated_at', item.updated_at)

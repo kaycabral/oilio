@@ -78,7 +78,7 @@ async function react(
     must(
       await db
         .from('notifications')
-        .update({ valid_until: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .update({ valid_until: new Date().toISOString() })
         .eq('org_id', orgId)
         .eq('subscription_id', subscriptionId)
         .is('dispatched_at', null)

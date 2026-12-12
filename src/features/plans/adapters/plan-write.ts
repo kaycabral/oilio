@@ -60,7 +60,7 @@ export async function setPlanArchivedAt(
   must(
     await db
       .from('subscription_plans')
-      .update({ archived_at: archivedAt, updated_at: new Date().toISOString() })
+      .update({ archived_at: archivedAt })
       .eq('org_id', orgId)
       .eq('id', planId),
   )

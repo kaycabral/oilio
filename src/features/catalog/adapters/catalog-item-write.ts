@@ -45,7 +45,7 @@ export async function patchCatalogItem(
   must(
     await db
       .from('catalog_items')
-      .update({ ...patch, updated_at: new Date().toISOString() })
+      .update({ ...patch })
       .eq('org_id', orgId)
       .eq('id', itemId),
   )
@@ -68,7 +68,6 @@ export async function setMemberOperationServices(
       .from('member_operations')
       .update({
         catalog_service_ids: toJsonValue(catalogServiceIds),
-        updated_at: new Date().toISOString(),
       })
       .eq('org_id', orgId)
       .eq('id', memberOperationId),

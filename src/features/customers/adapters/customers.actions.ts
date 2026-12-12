@@ -253,7 +253,7 @@ export async function deleteCustomer(customerId: string): Promise<CustomerMutati
     must(
       await db
         .from('customers')
-        .update({ deactivated_at: now, updated_at: now })
+        .update({ deactivated_at: now })
         .eq('org_id', orgId)
         .eq('id', customerId),
     )

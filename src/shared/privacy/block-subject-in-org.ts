@@ -35,7 +35,7 @@ async function archiveCustomerShadows(orgId: string, userId: string): Promise<nu
   const rows = must(
     await db
       .from('customers')
-      .update({ archived_at: now, updated_at: now })
+      .update({ archived_at: now })
       .eq('org_id', orgId)
       .eq('user_id', userId)
       .select('id'),

@@ -254,7 +254,6 @@ export type OrderPatch = {
   subtotalCents?: number
   totalCents?: number
   customerId?: string | null
-  updatedAt: string
   expectedUpdatedAt?: string
 }
 
@@ -285,7 +284,6 @@ export async function patchOpenOrder(
       ...(patch.subtotalCents === undefined ? {} : { subtotal_cents: patch.subtotalCents }),
       ...(patch.totalCents === undefined ? {} : { total_cents: patch.totalCents }),
       ...(patch.customerId === undefined ? {} : { customer_id: patch.customerId }),
-      updated_at: patch.updatedAt,
     })
     .eq('org_id', orgId)
     .eq('id', orderId)
@@ -302,7 +300,7 @@ export async function cancelOpenOrder(orgId: string, orderId: string): Promise<s
   const db = await sessionDb()
   const { data, error } = await db
     .from('orders')
-    .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+    .update({ status: 'cancelled' })
     .eq('org_id', orgId)
     .eq('id', orderId)
     .eq('status', 'open')

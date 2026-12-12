@@ -62,16 +62,12 @@ describe('upsertUser', () => {
   it('refreshes the provider-owned fields on a later sign-in', async () => {
     mocks.getUserById.mockResolvedValue({ uid: 'u1', anonymizedAt: null })
     await upsertUser(SESSION)
-    expect(mocks.patchUser).toHaveBeenCalledWith(
-      'u1',
-      {
-        email_verified: true,
-        email: 'ana@example.com',
-        display_name: 'Ana',
-        avatar_url: 'https://example.com/a.png',
-      },
-      expect.any(String),
-    )
+    expect(mocks.patchUser).toHaveBeenCalledWith('u1', {
+      email_verified: true,
+      email: 'ana@example.com',
+      display_name: 'Ana',
+      avatar_url: 'https://example.com/a.png',
+    })
   })
 
   it('never re-hydrates an anonymized account with PII (LGPD)', async () => {

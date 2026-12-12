@@ -9,7 +9,7 @@
     "dev": "next dev -p 3005",
     "build": "next build",
     "start": "next start",
-    "lint": "node scripts/no-eslint-suppressions.mjs && node scripts/no-legacy-catalog-symbols.mjs && next typegen && eslint .",
+    "lint": "node scripts/no-eslint-suppressions.mjs && node scripts/no-manual-updated-at.mjs && node scripts/no-legacy-catalog-symbols.mjs && next typegen && eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage",
     "test:watch": "vitest",

@@ -36,19 +36,9 @@ export async function getUsersByIds(
 }
 
 /** @remarks Updates columns of `uid`'s row; `false` when no visible row matched. */
-export async function patchUser(
-  uid: string,
-  patch: TablesUpdate<'users'>,
-  updatedAt: string,
-): Promise<boolean> {
+export async function patchUser(uid: string, patch: TablesUpdate<'users'>): Promise<boolean> {
   const db = await sessionDb()
-  const rows = must(
-    await db
-      .from('users')
-      .update({ ...patch, updated_at: updatedAt })
-      .eq('uid', uid)
-      .select('uid'),
-  )
+  const rows = must(await db.from('users').update(patch).eq('uid', uid).select('uid'))
   return rows.length > 0
 }
 

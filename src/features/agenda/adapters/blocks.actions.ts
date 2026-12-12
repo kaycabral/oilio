@@ -164,7 +164,6 @@ export async function updateBlock(
         createdAt: '',
         updatedAt: '',
       }).block,
-      updated_at: new Date().toISOString(),
     })
     .eq('org_id', orgId)
     .eq('id', blockId)
