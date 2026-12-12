@@ -147,3 +147,18 @@ Deno.test('a box sold as one unit is taxed per unit', () => {
   )
   assertEquals(invoice.items[0].taxUnit, { unit: 'UN', quantity: 24 })
 })
+
+Deno.test('MEI: IBS/CBS follows the Simples opt-in, since SEFAZ rejects CRT 4 without it', () => {
+  const mei = {
+    ...reservation,
+    unit: {
+      ...reservation.unit,
+      fiscal: { ...reservation.unit.fiscal, companyProfile: { taxRegime: 'mei' } },
+    },
+    settings: { ...reservation.settings, simplesIbsCbs: true },
+  }
+  const invoice = toConsumerInvoice(mei, new Date())
+  assertEquals(invoice.issuer.taxRegime, 4)
+  assertEquals(invoice.items[0].simplesActivity, '01')
+  assertEquals(invoice.items[0].ibsCbs?.simples, { ibsRate: 0.1, cbsRate: 0.9 })
+})
