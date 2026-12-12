@@ -53,6 +53,7 @@ export async function formalizeUnit(formData: FormData): Promise<FormalizeResult
             legalName: parsed.legalName,
             tradeName: parsed.tradeName,
           }),
+          ...(parsed.address ? { address: toJsonValue(parsed.address) } : {}),
           updated_at: formalizedAt,
         })
         .eq('org_id', orgId)
@@ -63,5 +64,6 @@ export async function formalizeUnit(formData: FormData): Promise<FormalizeResult
   }
 
   revalidatePath('/company')
+  revalidatePath(`/units/${unitId}`)
   return { ok: true }
 }
