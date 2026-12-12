@@ -35,7 +35,7 @@ export async function updateCompany(formData: FormData): Promise<UpdateCompanyRe
   const website = parseWebsite(formData)
   if (typeof website === 'string') return { ok: false, error: website }
 
-  const patch: TablesUpdate<'orgs'> = { name, vertical, updated_at: new Date().toISOString() }
+  const patch: TablesUpdate<'orgs'> = { name, vertical }
   if ('website' in website) patch.website = website.website
   if ('branding' in branding) patch.branding = toJsonValue(branding.branding)
   try {

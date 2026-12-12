@@ -67,8 +67,7 @@ describe('product row mapping', () => {
   })
 
   it('maps a new product to an insert row, defaulting optional fields to null', () => {
-    const now = new Date('2026-07-01T00:00:00.000Z')
-    expect(productToRow({ gtin14: ROW.gtin14, name: 'X', source: 'official' }, now)).toEqual({
+    expect(productToRow({ gtin14: ROW.gtin14, name: 'X', source: 'official' })).toEqual({
       gtin14: ROW.gtin14,
       name: 'X',
       description: null,
@@ -80,13 +79,10 @@ describe('product row mapping', () => {
       utrib: null,
       category: null,
       source: 'official',
-      updated_at: now.toISOString(),
     })
     expect(
-      productToRow(
-        { gtin14: ROW.gtin14, name: 'X', source: 'official', measures: { depthMm: 5 } },
-        now,
-      ).measures,
+      productToRow({ gtin14: ROW.gtin14, name: 'X', source: 'official', measures: { depthMm: 5 } })
+        .measures,
     ).toEqual({ depthMm: 5 })
   })
 })

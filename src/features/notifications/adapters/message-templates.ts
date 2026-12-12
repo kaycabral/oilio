@@ -89,9 +89,8 @@ export async function upsertMessageTemplate(input: {
   body: string
   enabled: boolean
   lastActorUid: string
-  updatedAt: string
 }): Promise<void> {
-  const { orgId, type, body, enabled, lastActorUid, updatedAt } = input
+  const { orgId, type, body, enabled, lastActorUid } = input
   const db = await sessionDb()
   must(
     await db.from('message_templates').upsert(
@@ -101,7 +100,6 @@ export async function upsertMessageTemplate(input: {
         body,
         enabled,
         last_actor_uid: lastActorUid,
-        updated_at: updatedAt,
       },
       { onConflict: 'org_id,type' },
     ),

@@ -23,7 +23,6 @@ export function messageTemplateToRow(template: MessageTemplate): TablesInsert<'m
     type: template.type,
     body: template.body,
     enabled: template.enabled,
-    updated_at: template.updatedAt,
     last_actor_uid: template.lastActorUid,
   }
 }

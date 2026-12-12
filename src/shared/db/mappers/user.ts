@@ -50,6 +50,5 @@ export function userToRow(user: User): TablesInsert<'users'> {
     tax_identity: toJsonOrNull(user.taxIdentity),
     specialties: toJsonOrNull(user.specialties),
     created_at: user.createdAt,
-    updated_at: user.updatedAt,
   }
 }

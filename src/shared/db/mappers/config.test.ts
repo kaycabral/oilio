@@ -26,7 +26,13 @@ describe('category mapper', () => {
 
   it('round-trips', () => {
     expect(
-      categoryFromRow({ archived_at: null, color: null, icon: null, ...categoryToRow(category) }),
+      categoryFromRow({
+        archived_at: null,
+        color: null,
+        icon: null,
+        ...categoryToRow(category),
+        updated_at: category.updatedAt,
+      }),
     ).toEqual(category)
   })
 })
@@ -83,6 +89,7 @@ describe('catalog item mapper', () => {
       unit_stock: {},
       measure_unit: 'un',
       ...catalogItemToRow(item),
+      updated_at: item.updatedAt,
       ncm: null,
       cest: null,
       fiscal: null,
@@ -137,6 +144,7 @@ describe('agenda block mapper', () => {
       member_id: null,
       member_operation_id: null,
       ...agendaBlockToRow(block),
+      updated_at: block.updatedAt,
     }
     expect(agendaBlockFromRow(row)).toEqual(block)
   })
