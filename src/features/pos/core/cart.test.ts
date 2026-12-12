@@ -248,7 +248,29 @@ describe('restoreCart', () => {
 })
 
 describe('nextScanStep', () => {
-  const base = { results: [], highlight: 0, hasLines: false, hasMethod: false, ready: false }
+  const base = {
+    results: [],
+    highlight: 0,
+    hasLines: false,
+    hasMethod: false,
+    ready: false,
+    catalogReady: true,
+  }
+
+  it('keeps an unknown code while the catalog is still loading', () => {
+    const loading = { ...base, catalogReady: false }
+    const expected = {
+      kind: 'error',
+      text: 'O catálogo ainda está carregando. Bipe de novo em instantes.',
+      clear: false,
+    }
+    expect(
+      nextScanStep({ ...loading, resolution: { kind: 'miss', code: '7891000001004' } }),
+    ).toEqual(expected)
+    expect(
+      nextScanStep({ ...loading, resolution: { kind: 'search', term: 'leite', quantity: 1 } }),
+    ).toEqual(expected)
+  })
 
   it('finishes on an empty Enter once the sale is ready', () => {
     expect(nextScanStep({ ...base, resolution: null, ready: true })).toEqual({ kind: 'finish' })

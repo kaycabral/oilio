@@ -314,6 +314,8 @@ export type ScanStep =
  * highlighted search result), explain a miss, or — on an empty field, like the
  * supermarket "subtotal" key — finish the sale once a payment is chosen.
  */
+const CATALOG_LOADING = 'O catálogo ainda está carregando. Bipe de novo em instantes.'
+
 export function nextScanStep(input: {
   readonly resolution: ScanResolution | null
   readonly results: readonly PosProduct[]
@@ -321,8 +323,14 @@ export function nextScanStep(input: {
   readonly hasLines: boolean
   readonly hasMethod: boolean
   readonly ready: boolean
+  readonly catalogReady: boolean
 }): ScanStep {
   const { resolution } = input
+  const notFound =
+    resolution?.kind === 'miss' || (resolution?.kind === 'search' && input.results.length === 0)
+  if (notFound && !input.catalogReady) {
+    return { kind: 'error', text: CATALOG_LOADING, clear: false }
+  }
   if (resolution === null) {
     if (input.ready) return { kind: 'finish' }
     if (input.hasLines && !input.hasMethod) {
