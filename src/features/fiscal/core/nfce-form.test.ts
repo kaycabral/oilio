@@ -3,6 +3,7 @@ import {
   parseNfceRetailForm,
   parseNfceSettingsForm,
   parseVoidNumbersForm,
+  unitStateRegistrationError,
 } from '@/features/fiscal/core/nfce-form'
 import { describe, expect, it } from 'vitest'
 
@@ -67,6 +68,7 @@ describe('parseNfceSettingsForm', () => {
   it.each([
     ['environment', 'staging', 'Ambiente inválido'],
     ['stateRegistration', '', 'Informe a Inscrição Estadual'],
+    ['stateRegistration', '000000000', 'Inscrição Estadual inválida: confira os dígitos'],
     ['cityIbgeCode', '130260', 'O código IBGE do município tem 7 dígitos'],
     ['series', '1000', 'Série inválida'],
     ['nextNumber', '0', 'Próximo número inválido'],
@@ -152,5 +154,31 @@ describe('nfceErrorMessage', () => {
   it('translates known codes and falls back for unknown ones', () => {
     expect(nfceErrorMessage('product_without_ncm')).toMatch(/NCM/)
     expect(nfceErrorMessage('???')).toBe('Não foi possível concluir. Tente de novo.')
+  })
+})
+
+describe('unitStateRegistrationError', () => {
+  const settings = { stateRegistration: '053456785', cityIbgeCode: '1302603' }
+
+  it('accepts a registration valid for the unit state', () => {
+    expect(unitStateRegistrationError(settings, 'am')).toBeNull()
+  })
+
+  it('refuses a registration whose check digit fails in the unit state', () => {
+    expect(unitStateRegistrationError({ ...settings, stateRegistration: '053456789' }, 'AM')).toBe(
+      'Inscrição Estadual inválida para a UF da unidade (AM): confira os dígitos',
+    )
+  })
+
+  it('refuses a city outside the unit state', () => {
+    expect(unitStateRegistrationError(settings, 'SP')).toBe(
+      'O município informado não é da UF da unidade (SP): confira o endereço da unidade',
+    )
+  })
+
+  it('refuses a unit without a state', () => {
+    expect(unitStateRegistrationError(settings, '')).toBe(
+      'Preencha a UF no endereço da unidade antes de configurar a nota fiscal',
+    )
   })
 })
