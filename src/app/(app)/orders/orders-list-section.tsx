@@ -1,3 +1,5 @@
+import { loadStuckNfceOrderIds } from '@/features/fiscal/adapters/load-stuck-nfce'
+import { StuckNfceBanner } from '@/features/fiscal/ui/StuckNfceBanner'
 import { loadOrdersPage } from '@/features/orders/adapters/load-orders'
 import { OrdersList } from '@/features/orders/ui/OrdersList'
 import { EmptyState, Main, PageHeader } from '@cbrl/design'
@@ -21,9 +23,12 @@ export async function OrdersListSection({ params }: { params: { status?: string;
     )
   }
 
+  const stuckNfce = await loadStuckNfceOrderIds(data.orgId, data.unitId)
+
   return (
     <Main width="default">
       <OrdersList
+        notice={stuckNfce.length > 0 ? <StuckNfceBanner orderIds={stuckNfce} /> : undefined}
         orders={data.orders}
         customers={data.customers}
         filter={data.filter}
