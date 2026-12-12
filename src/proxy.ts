@@ -4,12 +4,14 @@ import {
   publicPageFromPath,
 } from '@/features/self-book/core/public-page-gate'
 import { logger } from '@cbrl/log'
-import { updateSession } from '@cbrl/supabase/proxy'
+import { refreshSession } from '@cbrl/supabase/proxy'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
-  const response = await updateSession(request, {
+  let refreshFailed = false
+  const { response, claims } = await refreshSession(request, {
     onError: (err) => {
+      refreshFailed = true
       logger.warn('session refresh failed', {
         scope: 'auth',
         error: err instanceof Error ? err.name : 'unknown',
@@ -17,7 +19,11 @@ export async function proxy(request: NextRequest) {
     },
   })
 
-  if (isSignedInLandingVisit(request)) {
+  if (isLandingVisit(request)) {
+    if (claims === null) {
+      if (!refreshFailed) clearSessionCookies(request, response)
+      return response
+    }
     const start = NextResponse.redirect(new URL('/start', request.url))
     for (const cookie of response.cookies.getAll()) start.cookies.set(cookie)
     return start
@@ -34,15 +40,19 @@ export async function proxy(request: NextRequest) {
 
 const SIGNED_IN_REDIRECTED_PAGES: ReadonlySet<string> = new Set(['/', '/pricing'])
 
-function isSignedInLandingVisit(request: NextRequest): boolean {
-  if (request.method !== 'GET' || !SIGNED_IN_REDIRECTED_PAGES.has(request.nextUrl.pathname))
-    return false
-  if (request.nextUrl.searchParams.has('home')) return false
-  return request.cookies
-    .getAll()
-    .some(
-      ({ name, value }) => name.startsWith('sb-') && name.includes('-auth-token') && value !== '',
-    )
+function isLandingVisit(request: NextRequest): boolean {
+  return (
+    request.method === 'GET' &&
+    SIGNED_IN_REDIRECTED_PAGES.has(request.nextUrl.pathname) &&
+    !request.nextUrl.searchParams.has('home')
+  )
+}
+const SESSION_COOKIE = /^sb-.+-auth-token(\.\d+)?$/
+
+function clearSessionCookies(request: NextRequest, response: NextResponse): void {
+  for (const { name } of request.cookies.getAll()) {
+    if (SESSION_COOKIE.test(name)) response.cookies.delete(name)
+  }
 }
 
 export const config = {
