@@ -36,6 +36,7 @@ import {
 import { CircleAlert, CircleCheck, ScanBarcode } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
+import { CatalogNotice } from './CatalogNotice'
 import { OfflineSalesNotice } from './OfflineSalesNotice'
 import { PosCart } from './PosCart'
 import { PosHeader } from './PosHeader'
@@ -43,6 +44,7 @@ import { cashCovers, PosPayment, receivedCentsOf } from './PosPayment'
 import { PosSearchResults } from './PosSearchResults'
 import { useCheckoutShortcuts } from './use-checkout-shortcuts'
 import { useOfflineSales } from './use-offline-sales'
+import { usePosCatalog } from './use-pos-catalog'
 import { usePosPreferences } from './use-pos-preferences'
 
 type Feedback = { tone: 'ok' | 'error'; text: string } | null
@@ -102,15 +104,15 @@ export function PosScreen({
   unitId,
   unitName,
   operatorName,
-  products,
   scaleLayout,
 }: {
   unitId: string
   unitName: string
   operatorName: string
-  products: readonly PosProduct[]
   scaleLayout: ScaleLabelLayout
 }) {
+  const catalog = usePosCatalog(unitId)
+  const products = catalog.products
   const [cart, setCart] = useKeptCart(unitId, products)
   const [flash, setFlash] = useState(0)
   const [query, setQuery] = useState('')
@@ -289,6 +291,7 @@ export function PosScreen({
           onDiscard={offline.discard}
           onUndo={offline.undo}
         />
+        <CatalogNotice status={catalog.status} />
         <PosHeader
           unitName={unitName}
           operatorName={operatorName}

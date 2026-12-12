@@ -305,3 +305,26 @@ describe('nextScanStep', () => {
     })
   })
 })
+
+describe('large catalog', () => {
+  const big: PosProduct[] = Array.from({ length: 15_000 }, (_, i) => ({
+    id: `p${i}`,
+    name: `Produto ${i} parafuso sextavado`,
+    priceCents: 100 + i,
+    measureUnit: 'un' as const,
+    sku: `S${i}`,
+    gtin14: null,
+  }))
+
+  it('finds a product by code and by name quickly in 15 thousand items', () => {
+    searchProducts(big, 'warm up')
+    const started = performance.now()
+    for (let i = 0; i < 20; i++) {
+      expect(resolveScan(`S${14_000 + i}`, big, DEFAULT_SCALE_LAYOUT)).toMatchObject({
+        kind: 'hit',
+      })
+      expect(searchProducts(big, `produto 1499${i % 10}`)).not.toHaveLength(0)
+    }
+    expect((performance.now() - started) / 20).toBeLessThan(50)
+  })
+})
