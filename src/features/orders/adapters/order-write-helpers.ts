@@ -3,7 +3,6 @@ import {
   coverageOf,
   coveredItemQuantity,
   isItemCoveredBySubscription,
-  isOperational,
   type Membership,
   type Order,
   type OrderItem,
@@ -15,6 +14,7 @@ import {
 import { hasCapability } from '@/domain/billing/capabilities'
 import type { ParsedAssignCustomer } from '@/features/orders/core/assign-customer-form'
 import type { CoverageResult } from '@/features/orders/core/coverage-result'
+import { canPerformServices } from '@/features/orders/core/order-helpers'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { sessionDb } from '@/shared/db/client'
 import { toJsonValue } from '@/shared/db/mappers/json'
@@ -89,11 +89,11 @@ export async function assertMemberCanOperate({
     return 'Membro não opera nesta unidade'
   }
 
-  if (kind === 'service') {
+  if (kind === 'service' && !canPerformServices(membership.role, undefined)) {
     const memberOperation = await getMemberOperationByUserId(orgId, attributedUserId)
     if (!memberOperation)
       return 'Serviço exige um profissional — membro sem cadastro de profissional'
-    if (!isOperational(memberOperation.operationalStatus)) {
+    if (!canPerformServices(membership.role, memberOperation.operationalStatus)) {
       return `Profissional não operacional (status: ${memberOperation.operationalStatus})`
     }
   }

@@ -1,8 +1,10 @@
 import type { CatalogProductItem, CatalogServiceItem, OrderItem } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import {
+  canPerformServices,
   parseItemForm,
   parsePaymentMethod,
+  pickAttributedUserId,
   recalcAndPatch,
   snapshotCatalogItem,
   validateClosableItems,
@@ -278,3 +280,28 @@ function baseItem(): OrderItem {
     attributedUserId: 'user-1',
   }
 }
+
+describe('canPerformServices (#361)', () => {
+  it('lets the owner perform services without a professional profile', () => {
+    expect(canPerformServices('owner', undefined)).toBe(true)
+  })
+
+  it('requires an operational profile from everyone else', () => {
+    expect(canPerformServices('member_operator', 'operational')).toBe(true)
+    expect(canPerformServices('member_operator', 'incomplete')).toBe(false)
+    expect(canPerformServices('manager', undefined)).toBe(false)
+  })
+})
+
+describe('pickAttributedUserId', () => {
+  const candidates = [{ userId: 'a' }, { userId: 'b' }]
+
+  it('keeps the preferred member when eligible', () => {
+    expect(pickAttributedUserId(candidates, 'b')).toBe('b')
+  })
+
+  it('falls back to the first candidate, or none', () => {
+    expect(pickAttributedUserId(candidates, 'z')).toBe('a')
+    expect(pickAttributedUserId([], 'z')).toBe('')
+  })
+})
