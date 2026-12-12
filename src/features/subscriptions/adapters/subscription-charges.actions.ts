@@ -10,11 +10,12 @@ import { redirect } from 'next/navigation'
 
 import { dispatchNotificationReactions } from '@/features/notifications/adapters/reactor-dispatch'
 import {
-  applySubscriptionTransition,
+  attemptTransition,
   attemptWrite,
   deleteSubscriptionRow,
   getChargeById,
   getSubscriptionById,
+  retryWhileStale,
   updateSubscription,
 } from '@/features/subscriptions/adapters/subscription-store'
 import {
@@ -31,7 +32,16 @@ import { requireCan, requireRecurringCan } from '@/shared/org/membership'
 
 import type { ChargeMutationResult } from '@/features/subscriptions/core/subscription-results'
 
+const CHANGED_MEANWHILE: ChargeMutationResult = {
+  ok: false,
+  error: 'A assinatura mudou ao mesmo tempo. Tente de novo.',
+}
+
 export async function markChargePaid(chargeId: string): Promise<ChargeMutationResult> {
+  return retryWhileStale(() => markChargePaidOnce(chargeId), CHANGED_MEANWHILE)
+}
+
+async function markChargePaidOnce(chargeId: string): Promise<ChargeMutationResult | 'stale'> {
   const r = await requireRecurringCan('canManageSubscriptions')
   if (!r.ok) return r
 
@@ -49,25 +59,25 @@ export async function markChargePaid(chargeId: string): Promise<ChargeMutationRe
   const actorId = r.ctx.session.uid
   const now = new Date().toISOString()
 
-  const outcome = await attemptWrite(() =>
-    applySubscriptionTransition({
-      orgId,
-      subscriptionId: charge.subscriptionId,
-      subscriptionPatch: settledPatch(sub.status, now),
-      charge: {
-        id: chargeId,
-        patch: {
-          status: 'paid',
-          paid_at: now,
-          failed_at: null,
-          failure_reason: null,
-          attempts: charge.attempts + 1,
-          last_actor_uid: actorId,
-          updated_at: now,
-        },
+  const outcome = await attemptTransition({
+    orgId,
+    subscriptionId: charge.subscriptionId,
+    subscriptionPatch: settledPatch(sub.status, now),
+    charge: {
+      id: chargeId,
+      patch: {
+        status: 'paid',
+        paid_at: now,
+        failed_at: null,
+        failure_reason: null,
+        attempts: charge.attempts + 1,
+        last_actor_uid: actorId,
+        updated_at: now,
       },
-    }),
-  )
+    },
+    expected: { chargeUpdatedAt: charge.updatedAt, subscriptionUpdatedAt: sub.updatedAt },
+  })
+  if ('stale' in outcome) return 'stale'
   if (!outcome.ok) return { ok: false, error: outcome.error }
   revalidatePath('/subscriptions')
   revalidatePath(`/subscriptions/${charge.subscriptionId}`)
@@ -78,6 +88,13 @@ export async function markChargeFailed(
   chargeId: string,
   reason: string | null,
 ): Promise<ChargeMutationResult> {
+  return retryWhileStale(() => markChargeFailedOnce(chargeId, reason), CHANGED_MEANWHILE)
+}
+
+async function markChargeFailedOnce(
+  chargeId: string,
+  reason: string | null,
+): Promise<ChargeMutationResult | 'stale'> {
   const r = await requireRecurringCan('canManageSubscriptions')
   if (!r.ok) return r
 
@@ -107,24 +124,24 @@ export async function markChargeFailed(
     })
   }
 
-  const outcome = await attemptWrite(() =>
-    applySubscriptionTransition({
-      orgId,
-      subscriptionId,
-      subscriptionPatch: chargeFailedPatch(subStatus, now),
-      charge: {
-        id: chargeId,
-        patch: {
-          status: nextCharge.status,
-          failed_at: now,
-          failure_reason: failureReason,
-          attempts: nextCharge.attempts,
-          last_actor_uid: actorId,
-          updated_at: now,
-        },
+  const outcome = await attemptTransition({
+    orgId,
+    subscriptionId,
+    subscriptionPatch: chargeFailedPatch(subStatus, now),
+    charge: {
+      id: chargeId,
+      patch: {
+        status: nextCharge.status,
+        failed_at: now,
+        failure_reason: failureReason,
+        attempts: nextCharge.attempts,
+        last_actor_uid: actorId,
+        updated_at: now,
       },
-    }),
-  )
+    },
+    expected: { chargeUpdatedAt: charge.updatedAt, subscriptionUpdatedAt: sub.updatedAt },
+  })
+  if ('stale' in outcome) return 'stale'
   if (!outcome.ok) return { ok: false, error: outcome.error }
   await dispatchFailureNotification()
   revalidatePath('/subscriptions')
@@ -133,6 +150,12 @@ export async function markChargeFailed(
 }
 
 export async function renewSubscription(subscriptionId: string): Promise<ChargeMutationResult> {
+  return retryWhileStale(() => renewSubscriptionOnce(subscriptionId), CHANGED_MEANWHILE)
+}
+
+async function renewSubscriptionOnce(
+  subscriptionId: string,
+): Promise<ChargeMutationResult | 'stale'> {
   const r = await requireRecurringCan('canManageSubscriptions')
   if (!r.ok) return r
 
@@ -186,14 +209,14 @@ export async function renewSubscription(subscriptionId: string): Promise<ChargeM
     })
   }
 
-  const outcome = await attemptWrite(() =>
-    applySubscriptionTransition({
-      orgId,
-      subscriptionId,
-      subscriptionPatch: renewedPatch(nextPeriod, nextPeriod.endAt, now),
-      newCharge: charge,
-    }),
-  )
+  const outcome = await attemptTransition({
+    orgId,
+    subscriptionId,
+    subscriptionPatch: renewedPatch(nextPeriod, nextPeriod.endAt, now),
+    newCharge: charge,
+    expected: { subscriptionUpdatedAt: sub.updatedAt },
+  })
+  if ('stale' in outcome) return 'stale'
   if (!outcome.ok) return { ok: false, error: outcome.error }
   await dispatchRenewalNotification()
   revalidatePath('/subscriptions')
