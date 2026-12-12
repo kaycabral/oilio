@@ -82,19 +82,25 @@ describe('org mapper', () => {
   })
 
   it('round-trips and drops a null website', () => {
-    const back = storedOrgFromRow({ ...orgToRow(org), website: null, erased_at: null })
+    const back = storedOrgFromRow({
+      ...orgToRow(org),
+      updated_at: org.updatedAt,
+      website: null,
+      erased_at: null,
+    })
     expect(back).toMatchObject({ id: 'org-1', name: 'Barbearia', vertical: 'barbershop' })
     expect('website' in back).toBe(false)
   })
 
   it('keeps a present website and normalizes branding', () => {
     const row = orgToRow({ ...org, website: 'https://x.com' })
-    expect(orgFromRow({ ...row, website: 'https://x.com', erased_at: null }).website).toBe(
-      'https://x.com',
-    )
-    expect(orgFromRow({ ...row, website: null, erased_at: null }).branding).toEqual(
-      DEFAULT_ORG_BRANDING,
-    )
+    expect(
+      orgFromRow({ ...row, updated_at: org.updatedAt, website: 'https://x.com', erased_at: null })
+        .website,
+    ).toBe('https://x.com')
+    expect(
+      orgFromRow({ ...row, updated_at: org.updatedAt, website: null, erased_at: null }).branding,
+    ).toEqual(DEFAULT_ORG_BRANDING)
   })
 })
 
@@ -119,6 +125,7 @@ describe('membership mapper', () => {
         access_unit_ids: null,
         role_id: null,
         ...membershipToRow(membership),
+        updated_at: membership.updatedAt,
       }),
     ).toEqual(membership)
   })
@@ -136,6 +143,7 @@ describe('membership mapper', () => {
         access_unit_ids: null,
         role_id: null,
         ...membershipToRow(owner),
+        updated_at: owner.updatedAt,
       }).accessUnitIds,
     ).toBeNull()
   })
@@ -182,6 +190,7 @@ describe('unit mapper', () => {
       public_visible: null,
       archived_at: null,
       ...unitToRow(unit),
+      updated_at: unit.updatedAt,
     }
   }
 
@@ -223,7 +232,13 @@ describe('org billing mapper', () => {
   }
 
   it('round-trips', () => {
-    expect(orgBillingFromRow({ ...BILLING_DEFAULTS, ...orgBillingToRow(billing) })).toEqual(billing)
+    expect(
+      orgBillingFromRow({
+        ...BILLING_DEFAULTS,
+        ...orgBillingToRow(billing),
+        updated_at: billing.updatedAt,
+      }),
+    ).toEqual(billing)
   })
 })
 
@@ -252,7 +267,9 @@ describe('user mapper', () => {
   }
 
   it('round-trips', () => {
-    expect(userFromRow({ ...USER_DEFAULTS, ...userToRow(user) })).toEqual(user)
+    expect(
+      userFromRow({ ...USER_DEFAULTS, ...userToRow(user), updated_at: user.updatedAt }),
+    ).toEqual(user)
   })
 })
 
@@ -278,6 +295,7 @@ describe('customer mapper', () => {
         claim_token_hash: null,
         claim_expires_at: null,
         ...customerToRow(customer),
+        updated_at: customer.updatedAt,
       }),
     ).toEqual(customer)
   })
@@ -307,6 +325,7 @@ describe('invite mapper', () => {
       role_id: null,
       unit_id: null,
       ...inviteToRow(invite, '5511912345678'),
+      updated_at: invite.updatedAt,
     }
     expect(storedInviteFromRow(row)).toEqual(invite)
     expect(inviteFromRow(row).mobile).toBe('5511912345678')
@@ -327,7 +346,12 @@ describe('member operation mapper', () => {
   }
 
   it('round-trips and derives member_id', () => {
-    const row = { tax_identity: null, default_commission: null, ...memberOperationToRow(op) }
+    const row = {
+      tax_identity: null,
+      default_commission: null,
+      ...memberOperationToRow(op),
+      updated_at: op.updatedAt,
+    }
     expect(row.member_id).toBe('org-1_u1')
     expect(memberOperationFromRow(row)).toEqual(op)
     expect(memberOperationTaxIdentityFromRow(row)).toBeNull()

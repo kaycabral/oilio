@@ -86,7 +86,7 @@ export async function patchMembership(
   membershipId: string,
   patch: Partial<Pick<Membership, 'role' | 'permissions' | 'status'>>,
 ): Promise<void> {
-  const update: TablesUpdate<'memberships'> = { updated_at: new Date().toISOString() }
+  const update: TablesUpdate<'memberships'> = {}
   if (patch.role !== undefined) update.role = patch.role
   if (patch.status !== undefined) update.status = patch.status
   if (patch.permissions !== undefined) update.permissions = toJsonValue(patch.permissions)

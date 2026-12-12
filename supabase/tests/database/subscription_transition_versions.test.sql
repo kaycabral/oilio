@@ -33,8 +33,8 @@ SELECT throws_ok($$SELECT public.apply_subscription_transition(p_org_id => 'org-
   '40001', 'stale_write', 'a charge changed since it was read is not overwritten');
 SELECT lives_ok($$SELECT public.apply_subscription_transition(p_org_id => 'org-v', p_subscription_id => 'sub-v',
   p_subscription_patch => NULL, p_charge_id => 'chg-v', p_charge_patch => '{"status":"failed","attempts":1}'::jsonb,
-  p_charge_expected_at => '2026-12-01T10:00:00.654Z')$$,
-  'the version read (to the millisecond) applies');
+  p_charge_expected_at => (SELECT updated_at FROM public.charges WHERE id = 'chg-v'))$$,
+  'the version read applies');
 SELECT throws_ok($$SELECT public.apply_subscription_transition(p_org_id => 'org-v', p_subscription_id => 'sub-v',
   p_subscription_patch => '{"status":"past_due"}'::jsonb, p_subscription_expected_at => '2026-11-30T00:00:00Z')$$,
   '40001', 'stale_write', 'a subscription changed since it was read is not overwritten');

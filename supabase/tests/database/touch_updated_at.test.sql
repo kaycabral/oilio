@@ -1,8 +1,8 @@
--- touch_updated_at (20261225100000, 20261225110000): every UPDATE gets
--- updated_at from the database clock in milliseconds, even when the write sent
--- one, and every table with the column has the trigger.
+-- touch_updated_at (20261225100000..20261225120000): every INSERT and UPDATE
+-- gets updated_at from the database clock in milliseconds, even when the write
+-- sent one, and every table with the column has the trigger.
 BEGIN;
-SELECT plan(4);
+SELECT plan(6);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at)
 VALUES ('touch-u', 't@t', 'Touch', true, false, now(), '2020-01-01T00:00:00Z');
@@ -25,6 +25,21 @@ SELECT is(
   'the stamp has millisecond precision, as the app reads it'
 );
 
+INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at)
+VALUES ('touch-i', 'i@t', 'Insert', true, false, now(), '2020-01-01T00:00:00Z');
+SELECT ok(
+  (SELECT updated_at > '2020-01-02T00:00:00Z' FROM public.users WHERE uid = 'touch-i'),
+  'an INSERT gets updated_at from the database clock, even when one is sent'
+);
+
+INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at)
+VALUES ('touch-d', 'd@t', 'Default', true, false, now());
+SELECT isnt(
+  (SELECT updated_at FROM public.users WHERE uid = 'touch-d'),
+  NULL,
+  'an INSERT without updated_at is accepted and stamped'
+);
+
 SELECT is_empty(
   $$SELECT c.table_name
     FROM information_schema.columns c
@@ -35,8 +50,9 @@ SELECT is_empty(
         SELECT 1 FROM pg_trigger tg
         WHERE tg.tgrelid = format('public.%I', c.table_name)::regclass
           AND tg.tgname = 'touch_updated_at'
+          AND (tg.tgtype & 4) <> 0 AND (tg.tgtype & 16) <> 0
       )$$,
-  'every public table with updated_at has the touch trigger'
+  'every public table with updated_at has the touch trigger on INSERT and UPDATE'
 );
 
 SELECT * FROM finish();

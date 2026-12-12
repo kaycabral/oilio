@@ -37,6 +37,5 @@ export function inviteToRow(invite: StoredInvite, mobile: string | null): Tables
     accepted_at: invite.acceptedAt,
     mobile,
     created_at: invite.createdAt,
-    updated_at: invite.updatedAt,
   }
 }
