@@ -70,7 +70,8 @@ jobs:
       # No database password: with a scoped access token the CLI connects
       # through a temporary login role it creates for this run. Token
       # (environment secret): this project only; Database read/write, Project
-      # settings, Database config and Connection pooling read.
+      # settings, Database config and Connection pooling read, plus Edge
+      # Functions read/write for deploy-functions.
       - name: Apply pending migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -91,6 +92,23 @@ jobs:
         run: |
           supabase db query --remote="$SUPABASE_PROJECT_REF" --yes \
             "select private.set_functions_url('https://${SUPABASE_PROJECT_REF}.supabase.co')"
+
+  # Edge Functions (supabase/functions), only after the schema they call is
+  # migrated, and only those whose module graph changed (toolkit
+  # supabase-functions-deploy.yml). verify_jwt comes from supabase/config.toml.
+  # Promote waits for it: a function that failed to deploy keeps the old app on
+  # the domains, which the expand → contract migrations already support.
+  deploy-functions:
+    name: Deploy (Edge Functions)
+    needs: deploy
+    if: always() && needs.deploy.result == 'success'
+    uses: kaycabral/toolkit/.github/workflows/supabase-functions-deploy.yml@dcf42a93635a9e5e42e76ab5bfb4bbb8a0eb275a # main
+    with:
+      project-ref: ${{ vars.SUPABASE_PROJECT_REF }}
+    # Required for the called job to read its environment's SUPABASE_ACCESS_TOKEN.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
+    permissions:
+      contents: read
 
   # Builds on this runner and uploads the prebuilt output without the domains
   # (toolkit vercel-deploy.yml, promote: false): the old app keeps serving until
@@ -127,8 +145,10 @@ jobs:
 
   promote:
     name: Promote
-    needs: [upload-app, smoke]
-    if: always() && needs.upload-app.result == 'success' && needs.smoke.result == 'success'
+    needs: [upload-app, smoke, deploy-functions]
+    if: >-
+      always() && needs.upload-app.result == 'success' && needs.smoke.result == 'success' &&
+      needs.deploy-functions.result == 'success'
     uses: kaycabral/toolkit/.github/workflows/vercel-promote.yml@c905302b418b8f1bac084f49120324ee33429f5f # main
     with:
       url: ${{ needs.upload-app.outputs.url }}
