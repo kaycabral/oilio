@@ -7,6 +7,7 @@ const VARS = [
   'NEXT_PUBLIC_FF_COPILOT',
   'NEXT_PUBLIC_FF_NOTIFICATIONS',
   'NEXT_PUBLIC_FF_AGENDA_CHECKOUT',
+  'NEXT_PUBLIC_FF_POS',
 ] as const
 
 afterEach(() => {
@@ -31,6 +32,12 @@ describe('isFeatureEnabled', () => {
   it('reads the agenda checkout flag', () => {
     process.env.NEXT_PUBLIC_FF_AGENDA_CHECKOUT = 'true'
     expect(isFeatureEnabled('agendaCheckout')).toBe(true)
+  })
+
+  it('reads the checkout mode flag, off by default', () => {
+    expect(isFeatureEnabled('pos')).toBe(false)
+    process.env.NEXT_PUBLIC_FF_POS = 'true'
+    expect(isFeatureEnabled('pos')).toBe(true)
   })
 
   it('accepts "1" and is case/space-insensitive', () => {

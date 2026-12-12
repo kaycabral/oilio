@@ -27,6 +27,7 @@ import { seedBarbearia } from './seed/barbearia'
 import { seedCbrl } from './seed/cbrl'
 import { seedDeposito } from './seed/deposito'
 import { seedFormalizacao } from './seed/formalizacao'
+import { mercadinhoSampleCodes, seedMercadinho } from './seed/mercadinho'
 import { seedComercio, seedPizzaria } from './seed/pizzaria-comercio'
 import { seedRedeVariasUnidades } from './seed/rede-varias-unidades'
 import { resetDatabase } from './seed/reset'
@@ -48,6 +49,9 @@ async function main(): Promise<void> {
   console.log("▸ seeding Depósito São José (Zé Owner's building-materials store, quotes)…")
   await seedDeposito()
 
+  console.log("▸ seeding Mercadinho Bom Preço (Zé Owner's mini market, checkout mode)…")
+  await seedMercadinho()
+
   console.log('▸ seeding Pizzaria do Tonho (isolation)…')
   await seedPizzaria()
 
@@ -63,7 +67,8 @@ async function main(): Promise<void> {
   console.log(
     [
       '',
-      '✓ seed complete — 9 orgs.',
+      '✓ seed complete — 10 orgs.',
+      `  Caixa (Mercadinho Bom Preço): ${mercadinhoSampleCodes().join(' · ')}`,
       '  Login (local stack only, ENABLE_TEST_AUTH=true): POST /api/e2e-signin with one',
       '  of the emails below and password "oilio-local-dev" (see README § Scripts).',
       '  Each maps to a fixed seeded uid:',

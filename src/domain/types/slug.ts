@@ -28,6 +28,7 @@ export const RESERVED_SLUGS = new Set<string>([
   'new',
   'onboarding',
   'plans',
+  'pos',
   'pricing',
   'privacy',
   'products',
