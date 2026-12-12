@@ -29,6 +29,7 @@ test.describe('checkout mode (caixa)', () => {
     await page.goto('/orders?status=open')
     await page.getByRole('radio', { name: 'Caixa' }).click()
     await expect(page).toHaveURL(/\/pos$/)
+    await expect(page.getByText('Carregando o catálogo…')).toHaveCount(0)
 
     const scan = page.getByRole('combobox', { name: 'Código de barras ou nome do produto' })
     await expect(scan).toBeFocused()

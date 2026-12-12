@@ -4,9 +4,19 @@ export function offlineEnabled(value: string | undefined): boolean {
   return value?.trim().toLowerCase() !== 'off'
 }
 
+function deleteDatabase(name: string): Promise<void> {
+  return new Promise((resolve) => {
+    const request = indexedDB.deleteDatabase(name)
+    request.onsuccess = () => resolve()
+    request.onerror = () => resolve()
+    request.onblocked = () => resolve()
+  })
+}
+
 export async function forgetOfflinePages(): Promise<void> {
-  if (typeof window === 'undefined' || !('caches' in window)) return
-  await window.caches.delete('oilio-pages-v1').catch(() => false)
+  if (typeof window === 'undefined') return
+  if ('indexedDB' in window) await deleteDatabase('oilio-pos')
+  if ('caches' in window) await window.caches.delete('oilio-pages-v1').catch(() => false)
 }
 
 async function removeServiceWorkers(): Promise<void> {
