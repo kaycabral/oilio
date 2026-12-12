@@ -20,6 +20,7 @@ import {
   type CatalogOption,
 } from '@/features/orders/core/order-detail-format'
 import type { DraftItem } from '@/features/orders/core/order-draft'
+import { pickAttributedUserId } from '@/features/orders/core/order-helpers'
 import type { OrgMember } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
@@ -47,12 +48,14 @@ function optionKey(option: Pick<CatalogOption, 'kind' | 'id'>): string {
 export function OrderAddItemForm({
   catalogOptions,
   members,
+  serviceMembers,
   defaultUserId,
   onAdd,
   scaleLayout = DEFAULT_SCALE_LAYOUT,
 }: {
   catalogOptions: CatalogOption[]
   members: OrgMember[]
+  serviceMembers: OrgMember[]
   defaultUserId: string
   onAdd: (item: DraftItem) => void
   scaleLayout?: ScaleLabelLayout
@@ -63,6 +66,8 @@ export function OrderAddItemForm({
   const [quantityText, setQuantityText] = useState('1')
   const selected = catalogOptions.find((o) => optionKey(o) === selectedKey) ?? null
   const isService = selected?.kind === 'service'
+  const candidates = isService ? serviceMembers : members
+  const effectiveAttributedUserId = pickAttributedUserId(candidates, attributedUserId)
   const unit = selected?.measureUnit ?? DEFAULT_MEASURE_UNIT
   const attributionFieldLabel = selected ? attributionLabel(selected.kind) : 'Profissional'
   const effectiveQuantity = clampQuantity(parseQuantityInput(quantityText) ?? 1, isService, unit)
@@ -107,6 +112,10 @@ export function OrderAddItemForm({
       setError('Selecione um item do catálogo')
       return
     }
+    if (!effectiveAttributedUserId) {
+      setError('Nenhum profissional desta unidade executa serviços')
+      return
+    }
     onAdd({
       key: `new-${crypto.randomUUID()}`,
       persistedId: null,
@@ -116,7 +125,7 @@ export function OrderAddItemForm({
       unitPriceCents: selected.priceCents,
       quantity: effectiveQuantity,
       measureUnit: selected.kind === 'product' ? selected.measureUnit : null,
-      attributedUserId,
+      attributedUserId: effectiveAttributedUserId,
       coverage: null,
       commission: null,
     })
@@ -156,12 +165,12 @@ export function OrderAddItemForm({
       </Field>
       <Field className="sm:col-span-1">
         <FieldLabel htmlFor="add-item-attribution">{attributionFieldLabel}</FieldLabel>
-        <Select value={attributedUserId} onValueChange={setAttributedUserId}>
+        <Select value={effectiveAttributedUserId} onValueChange={setAttributedUserId}>
           <SelectTrigger id="add-item-attribution" className="w-full">
             <SelectValue placeholder="Selecione…" />
           </SelectTrigger>
           <SelectContent>
-            {members.map((m) => (
+            {candidates.map((m) => (
               <SelectItem key={m.userId} value={m.userId}>
                 {m.name}
               </SelectItem>
