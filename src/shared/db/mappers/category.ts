@@ -28,6 +28,5 @@ export function categoryToRow(category: Category): TablesInsert<'categories'> {
     active: category.active,
     archived_at: category.archivedAt,
     created_at: category.createdAt,
-    updated_at: category.updatedAt,
   }
 }

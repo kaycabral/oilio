@@ -62,7 +62,7 @@ async function markChargePaidOnce(chargeId: string): Promise<ChargeMutationResul
   const outcome = await attemptTransition({
     orgId,
     subscriptionId: charge.subscriptionId,
-    subscriptionPatch: settledPatch(sub.status, now),
+    subscriptionPatch: settledPatch(sub.status),
     charge: {
       id: chargeId,
       patch: {
@@ -72,7 +72,6 @@ async function markChargePaidOnce(chargeId: string): Promise<ChargeMutationResul
         failure_reason: null,
         attempts: charge.attempts + 1,
         last_actor_uid: actorId,
-        updated_at: now,
       },
     },
     expected: { chargeUpdatedAt: charge.updatedAt, subscriptionUpdatedAt: sub.updatedAt },
@@ -136,7 +135,6 @@ async function markChargeFailedOnce(
         failure_reason: failureReason,
         attempts: nextCharge.attempts,
         last_actor_uid: actorId,
-        updated_at: now,
       },
     },
     expected: { chargeUpdatedAt: charge.updatedAt, subscriptionUpdatedAt: sub.updatedAt },
@@ -212,7 +210,7 @@ async function renewSubscriptionOnce(
   const outcome = await attemptTransition({
     orgId,
     subscriptionId,
-    subscriptionPatch: renewedPatch(nextPeriod, nextPeriod.endAt, now),
+    subscriptionPatch: renewedPatch(nextPeriod, nextPeriod.endAt),
     newCharge: charge,
     expected: { subscriptionUpdatedAt: sub.updatedAt },
   })

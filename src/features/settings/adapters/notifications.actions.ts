@@ -26,7 +26,6 @@ export async function updateMessageTemplate(formData: FormData): Promise<UpdateT
     body,
     enabled,
     lastActorUid: r.ctx.session.uid,
-    updatedAt: new Date().toISOString(),
   })
 
   revalidatePath('/settings/notifications')

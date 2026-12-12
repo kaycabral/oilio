@@ -26,6 +26,5 @@ export function goalToRow(goal: Goal): TablesInsert<'goals'> {
     type: goal.type,
     target_cents: goal.targetCents,
     created_at: goal.createdAt,
-    updated_at: goal.updatedAt,
   }
 }

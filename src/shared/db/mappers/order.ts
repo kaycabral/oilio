@@ -42,6 +42,5 @@ export function orderToRow(order: Order): TablesInsert<'orders'> {
     total_cents: order.totalCents,
     items: toJsonValue(order.items),
     created_at: order.createdAt,
-    updated_at: order.updatedAt,
   }
 }

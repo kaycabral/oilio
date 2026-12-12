@@ -30,6 +30,5 @@ export function unitBillingToRow(billing: StoredUnitBilling): TablesInsert<'unit
     cancel_at_period_end: billing.cancelAtPeriodEnd,
     payment_due_since: billing.paymentDueSince,
     created_at: billing.createdAt,
-    updated_at: billing.updatedAt,
   }
 }

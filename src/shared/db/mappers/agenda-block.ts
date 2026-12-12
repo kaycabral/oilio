@@ -40,6 +40,5 @@ export function agendaBlockToRow(block: AgendaBlock): TablesInsert<'agenda_block
       endAt: block.endAt,
     }),
     created_at: block.createdAt,
-    updated_at: block.updatedAt,
   }
 }

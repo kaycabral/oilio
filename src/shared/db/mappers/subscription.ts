@@ -43,6 +43,5 @@ export function subscriptionToRow(subscription: Subscription): TablesInsert<'sub
     plan: toJsonValue(subscription.plan),
     current_period: toJsonValue(subscription.currentPeriod),
     created_at: subscription.createdAt,
-    updated_at: subscription.updatedAt,
   }
 }

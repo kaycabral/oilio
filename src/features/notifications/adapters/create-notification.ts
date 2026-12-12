@@ -44,7 +44,6 @@ export async function createNotification(
           payload: toJsonValue(input.payload),
           valid_until: input.validUntil,
           created_at: now,
-          updated_at: now,
         },
         { onConflict: 'org_id,event_key,type,unit_id', ignoreDuplicates: true },
       )
