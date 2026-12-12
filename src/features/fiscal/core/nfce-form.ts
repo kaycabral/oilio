@@ -7,6 +7,11 @@ import {
   type NfceEnvironment,
   type NfceIcmsCst,
 } from '@/domain'
+import {
+  isValidStateRegistrationFor,
+  STATE_REGISTRATION_STATES,
+  stateOfIbgeCity,
+} from '@/domain/utils/state-registration'
 
 export type NfceSettingsInput = {
   unitId: string
@@ -68,6 +73,12 @@ function rate(formData: FormData, name: string): number | null {
   return Number.isFinite(value) && value >= 0 && value <= 100 ? value : null
 }
 
+function stateRegistrationShapeError(value: string): string | null {
+  if (value.length < 2 || value.length > 14) return 'Informe a Inscrição Estadual'
+  if (/^0+$/.test(value)) return 'Inscrição Estadual inválida: confira os dígitos'
+  return null
+}
+
 export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | string {
   const unitId = field(formData, 'unitId')
   if (!unitId) return 'Unidade não informada'
@@ -76,9 +87,8 @@ export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | s
   if (!isEnvironment(environment)) return 'Ambiente inválido'
 
   const stateRegistration = digits(field(formData, 'stateRegistration'))
-  if (stateRegistration.length < 2 || stateRegistration.length > 14) {
-    return 'Informe a Inscrição Estadual'
-  }
+  const registrationError = stateRegistrationShapeError(stateRegistration)
+  if (registrationError) return registrationError
 
   const cityIbgeCode = digits(field(formData, 'cityIbgeCode'))
   if (cityIbgeCode.length !== 7) return 'O código IBGE do município tem 7 dígitos'
@@ -249,3 +259,20 @@ export function nfceErrorMessage(error: string, sefazMessage?: string | null): s
 
 export const CANCEL_REASON_MIN = 15
 export const CANCEL_REASON_MAX = 255
+
+export function unitStateRegistrationError(
+  input: Pick<NfceSettingsInput, 'stateRegistration' | 'cityIbgeCode'>,
+  unitState: string,
+): string | null {
+  const state = unitState.trim().toUpperCase()
+  if (!STATE_REGISTRATION_STATES.includes(state)) {
+    return 'Preencha a UF no endereço da unidade antes de configurar a nota fiscal'
+  }
+  if (stateOfIbgeCity(input.cityIbgeCode) !== state) {
+    return `O município informado não é da UF da unidade (${state}): confira o endereço da unidade`
+  }
+  if (!isValidStateRegistrationFor(state, input.stateRegistration)) {
+    return `Inscrição Estadual inválida para a UF da unidade (${state}): confira os dígitos`
+  }
+  return null
+}
