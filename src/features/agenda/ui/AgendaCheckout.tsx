@@ -26,17 +26,16 @@ export function useNowMs(): number | null {
 }
 
 export function useToChargeIds(
-  enabled: boolean,
   appointments: readonly Appointment[],
   orderLinks: Record<string, AppointmentOrderLink>,
   nowMs: number | null,
 ): ReadonlySet<string> {
   return useMemo(() => {
-    if (!enabled || nowMs === null) return NO_IDS
+    if (nowMs === null) return NO_IDS
     return new Set(
       appointments.filter((a) => isPendingCharge(a, orderLinks[a.id], nowMs)).map((a) => a.id),
     )
-  }, [enabled, appointments, orderLinks, nowMs])
+  }, [appointments, orderLinks, nowMs])
 }
 
 export function appointmentCheckout({

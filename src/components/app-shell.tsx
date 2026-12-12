@@ -57,7 +57,7 @@ export function AppShell({
   useSettingsShortcut()
   useNewVersionNotice()
   useRememberManagePath()
-  const checkoutMode = isFeatureEnabled('pos') && membership.permissions.canCharge
+  const checkoutMode = membership.permissions.canCharge
 
   if (checkoutMode && isPosPath(pathname)) {
     return (

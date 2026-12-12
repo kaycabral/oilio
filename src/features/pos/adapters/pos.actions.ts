@@ -5,7 +5,6 @@ import { closeOrder } from '@/features/orders/adapters/close.actions'
 import { cancelOpenOrder } from '@/features/orders/adapters/order-write-helpers'
 import { saveOrder } from '@/features/orders/adapters/save-order.actions'
 import { sessionDb } from '@/shared/db/client'
-import { isFeatureEnabled } from '@/shared/flags'
 import { requireCan } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
@@ -56,7 +55,6 @@ async function closedTotalCents(orgId: string, orderId: string): Promise<number 
  * left behind.
  */
 export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult> {
-  if (!isFeatureEnabled('pos')) return { ok: false, error: 'Modo caixa indisponível' }
   const parsed = PosSaleInput.safeParse(raw)
   if (!parsed.success) return { ok: false, error: 'Venda inválida' }
   const access = await requireCan('canCharge')
