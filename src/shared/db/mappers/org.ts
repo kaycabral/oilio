@@ -34,6 +34,5 @@ export function orgToRow(org: StoredOrg): TablesInsert<'orgs'> {
     owner_user_id: org.ownerUserId,
     branding: toJsonValue(org.branding),
     created_at: org.createdAt,
-    updated_at: org.updatedAt,
   }
 }

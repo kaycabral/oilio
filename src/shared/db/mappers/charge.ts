@@ -46,6 +46,5 @@ export function chargeToRow(charge: Charge): TablesInsert<'charges'> {
     refunded_at: charge.refundedAt,
     last_actor_uid: charge.lastActorUid,
     created_at: charge.createdAt,
-    updated_at: charge.updatedAt,
   }
 }

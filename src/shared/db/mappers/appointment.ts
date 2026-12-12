@@ -87,6 +87,5 @@ export function appointmentToRow(
     tracking: toJson(trackingOf(appointment)),
     attribution: toJsonOrNull(appointment.attribution),
     created_at: appointment.createdAt,
-    updated_at: appointment.updatedAt,
   }
 }

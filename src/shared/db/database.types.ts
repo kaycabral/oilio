@@ -11,7 +11,7 @@ export type Database = {
                   }
                   ComputedFields: never
                   Insert: {
-                    "block": NonNullable<Json>,"created_at": string,"id": string,"kind": string,"member_id"?: string | null,"member_operation_id"?: string | null,"org_id": string,"unit_id": string,"updated_at": string
+                    "block": NonNullable<Json>,"created_at": string,"id": string,"kind": string,"member_id"?: string | null,"member_operation_id"?: string | null,"org_id": string,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
                     "block"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"kind"?: string,"member_id"?: string | null,"member_operation_id"?: string | null,"org_id"?: string,"unit_id"?: string,"updated_at"?: string
@@ -49,7 +49,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"channel"?: string,"commission_snapshot"?: Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id"?: string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking"?: Json | null,"unit_id": string,"updated_at": string
+                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"channel"?: string,"commission_snapshot"?: Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id"?: string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking"?: Json | null,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
                     "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"channel"?: string,"commission_snapshot"?: Json | null,"created_at"?: string,"customer_id"?: string,"customer_user_id"?: string,"end_at"?: string,"id"?: string,"member_id"?: string,"member_operation_id"?: string,"member_operator_user_id"?: string | null,"org_id"?: string,"service_duration_minutes_snapshot"?: number,"service_id"?: string,"service_price_cents_snapshot"?: number,"start_at"?: string,"status"?: string,"tracking"?: Json | null,"unit_id"?: string,"updated_at"?: string
@@ -143,7 +143,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "active": boolean,"archived_at"?: string | null,"category_id"?: string | null,"cest"?: string | null,"commission"?: Json | null,"created_at": string,"duration_minutes"?: number | null,"fiscal"?: Json | null,"gtin14"?: string | null,"id": string,"kind": string,"measure_unit"?: string,"name": string,"ncm"?: string | null,"org_id": string,"price_cents": number,"price_visibility": string,"public_visible": boolean,"required_resources"?: Json | null,"sku"?: string | null,"unit_id": string,"unit_stock"?: NonNullable<Json>,"updated_at": string
+                    "active": boolean,"archived_at"?: string | null,"category_id"?: string | null,"cest"?: string | null,"commission"?: Json | null,"created_at": string,"duration_minutes"?: number | null,"fiscal"?: Json | null,"gtin14"?: string | null,"id": string,"kind": string,"measure_unit"?: string,"name": string,"ncm"?: string | null,"org_id": string,"price_cents": number,"price_visibility": string,"public_visible": boolean,"required_resources"?: Json | null,"sku"?: string | null,"unit_id": string,"unit_stock"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
                     "active"?: boolean,"archived_at"?: string | null,"category_id"?: string | null,"cest"?: string | null,"commission"?: Json | null,"created_at"?: string,"duration_minutes"?: number | null,"fiscal"?: Json | null,"gtin14"?: string | null,"id"?: string,"kind"?: string,"measure_unit"?: string,"name"?: string,"ncm"?: string | null,"org_id"?: string,"price_cents"?: number,"price_visibility"?: string,"public_visible"?: boolean,"required_resources"?: Json | null,"sku"?: string | null,"unit_id"?: string,"unit_stock"?: NonNullable<Json>,"updated_at"?: string
@@ -169,7 +169,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "active": boolean,"archived_at"?: string | null,"color"?: string | null,"created_at": string,"icon"?: string | null,"id": string,"name": string,"org_id": string,"updated_at": string
+                    "active": boolean,"archived_at"?: string | null,"color"?: string | null,"created_at": string,"icon"?: string | null,"id": string,"name": string,"org_id": string,"updated_at"?: string
                   }
                   Update: {
                     "active"?: boolean,"archived_at"?: string | null,"color"?: string | null,"created_at"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"org_id"?: string,"updated_at"?: string
@@ -189,7 +189,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"attempts": number,"created_at": string,"customer_id": string,"due_date": string,"failed_at"?: string | null,"failure_reason"?: string | null,"id": string,"last_actor_uid"?: string | null,"org_id": string,"paid_at"?: string | null,"period_end_at": string,"period_start_at": string,"refunded_at"?: string | null,"status": string,"subscription_id": string,"unit_id": string,"updated_at": string
+                    "amount_cents": number,"attempts": number,"created_at": string,"customer_id": string,"due_date": string,"failed_at"?: string | null,"failure_reason"?: string | null,"id": string,"last_actor_uid"?: string | null,"org_id": string,"paid_at"?: string | null,"period_end_at": string,"period_start_at": string,"refunded_at"?: string | null,"status": string,"subscription_id": string,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
                     "amount_cents"?: number,"attempts"?: number,"created_at"?: string,"customer_id"?: string,"due_date"?: string,"failed_at"?: string | null,"failure_reason"?: string | null,"id"?: string,"last_actor_uid"?: string | null,"org_id"?: string,"paid_at"?: string | null,"period_end_at"?: string,"period_start_at"?: string,"refunded_at"?: string | null,"status"?: string,"subscription_id"?: string,"unit_id"?: string,"updated_at"?: string
@@ -273,7 +273,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "acquisition"?: Json | null,"archived_at"?: string | null,"claim_expires_at"?: string | null,"claim_token_hash"?: string | null,"created_at": string,"deactivated_at"?: string | null,"home_unit_id"?: string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
+                    "acquisition"?: Json | null,"archived_at"?: string | null,"claim_expires_at"?: string | null,"claim_token_hash"?: string | null,"created_at": string,"deactivated_at"?: string | null,"home_unit_id"?: string | null,"id": string,"org_id": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
                     "acquisition"?: Json | null,"archived_at"?: string | null,"claim_expires_at"?: string | null,"claim_token_hash"?: string | null,"created_at"?: string,"deactivated_at"?: string | null,"home_unit_id"?: string | null,"id"?: string,"org_id"?: string,"updated_at"?: string,"user_id"?: string
@@ -405,7 +405,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"created_at": string,"id": string,"month": string,"org_id": string,"series_id": string,"unit_id": string,"updated_at": string
+                    "amount_cents": number,"created_at": string,"id": string,"month": string,"org_id": string,"series_id": string,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
                     "amount_cents"?: number,"created_at"?: string,"id"?: string,"month"?: string,"org_id"?: string,"series_id"?: string,"unit_id"?: string,"updated_at"?: string
@@ -431,7 +431,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"archived_at"?: string | null,"category": string,"created_at": string,"effective_from": string,"effective_to"?: string | null,"id": string,"name": string,"org_id": string,"series_id": string,"unit_id": string,"updated_at": string
+                    "amount_cents": number,"archived_at"?: string | null,"category": string,"created_at": string,"effective_from": string,"effective_to"?: string | null,"id": string,"name": string,"org_id": string,"series_id": string,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
                     "amount_cents"?: number,"archived_at"?: string | null,"category"?: string,"created_at"?: string,"effective_from"?: string,"effective_to"?: string | null,"id"?: string,"name"?: string,"org_id"?: string,"series_id"?: string,"unit_id"?: string,"updated_at"?: string
@@ -471,7 +471,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at": string,"id": string,"org_id": string,"period": string,"target_cents": number,"type": string,"unit_id": string,"updated_at": string
+                    "created_at": string,"id": string,"org_id": string,"period": string,"target_cents": number,"type": string,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
                     "created_at"?: string,"id"?: string,"org_id"?: string,"period"?: string,"target_cents"?: number,"type"?: string,"unit_id"?: string,"updated_at"?: string
@@ -517,7 +517,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id": string,"role": string,"role_id"?: string | null,"status": string,"token_hash": string,"unit_id"?: string | null,"updated_at": string
+                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id": string,"role": string,"role_id"?: string | null,"status": string,"token_hash": string,"unit_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
                     "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id"?: string,"role"?: string,"role_id"?: string | null,"status"?: string,"token_hash"?: string,"unit_id"?: string | null,"updated_at"?: string
@@ -627,7 +627,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "catalog_service_ids": NonNullable<Json>,"created_at": string,"default_commission"?: Json | null,"id": string,"member_id": string,"org_id": string,"tax_identity"?: Json | null,"unit_ids": NonNullable<Json>,"updated_at": string,"user_id": string
+                    "catalog_service_ids": NonNullable<Json>,"created_at": string,"default_commission"?: Json | null,"id": string,"member_id": string,"org_id": string,"tax_identity"?: Json | null,"unit_ids": NonNullable<Json>,"updated_at"?: string,"user_id": string
                   }
                   Update: {
                     "catalog_service_ids"?: NonNullable<Json>,"created_at"?: string,"default_commission"?: Json | null,"id"?: string,"member_id"?: string,"org_id"?: string,"tax_identity"?: Json | null,"unit_ids"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
@@ -659,7 +659,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_unit_ids"?: Json | null,"id": string,"invited_by"?: string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"role": string,"role_id"?: string | null,"status": string,"updated_at": string,"user_id": string
+                    "access_unit_ids"?: Json | null,"id": string,"invited_by"?: string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"role": string,"role_id"?: string | null,"status": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
                     "access_unit_ids"?: Json | null,"id"?: string,"invited_by"?: string | null,"joined_at"?: string,"org_id"?: string,"permissions"?: NonNullable<Json>,"role"?: string,"role_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
@@ -691,7 +691,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"enabled": boolean,"last_actor_uid"?: string | null,"org_id": string,"type": string,"updated_at": string
+                    "body"?: string | null,"enabled": boolean,"last_actor_uid"?: string | null,"org_id": string,"type": string,"updated_at"?: string
                   }
                   Update: {
                     "body"?: string | null,"enabled"?: boolean,"last_actor_uid"?: string | null,"org_id"?: string,"type"?: string,"updated_at"?: string
@@ -821,7 +821,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "appointment_id"?: string | null,"client_ref"?: string | null,"closed_at"?: string | null,"covered_subscription_id"?: string | null,"created_at": string,"customer_id"?: string | null,"discount_cents": number,"discount_percent"?: number | null,"id": string,"items": NonNullable<Json>,"number"?: number,"offline_sold_at"?: string | null,"org_id": string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
+                    "appointment_id"?: string | null,"client_ref"?: string | null,"closed_at"?: string | null,"covered_subscription_id"?: string | null,"created_at": string,"customer_id"?: string | null,"discount_cents": number,"discount_percent"?: number | null,"id": string,"items": NonNullable<Json>,"number"?: number,"offline_sold_at"?: string | null,"org_id": string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
                     "appointment_id"?: string | null,"client_ref"?: string | null,"closed_at"?: string | null,"covered_subscription_id"?: string | null,"created_at"?: string,"customer_id"?: string | null,"discount_cents"?: number,"discount_percent"?: number | null,"id"?: string,"items"?: NonNullable<Json>,"number"?: number,"offline_sold_at"?: string | null,"org_id"?: string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status"?: string,"subtotal_cents"?: number,"total_cents"?: number,"unit_id"?: string,"updated_at"?: string
@@ -859,7 +859,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_cycle"?: string | null,"cancel_at_period_end"?: boolean,"created_at": string,"current_period_end"?: string | null,"id": string,"org_id": string,"payment_due_since"?: string | null,"status": string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier": string,"unit_quantity"?: number,"updated_at": string
+                    "billing_cycle"?: string | null,"cancel_at_period_end"?: boolean,"created_at": string,"current_period_end"?: string | null,"id": string,"org_id": string,"payment_due_since"?: string | null,"status": string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier": string,"unit_quantity"?: number,"updated_at"?: string
                   }
                   Update: {
                     "billing_cycle"?: string | null,"cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"org_id"?: string,"payment_due_since"?: string | null,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"tier"?: string,"unit_quantity"?: number,"updated_at"?: string
@@ -951,7 +951,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "branding": NonNullable<Json>,"created_at": string,"erased_at"?: string | null,"id": string,"name": string,"org_id": string,"owner_user_id": string,"slug": string,"updated_at": string,"vertical": string,"website"?: string | null
+                    "branding": NonNullable<Json>,"created_at": string,"erased_at"?: string | null,"id": string,"name": string,"org_id": string,"owner_user_id": string,"slug": string,"updated_at"?: string,"vertical": string,"website"?: string | null
                   }
                   Update: {
                     "branding"?: NonNullable<Json>,"created_at"?: string,"erased_at"?: string | null,"id"?: string,"name"?: string,"org_id"?: string,"owner_user_id"?: string,"slug"?: string,"updated_at"?: string,"vertical"?: string,"website"?: string | null
@@ -1111,7 +1111,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "active": boolean,"allowed_time_scope"?: Json | null,"archived_at"?: string | null,"billing_cycle": string,"booking_limits"?: Json | null,"created_at": string,"description"?: string | null,"id": string,"included_category_ids": NonNullable<Json>,"included_item_ids": NonNullable<Json>,"name": string,"org_id": string,"price_cents": number,"unit_id": string,"updated_at": string,"usage_limit": NonNullable<Json>,"usage_limit_kind": string
+                    "active": boolean,"allowed_time_scope"?: Json | null,"archived_at"?: string | null,"billing_cycle": string,"booking_limits"?: Json | null,"created_at": string,"description"?: string | null,"id": string,"included_category_ids": NonNullable<Json>,"included_item_ids": NonNullable<Json>,"name": string,"org_id": string,"price_cents": number,"unit_id": string,"updated_at"?: string,"usage_limit": NonNullable<Json>,"usage_limit_kind": string
                   }
                   Update: {
                     "active"?: boolean,"allowed_time_scope"?: Json | null,"archived_at"?: string | null,"billing_cycle"?: string,"booking_limits"?: Json | null,"created_at"?: string,"description"?: string | null,"id"?: string,"included_category_ids"?: NonNullable<Json>,"included_item_ids"?: NonNullable<Json>,"name"?: string,"org_id"?: string,"price_cents"?: number,"unit_id"?: string,"updated_at"?: string,"usage_limit"?: NonNullable<Json>,"usage_limit_kind"?: string
@@ -1137,7 +1137,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_cycle": string,"cancel_at_period_end": boolean,"cancellation_reason"?: string | null,"cancelled_at"?: string | null,"created_at": string,"current_period": NonNullable<Json>,"customer_id": string,"customer_user_id"?: string | null,"id": string,"next_charge_date"?: string | null,"org_id": string,"past_due_cycles": number,"past_due_threshold": number,"plan": NonNullable<Json>,"status": string,"unit_id": string,"updated_at": string
+                    "billing_cycle": string,"cancel_at_period_end": boolean,"cancellation_reason"?: string | null,"cancelled_at"?: string | null,"created_at": string,"current_period": NonNullable<Json>,"customer_id": string,"customer_user_id"?: string | null,"id": string,"next_charge_date"?: string | null,"org_id": string,"past_due_cycles": number,"past_due_threshold": number,"plan": NonNullable<Json>,"status": string,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
                     "billing_cycle"?: string,"cancel_at_period_end"?: boolean,"cancellation_reason"?: string | null,"cancelled_at"?: string | null,"created_at"?: string,"current_period"?: NonNullable<Json>,"customer_id"?: string,"customer_user_id"?: string | null,"id"?: string,"next_charge_date"?: string | null,"org_id"?: string,"past_due_cycles"?: number,"past_due_threshold"?: number,"plan"?: NonNullable<Json>,"status"?: string,"unit_id"?: string,"updated_at"?: string
@@ -1275,7 +1275,7 @@ isOneToOne: true
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at"?: string | null,"created_at": string,"email"?: string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"id": string,"mobile"?: string | null,"name": string,"org_id": string,"public_visible"?: boolean | null,"slug": string,"tax_identity"?: Json | null,"timezone": string,"updated_at": string
+                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at"?: string | null,"created_at": string,"email"?: string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"id": string,"mobile"?: string | null,"name": string,"org_id": string,"public_visible"?: boolean | null,"slug": string,"tax_identity"?: Json | null,"timezone": string,"updated_at"?: string
                   }
                   Update: {
                     "address"?: NonNullable<Json>,"agenda"?: NonNullable<Json>,"agenda_mode"?: string,"archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"fiscal"?: NonNullable<Json>,"fiscal_kind"?: string,"id"?: string,"mobile"?: string | null,"name"?: string,"org_id"?: string,"public_visible"?: boolean | null,"slug"?: string,"tax_identity"?: Json | null,"timezone"?: string,"updated_at"?: string
@@ -1295,7 +1295,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: Json | null,"anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed": boolean,"created_at": string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified": boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid": string,"updated_at": string
+                    "address"?: Json | null,"anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed": boolean,"created_at": string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified": boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid": string,"updated_at"?: string
                   }
                   Update: {
                     "address"?: Json | null,"anonymized_at"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"birth_date"?: string | null,"claimed_at"?: string | null,"completion_completed"?: boolean,"created_at"?: string,"current_org_id"?: string | null,"display_name"?: string | null,"email"?: string | null,"email_verified"?: boolean,"last_unit_ids"?: NonNullable<Json>,"mobile"?: string | null,"privacy_accepted_at"?: string | null,"privacy_version"?: string | null,"specialties"?: Json | null,"tax_identity"?: Json | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"uid"?: string,"updated_at"?: string

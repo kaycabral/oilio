@@ -34,6 +34,5 @@ export function fixedCostToRow(cost: FixedCost): TablesInsert<'fixed_costs'> {
     effective_to: cost.effectiveTo,
     archived_at: cost.archivedAt,
     created_at: cost.createdAt,
-    updated_at: cost.updatedAt,
   }
 }

@@ -32,6 +32,5 @@ export function membershipToRow(membership: Membership): TablesInsert<'membershi
     invited_by: membership.invitedBy,
     joined_at: membership.joinedAt,
     permissions: toJsonValue(membership.permissions),
-    updated_at: membership.updatedAt,
   }
 }

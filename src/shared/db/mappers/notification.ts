@@ -54,6 +54,5 @@ export function notificationToRow(n: Notification): TablesInsert<'notifications'
     payload: toJsonValue(n.payload),
     dispatch,
     created_at: n.createdAt,
-    updated_at: n.createdAt,
   }
 }

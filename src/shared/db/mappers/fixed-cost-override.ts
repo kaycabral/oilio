@@ -28,6 +28,5 @@ export function fixedCostOverrideToRow(
     month: override.month,
     amount_cents: override.amountCents,
     created_at: override.createdAt,
-    updated_at: override.updatedAt,
   }
 }

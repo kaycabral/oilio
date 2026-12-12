@@ -26,6 +26,5 @@ export function customerToRow(customer: StoredCustomer): TablesInsert<'customers
     deactivated_at: customer.deactivatedAt ?? null,
     acquisition: toJsonOrNull(customer.acquisition),
     created_at: customer.createdAt,
-    updated_at: customer.updatedAt,
   }
 }

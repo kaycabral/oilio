@@ -43,7 +43,6 @@ export function subscriptionPlanToRow(plan: SubscriptionPlan): TablesInsert<'sub
     allowed_time_scope: toJsonOrNull(plan.allowedTimeScope),
     booking_limits: toJsonOrNull(plan.bookingLimits),
     created_at: plan.createdAt,
-    updated_at: plan.updatedAt,
   }
 }
 

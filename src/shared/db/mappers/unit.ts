@@ -48,7 +48,6 @@ export function unitToRow(unit: StoredUnit): TablesInsert<'units'> {
     fiscal: toJsonValue(unit.fiscal),
     public_visible: isUnitPubliclyLive(unit),
     created_at: unit.createdAt,
-    updated_at: unit.updatedAt,
   }
 }
 
