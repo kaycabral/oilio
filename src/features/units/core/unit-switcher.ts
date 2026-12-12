@@ -1,17 +1,11 @@
+import { normalizeSearch } from '@/domain'
+
 /** @remarks Above this many units the account menu shows only the recent ones plus "Ver todas". */
 export const UNIT_MENU_INLINE_LIMIT = 5
 
 export const RECENT_UNITS_LIMIT = 3
 
 type NamedUnit = { id: string; name: string }
-
-function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim()
-}
 
 export function byUnitName<T extends NamedUnit>(a: T, b: T): number {
   return a.name.localeCompare(b.name, 'pt-BR')
@@ -80,6 +74,6 @@ export function rememberUnit(
 
 /** @remarks Accent- and case-insensitive match on the name, alphabetical. */
 export function searchUnits<T extends NamedUnit>(units: readonly T[], query: string): T[] {
-  const needle = normalize(query)
-  return units.filter((u) => normalize(u.name).includes(needle)).sort(byUnitName)
+  const needle = normalizeSearch(query)
+  return units.filter((u) => normalizeSearch(u.name).includes(needle)).sort(byUnitName)
 }
