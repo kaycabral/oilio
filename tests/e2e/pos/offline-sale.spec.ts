@@ -19,6 +19,7 @@ test.describe('checkout without internet', () => {
     })
 
     await page.goto('/pos')
+    await expect(page.getByText('Carregando o catálogo…')).toHaveCount(0)
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready
     })
@@ -106,6 +107,7 @@ test.describe('checkout without internet', () => {
     }
 
     await page.goto('/pos')
+    await expect(page.getByText('Carregando o catálogo…')).toHaveCount(0)
     await expect(scan).toBeVisible()
     await page.context().setOffline(true)
     await sell()

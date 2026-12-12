@@ -1,7 +1,6 @@
 import {
   allowsFraction,
   computeItemLineTotal,
-  matchesSearch,
   MAX_ITEM_QUANTITY,
   normalizeSearch,
   parseQuantityInput,
@@ -56,26 +55,62 @@ export function splitQuantity(raw: string): { quantity: number | null; rest: str
   return { quantity: parseQuantityInput(match[1] ?? ''), rest: (match[2] ?? '').trim() }
 }
 
-function sameSku(a: string, b: string): boolean {
-  return normalizeSearch(a) === normalizeSearch(b)
-}
-
 function acceptsQuantity(product: PosProduct, quantity: number): boolean {
   const rounded = roundQuantity(quantity)
   if (rounded <= 0 || rounded > MAX_ITEM_QUANTITY) return false
   return allowsFraction(product.measureUnit) || Number.isInteger(rounded)
 }
 
+type ProductIndex = {
+  readonly byGtin: ReadonlyMap<string, PosProduct>
+  readonly bySku: ReadonlyMap<string, PosProduct>
+  readonly byId: ReadonlyMap<string, PosProduct>
+  readonly scaleOptions: readonly (PosProduct & { code: string | null })[]
+  readonly haystacks: readonly { product: PosProduct; name: string; text: string; digits: string }[]
+}
+
+const indexes = new WeakMap<readonly PosProduct[], ProductIndex>()
+
+function firstBy(products: readonly PosProduct[], key: (p: PosProduct) => string | null) {
+  const map = new Map<string, PosProduct>()
+  for (const product of products) {
+    const k = key(product)
+    if (k !== null && !map.has(k)) map.set(k, product)
+  }
+  return map
+}
+
+/** @remarks Built once per catalog, so a scan is a map lookup and a search scans prepared text, whatever the catalog size. */
+function indexOf(products: readonly PosProduct[]): ProductIndex {
+  const cached = indexes.get(products)
+  if (cached) return cached
+  const index: ProductIndex = {
+    byGtin: firstBy(products, (p) => p.gtin14),
+    bySku: firstBy(products, (p) => (p.sku === null ? null : normalizeSearch(p.sku))),
+    byId: firstBy(products, (p) => p.id),
+    scaleOptions: products.map((p) => ({ ...p, code: p.sku })),
+    haystacks: products.map((product) => {
+      const text = normalizeSearch(
+        [product.name, product.sku, product.gtin14].filter(Boolean).join(' '),
+      )
+      return { product, name: normalizeSearch(product.name), text, digits: text.replace(/\D/g, '') }
+    }),
+  }
+  indexes.set(products, index)
+  return index
+}
+
 function byCode(code: string, products: readonly PosProduct[]): PosProduct | null {
+  const index = indexOf(products)
   const digits = code.replace(/\D/g, '')
   if (digits === code) {
     const validated = validateGtin(digits)
     if (validated.kind !== 'rejected') {
-      const hit = products.find((p) => p.gtin14 === validated.gtin14)
+      const hit = index.byGtin.get(validated.gtin14)
       if (hit) return hit
     }
   }
-  return products.find((p) => p.sku !== null && sameSku(p.sku, code)) ?? null
+  return index.bySku.get(normalizeSearch(code)) ?? null
 }
 
 /**
@@ -103,13 +138,9 @@ export function resolveScan(
     return { kind: 'hit', product, quantity: roundQuantity(wanted) }
   }
 
-  const scale = matchScaleLabel(
-    rest,
-    scaleLayout,
-    products.map((p) => ({ ...p, code: p.sku })),
-  )
+  const scale = matchScaleLabel(rest, scaleLayout, indexOf(products).scaleOptions)
   if (scale) {
-    const hit = products.find((p) => p.id === scale.option.id)
+    const hit = indexOf(products).byId.get(scale.option.id)
     if (hit) return { kind: 'hit', product: hit, quantity: roundQuantity(scale.quantity) }
   }
 
@@ -126,14 +157,21 @@ export function searchProducts(
   const words = searchWords(term)
   if (words.length === 0) return []
   const first = words[0] ?? ''
-  return products
-    .filter((p) => matchesSearch(words, [p.name, p.sku, p.gtin14]))
+  return indexOf(products)
+    .haystacks.filter((h) =>
+      words.every((w) => {
+        if (h.text.includes(w)) return true
+        const wordDigits = w.replace(/\D/g, '')
+        return wordDigits.length > 0 && wordDigits === w && h.digits.includes(wordDigits)
+      }),
+    )
     .sort((a, b) => {
-      const aStarts = normalizeSearch(a.name).startsWith(first) ? 0 : 1
-      const bStarts = normalizeSearch(b.name).startsWith(first) ? 0 : 1
-      return aStarts - bStarts || a.name.localeCompare(b.name, 'pt-BR')
+      const aStarts = a.name.startsWith(first) ? 0 : 1
+      const bStarts = b.name.startsWith(first) ? 0 : 1
+      return aStarts - bStarts || a.product.name.localeCompare(b.product.name, 'pt-BR')
     })
     .slice(0, limit)
+    .map((h) => h.product)
 }
 
 /**
