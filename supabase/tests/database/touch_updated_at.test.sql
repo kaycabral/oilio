@@ -1,0 +1,37 @@
+-- touch_updated_at (20261225100000): the database stamps updated_at when a
+-- write forgets it, keeps an explicit value, and covers every table with it.
+BEGIN;
+SELECT plan(3);
+
+INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at)
+VALUES ('touch-u', 't@t', 'Touch', true, false, now(), '2020-01-01T00:00:00Z');
+
+UPDATE public.users SET display_name = 'Touched' WHERE uid = 'touch-u';
+SELECT ok(
+  (SELECT updated_at > '2020-01-02T00:00:00Z' FROM public.users WHERE uid = 'touch-u'),
+  'a write that forgets updated_at gets it stamped'
+);
+
+UPDATE public.users SET display_name = 'Versioned', updated_at = '2021-06-01T00:00:00Z' WHERE uid = 'touch-u';
+SELECT is(
+  (SELECT updated_at FROM public.users WHERE uid = 'touch-u'),
+  '2021-06-01T00:00:00Z'::timestamptz,
+  'an explicit updated_at is kept'
+);
+
+SELECT is_empty(
+  $$SELECT c.table_name
+    FROM information_schema.columns c
+    JOIN information_schema.tables tb
+      ON tb.table_schema = c.table_schema AND tb.table_name = c.table_name
+    WHERE c.table_schema = 'public' AND c.column_name = 'updated_at' AND tb.table_type = 'BASE TABLE'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_trigger tg
+        WHERE tg.tgrelid = format('public.%I', c.table_name)::regclass
+          AND tg.tgname = 'touch_updated_at'
+      )$$,
+  'every public table with updated_at has the touch trigger'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
