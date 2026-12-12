@@ -7,7 +7,7 @@
 
 services:
   stripe-mock:
-    image: stripe/stripe-mock:v0.206.0@sha256:aeb96b83e87a893d2ac005e363ac01ffa6e59a5ad85b49c155dfc9129de02e78
+    image: stripe/stripe-mock:v0.207.0@sha256:aa542a16527a73c5f81a10d3654fa7a1dd5cb46b51606f8c0c05cf7e8b814484
     ports:
       - '127.0.0.1:${STRIPE_MOCK_PORT:?STRIPE_MOCK_PORT is required}:12111'
     mem_limit: 256m
