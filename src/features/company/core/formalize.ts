@@ -1,4 +1,5 @@
 import {
+  Address,
   type CompanyProfile,
   CompanyProfile as CompanyProfileSchema,
   isActiveRegistrationStatus,
@@ -12,9 +13,26 @@ export type FormalizationInput = {
   companyProfile: CompanyProfile
   legalName: string
   tradeName: string | null
+  address: Address | null
 }
 
 const decodeCompanyProfile = (value: unknown) => CompanyProfileSchema.safeParse(value)
+
+function addressFromForm(formData: FormData): Address | null | string {
+  if (formData.get('useReceitaAddress') !== 'on') return null
+  try {
+    const decoded = Address.safeParse(JSON.parse(formString(formData, 'address')))
+    return decoded.success ? decoded.data : 'Endereço da Receita inválido. Consulte novamente.'
+  } catch {
+    return 'Endereço da Receita inválido. Consulte novamente.'
+  }
+}
+
+export function sameStateAndCity(a: Address, b: Address): boolean {
+  const normalize = (value: string) =>
+    value.normalize('NFD').replace(/\p{M}/gu, '').trim().toUpperCase()
+  return normalize(a.state) === normalize(b.state) && normalize(a.city) === normalize(b.city)
+}
 
 export function parseFormalizationFromForm(formData: FormData): FormalizationInput | string {
   const taxId = normalizeTaxId(formString(formData, 'taxId').trim())
@@ -45,11 +63,14 @@ export function parseFormalizationFromForm(formData: FormData): FormalizationInp
   const legalName = formString(formData, 'legalName').trim()
   if (legalName.length < 2) return 'Razão social não informada pela consulta. Tente novamente.'
   const tradeNameRaw = formString(formData, 'tradeName').trim()
+  const address = addressFromForm(formData)
+  if (typeof address === 'string') return address
 
   return {
     taxId,
     companyProfile: { ...companyProfile, taxId },
     legalName,
     tradeName: tradeNameRaw.length > 0 ? tradeNameRaw : null,
+    address,
   }
 }

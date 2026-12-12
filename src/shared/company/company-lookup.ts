@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import {
+  type Address,
   type CnaeActivity,
   type CompanyProfile,
   deriveCompanySize,
@@ -26,6 +27,14 @@ export const BrasilApiCnpjResponse = z.object({
   natureza_juridica: z.string().optional(),
   capital_social: z.union([z.number(), z.string()]).optional(),
   data_inicio_atividade: z.string().optional(),
+  cep: z.union([z.number(), z.string()]).nullable().optional(),
+  uf: z.string().nullable().optional(),
+  municipio: z.string().nullable().optional(),
+  bairro: z.string().nullable().optional(),
+  descricao_tipo_de_logradouro: z.string().nullable().optional(),
+  logradouro: z.string().nullable().optional(),
+  numero: z.union([z.number(), z.string()]).nullable().optional(),
+  complemento: z.string().nullable().optional(),
 })
 export type BrasilApiCnpjResponse = z.infer<typeof BrasilApiCnpjResponse>
 
@@ -33,6 +42,7 @@ export type CompanyLookup = {
   profile: CompanyProfile
   legalName: string
   tradeName: string | null
+  address: Address | null
 }
 
 function toNumber(value: number | string | undefined): number {
@@ -48,9 +58,37 @@ function toCode(value: number | string | undefined): string {
   return value === undefined ? '' : String(value)
 }
 
-function nonEmptyOrNull(value: string | undefined): string | null {
+function nonEmptyOrNull(value: string | null | undefined): string | null {
   const trimmed = value?.trim()
   return trimmed && trimmed.length > 0 ? trimmed : null
+}
+
+function text(value: number | string | null | undefined): string {
+  return value === null || value === undefined ? '' : String(value).trim()
+}
+
+function streetOf(raw: BrasilApiCnpjResponse): string {
+  const street = text(raw.logradouro)
+  const kind = text(raw.descricao_tipo_de_logradouro)
+  if (!kind || street.toUpperCase().startsWith(kind.toUpperCase())) return street
+  return `${kind} ${street}`
+}
+
+export function companyLookupAddress(raw: BrasilApiCnpjResponse): Address | null {
+  const state = text(raw.uf).toUpperCase()
+  const city = text(raw.municipio)
+  if (!/^[A-Z]{2}$/.test(state) || !city) return null
+  const postalCode = text(raw.cep).replace(/\D/g, '').padStart(8, '0')
+  const number = text(raw.numero)
+  return {
+    postalCode: postalCode === '00000000' ? '' : postalCode,
+    state,
+    city,
+    neighborhood: text(raw.bairro),
+    street: streetOf(raw),
+    number: number && number.toUpperCase() !== 'S/N' ? number : null,
+    complement: nonEmptyOrNull(raw.complemento),
+  }
 }
 
 export function normalizeCompanyLookup(raw: BrasilApiCnpjResponse, taxId: string): CompanyLookup {
@@ -82,5 +120,6 @@ export function normalizeCompanyLookup(raw: BrasilApiCnpjResponse, taxId: string
     profile,
     legalName: raw.razao_social ?? '',
     tradeName: nonEmptyOrNull(raw.nome_fantasia),
+    address: companyLookupAddress(raw),
   }
 }

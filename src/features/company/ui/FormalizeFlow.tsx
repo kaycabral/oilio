@@ -1,10 +1,20 @@
 'use client'
 
-import { normalizeTaxId } from '@/domain'
+import { Address, normalizeTaxId } from '@/domain'
 import { formalizeUnit } from '@/features/company/adapters/formalize.actions'
+import { sameStateAndCity } from '@/features/company/core/formalize'
 import { readJson } from '@/shared/http'
 import { formatCnpj, isValidCnpj, maskCnpj } from '@cbrl/br/tax-id'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@cbrl/design'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  Switch,
+} from '@cbrl/design'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -23,6 +33,7 @@ type CompanyLookupResponse = {
   }
   legalName: string
   tradeName: string | null
+  address: Address | null
 }
 
 const REGIME_LABELS: Record<CompanyLookupResponse['profile']['taxRegime'], string> = {
@@ -84,7 +95,20 @@ function validateLookup(data: unknown): CompanyLookupResponse {
     },
     legalName: data.legalName,
     tradeName: typeof data.tradeName === 'string' ? data.tradeName : null,
+    address: asAddress(data.address),
   }
+}
+
+function asAddress(v: unknown): Address | null {
+  const parsed = Address.safeParse(v)
+  return parsed.success ? parsed.data : null
+}
+
+function formatAddress(address: Address | null): string {
+  if (!address) return '—'
+  const street = [address.street, address.number].filter(Boolean).join(', ')
+  const place = [address.neighborhood, `${address.city}/${address.state}`].filter(Boolean)
+  return [street, ...place].filter(Boolean).join(' — ')
 }
 
 function validateErrorBody(data: unknown): { error?: string } {
@@ -94,12 +118,61 @@ function validateErrorBody(data: unknown): { error?: string } {
 
 type Step = 'input' | 'review'
 
-export function FormalizeFlow({ unitId }: { unitId: string }) {
+function ReceitaAddressInputs({ address }: { address: Address }) {
+  return (
+    <>
+      <input type="hidden" name="useReceitaAddress" value="on" />
+      <input type="hidden" name="address" value={JSON.stringify(address)} />
+    </>
+  )
+}
+
+function ReceitaAddressOffer({
+  address,
+  unitAddress,
+  checked,
+  onCheckedChange,
+}: {
+  address: Address | null
+  unitAddress: Address
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  if (!address) return null
+  const differs = !sameStateAndCity(unitAddress, address)
+  return (
+    <div className="flex flex-col gap-2">
+      {differs ? (
+        <p className="bg-warning-muted text-warning-muted-foreground text-ui rounded-md px-3 py-2">
+          O endereço desta unidade não é do mesmo município e UF do CNPJ. A nota fiscal usa a UF da
+          unidade para o emitente e para validar a Inscrição Estadual.
+        </p>
+      ) : null}
+      <div className="flex items-center justify-between gap-3">
+        <Label htmlFor="formalize-use-receita-address">
+          Usar o endereço da Receita nesta unidade
+        </Label>
+        <Switch
+          id="formalize-use-receita-address"
+          checked={checked}
+          onCheckedChange={onCheckedChange}
+        />
+      </div>
+      <p className="text-ui text-muted-foreground">
+        Deixe desligado se esta unidade fica em outro endereço (filial ou ponto de venda diferente
+        da sede).
+      </p>
+    </div>
+  )
+}
+
+export function FormalizeFlow({ unitId, unitAddress }: { unitId: string; unitAddress: Address }) {
   const [step, setStep] = useState<Step>('input')
   const [cnpj, setCnpj] = useState('')
   const [lookup, setLookup] = useState<CompanyLookupResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [looking, setLooking] = useState(false)
+  const [useReceitaAddress, setUseReceitaAddress] = useState(false)
   const [confirming, startConfirm] = useTransition()
 
   const digits = normalizeTaxId(cnpj)
@@ -117,6 +190,7 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
       }
       const data = await readJson(res, validateLookup)
       setLookup(data)
+      setUseReceitaAddress(data.address !== null && !sameStateAndCity(unitAddress, data.address))
       setStep('review')
     } catch {
       setError('Falha na consulta do CNPJ. Tente novamente.')
@@ -135,7 +209,7 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
   }
 
   if (step === 'review' && lookup) {
-    const { profile, legalName, tradeName } = lookup
+    const { profile, legalName, tradeName, address } = lookup
     return (
       <Card>
         <CardHeader>
@@ -166,7 +240,16 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
             <dd>{SIZE_LABELS[profile.companySize]}</dd>
             <dt className="text-muted-foreground">Situação cadastral</dt>
             <dd>{profile.registrationStatus}</dd>
+            <dt className="text-muted-foreground">Endereço</dt>
+            <dd>{formatAddress(address)}</dd>
           </dl>
+
+          <ReceitaAddressOffer
+            address={address}
+            unitAddress={unitAddress}
+            checked={useReceitaAddress}
+            onCheckedChange={setUseReceitaAddress}
+          />
 
           {error ? <p className="text-destructive text-ui">{error}</p> : null}
 
@@ -176,6 +259,7 @@ export function FormalizeFlow({ unitId }: { unitId: string }) {
             <input type="hidden" name="legalName" value={legalName} />
             <input type="hidden" name="tradeName" value={tradeName ?? ''} />
             <input type="hidden" name="profile" value={JSON.stringify(profile)} />
+            {address && useReceitaAddress ? <ReceitaAddressInputs address={address} /> : null}
             <Button
               type="button"
               variant="outline"
