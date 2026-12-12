@@ -154,12 +154,8 @@ export function PosScreen({
     setHighlight(0)
   }, [query])
 
-  function startNewSaleIfDone() {
-    if (completed) setCompleted(null)
-  }
-
   function add(product: PosProduct, quantity: number) {
-    startNewSaleIfDone()
+    if (completed) setCompleted(null)
     setCart((current) => addToCart(current, product, quantity))
     setFlash((n) => n + 1)
     setQuery('')
@@ -185,6 +181,7 @@ export function PosScreen({
       hasLines: totals.lineCount > 0,
       hasMethod: method !== null,
       ready,
+      catalogReady: catalog.status === 'ready',
     })
     if (step.kind === 'add') add(step.product, step.quantity)
     else if (step.kind === 'finish') finish()
