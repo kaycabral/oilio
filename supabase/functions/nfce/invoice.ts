@@ -303,7 +303,7 @@ export function itemIbsCbs(
   taxRegime: TaxRegime,
 ): IbsCbs | undefined {
   const regular = taxRegime === 3
-  if (!regular && (taxRegime === 4 || !settings.simplesIbsCbs)) return undefined
+  if (!regular && !settings.simplesIbsCbs) return undefined
   const cst = fiscal.ibsCbs?.cst ?? settings.defaultIbsCbsCst
   const classification = fiscal.ibsCbs?.classification ?? settings.defaultIbsCbsClassification
   const situation = taxSituation(cst)

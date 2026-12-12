@@ -7,6 +7,7 @@ import {
   renderDanfe,
 } from '@cbrl/dfe'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { cancelInvoice } from './cancellation.ts'
 import {
   buildInvoice,
   CONTINGENCY_REASON,
@@ -335,12 +336,16 @@ async function cancel(
       software: SOFTWARE,
       technicalContact: TECHNICAL_CONTACT,
     })
-    const result = await client.cancel({
+    const result = await cancelInvoice(client, {
       accessKey: target.accessKey,
       protocol: target.protocol,
       reason: body.reason,
     })
     if (result.status !== 'cancelled') {
+      await rpc(service, 'nfce_abort_cancel', {
+        p_org_id: body.orgId,
+        p_document_id: body.documentId,
+      })
       return { ok: false, error: 'rejected', code: result.code, message: result.message }
     }
     await rpc(service, 'nfce_finish_cancel', {
@@ -348,7 +353,7 @@ async function cancel(
       p_document_id: body.documentId,
       p_reason: body.reason.trim(),
       p_protocol: result.protocol,
-      p_xml: result.xml,
+      p_xml: result.xml ?? null,
     })
     return { ok: true, protocol: result.protocol }
   } finally {
