@@ -18,11 +18,13 @@ import {
   agendaAlwaysOpen,
   buildAddress,
   buildOrg,
+  buildProductItem,
   buildSubscriptionPlan,
   buildUnit,
 } from '@/shared/fixtures/seed-domain-builders'
 import { ensureAuthIdentity } from './auth'
 import {
+  seedCatalogItem,
   seedCustomer,
   seedFixedCost,
   seedOrgBilling,
@@ -43,6 +45,11 @@ const OWNER = {
 }
 
 const UNIT_MATRIZ = 'seed-cbrl-unit-matriz'
+const BOOKS: [string, string, string][] = [
+  ['livro-amarelo-1', 'O Livro Amarelo - Primeiro Fascículo', '9786598327804'],
+  ['livro-amarelo-2', 'O Livro Amarelo - Segundo Fascículo', '9786598327811'],
+  ['livro-amarelo-3', 'O Livro Amarelo - Terceiro Fascículo', '9786598327828'],
+]
 
 // The four Oilio plans cbrl sells, mirroring the real SaaS tiers
 // (Pro / Avançado) across monthly & annual cycles. Prices are plausible BRL
@@ -76,6 +83,20 @@ export async function seedCbrl(): Promise<void> {
     }),
     OWNER.uid,
   )
+
+  for (const [id, name, isbn] of BOOKS) {
+    await seedCatalogItem(
+      buildProductItem(`seed-cbrl-${id}`, ORG_ID, now, {
+        name,
+        priceCents: 3990,
+        unitId: UNIT_MATRIZ,
+        unitStock: { [UNIT_MATRIZ]: 10 },
+        gtin14: `0${isbn}`,
+        ncm: '49019900',
+      }),
+      OWNER.uid,
+    )
+  }
 
   // Assinatura Oilio: cbrl dogfoods its own product on Pro, so every paid
   // surface is unlocked while it operates.
