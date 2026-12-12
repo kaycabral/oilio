@@ -1,7 +1,27 @@
 -- One undo engine for closed sales, which never undoes a sale with a live
--- invoice (pending, contingency or authorized): the regular undo (managers, 5 minutes)
+-- invoice of any kind (NFC-e, NF-e, NFS-e; pending, contingency or issued): the regular undo (managers, 5 minutes)
 -- and the checkout undo of a sale the device kept while offline (whoever can
 -- charge, holding the sale's device reference, while no invoice exists).
+
+CREATE FUNCTION private.order_has_live_invoice(p_org_id text, p_order_id text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.fiscal_documents
+    WHERE org_id = p_org_id AND order_id = p_order_id
+      AND status NOT IN ('rejected', 'denied', 'cancelled')
+  ) OR EXISTS (
+    SELECT 1 FROM public.nfe_documents
+    WHERE org_id = p_org_id AND order_id = p_order_id
+      AND status NOT IN ('rejected', 'denied', 'cancelled')
+  ) OR EXISTS (
+    SELECT 1 FROM public.nfse_documents
+    WHERE org_id = p_org_id AND order_id = p_order_id
+      AND status NOT IN ('rejected', 'cancelled')
+  );
+$$;
+
+REVOKE EXECUTE ON FUNCTION private.order_has_live_invoice(text, text) FROM PUBLIC, anon, authenticated;
 
 CREATE FUNCTION private.undo_closed_order(p_org_id text, p_order_id text, p_window interval)
 RETURNS void
@@ -24,11 +44,7 @@ BEGIN
   IF NOT private.can_access_unit(p_org_id, v_order.unit_id) THEN
     RAISE EXCEPTION 'unit_out_of_scope' USING ERRCODE = '42501';
   END IF;
-  IF EXISTS (
-    SELECT 1 FROM public.fiscal_documents
-    WHERE org_id = p_org_id AND order_id = v_order.id
-      AND status NOT IN ('rejected', 'denied', 'cancelled')
-  ) THEN
+  IF private.order_has_live_invoice(p_org_id, v_order.id) THEN
     RAISE EXCEPTION 'invoice_issued' USING ERRCODE = 'P0001';
   END IF;
   IF p_window IS NOT NULL AND (v_order.closed_at IS NULL OR v_now - v_order.closed_at > p_window) THEN
@@ -127,11 +143,7 @@ BEGIN
     RAISE EXCEPTION 'unit_out_of_scope' USING ERRCODE = '42501';
   END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM public.fiscal_documents
-    WHERE org_id = p_org_id AND order_id = v_order.id
-      AND status NOT IN ('rejected', 'denied', 'cancelled')
-  ) THEN
+  IF private.order_has_live_invoice(p_org_id, v_order.id) THEN
     RAISE EXCEPTION 'invoice_issued' USING ERRCODE = 'P0001';
   END IF;
 
