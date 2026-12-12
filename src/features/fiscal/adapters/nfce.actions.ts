@@ -7,10 +7,12 @@ import {
   parseNfceRetailForm,
   parseNfceSettingsForm,
   parseVoidNumbersForm,
+  unitStateRegistrationError,
 } from '@/features/fiscal/core/nfce-form'
 import { sessionDb } from '@/shared/db/client'
 import { formString } from '@/shared/form-data'
 import { requireCan } from '@/shared/org/membership'
+import { getUnitById } from '@/shared/org/unit-read'
 import { revalidatePath } from 'next/cache'
 
 export type NfceActionResult = { ok: true; message?: string } | { ok: false; error: string }
@@ -52,6 +54,11 @@ export async function saveNfceSettings(formData: FormData): Promise<NfceActionRe
   if (!r.ok) return r
   const parsed = parseNfceSettingsForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
+
+  const unit = await getUnitById(r.ctx.membership.orgId, parsed.unitId)
+  if (!unit) return { ok: false, error: 'Unidade não encontrada' }
+  const unitError = unitStateRegistrationError(parsed, unit.address.state)
+  if (unitError) return { ok: false, error: unitError }
 
   const db = await sessionDb()
   const { error } = await db.rpc('save_unit_nfce_settings', {
