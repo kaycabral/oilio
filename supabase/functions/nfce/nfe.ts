@@ -7,7 +7,15 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { InvoiceInputError } from './invoice.ts'
 import { type DifalInput, type NfeReservation, toInvoice } from './nfe_invoice.ts'
-import { openSefaz, type Outcome, rpc, type Secrets, SOFTWARE, unitCnpj } from './session.ts'
+import {
+  openSefaz,
+  type Outcome,
+  rpc,
+  type Secrets,
+  SOFTWARE,
+  TECHNICAL_CONTACT,
+  unitCnpj,
+} from './session.ts'
 
 /**
  * NF-e (model 55) actions: `nfe_issue` (sale or return of a closed order),
@@ -306,6 +314,7 @@ async function clientFor(
     certificate: session.certificate,
     fetch: session.fetch,
     software: SOFTWARE,
+    technicalContact: TECHNICAL_CONTACT,
     contingency: target.contingency
       ? {
           type: target.contingency.type,

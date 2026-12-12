@@ -10,6 +10,12 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export const SOFTWARE = { name: 'Oilio', version: '1.0' }
+export const TECHNICAL_CONTACT = {
+  cnpj: '40148980000199',
+  name: 'Cabral Tecnologia',
+  email: 'contato@cbrl.dev',
+  phone: '9284896424',
+}
 const FAKE_SEFAZ = Deno.env.get('NFCE_SEFAZ_MODE') === 'fake'
 const FAKE_OUTAGE = Deno.env.get('NFCE_SEFAZ_FAKE_OUTAGE') === 'true'
 
