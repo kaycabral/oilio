@@ -5,7 +5,6 @@ import {
   fromOrgTime,
   getBusinessHoursForDay,
   hhmmToMinutes,
-  resolveCatalogItemForUnit,
   type Appointment,
   type BlockSegment,
   type BusinessHours,
@@ -159,10 +158,7 @@ export function AppointmentDialog({
       activeServices.map((s) => ({
         value: s.id,
         label: s.name,
-        detail: serviceOptionDetail(
-          resolveCatalogItemForUnit(s, unitId).priceCents,
-          servicePlanFit(customerPlan, s),
-        ),
+        detail: serviceOptionDetail(s.priceCents, servicePlanFit(customerPlan, s)),
       })),
     [activeServices, unitId, customerPlan],
   )
@@ -210,7 +206,7 @@ export function AppointmentDialog({
 
   const serviceDuration = useMemo(() => {
     const svc = activeServices.find((s) => s.id === selectedServiceId)
-    return svc ? resolveCatalogItemForUnit(svc, unitId).durationMinutes : 0
+    return svc ? svc.durationMinutes : 0
   }, [activeServices, selectedServiceId, unitId])
   const selectedDuration = rangeMinutes ?? serviceDuration
   useEffect(() => {

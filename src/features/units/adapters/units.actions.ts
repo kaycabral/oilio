@@ -337,15 +337,13 @@ export async function getUnitPublishReadiness(
 ): Promise<UnitPublishReadiness> {
   const [unit, catalogItems, hasOperationalMemberOperation] = await Promise.all([
     getUnitById(orgId, unitId),
-    listCatalogItems(orgId),
+    listCatalogItems(orgId, { unitIds: [unitId] }),
     hasOperationalMemberOperationInUnit(orgId, unitId),
   ])
 
   const hasPublicService = catalogItems
     .filter(isCatalogService)
-    .some(
-      (s) => s.active && s.publicVisible && Array.isArray(s.unitIds) && s.unitIds.includes(unitId),
-    )
+    .some((s) => s.active && s.publicVisible)
 
   return computeUnitPublishReadiness({
     hasAddressAndHours: unit != null && unitHasAddressAndHours(unit),

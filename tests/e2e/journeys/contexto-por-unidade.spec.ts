@@ -82,20 +82,20 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
     })
   })
 
-  test.describe('Cenário 3 — cadastro e relatório seguem cross-unit', () => {
+  test.describe('Cenário 3 — catálogo e planos são da unidade ativa', () => {
     test.use({ orgInput: { unitCount: 2, memberOperationCount: 1 } })
 
-    test('com contexto numa unidade, Catálogo/Planos/Relatórios continuam mostrando todas as unidades', async ({
+    test('com contexto numa unidade, o item de outra unidade não aparece nem abre para edição', async ({
       authedPage,
       org,
     }) => {
       const [unit1, unit2] = twoUnits(org.unitIds)
 
-      const serviceId = await seedService(org.orgId, {
-        name: 'Corte Cross-Unit',
+      await seedService(org.orgId, { name: 'Corte Unidade 1', publicVisible: true, unitId: unit1 })
+      const otherUnitServiceId = await seedService(org.orgId, {
+        name: 'Corte Unidade 2',
         publicVisible: true,
-        unitIds: [unit1, unit2],
-        unitOverrides: { [unit2]: { priceCents: 7000 } },
+        unitId: unit2,
       })
 
       await authedPage.goto('/agenda')
@@ -103,12 +103,13 @@ test.describe('Contexto por unidade e navegação — DoD (#1049 · 0029)', () =
       await authedPage.getByRole('button', { name: 'Unidade 1' }).click()
       await expect(switcher(authedPage)).toContainText('Unidade 1')
 
-      await authedPage.goto(`/catalog?edit=${serviceId}`)
-      await expect(authedPage.getByRole('heading', { name: 'Editar item' })).toBeVisible()
-      await expect(authedPage.locator('input[name="unitIds"]')).toHaveCount(0)
-      await authedPage.getByRole('button', { name: /Exceções nesta unidade/ }).click()
-      await expect(authedPage.locator(`input[name="override_${unit1}__priceCents"]`)).toBeVisible()
-      await expect(authedPage.locator(`input[name="override_${unit2}__priceCents"]`)).toHaveCount(0)
+      await authedPage.goto('/catalog')
+      await expect(authedPage.getByRole('main').getByText('Corte Unidade 1')).toBeVisible()
+      await expect(authedPage.getByRole('main').getByText('Corte Unidade 2')).toHaveCount(0)
+
+      await authedPage.goto(`/catalog?edit=${otherUnitServiceId}`)
+      await expect(authedPage.getByRole('heading', { name: 'Catálogo' })).toBeVisible()
+      await expect(authedPage.getByRole('heading', { name: 'Editar item' })).toHaveCount(0)
 
       await authedPage.goto('/plans')
       await expect(authedPage.getByText('Nenhum plano cadastrado')).toBeVisible()

@@ -26,8 +26,8 @@ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, pe
   ('org-m', 'org-m_recep-m', 'recep-m', 'receptionist', 'active', now(), private.default_permissions('receptionist'), now());
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, created_at, updated_at) VALUES
   ('org-m', 'unit-m', 'Unit M', 'unit-m', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now());
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_ids, public_visible, duration_minutes, required_resources, created_at, updated_at) VALUES
-  ('org-m', 'svc-m', 'service', 'Corte', 5000, 'visible', true, '["unit-m"]', false, 30, '[]', now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_id, public_visible, duration_minutes, required_resources, created_at, updated_at) VALUES
+  ('org-m', 'svc-m', 'service', 'Corte', 5000, 'visible', true, 'unit-m', false, 30, '[]', now(), now());
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user('mgr-m');

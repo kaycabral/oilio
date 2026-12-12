@@ -1,6 +1,6 @@
 import { revalidatePath } from 'next/cache'
 
-import type { Appointment, MemberOperation, resolveCatalogItemForUnit } from '@/domain'
+import type { Appointment, MemberOperation, catalogItemTerms } from '@/domain'
 import {
   type AppointmentActorRole,
   type CatalogItem,
@@ -53,9 +53,10 @@ export { resolveCustomerIdForWrite as resolveAppointmentCustomerId } from '@/sha
 export async function loadActiveCatalogService(
   orgId: string,
   serviceId: string,
+  unitId: string,
 ): Promise<CatalogItem | string> {
   const item = await getCatalogItemById(orgId, serviceId)
-  if (!item) return 'Serviço não encontrado'
+  if (!item || item.unitId !== unitId) return 'Serviço não encontrado nesta unidade'
   if (!isCatalogService(item)) return 'Item não é um serviço'
   if (!item.active) return 'Serviço inativo'
   return item
@@ -198,7 +199,7 @@ export async function persistAppointmentUpdate(args: {
   previous: Appointment
   startAt: string
   endAt: string
-  resolved: ReturnType<typeof resolveCatalogItemForUnit>
+  resolved: ReturnType<typeof catalogItemTerms>
   serviceOrUnitChanged: boolean
 }): Promise<AppointmentMutationResult> {
   const { orgId, actorUid, appointmentId, parsed, previous, startAt, endAt, resolved } = args

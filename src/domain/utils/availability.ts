@@ -1,6 +1,5 @@
 import type { Appointment } from '../types/appointment'
 import type { CatalogServiceItem } from '../types/catalog-item'
-import { resolveCatalogItemForUnit } from '../types/catalog-item'
 import { isOperational } from '../types/enums'
 import type { MemberOperation } from '../types/member-operation'
 import type { BusinessHours } from '../types/unit'
@@ -31,7 +30,7 @@ type DayWindow = { openMin: number; lastStartMin: number; duration: number }
 
 function resolveDayWindows(input: ComputeAvailabilityInput): DayWindow[] {
   const ranges = getBusinessHoursForDay(input.unitBusinessHours, input.date, input.timezone)
-  const duration = resolveCatalogItemForUnit(input.service, input.unitId).durationMinutes
+  const duration = input.service.durationMinutes
   if (duration <= 0) return []
   const windows: DayWindow[] = []
   for (const r of ranges) {

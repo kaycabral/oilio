@@ -21,14 +21,14 @@ test.describe('Busca geral (⌘K) e busca unificada do catálogo (#224)', () => 
       priceCents: 90,
       stock: 3200,
       sku: 'TIJ-08',
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     await seedProduct(org.orgId, {
       name: 'Areia média',
       priceCents: 18000,
       stock: 7.5,
       measureUnit: 'm3',
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     await seedCustomer(org.orgId, { name: 'Construtora Horizonte', mobile: uniqueWhatsapp() })
 
@@ -68,9 +68,9 @@ test.describe('Busca geral (⌘K) e busca unificada do catálogo (#224)', () => 
     await seedProduct(org.orgId, {
       name: 'Tijolo cerâmico 8 furos',
       sku: 'TIJ-08',
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
-    await seedProduct(org.orgId, { name: 'Brita 1', unitIds: [org.unitIds[0]!] })
+    await seedProduct(org.orgId, { name: 'Brita 1', unitId: org.unitIds[0] })
 
     await authedPage.goto('/catalog?q=ceramico')
     await expect(authedPage.getByText('Tijolo cerâmico 8 furos')).toBeVisible()

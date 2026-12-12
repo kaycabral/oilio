@@ -17,7 +17,7 @@ test.describe('Wizard de auto-agendamento (#844)', () => {
         durationMinutes: 30,
         priceCents: 6500,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
       await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 
@@ -55,7 +55,7 @@ test.describe('Wizard de auto-agendamento (#844)', () => {
     await seedService(org.orgId, {
       name: 'Corte',
       publicVisible: true,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     await page.goto(`/${slug}/unidade-1/book`)
     await expect(page).toHaveURL(new RegExp(`/${slug}/unidade-1$`))
@@ -69,7 +69,7 @@ test.describe('Wizard de auto-agendamento (#844)', () => {
     const serviceId = await seedService(org.orgId, {
       name: 'Corte',
       publicVisible: true,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 

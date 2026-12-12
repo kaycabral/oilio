@@ -9,7 +9,7 @@ test.describe('Catálogo — excluir item com histórico', () => {
   test('serviço com agendamento antigo é arquivado ao excluir', async ({ org, authedPage }) => {
     const unitId = org.unitIds[0]!
     const name = `Corte Antigo ${Date.now()}`
-    const serviceId = await seedService(org.orgId, { name, unitIds: [unitId] })
+    const serviceId = await seedService(org.orgId, { name, unitId: unitId })
     const customerId = await seedCustomer(org.orgId, { name: 'Cliente Histórico' })
     await seedAppointment({
       orgId: org.orgId,

@@ -32,7 +32,7 @@ describe('PlanCoverageBanner', () => {
   it('returns null when every axis is unrestricted', () => {
     const { container } = render(
       <PlanCoverageBanner
-        unitAllowlist={null}
+        subscribedUnitIds={null}
         allowedTimeScope={null}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -41,10 +41,10 @@ describe('PlanCoverageBanner', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('renders 1 unit allowlist as bare name', () => {
+  it('renders 1 subscribed unit as bare name', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={new Set(['u-alvorada'])}
+        subscribedUnitIds={new Set(['u-alvorada'])}
         allowedTimeScope={null}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -56,7 +56,7 @@ describe('PlanCoverageBanner', () => {
   it('renders 2 units joined by "e"', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={new Set(['u-alvorada', 'u-djalma'])}
+        subscribedUnitIds={new Set(['u-alvorada', 'u-djalma'])}
         allowedTimeScope={null}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -70,7 +70,7 @@ describe('PlanCoverageBanner', () => {
   it('renders 3 units with comma + "e" before the last', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={new Set(['u-alvorada', 'u-djalma', 'u-centro'])}
+        subscribedUnitIds={new Set(['u-alvorada', 'u-djalma', 'u-centro'])}
         allowedTimeScope={null}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -84,7 +84,7 @@ describe('PlanCoverageBanner', () => {
   it('collapses Mon-Fri into "seg a sex"', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={null}
+        subscribedUnitIds={null}
         allowedTimeScope={{ daysOfWeek: [1, 2, 3, 4, 5] }}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -96,7 +96,7 @@ describe('PlanCoverageBanner', () => {
   it('keeps weekend days as a comma list', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={null}
+        subscribedUnitIds={null}
         allowedTimeScope={{ daysOfWeek: [0, 6] }}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -108,7 +108,7 @@ describe('PlanCoverageBanner', () => {
   it('formats whole-hour ranges without the minute suffix', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={null}
+        subscribedUnitIds={null}
         allowedTimeScope={{ hourRange: { start: '08:00', end: '18:00' } }}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -120,7 +120,7 @@ describe('PlanCoverageBanner', () => {
   it('keeps the minute suffix when the range starts at a half hour', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={null}
+        subscribedUnitIds={null}
         allowedTimeScope={{ hourRange: { start: '08:30', end: '18:00' } }}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -132,7 +132,7 @@ describe('PlanCoverageBanner', () => {
   it('pluralizes advanceBookingDays', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={null}
+        subscribedUnitIds={null}
         allowedTimeScope={{ advanceBookingDays: 7 }}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -146,7 +146,7 @@ describe('PlanCoverageBanner', () => {
   it('keeps singular for advanceBookingDays = 1', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={null}
+        subscribedUnitIds={null}
         allowedTimeScope={{ advanceBookingDays: 1 }}
         bookingLimits={null}
         units={ALL_UNITS}
@@ -160,7 +160,7 @@ describe('PlanCoverageBanner', () => {
   it('renders maxPerDay but ignores maxConcurrent and requireCompleteBeforeNext', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={null}
+        subscribedUnitIds={null}
         allowedTimeScope={null}
         bookingLimits={{ maxPerDay: 2, maxConcurrent: 3, requireCompleteBeforeNext: true }}
         units={ALL_UNITS}
@@ -175,7 +175,7 @@ describe('PlanCoverageBanner', () => {
   it('combines multiple axes with ", "', () => {
     render(
       <PlanCoverageBanner
-        unitAllowlist={new Set(['u-alvorada'])}
+        subscribedUnitIds={new Set(['u-alvorada'])}
         allowedTimeScope={{
           daysOfWeek: [1, 2, 3, 4, 5],
           hourRange: { start: '09:00', end: '18:00' },

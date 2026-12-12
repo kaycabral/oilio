@@ -45,7 +45,7 @@ test.describe('Venda avulsa — cliente opcional (brief 0030, #1055)', { tag: '@
       name: 'Cimento CP-II',
       priceCents: 3000,
       stock: 7,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     expect(await readStock(org.orgId, productId)).toBe(7)
 

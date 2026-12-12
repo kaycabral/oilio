@@ -87,8 +87,7 @@ export async function listPublicUnitProfessionals(
 }
 
 /** @remarks
- * A published service as the availability engine takes it: already resolved
- * for `unitId` (no overrides), with the price only as far as it is public.
+ * A published service as the availability engine takes it: of `unitId`, with the price only as far as it is public.
  */
 export function bookableService(
   orgId: string,
@@ -103,8 +102,7 @@ export function bookableService(
     categoryId: item.categoryId,
     priceCents: item.priceCents ?? 0,
     commission: null,
-    unitIds: [unitId],
-    unitOverrides: null,
+    unitId,
     publicVisible: true,
     priceVisibility: item.priceCents === null ? 'on_request' : 'visible',
     active: true,

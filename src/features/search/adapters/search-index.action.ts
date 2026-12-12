@@ -24,7 +24,9 @@ export const loadSearchIndex = withActionContext(async (): Promise<SearchEntry[]
 
   const { activeUnitId } = await resolveActiveUnit(membership)
   const [items, customers] = await Promise.all([
-    seesCatalog ? listCatalogItems(orgId, { activeOnly: !canManageCatalog }) : Promise.resolve([]),
+    seesCatalog && activeUnitId !== null
+      ? listCatalogItems(orgId, { activeOnly: !canManageCatalog, unitIds: [activeUnitId] })
+      : Promise.resolve([]),
     seesCustomers ? listActiveCustomersInUnit(orgId, activeUnitId) : Promise.resolve([]),
   ])
   return [...catalogEntries(items, activeUnitId, canManageCatalog), ...customerEntries(customers)]

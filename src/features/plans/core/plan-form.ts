@@ -182,20 +182,3 @@ export function parseBookingLimits(formData: FormData): BookingLimits | undefine
     ? undefined
     : out
 }
-
-export function defaultPlanUnitAllowlist(
-  orgUnitIds: readonly string[],
-  activeUnitId: string | null,
-): string[] | undefined {
-  if (activeUnitId === null || orgUnitIds.length < 2) return undefined
-  return [activeUnitId]
-}
-
-export function isPlanAvailableInUnit(
-  plan: { unitAllowlist?: readonly string[] | null },
-  activeUnitId: string | null,
-): boolean {
-  if (activeUnitId === null) return true
-  const allowlist = plan.unitAllowlist ?? []
-  return allowlist.length === 0 || allowlist.includes(activeUnitId)
-}

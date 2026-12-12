@@ -12,9 +12,8 @@ export async function validateServiceUnitIntersection(
     const item = await getCatalogItemById(orgId, sid)
     if (!item) return `Serviço ${sid} não encontrado`
     if (!isCatalogService(item)) return `Item ${sid} não é um serviço`
-    const sharedUnit = (item.unitIds ?? []).some((u) => proUnitSet.has(u))
-    if (!sharedUnit) {
-      return `Serviço "${item.name}" não compartilha nenhuma unidade com o profissional.`
+    if (!proUnitSet.has(item.unitId)) {
+      return `Serviço "${item.name}" é de uma unidade onde o profissional não atende.`
     }
   }
   return null

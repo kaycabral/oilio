@@ -3,10 +3,18 @@ import { sessionDb } from '@/shared/db/client'
 import { subscriptionPlanFromRow } from '@/shared/db/mappers/subscription-plan'
 import { must } from '@/shared/db/query'
 
-export async function listSubscriptionPlansForOrg(orgId: string): Promise<SubscriptionPlan[]> {
+export async function listSubscriptionPlansForUnit(
+  orgId: string,
+  unitId: string,
+): Promise<SubscriptionPlan[]> {
   const db = await sessionDb()
   const rows = must(
-    await db.from('subscription_plans').select('*').eq('org_id', orgId).order('name'),
+    await db
+      .from('subscription_plans')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('unit_id', unitId)
+      .order('name'),
   )
   return rows.map(subscriptionPlanFromRow)
 }

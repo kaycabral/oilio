@@ -8,6 +8,7 @@ import { must } from '@/shared/db/query'
 export type ListCatalogItemsOptions = {
   readonly activeOnly?: boolean
   readonly categoryId?: string
+  readonly unitIds?: readonly string[]
 }
 
 export async function listCatalogItems(
@@ -18,6 +19,7 @@ export async function listCatalogItems(
   let query = db.from('catalog_items').select('*').eq('org_id', orgId)
   if (options.activeOnly) query = query.eq('active', true).is('archived_at', null)
   if (options.categoryId !== undefined) query = query.eq('category_id', options.categoryId)
+  if (options.unitIds !== undefined) query = query.in('unit_id', [...options.unitIds])
   const rows = must(await query.order('name'))
   return rows.map(catalogItemFromRow)
 }
@@ -33,9 +35,11 @@ export async function getCatalogItemById(
   return row ? catalogItemFromRow(row) : null
 }
 
-export async function listCatalogItemIds(orgId: string): Promise<string[]> {
+export async function listCatalogItemIds(orgId: string, unitId: string): Promise<string[]> {
   const db = await sessionDb()
-  const rows = must(await db.from('catalog_items').select('id').eq('org_id', orgId))
+  const rows = must(
+    await db.from('catalog_items').select('id').eq('org_id', orgId).eq('unit_id', unitId),
+  )
   return rows.map((r) => r.id)
 }
 

@@ -70,11 +70,7 @@ import { SupabaseProductSource } from '@/product'
 import type { TablesUpdate } from '@/shared/db/database.types'
 import { agendaBlockToRow } from '@/shared/db/mappers/agenda-block'
 import { appointmentFromRow, appointmentToRow } from '@/shared/db/mappers/appointment'
-import {
-  catalogItemFromRow,
-  catalogItemToRow,
-  catalogItemUnitRows,
-} from '@/shared/db/mappers/catalog-item'
+import { catalogItemFromRow, catalogItemToRow } from '@/shared/db/mappers/catalog-item'
 import { categoryToRow } from '@/shared/db/mappers/category'
 import { chargeToRow } from '@/shared/db/mappers/charge'
 import { commissionToRow } from '@/shared/db/mappers/commission'
@@ -96,7 +92,6 @@ import {
   subscriptionPlanIncludedCategoryRows,
   subscriptionPlanIncludedItemRows,
   subscriptionPlanToRow,
-  subscriptionPlanUnitAllowlistRows,
 } from '@/shared/db/mappers/subscription-plan'
 import { unitPiiToRow, unitToRow } from '@/shared/db/mappers/unit'
 import { unitBillingToRow } from '@/shared/db/mappers/unit-billing'
@@ -255,13 +250,14 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
   }
 
   const operationalServiceId =
-    memberOperationCount > 0 && memberOperationOperationalStatus !== 'incomplete'
+    unitIds.length > 0 &&
+    memberOperationCount > 0 &&
+    memberOperationOperationalStatus !== 'incomplete'
       ? await seedService(orgId, {
           name: 'Serviço base',
           durationMinutes: 30,
           priceCents: 5000,
           publicVisible: true,
-          unitIds: [...unitIds],
         })
       : null
 
@@ -655,7 +651,15 @@ async function readCustomerUserId(orgId: string, customerId: string): Promise<st
 }
 
 async function firstUnitIdForOrg(orgId: string): Promise<string> {
-  const rows = await rowsWhere('units', 'org_id', orgId)
+  const rows = must(
+    await adminDb()
+      .from('units')
+      .select('id')
+      .eq('org_id', orgId)
+      .is('archived_at', null)
+      .order('name')
+      .limit(1),
+  )
   const id = rows[0]?.id
   if (typeof id !== 'string' || !id) {
     throw new Error(`firstUnitIdForOrg: org ${orgId} has no unit row`)
@@ -763,7 +767,11 @@ async function ensureMemberOperationExists(
   await seedMemberOperationDoc(orgId, doc)
 }
 
-async function ensureServiceExists(orgId: string, serviceId: string): Promise<void> {
+async function ensureServiceExists(
+  orgId: string,
+  serviceId: string,
+  unitId: string,
+): Promise<void> {
   if (await rowExists('catalog_items', rowRef(orgId, serviceId))) return
   const now = new Date().toISOString()
   const doc: CatalogServiceItem = {
@@ -774,8 +782,7 @@ async function ensureServiceExists(orgId: string, serviceId: string): Promise<vo
     categoryId: null,
     priceCents: 5000,
     commission: null,
-    unitIds: [PLACEHOLDER_UNIT_ID],
-    unitOverrides: null,
+    unitId,
     publicVisible: false,
     priceVisibility: 'visible',
     active: true,
@@ -792,7 +799,7 @@ export async function seedAppointment(input: SeedAppointmentInput): Promise<stri
   const id = `e2e-appt-${uniqueSuffix()}`
   const now = new Date().toISOString()
   await ensureMemberOperationExists(input.orgId, input.memberOperationId)
-  await ensureServiceExists(input.orgId, input.serviceId)
+  await ensureServiceExists(input.orgId, input.serviceId, input.unitId)
   const customerUserId = await readCustomerUserId(input.orgId, input.customerId)
   const memberOperatorUserId = await readMemberOperationUserId(input.orgId, input.memberOperationId)
   const doc: Appointment = {
@@ -979,7 +986,6 @@ export async function seedSubscription(
     planName?: string
     priceCents?: number
     status?: SubscriptionStatus
-    unitAllowlist?: string[]
     allowedTimeScope?: {
       daysOfWeek?: number[]
       hourRange?: { start: string; end: string }
@@ -1021,7 +1027,6 @@ export async function seedSubscription(
         ? { kind: 'count', quantity: opts.usageLimit.quantity }
         : { kind: 'unlimited' },
   }
-  if (opts.unitAllowlist) plan.unitAllowlist = [...opts.unitAllowlist]
   if (opts.allowedTimeScope) plan.allowedTimeScope = buildTimeScope(opts.allowedTimeScope)
   if (opts.bookingLimits) plan.bookingLimits = buildBookingLimits(opts.bookingLimits)
 
@@ -1116,25 +1121,13 @@ export async function seedService(
     commission?: { kind: 'percentage' | 'fixed'; value: number } | null
     publicVisible?: boolean
     priceVisibility?: 'visible' | 'on_request'
-    unitIds?: string[]
-    unitOverrides?: Record<string, { priceCents?: number; durationMinutes?: number }> | null
+    unitId?: string
   } = {},
 ): Promise<string> {
   const id = `e2e-svc-${uniqueSuffix()}`
   const now = new Date().toISOString()
   const commission = opts.commission ?? null
-  const unitIds =
-    opts.unitIds && opts.unitIds.length > 0 ? [...opts.unitIds] : [PLACEHOLDER_UNIT_ID]
-  const unitOverrides: CatalogServiceItem['unitOverrides'] = opts.unitOverrides
-    ? Object.fromEntries(
-        Object.entries(opts.unitOverrides).map(([uid, o]) => {
-          const inner: { priceCents?: number; durationMinutes?: number } = {}
-          if (o.priceCents !== undefined) inner.priceCents = o.priceCents
-          if (o.durationMinutes !== undefined) inner.durationMinutes = o.durationMinutes
-          return [uid, inner]
-        }),
-      )
-    : null
+  const unitId = opts.unitId ?? (await firstUnitIdForOrg(orgId))
 
   const catalogDoc: CatalogServiceItem = {
     id,
@@ -1144,8 +1137,7 @@ export async function seedService(
     categoryId: opts.category ?? null,
     priceCents: opts.priceCents ?? 5000,
     commission,
-    unitIds,
-    unitOverrides,
+    unitId,
     publicVisible: opts.publicVisible ?? false,
     priceVisibility: opts.priceVisibility ?? 'visible',
     active: true,
@@ -1206,7 +1198,7 @@ export async function seedProduct(
     stock?: number
     sku?: string
     measureUnit?: MeasureUnit
-    unitIds?: string[]
+    unitId?: string
   } = {},
 ): Promise<string> {
   const id = `e2e-prod-${uniqueSuffix()}`
@@ -1215,7 +1207,7 @@ export async function seedProduct(
   const priceCents = opts.priceCents ?? 3000
   const stock = opts.stock ?? 100
   const sku = opts.sku ?? null
-  const unitIds = opts.unitIds ?? [await firstUnitIdForOrg(orgId)]
+  const unitId = opts.unitId ?? (await firstUnitIdForOrg(orgId))
   const catalogDoc: CatalogProductItem = {
     id,
     orgId,
@@ -1224,14 +1216,13 @@ export async function seedProduct(
     categoryId: null,
     priceCents,
     commission: null,
-    unitIds,
-    unitOverrides: null,
+    unitId,
     publicVisible: false,
     priceVisibility: 'visible',
     active: true,
     archivedAt: null,
     sku,
-    unitStock: { [unitIds[0] ?? PLACEHOLDER_UNIT_ID]: stock },
+    unitStock: { [unitId]: stock },
     ...(opts.measureUnit ? { measureUnit: opts.measureUnit } : {}),
     gtin14: null,
     createdAt: now,
@@ -1249,7 +1240,7 @@ export async function seedCatalogItem(
     categoryId?: string | null
     priceCents?: number
     commission?: { kind: 'percentage' | 'fixed'; value: number } | null
-    unitIds?: string[]
+    unitId?: string
     publicVisible?: boolean
     active?: boolean
     durationMinutes?: number
@@ -1269,8 +1260,7 @@ export async function seedCatalogItem(
     categoryId: opts.categoryId ?? null,
     priceCents: opts.priceCents ?? (kind === 'service' ? 5000 : 3000),
     commission,
-    unitIds: opts.unitIds && opts.unitIds.length > 0 ? [...opts.unitIds] : [PLACEHOLDER_UNIT_ID],
-    unitOverrides: null,
+    unitId: opts.unitId ?? (await firstUnitIdForOrg(orgId)),
     publicVisible: opts.publicVisible ?? false,
     priceVisibility: 'visible' as const,
     active: opts.active ?? true,
@@ -1290,7 +1280,7 @@ export async function seedCatalogItem(
           ...baseFields,
           kind: 'product',
           sku: opts.sku ?? null,
-          unitStock: { [baseFields.unitIds[0] ?? PLACEHOLDER_UNIT_ID]: opts.stock ?? 100 },
+          unitStock: { [baseFields.unitId]: opts.stock ?? 100 },
           gtin14: null,
         }
   await seedCatalogItemDoc(orgId, id, doc)
@@ -1368,6 +1358,7 @@ export async function seedSubscriptionPlan(
     includedItemIds?: string[]
     includedCategoryIds?: string[]
     archivedAt?: string | null
+    unitId?: string
   } = {},
 ): Promise<string> {
   const id = `e2e-plan-${uniqueSuffix()}`
@@ -1375,6 +1366,7 @@ export async function seedSubscriptionPlan(
   const doc: SubscriptionPlan = {
     id,
     orgId,
+    unitId: opts.unitId ?? (await firstUnitIdForOrg(orgId)),
     name: opts.name ?? 'Plano Baseline',
     description: null,
     priceCents: opts.priceCents ?? 9000,
@@ -1880,34 +1872,8 @@ async function memberIdOf(orgId: string, memberOperationId: string | null): Prom
   return row?.member_id ?? null
 }
 
-async function existingUnitIds(orgId: string, unitIds: readonly string[]): Promise<string[]> {
-  if (unitIds.length === 0) return []
-  const rows = must(
-    await adminDb()
-      .from('units')
-      .select('id')
-      .eq('org_id', orgId)
-      .in('id', [...unitIds]),
-  )
-  const found = new Set(rows.map((row) => row.id))
-  return unitIds.filter((id) => found.has(id))
-}
-
-const PLACEHOLDER_UNIT_ID = 'e2e-default-unit'
-
-async function orgUnitIds(orgId: string): Promise<string[]> {
-  const rows = must(await adminDb().from('units').select('id').eq('org_id', orgId))
-  return rows.map((row) => row.id)
-}
-
-async function seedCatalogItemDoc(orgId: string, _id: string, seeded: CatalogItem): Promise<void> {
-  const db = adminDb()
-  const orgUnits = seeded.unitIds.includes(PLACEHOLDER_UNIT_ID) ? await orgUnitIds(orgId) : []
-  const doc: CatalogItem = orgUnits.length > 0 ? { ...seeded, unitIds: orgUnits } : seeded
-  must(await db.from('catalog_items').insert(catalogItemToRow(doc)))
-  const linked = new Set(await existingUnitIds(orgId, doc.unitIds))
-  const rows = catalogItemUnitRows(doc).filter((row) => linked.has(row.unit_id))
-  if (rows.length > 0) must(await db.from('catalog_item_units').insert(rows))
+async function seedCatalogItemDoc(_orgId: string, _id: string, seeded: CatalogItem): Promise<void> {
+  must(await adminDb().from('catalog_items').insert(catalogItemToRow(seeded)))
 }
 
 async function putUserDoc(user: User): Promise<void> {
@@ -2015,8 +1981,6 @@ async function seedSubscriptionPlanDoc(_orgId: string, doc: SubscriptionPlan): P
   if (items.length > 0) must(await db.from('plan_included_items').insert(items))
   const categories = subscriptionPlanIncludedCategoryRows(doc)
   if (categories.length > 0) must(await db.from('plan_included_categories').insert(categories))
-  const allowlist = subscriptionPlanUnitAllowlistRows(doc)
-  if (allowlist.length > 0) must(await db.from('plan_unit_allowlist').insert(allowlist))
 }
 
 async function seedAgendaBlockDoc(orgId: string, doc: AgendaBlock): Promise<void> {

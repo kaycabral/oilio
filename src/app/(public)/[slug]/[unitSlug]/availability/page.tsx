@@ -90,7 +90,7 @@ async function PublicAvailabilityPageContent({ params, searchParams }: PageProps
 
   const scope = await resolveScopeForSessionBySlug(slug)
   const summaryUnits =
-    scope?.unitAllowlist && scope.unitAllowlist.size > 0
+    scope?.subscribedUnitIds && scope.subscribedUnitIds.size > 0
       ? ((await getPublicOrgSummary(slug))?.units ?? [probe.unit])
       : [probe.unit]
 
@@ -118,7 +118,7 @@ async function PublicAvailabilityPageContent({ params, searchParams }: PageProps
 
       {scope ? (
         <PlanCoverageBanner
-          unitAllowlist={scope.unitAllowlist}
+          subscribedUnitIds={scope.subscribedUnitIds}
           allowedTimeScope={scope.allowedTimeScope}
           bookingLimits={scope.bookingLimits}
           units={summaryUnits}

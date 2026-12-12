@@ -40,7 +40,6 @@ test.describe('Landing pública — anti-duplo-agendamento', { tag: '@critical' 
       durationMinutes: 30,
       priceCents: 5000,
       publicVisible: true,
-      unitIds: org.unitIds,
     })
     await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 

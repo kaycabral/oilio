@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkCategoryCoverage,
+  checkSubscribedUnit,
   checkTimeScope,
-  checkUnitAllowlist,
 } from './subscription-scope-rules'
 
 const TZ = 'America/Sao_Paulo'
 const TODAY = '2026-06-10'
 
-describe('checkUnitAllowlist', () => {
+describe('checkSubscribedUnit', () => {
   it('passes when no allowlist is set', () => {
-    expect(checkUnitAllowlist({ unitAllowlist: null }, 'unit_1')).toBeNull()
+    expect(checkSubscribedUnit({ subscribedUnitIds: null }, 'unit_1')).toBeNull()
   })
 
   it('passes when the unit is allowed', () => {
-    expect(checkUnitAllowlist({ unitAllowlist: new Set(['unit_1']) }, 'unit_1')).toBeNull()
+    expect(checkSubscribedUnit({ subscribedUnitIds: new Set(['unit_1']) }, 'unit_1')).toBeNull()
   })
 
   it('blocks a unit outside the allowlist', () => {
-    expect(checkUnitAllowlist({ unitAllowlist: new Set(['unit_2']) }, 'unit_1')).toEqual({
+    expect(checkSubscribedUnit({ subscribedUnitIds: new Set(['unit_2']) }, 'unit_1')).toEqual({
       ok: false,
-      rule: 'unitAllowlist',
+      rule: 'subscribedUnit',
       error: 'Unidade fora das permitidas pelo plano do cliente.',
     })
   })

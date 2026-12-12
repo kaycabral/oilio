@@ -38,9 +38,9 @@ export function initialMemberUnitIds(
   return new Set(activeUnitId != null ? [activeUnitId] : [])
 }
 
-export function computeEligibleServices<T extends { unitIds?: string[] }>(
+export function computeEligibleServices<T extends { unitId: string }>(
   services: T[],
   selectedUnitIds: Set<string>,
 ): T[] {
-  return services.filter((svc) => (svc.unitIds ?? []).some((u) => selectedUnitIds.has(u)))
+  return services.filter((svc) => selectedUnitIds.has(svc.unitId))
 }

@@ -5,7 +5,6 @@ import {
   matchesSearch,
   MEASURE_UNIT_SYMBOL,
   measureUnitOf,
-  resolveCatalogItemForUnit,
   searchWords,
   stockAt,
   type CatalogItem,
@@ -51,14 +50,13 @@ export function catalogEntries(
 ): SearchEntry[] {
   return items
     .filter((item) => (canManageCatalog || item.active) && !item.archivedAt)
-    .filter((item) => unitId === null || item.unitIds.includes(unitId))
+    .filter((item) => unitId === null || item.unitId === unitId)
     .map((item) => {
-      const { priceCents } = unitId ? resolveCatalogItemForUnit(item, unitId) : item
       return {
         kind: 'item' as const,
         id: item.id,
         title: item.name,
-        detail: itemDetail(item, priceCents, unitId),
+        detail: itemDetail(item, item.priceCents, unitId),
         fields: catalogSearchFields(item),
         href: canManageCatalog ? `/catalog?edit=${encodeURIComponent(item.id)}` : null,
       }

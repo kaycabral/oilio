@@ -18,7 +18,6 @@ import {
   normalizeKindFilter,
   normalizeSearchTerm,
   parseCommissionFromForm,
-  parseUnitOverrides,
   referenceGtinToWire,
   suggestionFromResult,
   type ProductIntrinsics,
@@ -80,28 +79,6 @@ describe('parseCommissionFromForm', () => {
     })
     expect(parseCommissionFromForm('k', 'v', makeForm({ k: 'fixed', v: 'abc' }))).toBe(
       'Valor de comissão inválido',
-    )
-  })
-})
-
-describe('parseUnitOverrides', () => {
-  it('null quando nenhuma unidade tem override', () => {
-    expect(parseUnitOverrides(makeForm({}), ['u1', 'u2'])).toBeNull()
-  })
-
-  it('coleta o override de preço de uma unidade', () => {
-    const result = parseUnitOverrides(makeForm({ override_u1__priceCents: '30,00' }), ['u1', 'u2'])
-    expect(result).toEqual({ u1: { priceCents: 3000 } })
-  })
-
-  it('override de preço aceita separador de milhar', () => {
-    const result = parseUnitOverrides(makeForm({ override_u1__priceCents: '1.200,00' }), ['u1'])
-    expect(result).toEqual({ u1: { priceCents: 120000 } })
-  })
-
-  it('propaga erro de duração inválida com o id da unidade', () => {
-    expect(parseUnitOverrides(makeForm({ override_u1__durationMinutes: '0' }), ['u1'])).toBe(
-      'Duração da exceção inválida (unit u1)',
     )
   })
 })

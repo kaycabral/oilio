@@ -93,8 +93,8 @@ test.describe('Active-unit operating context (#1050)', { tag: '@critical' }, () 
       baseURL,
     }) => {
       const [unitA, unitB] = org.unitIds
-      await seedCatalogItem(org.orgId, { name: 'Servico So Unidade A', unitIds: [unitA!] })
-      await seedCatalogItem(org.orgId, { name: 'Servico So Unidade B', unitIds: [unitB!] })
+      await seedCatalogItem(org.orgId, { name: 'Servico So Unidade A', unitId: unitA! })
+      await seedCatalogItem(org.orgId, { name: 'Servico So Unidade B', unitId: unitB! })
 
       await setActiveUnitCookie(context, unitA!, baseURL ?? undefined)
       await authedPage.goto('/catalog')

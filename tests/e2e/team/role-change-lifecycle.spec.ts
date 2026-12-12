@@ -61,7 +61,7 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
       const svc = await seedService(org.orgId, {
         name: 'Corte Operável',
         publicVisible: true,
-        unitIds: [org.unitIds[0]!],
+        unitId: org.unitIds[0],
       })
       await pros.openMember('E2E Invitee')
       await pros.toggleOptions('Serviços', ['Corte Operável'])

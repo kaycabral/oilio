@@ -33,7 +33,7 @@ async function readScopeBearingSubscriptions(
 }
 
 export type CustomerSubscriptionScope = {
-  unitAllowlist: Set<string> | null
+  subscribedUnitIds: Set<string> | null
   allowedTimeScope: AllowedTimeScope | null
   bookingLimits: BookingLimits | null
   includedCategoryIds: Set<string> | null
@@ -41,7 +41,7 @@ export type CustomerSubscriptionScope = {
 }
 
 type ScopeAcc = {
-  unitAllowlist: Set<string> | null
+  subscribedUnitIds: Set<string>
   allowedTimeScope: AllowedTimeScope | null
   timeScopeStarted: boolean
   bookingLimits: BookingLimits | null
@@ -50,13 +50,9 @@ type ScopeAcc = {
   coverage: SubscriptionCoverageEntry[]
 }
 
-function foldSetAxis(
-  current: Set<string> | null,
-  ids: unknown,
-  collapseOnEmpty: boolean,
-): Set<string> | null {
+function foldSetAxis(current: Set<string> | null, ids: unknown): Set<string> | null {
   if (current === null) return null
-  if (!Array.isArray(ids) || (collapseOnEmpty && ids.length === 0)) return null
+  if (!Array.isArray(ids) || ids.length === 0) return null
   for (const id of ids) {
     if (typeof id === 'string') current.add(id)
   }
@@ -64,7 +60,7 @@ function foldSetAxis(
 }
 
 function foldScope(acc: ScopeAcc, sub: Subscription): ScopeAcc {
-  acc.unitAllowlist = foldSetAxis(acc.unitAllowlist, sub.plan.unitAllowlist, false)
+  acc.subscribedUnitIds.add(sub.unitId)
 
   const scope = sub.plan.allowedTimeScope ?? null
   acc.allowedTimeScope = acc.timeScopeStarted
@@ -78,7 +74,7 @@ function foldScope(acc: ScopeAcc, sub: Subscription): ScopeAcc {
     : limits
   acc.bookingLimitsStarted = true
 
-  acc.includedCategoryIds = foldSetAxis(acc.includedCategoryIds, sub.plan.includedCategoryIds, true)
+  acc.includedCategoryIds = foldSetAxis(acc.includedCategoryIds, sub.plan.includedCategoryIds)
 
   if (sub.status === 'active') {
     acc.coverage.push({
@@ -98,7 +94,7 @@ async function fetchCustomerScope(
   const subscriptions = await readScopeBearingSubscriptions(orgId, customerUserId)
 
   const acc: ScopeAcc = {
-    unitAllowlist: new Set<string>(),
+    subscribedUnitIds: new Set<string>(),
     allowedTimeScope: null,
     timeScopeStarted: false,
     bookingLimits: null,
@@ -109,7 +105,7 @@ async function fetchCustomerScope(
 
   if (subscriptions.length === 0) {
     return {
-      unitAllowlist: null,
+      subscribedUnitIds: null,
       allowedTimeScope: null,
       bookingLimits: null,
       includedCategoryIds: null,
@@ -122,20 +118,12 @@ async function fetchCustomerScope(
   }
 
   return {
-    unitAllowlist: acc.unitAllowlist,
+    subscribedUnitIds: acc.subscribedUnitIds,
     allowedTimeScope: acc.allowedTimeScope,
     bookingLimits: acc.bookingLimits,
     includedCategoryIds: acc.includedCategoryIds,
     coverage: acc.coverage,
   }
-}
-
-export async function resolveCustomerUnitAllowlist(
-  orgId: string,
-  customerUserId: string,
-): Promise<Set<string> | null> {
-  const { unitAllowlist } = await fetchCustomerScope(orgId, customerUserId)
-  return unitAllowlist
 }
 
 export async function resolveCustomerSubscriptionScope(

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   isItemCoveredBySubscription,
   isItemCoveredWithBalance,
-  isUnitCoveredBySubscription,
   type SubscriptionCoverageEntry,
 } from './subscription-coverage'
 
@@ -111,17 +110,5 @@ describe('isItemCoveredWithBalance', () => {
     expect(
       isItemCoveredWithBalance(entries, { id: 'prod-pomada', categoryId: 'cat-produtos' }),
     ).toBe(true)
-  })
-})
-
-describe('isUnitCoveredBySubscription', () => {
-  it('covers every unit when the plan has no allowlist', () => {
-    expect(isUnitCoveredBySubscription({}, 'u1')).toBe(true)
-    expect(isUnitCoveredBySubscription({ unitAllowlist: [] }, 'u1')).toBe(true)
-  })
-
-  it('covers only the listed units', () => {
-    expect(isUnitCoveredBySubscription({ unitAllowlist: ['u1'] }, 'u1')).toBe(true)
-    expect(isUnitCoveredBySubscription({ unitAllowlist: ['u1'] }, 'u2')).toBe(false)
   })
 })

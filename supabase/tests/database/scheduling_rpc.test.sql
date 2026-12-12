@@ -32,11 +32,13 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
    '{"postalCode":"01000000","state":"SP","city":"SP","neighborhood":"Sé","street":"Rua B","number":null,"complement":null}',
    '{"mode":"appointment","slotMinutes":30}', '{"kind":"informal"}', false, NULL, now(), now());
 
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, commission, unit_ids, unit_overrides, public_visible, created_at, updated_at) VALUES
-  ('org-a', 'svc-cut', 'service', 'Corte', 5000, 'visible', true, 30, '{"kind":"percent","value":40}',
-   '["unit-pub","unit-hidden"]', '{"unit-pub":{"priceCents":6000,"durationMinutes":45}}', true, now(), now()),
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, commission, unit_id, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'svc-cut', 'service', 'Corte', 6000, 'visible', true, 45, '{"kind":"percent","value":40}',
+   'unit-pub', true, now(), now()),
+  ('org-a', 'svc-cut-hidden', 'service', 'Corte', 5000, 'visible', true, 30, '{"kind":"percent","value":40}',
+   'unit-hidden', true, now(), now()),
   ('org-a', 'svc-secret', 'service', 'Interno', 1000, 'on_request', true, 30, NULL,
-   '["unit-pub"]', NULL, false, now(), now());
+   'unit-pub', false, now(), now());
 
 INSERT INTO public.member_operations (org_id, id, user_id, member_id, unit_ids, catalog_service_ids, created_at, updated_at) VALUES
   ('org-a', 'mo-a', 'pro-a', 'org-a_pro-a', '["unit-pub"]', '["svc-cut"]', now(), now());

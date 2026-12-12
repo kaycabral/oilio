@@ -51,7 +51,7 @@ test.describe('Importar catálogo do Cash Barber (#257)', () => {
     const barbaId = await seedService(org.orgId, {
       name: 'Barba',
       priceCents: 4000,
-      unitIds: [unitId],
+      unitId: unitId,
     })
     const importId = `e2e-import-${crypto.randomUUID()}`
     must(

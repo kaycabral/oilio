@@ -8,13 +8,13 @@ import {
   DEFAULT_MEASURE_UNIT,
   MAX_ITEM_QUANTITY,
   PAYMENT_METHODS,
+  catalogItemTerms,
   computeOrderTotals,
   isCatalogProduct,
   isCatalogService,
   lawfulPriceCents,
   measureUnitOf,
   normalizeItemQuantity,
-  resolveCatalogItemForUnit,
 } from '@/domain'
 import { formString } from '@/shared/form-data'
 
@@ -57,9 +57,14 @@ export function parseItemForm(formData: FormData): ParsedItem | string {
   }
 }
 
-function catalogItemProblem(item: CatalogItem | null, kind: OrderItemKind): string | null {
+function catalogItemProblem(
+  item: CatalogItem | null,
+  kind: OrderItemKind,
+  unitId: string,
+): string | null {
   const isService = kind === 'service'
-  if (!item) return isService ? 'Serviço não encontrado' : 'Produto não encontrado'
+  if (!item || item.unitId !== unitId)
+    return isService ? 'Serviço não encontrado' : 'Produto não encontrado'
   if (isService && !isCatalogService(item)) return 'Item não é um serviço'
   if (!isService && !isCatalogProduct(item)) return 'Item não é um produto'
   if (!item.active || item.archivedAt) {
@@ -82,7 +87,7 @@ export function snapshotCatalogItem(
   parsed: ParsedItem,
   unitId: string,
 ): Omit<OrderItem, 'id'> | string {
-  const problem = catalogItemProblem(item, parsed.kind)
+  const problem = catalogItemProblem(item, parsed.kind, unitId)
   if (problem !== null || !item) return problem ?? 'Item não encontrado'
   const measureUnit = isCatalogProduct(item) ? measureUnitOf(item) : null
   const quantity = normalizeItemQuantity(
@@ -91,7 +96,7 @@ export function snapshotCatalogItem(
     parsed.kind === 'service',
   )
   if (quantity === null) return quantityProblem(parsed, measureUnit)
-  const resolved = resolveCatalogItemForUnit(item, unitId)
+  const resolved = catalogItemTerms(item)
   const unitPriceCents = lawfulPriceCents(parsed.displayedPriceCents, resolved.priceCents)
   return {
     kind: parsed.kind,

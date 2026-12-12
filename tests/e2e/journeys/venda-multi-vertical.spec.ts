@@ -104,7 +104,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
         name: 'Cimento CP-II',
         priceCents: 3000,
         commission: { kind: 'percentage', value: 50 },
-        unitIds: [org.unitIds[0]!],
+        unitId: org.unitIds[0],
       })
 
       await authedPage.goto('/orders')
@@ -269,7 +269,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
         name: 'Argamassa',
         priceCents: 3000,
         commission: { kind: 'percentage', value: 50 },
-        unitIds: [org.unitIds[0]!],
+        unitId: org.unitIds[0],
       })
       await seedProduct(org.orgId, { name: 'Prego Sem Comissao', priceCents: 1000 })
       const recepcao = await seedMember(org.orgId, {

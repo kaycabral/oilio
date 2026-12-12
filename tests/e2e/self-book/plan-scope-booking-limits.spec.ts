@@ -26,7 +26,7 @@ test.describe(
         name: 'Corte Limite',
         durationMinutes: 30,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
       await linkMemberOperationToServices(org.orgId, memberOperationId, [serviceId])
 

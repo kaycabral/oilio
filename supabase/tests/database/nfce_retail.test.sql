@@ -16,11 +16,11 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
    '{"postalCode":"69005000","state":"AM","city":"Manaus","neighborhood":"Centro","street":"Rua A","number":"1","complement":null}',
    '{}', '{"taxId":"11222333000181","companyProfile":{"taxRegime":"simples_nacional"}}', now(), now());
 
-SELECT throws_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_ids, public_visible, ncm, fiscal, created_at, updated_at)
-  VALUES ('org', 'bad', 'product', 'Bad', 100, 'visible', true, 'B', '["unit-a"]', false, '25232910', '{"taxUnit":{"unit":"UN","factor":0}}', now(), now())$$,
+SELECT throws_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, ncm, fiscal, created_at, updated_at)
+  VALUES ('org', 'bad', 'product', 'Bad', 100, 'visible', true, 'B', 'unit-a', false, '25232910', '{"taxUnit":{"unit":"UN","factor":0}}', now(), now())$$,
   '23514', NULL, 'a taxable unit needs a positive factor');
-SELECT lives_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_ids, public_visible, ncm, fiscal, created_at, updated_at)
-  VALUES ('org', 'caixa', 'product', 'Caixa', 1200, 'visible', true, 'CX', '["unit-a"]', false, '22011000', '{"taxUnit":{"unit":"UN","factor":12}}', now(), now())$$,
+SELECT lives_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, ncm, fiscal, created_at, updated_at)
+  VALUES ('org', 'caixa', 'product', 'Caixa', 1200, 'visible', true, 'CX', 'unit-a', false, '22011000', '{"taxUnit":{"unit":"UN","factor":12}}', now(), now())$$,
   'a box taxed per unit is accepted');
 INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_method, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
   ('org', 'ord-1', 'unit-a', 'closed', now(), 'pix', 0, 1200, 1200,

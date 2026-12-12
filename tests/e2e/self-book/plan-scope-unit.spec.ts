@@ -3,12 +3,12 @@ import { seedCustomer, seedService, seedSubscription } from '../helpers/session'
 import { PublicBookingPage, orgSlug } from '../pages'
 
 test.describe(
-  'brief 0019 — Feature-level DoD § Scenario 1 (unitAllowlist)',
+  'brief 0019 — Feature-level DoD § Scenario 1 (unidade do plano)',
   { tag: '@critical' },
   () => {
     test.use({ orgInput: { unitCount: 2, memberOperationCount: 1 } })
 
-    test('plano com unitAllowlist filtra self-book do assinante; avulso vê todas', async ({
+    test('assinante só vê a unidade do plano no self-book; avulso vê todas', async ({
       org,
       authedPage,
       browser,
@@ -20,12 +20,12 @@ test.describe(
       await seedService(org.orgId, {
         name: 'Corte Alvorada',
         publicVisible: true,
-        unitIds: [allowedUnitId],
+        unitId: allowedUnitId,
       })
       await seedService(org.orgId, {
         name: 'Corte Djalma',
         publicVisible: true,
-        unitIds: [blockedUnitId],
+        unitId: blockedUnitId,
       })
 
       const customerId = await seedCustomer(org.orgId, {
@@ -34,7 +34,7 @@ test.describe(
       })
       await seedSubscription(org.orgId, customerId, {
         planName: 'Plano Alvorada Only',
-        unitAllowlist: [allowedUnitId],
+        unitId: allowedUnitId,
       })
 
       const subscribed = new PublicBookingPage(authedPage, slug)

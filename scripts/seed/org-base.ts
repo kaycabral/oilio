@@ -26,7 +26,7 @@ import type { BillingCycle } from '@/domain/billing/tiers'
 import { agendaBlockToRow } from '@/shared/db/mappers/agenda-block'
 import { appointmentFromRow, appointmentToRow } from '@/shared/db/mappers/appointment'
 import { cashMovementToRow } from '@/shared/db/mappers/cash-movement'
-import { catalogItemToRow, catalogItemUnitRows } from '@/shared/db/mappers/catalog-item'
+import { catalogItemToRow } from '@/shared/db/mappers/catalog-item'
 import { categoryToRow } from '@/shared/db/mappers/category'
 import { chargeToRow } from '@/shared/db/mappers/charge'
 import { customerToRow } from '@/shared/db/mappers/customer'
@@ -39,7 +39,6 @@ import {
   subscriptionPlanIncludedCategoryRows,
   subscriptionPlanIncludedItemRows,
   subscriptionPlanToRow,
-  subscriptionPlanUnitAllowlistRows,
 } from '@/shared/db/mappers/subscription-plan'
 import { unitToRow } from '@/shared/db/mappers/unit'
 import { unitBillingToRow } from '@/shared/db/mappers/unit-billing'
@@ -96,8 +95,6 @@ export async function seedCatalogItem(
 ): Promise<void> {
   const db = seedDb()
   must(await db.from('catalog_items').insert(catalogItemToRow(item)))
-  const units = catalogItemUnitRows(item)
-  if (units.length > 0) must(await db.from('catalog_item_units').insert(units))
 }
 
 export async function seedPlan(plan: SubscriptionPlan, _actorId: string): Promise<void> {
@@ -107,8 +104,6 @@ export async function seedPlan(plan: SubscriptionPlan, _actorId: string): Promis
   if (items.length > 0) must(await db.from('plan_included_items').insert(items))
   const categories = subscriptionPlanIncludedCategoryRows(plan)
   if (categories.length > 0) must(await db.from('plan_included_categories').insert(categories))
-  const allowlist = subscriptionPlanUnitAllowlistRows(plan)
-  if (allowlist.length > 0) must(await db.from('plan_unit_allowlist').insert(allowlist))
 }
 
 // Assinatura Oilio (brief 0072/0073). A Negócio with no org_billing row is Free,

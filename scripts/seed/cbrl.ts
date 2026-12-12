@@ -91,6 +91,7 @@ export async function seedCbrl(): Promise<void> {
 
   // — Catalog = the Oilio plans cbrl sells (subscription plans) —
   const proMensal = buildSubscriptionPlan(PLAN_PRO_MENSAL, ORG_ID, now, {
+    unitId: UNIT_MATRIZ,
     name: 'Oilio Pro (mensal)',
     description: 'Plano Pro — cobrança mensal por organização.',
     priceCents: 8900,
@@ -98,6 +99,7 @@ export async function seedCbrl(): Promise<void> {
     usageLimit: { kind: 'unlimited' },
   })
   const proAnual = buildSubscriptionPlan(PLAN_PRO_ANUAL, ORG_ID, now, {
+    unitId: UNIT_MATRIZ,
     name: 'Oilio Pro (anual)',
     description: 'Plano Pro — cobrança anual (dois meses grátis).',
     priceCents: 89000,
@@ -105,6 +107,7 @@ export async function seedCbrl(): Promise<void> {
     usageLimit: { kind: 'unlimited' },
   })
   const advMensal = buildSubscriptionPlan(PLAN_ADV_MENSAL, ORG_ID, now, {
+    unitId: UNIT_MATRIZ,
     name: 'Oilio Avançado (mensal)',
     description: 'Plano Avançado — cobrança mensal por organização.',
     priceCents: 14900,
@@ -112,6 +115,7 @@ export async function seedCbrl(): Promise<void> {
     usageLimit: { kind: 'unlimited' },
   })
   const advAnual = buildSubscriptionPlan(PLAN_ADV_ANUAL, ORG_ID, now, {
+    unitId: UNIT_MATRIZ,
     name: 'Oilio Avançado (anual)',
     description: 'Plano Avançado — cobrança anual (dois meses grátis).',
     priceCents: 149000,

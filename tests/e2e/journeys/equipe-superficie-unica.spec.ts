@@ -45,7 +45,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       await seedService(org.orgId, {
         name: 'Corte Jornada',
         publicVisible: true,
-        unitIds: [org.unitIds[0]!],
+        unitId: org.unitIds[0],
       })
       const editing = await pros.openMember('Profissional 1')
       await editing.getByRole('radio', { name: '%', exact: true }).click()
@@ -97,7 +97,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       await seedService(org.orgId, {
         name: 'Corte Materializado',
         publicVisible: true,
-        unitIds: [org.unitIds[0]!],
+        unitId: org.unitIds[0],
       })
       await pros.openMember('E2E Invitee')
       await pros.toggleOptions('Serviços', ['Corte Materializado'])

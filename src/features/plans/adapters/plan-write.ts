@@ -6,15 +6,10 @@ import {
   subscriptionPlanIncludedCategoryRows,
   subscriptionPlanIncludedItemRows,
   subscriptionPlanToRow,
-  subscriptionPlanUnitAllowlistRows,
 } from '@/shared/db/mappers/subscription-plan'
 import { must } from '@/shared/db/query'
 
-const JUNCTIONS = [
-  'plan_included_items',
-  'plan_included_categories',
-  'plan_unit_allowlist',
-] as const
+const JUNCTIONS = ['plan_included_items', 'plan_included_categories'] as const
 
 async function clearJunctions(orgId: string, planId: string): Promise<void> {
   const db = await sessionDb()
@@ -29,8 +24,11 @@ async function insertJunctions(plan: SubscriptionPlan): Promise<void> {
   if (items.length > 0) must(await db.from('plan_included_items').insert(items))
   const categories = subscriptionPlanIncludedCategoryRows(plan)
   if (categories.length > 0) must(await db.from('plan_included_categories').insert(categories))
-  const units = subscriptionPlanUnitAllowlistRows(plan)
-  if (units.length > 0) must(await db.from('plan_unit_allowlist').insert(units))
+}
+
+function planRowWithoutUnit(plan: SubscriptionPlan) {
+  const { unit_id: _unitId, ...row } = subscriptionPlanToRow(plan)
+  return row
 }
 
 export async function insertPlan(plan: SubscriptionPlan): Promise<void> {
@@ -39,13 +37,13 @@ export async function insertPlan(plan: SubscriptionPlan): Promise<void> {
   await insertJunctions(plan)
 }
 
-/** @remarks Rewrites the plan row and its coverage/allowlist junctions from `plan`. */
+/** @remarks Rewrites the plan row and its coverage junctions from `plan`. */
 export async function savePlan(plan: SubscriptionPlan): Promise<void> {
   const db = await sessionDb()
   must(
     await db
       .from('subscription_plans')
-      .update(subscriptionPlanToRow(plan))
+      .update(planRowWithoutUnit(plan))
       .eq('org_id', plan.orgId)
       .eq('id', plan.id),
   )

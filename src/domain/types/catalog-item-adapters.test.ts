@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  catalogItemTerms,
   isCatalogProduct,
   isCatalogService,
   normalizeCatalogItemKind,
-  resolveCatalogItemForUnit,
   toPublicCatalogItem,
   type CatalogProductItem,
   type CatalogServiceItem,
@@ -18,8 +18,7 @@ function buildServiceItem(overrides: Partial<CatalogServiceItem> = {}): CatalogS
     categoryId: 'cat-cabelo',
     priceCents: 5000,
     commission: { kind: 'percentage', value: 40 },
-    unitIds: ['u1', 'u2'],
-    unitOverrides: null,
+    unitId: 'u1',
     publicVisible: true,
     priceVisibility: 'visible',
     active: true,
@@ -41,8 +40,7 @@ function buildProductItem(overrides: Partial<CatalogProductItem> = {}): CatalogP
     categoryId: null,
     priceCents: 3500,
     commission: null,
-    unitIds: ['u1'],
-    unitOverrides: null,
+    unitId: 'u1',
     publicVisible: false,
     priceVisibility: 'visible',
     active: true,
@@ -56,38 +54,18 @@ function buildProductItem(overrides: Partial<CatalogProductItem> = {}): CatalogP
   }
 }
 
-describe('resolveCatalogItemForUnit', () => {
-  it('returns base attributes for a service with no overrides', () => {
-    const r = resolveCatalogItemForUnit(buildServiceItem(), 'u1')
-    expect(r).toEqual({
+describe('catalogItemTerms', () => {
+  it('returns the price, duration and commission of a service', () => {
+    expect(catalogItemTerms(buildServiceItem())).toEqual({
       priceCents: 5000,
       durationMinutes: 30,
       commission: { kind: 'percentage', value: 40 },
     })
   })
 
-  it('applies a full per-unit override (price + duration + commission)', () => {
-    const item = buildServiceItem({
-      unitOverrides: {
-        u2: { priceCents: 9000, durationMinutes: 45, commission: { kind: 'fixed', value: 2000 } },
-      },
-    })
-    expect(resolveCatalogItemForUnit(item, 'u2')).toEqual({
-      priceCents: 9000,
-      durationMinutes: 45,
-      commission: { kind: 'fixed', value: 2000 },
-    })
-  })
-
-  it('lets an override null out commission for a specific unit', () => {
-    const item = buildServiceItem({ unitOverrides: { u2: { commission: null } } })
-    expect(resolveCatalogItemForUnit(item, 'u2').commission).toBeNull()
-  })
-
-  it('resolves a product with durationMinutes 0 and supports price override', () => {
-    const item = buildProductItem({ unitOverrides: { u1: { priceCents: 4000 } } })
-    expect(resolveCatalogItemForUnit(item, 'u1')).toEqual({
-      priceCents: 4000,
+  it('gives a product a zero duration', () => {
+    expect(catalogItemTerms(buildProductItem())).toEqual({
+      priceCents: 3500,
       durationMinutes: 0,
       commission: null,
     })
@@ -95,11 +73,8 @@ describe('resolveCatalogItemForUnit', () => {
 })
 
 describe('toPublicCatalogItem', () => {
-  it('projects a service with resolved price/duration and the public allowlist', () => {
-    const pub = toPublicCatalogItem(
-      buildServiceItem({ unitOverrides: { u1: { priceCents: 7000 } } }),
-      'u1',
-    )
+  it('projects a service with its price/duration and the public allowlist', () => {
+    const pub = toPublicCatalogItem(buildServiceItem({ priceCents: 7000 }))
     expect(Object.keys(pub).sort()).toEqual(
       [
         'categoryId',
@@ -118,7 +93,7 @@ describe('toPublicCatalogItem', () => {
   })
 
   it('resolves categoryName from the label map', () => {
-    const pub = toPublicCatalogItem(buildServiceItem(), 'u1', new Map([['cat-cabelo', 'Cabelo']]))
+    const pub = toPublicCatalogItem(buildServiceItem(), new Map([['cat-cabelo', 'Cabelo']]))
     expect(pub.categoryId).toBe('cat-cabelo')
     expect(pub.categoryName).toBe('Cabelo')
   })
@@ -126,7 +101,6 @@ describe('toPublicCatalogItem', () => {
   it('leaves categoryName null when the item has no category', () => {
     const pub = toPublicCatalogItem(
       buildProductItem({ categoryId: null }),
-      'u1',
       new Map([['cat-cabelo', 'Cabelo']]),
     )
     expect(pub.categoryName).toBeNull()
@@ -135,19 +109,18 @@ describe('toPublicCatalogItem', () => {
   it('leaves categoryName null when the id is absent from the map (archived/deleted)', () => {
     const pub = toPublicCatalogItem(
       buildServiceItem({ categoryId: 'cat-gone' }),
-      'u1',
       new Map([['cat-cabelo', 'Cabelo']]),
     )
     expect(pub.categoryName).toBeNull()
   })
 
   it('leaves categoryName null when no label map is provided (legacy callers)', () => {
-    const pub = toPublicCatalogItem(buildServiceItem(), 'u1')
+    const pub = toPublicCatalogItem(buildServiceItem())
     expect(pub.categoryName).toBeNull()
   })
 
   it('projects a product with null durationMinutes and empty requiredResources', () => {
-    const pub = toPublicCatalogItem(buildProductItem(), 'u1')
+    const pub = toPublicCatalogItem(buildProductItem())
     expect(pub.kind).toBe('product')
     expect(pub.durationMinutes).toBeNull()
     expect(pub.requiredResources).toEqual([])
@@ -155,7 +128,7 @@ describe('toPublicCatalogItem', () => {
   })
 
   it("renders priceCents=null when priceVisibility='on_request'", () => {
-    const pub = toPublicCatalogItem(buildServiceItem({ priceVisibility: 'on_request' }), 'u1')
+    const pub = toPublicCatalogItem(buildServiceItem({ priceVisibility: 'on_request' }))
     expect(pub.priceCents).toBeNull()
     expect(pub.durationMinutes).toBe(30)
   })

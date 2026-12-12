@@ -65,13 +65,13 @@ SELECT o.org_id, v.id, v.name, v.id, 'America/Sao_Paulo', 'fixed', 'informal',
        '{"postalCode":"01000000","state":"SP","city":"SP","neighborhood":"Sé","street":"Rua A"}', '{}', '{}', now(), now()
 FROM public.orgs o, (VALUES ('unit-inv', 'Invite'), ('unit-other', 'Other')) AS v(id, name)
 WHERE o.slug = 'barbearia-2';
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, unit_ids, public_visible, archived_at, created_at, updated_at)
-SELECT o.org_id, v.id, 'service', v.id, 3000, 'visible', v.active, 30, v.units::jsonb, true, v.archived, now(), now()
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, unit_id, public_visible, archived_at, created_at, updated_at)
+SELECT o.org_id, v.id, 'service', v.id, 3000, 'visible', v.active, 30, v.units, true, v.archived, now(), now()
 FROM public.orgs o,
-     (VALUES ('svc-in', true, '["unit-inv"]', NULL::timestamptz),
-             ('svc-off', false, '["unit-inv"]', NULL),
-             ('svc-gone', true, '["unit-inv"]', now()),
-             ('svc-elsewhere', true, '["unit-other"]', NULL)) AS v(id, active, units, archived)
+     (VALUES ('svc-in', true, 'unit-inv', NULL::timestamptz),
+             ('svc-off', false, 'unit-inv', NULL),
+             ('svc-gone', true, 'unit-inv', now()),
+             ('svc-elsewhere', true, 'unit-other', NULL)) AS v(id, active, units, archived)
 WHERE o.slug = 'barbearia-2';
 UPDATE public.invites SET unit_id = 'unit-inv' WHERE id = 'inv-pro';
 INSERT INTO public.invites (org_id, id, role, token_hash, expires_at, status, invited_by, unit_id, created_at, updated_at)

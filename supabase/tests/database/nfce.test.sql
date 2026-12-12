@@ -17,9 +17,9 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
   ('org', 'unit-a', 'Loja', 'loja', 'America/Manaus', 'fixed', 'company',
    '{"postalCode":"69005000","state":"AM","city":"Manaus","neighborhood":"Centro","street":"Rua A","number":"1","complement":null}',
    '{}', '{"taxId":"11222333000181","companyProfile":{"taxRegime":"simples_nacional"}}', now(), now());
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_ids, public_visible, ncm, created_at, updated_at) VALUES
-  ('org', 'cimento', 'product', 'Cimento', 3990, 'visible', true, 'CIM', '["unit-a"]', false, '25232910', now(), now()),
-  ('org', 'sem-ncm', 'product', 'Prego', 100, 'visible', true, 'PRE', '["unit-a"]', false, NULL, now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, ncm, created_at, updated_at) VALUES
+  ('org', 'cimento', 'product', 'Cimento', 3990, 'visible', true, 'CIM', 'unit-a', false, '25232910', now(), now()),
+  ('org', 'sem-ncm', 'product', 'Prego', 100, 'visible', true, 'PRE', 'unit-a', false, NULL, now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_method, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
   ('org', 'ord-1', 'unit-a', 'closed', now(), 'pix', 0, 7980, 7980,
    '[{"id":"i1","kind":"product","refId":"cimento","name":"Cimento","quantity":2,"unitPriceCents":3990}]', now(), now()),

@@ -21,11 +21,11 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
    '{}', '{"taxId":"11222333000181","companyProfile":{"taxRegime":"simples_nacional"}}', now(), now());
 INSERT INTO public.unit_billing_holds (org_id, unit_id) VALUES ('org', 'unit-a');
 
-SELECT throws_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_ids, public_visible, duration_minutes, required_resources, fiscal, created_at, updated_at)
-  VALUES ('org', 'bad', 'service', 'Bad', 100, 'visible', true, '["unit-a"]', false, 30, '[]', '{"service":{"nationalCode":"1"}}', now(), now())$$,
+SELECT throws_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_id, public_visible, duration_minutes, required_resources, fiscal, created_at, updated_at)
+  VALUES ('org', 'bad', 'service', 'Bad', 100, 'visible', true, 'unit-a', false, 30, '[]', '{"service":{"nationalCode":"1"}}', now(), now())$$,
   '23514', NULL, 'a malformed cTribNac is refused');
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_ids, public_visible, duration_minutes, required_resources, fiscal, created_at, updated_at) VALUES
-  ('org', 'corte', 'service', 'Corte', 5000, 'visible', true, '["unit-a"]', false, 30, '[]',
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_id, public_visible, duration_minutes, required_resources, fiscal, created_at, updated_at) VALUES
+  ('org', 'corte', 'service', 'Corte', 5000, 'visible', true, 'unit-a', false, 30, '[]',
    '{"service":{"nationalCode":"060101","nbs":"126021000"},"ibsCbs":{"cst":"000","classification":"000001"}}', now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_method, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
   ('org', 'ord-1', 'unit-a', 'closed', now(), 'pix', 0, 5000, 5000,

@@ -67,7 +67,7 @@ test.describe('Plans — consumption resolves granular by kind (#1009)', { tag: 
       name: `Barba ${ts}`,
       priceCents: 4000,
       durationMinutes: 30,
-      unitIds: [unitId],
+      unitId: unitId,
       commission: { kind: 'percentage', value: 50 },
     })
     const productId = await seedCatalogItem(org.orgId, {
@@ -75,7 +75,7 @@ test.describe('Plans — consumption resolves granular by kind (#1009)', { tag: 
       name: `Pomada ${ts}`,
       priceCents: 1500,
       categoryId: productCategoryId,
-      unitIds: [unitId],
+      unitId: unitId,
       stock: 10,
     })
 
@@ -140,7 +140,7 @@ test.describe('Plans — consumption resolves granular by kind (#1009)', { tag: 
       name: `Corte ${ts}`,
       priceCents: 5000,
       durationMinutes: 30,
-      unitIds: [unitId],
+      unitId: unitId,
     })
     const customerId = await seedCustomer(org.orgId, {
       name: `Cliente Limite ${ts}`,

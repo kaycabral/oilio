@@ -95,7 +95,7 @@ test.describe('Feature 0008 — Definition of Done (onboarding just-in-time)', (
         name: 'Corte DoD',
         priceCents: 5000,
         publicVisible: true,
-        unitIds: [unitId],
+        unitId: unitId,
       })
       await linkMemberOperationToServices(org.orgId, org.memberOperationIds[0]!, [serviceId])
 

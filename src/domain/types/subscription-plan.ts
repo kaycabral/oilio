@@ -42,7 +42,7 @@ export const SubscriptionPlan = z.object({
   includedItemIds: z.array(z.string()),
   includedCategoryIds: z.array(z.string()),
   usageLimit: UsageLimit,
-  unitAllowlist: z.array(z.string()).nullable().optional(),
+  unitId: z.string(),
   allowedTimeScope: AllowedTimeScope.nullable().optional(),
   bookingLimits: BookingLimits.nullable().optional(),
   active: z.boolean(),

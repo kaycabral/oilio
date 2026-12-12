@@ -36,7 +36,6 @@ test.describe('Consumidores no item unificado (#1004)', () => {
       durationMinutes: 30,
       priceCents: 5000,
       commission: { kind: 'percentage', value: 40 },
-      unitIds: org.unitIds,
     })
     expect((await readCatalogItem(org.orgId, serviceId))?.kind).toBe('service')
 
@@ -78,7 +77,6 @@ test.describe('Consumidores no item unificado (#1004)', () => {
       durationMinutes: 30,
       priceCents: 5000,
       category: uncoveredCat,
-      unitIds: org.unitIds,
     })
 
     const customerName = `Plano Categoria ${Date.now()}`
@@ -113,7 +111,6 @@ test.describe('Consumidores no item unificado (#1004)', () => {
       durationMinutes: 30,
       priceCents: 5000,
       commission: { kind: 'percentage', value: 50 },
-      unitIds: org.unitIds,
     })
     await seedProduct(org.orgId, { name: 'Pomada Comanda', priceCents: 3000 })
     const customerId = await seedCustomer(org.orgId, {
@@ -163,13 +160,13 @@ test.describe('Consumidores no item unificado (#1004)', () => {
       name: 'Corte Publico',
       priceCents: 6500,
       publicVisible: true,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     await seedService(org.orgId, {
       name: 'Corte Interno',
       priceCents: 4000,
       publicVisible: false,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
 
     const booking = new PublicBookingPage(page, orgSlug(org.orgId))

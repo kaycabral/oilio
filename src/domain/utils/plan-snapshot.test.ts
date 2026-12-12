@@ -6,6 +6,7 @@ function makePlan(overrides: Partial<SubscriptionPlan> = {}): SubscriptionPlan {
   return {
     id: 'plan-1',
     orgId: 't1',
+    unitId: 'u1',
     name: 'Mensal Corte',
     description: null,
     priceCents: 9000,
@@ -52,17 +53,8 @@ describe('buildPlanSnapshot', () => {
 
   it('omits the optional scope axes when the plan is unrestricted', () => {
     const snap = buildPlanSnapshot(makePlan())
-    expect('unitAllowlist' in snap).toBe(false)
     expect('allowedTimeScope' in snap).toBe(false)
     expect('bookingLimits' in snap).toBe(false)
-  })
-
-  it('freezes unitAllowlist as an independent copy', () => {
-    const plan = makePlan({ unitAllowlist: ['u1', 'u2'] })
-    const snap = buildPlanSnapshot(plan)
-    expect(snap.unitAllowlist).toEqual(['u1', 'u2'])
-    plan.unitAllowlist!.push('u3')
-    expect(snap.unitAllowlist).toEqual(['u1', 'u2'])
   })
 
   it('freezes every allowedTimeScope sub-field present', () => {

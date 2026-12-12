@@ -48,6 +48,8 @@ Os únicos FKs do schema apontam pra `orgs.org_id`. As ~20 referências cross-ag
 
 ### D3 — Arrays N:N em JSONB → join tables (ALTO impacto)
 
+> **Nota (2026-12-11):** a parte de `catalog_items.unit_ids`/`catalog_item_units` e `subscription_plans.unit_allowlist` foi substituída pela [ADR 0024](0024-catalogo-e-planos-por-unidade.md): item e plano têm uma única unidade.
+
 `professionals.unit_ids`/`catalog_service_ids`, `catalog_items.unit_ids`, `subscription_plans.included_item_ids`/`included_category_ids`/`unit_allowlist` são relações N:N escondidas. O comentário racionaliza ("faithful to the reduced state without inventing relational shape"), mas o uso prova o contrário: apenas **4** queries usam `@>` no DB; **15+ sites** fazem fetch-all + filtro em JS com `.includes()`/`.some()` (`domain/utils/availability.ts:74-84`, `features/agenda/adapters/load-agenda.ts:85`, `features/catalog/adapters/catalog.actions.ts:306-322`, `features/self-book/adapters/public-org.ts:139-152`, etc.). "Profissionais da unidade X", "serviços da unidade X" — perguntas N:N clássicas resolvidas em memória.
 
 **Decisão:** extrair join tables (`professional_units`, `professional_services`, `catalog_item_units`, `plan_included_items`, `plan_included_categories`), uma relação por vez, **começando pela mais consultada** (`professional ↔ unit`/`service`). **Tensão com o ES a resolver no design:** o array hoje é parte do _reduced state_ do aggregate; a join table é projeção derivada do mesmo evento — o projector passa a escrever a tabela-filha na mesma transação (igual evento+projeção da ADR 0012 D3). O reducer **não muda**; muda o projector.

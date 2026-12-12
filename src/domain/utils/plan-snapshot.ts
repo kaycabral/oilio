@@ -15,10 +15,6 @@ export function buildPlanSnapshot(
     usageLimit: plan.usageLimit,
   }
 
-  if (plan.unitAllowlist) {
-    snapshot.unitAllowlist = [...plan.unitAllowlist]
-  }
-
   if (plan.allowedTimeScope) {
     const scope = plan.allowedTimeScope
     const frozen: NonNullable<SubscriptionPlanSnapshot['allowedTimeScope']> = {}

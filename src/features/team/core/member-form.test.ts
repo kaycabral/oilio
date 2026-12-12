@@ -34,25 +34,17 @@ describe('initialMemberUnitIds', () => {
 
 describe('computeEligibleServices', () => {
   const services = [
-    { id: 's1', unitIds: ['u1'] },
-    { id: 's2', unitIds: ['u2', 'u3'] },
-    { id: 's3', unitIds: [] },
-    { id: 's4' },
+    { id: 's1', unitId: 'u1' },
+    { id: 's2', unitId: 'u2' },
   ]
 
-  it('keeps services offered in at least one selected unit', () => {
+  it('keeps the services of the selected units', () => {
     expect(computeEligibleServices(services, new Set(['u1'])).map((s) => s.id)).toEqual(['s1'])
     expect(computeEligibleServices(services, new Set(['u2'])).map((s) => s.id)).toEqual(['s2'])
-    expect(computeEligibleServices(services, new Set(['u1', 'u3'])).map((s) => s.id)).toEqual([
+    expect(computeEligibleServices(services, new Set(['u1', 'u2'])).map((s) => s.id)).toEqual([
       's1',
       's2',
     ])
-  })
-
-  it('excludes services with empty/absent unitIds', () => {
-    const r = computeEligibleServices(services, new Set(['u1', 'u2', 'u3']))
-    expect(r.map((s) => s.id)).not.toContain('s3')
-    expect(r.map((s) => s.id)).not.toContain('s4')
   })
 
   it('returns empty when no unit is selected', () => {

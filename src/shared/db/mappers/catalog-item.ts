@@ -35,8 +35,7 @@ export function catalogItemFromRow(row: CatalogItemRow): CatalogItem {
     categoryId: row.category_id,
     priceCents: row.price_cents,
     commission: row.commission,
-    unitIds: row.unit_ids,
-    unitOverrides: row.unit_overrides,
+    unitId: row.unit_id,
     publicVisible: row.public_visible,
     priceVisibility: row.price_visibility,
     active: row.active,
@@ -59,8 +58,7 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
     active: item.active,
     archived_at: item.archivedAt,
     commission: toJsonOrNull(item.commission),
-    unit_ids: toJsonValue(item.unitIds),
-    unit_overrides: toJsonOrNull(item.unitOverrides),
+    unit_id: item.unitId,
     public_visible: item.publicVisible,
     created_at: item.createdAt,
     updated_at: item.updatedAt,
@@ -91,12 +89,4 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
     fiscal: toJsonOrNull(item.fiscal ?? null),
     required_resources: toJsonValue(item.requiredResources),
   }
-}
-
-export function catalogItemUnitRows(item: CatalogItem): TablesInsert<'catalog_item_units'>[] {
-  return item.unitIds.map((unitId) => ({
-    org_id: item.orgId,
-    catalog_item_id: item.id,
-    unit_id: unitId,
-  }))
 }

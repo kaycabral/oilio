@@ -3,10 +3,8 @@
 import {
   type CatalogItem,
   type CatalogItemKind,
-  type CatalogItemUnitOverride,
   type CatalogServiceItem,
   type MemberOperation,
-  type Membership,
   type ProductFiscal,
   type ServicePriceVisibility,
   MeasureUnit,
@@ -17,7 +15,6 @@ import {
   normalizeServicePriceVisibility,
   parseQuantityInput,
   roundQuantity,
-  stockUnitFor,
   withStockAt,
 } from '@/domain'
 import {
@@ -28,10 +25,7 @@ import {
   setMemberOperationServices,
   toCatalogItem,
 } from '@/features/catalog/adapters/catalog-item-write'
-import {
-  parseCommissionFromForm,
-  parseUnitOverrides,
-} from '@/features/catalog/core/catalog-item-form'
+import { parseCommissionFromForm } from '@/features/catalog/core/catalog-item-form'
 import {
   parseProductFiscalForm,
   parseServiceFiscalForm,
@@ -51,7 +45,6 @@ import {
   listMemberOperationIdsForService,
 } from '@/shared/org/member-operation-read'
 import { listActiveOrgMemberships, requireCan } from '@/shared/org/membership'
-import { listUnitIds } from '@/shared/org/unit-read'
 import { catalogGtinFor } from '@/shared/product/product-enrichment'
 import { revalidatePath } from 'next/cache'
 
@@ -82,45 +75,8 @@ async function orgCategoryExists(orgId: string, categoryId: string): Promise<boo
 }
 
 type UnitScope = {
-  unitIds: string[]
-  baseOverrides: Record<string, CatalogItemUnitOverride> | null
-  overrideUnitIds: string[]
-  stockUnitId: string
+  unitId: string
   baseStock: Record<string, number>
-}
-
-function mergeUnitOverrides(
-  scope: UnitScope,
-  parsed: Record<string, CatalogItemUnitOverride> | null,
-): Record<string, CatalogItemUnitOverride> | null {
-  const next: Record<string, CatalogItemUnitOverride> = { ...(scope.baseOverrides ?? {}) }
-  for (const unitId of scope.overrideUnitIds) delete next[unitId]
-  Object.assign(next, parsed ?? {})
-  return Object.keys(next).length === 0 ? null : next
-}
-
-async function createUnitScope(
-  membership: Membership,
-): Promise<{ unitIds: string[]; activeUnitId: string | null } | string> {
-  const { activeUnitId } = await resolveActiveUnit(membership)
-  const unitIds = activeUnitId !== null ? [activeUnitId] : await listUnitIds(membership.orgId)
-  if (unitIds.length === 0) {
-    return 'Cadastre ao menos uma unidade em Unidades antes de criar itens.'
-  }
-  return { unitIds, activeUnitId }
-}
-
-function editUnitScope(existing: CatalogItem, activeUnitId: string | null): UnitScope {
-  const unitIds = existing.unitIds ?? []
-  const editsActiveOverride =
-    activeUnitId !== null && unitIds.length > 1 && unitIds.includes(activeUnitId)
-  return {
-    unitIds,
-    baseOverrides: existing.unitOverrides ?? null,
-    overrideUnitIds: editsActiveOverride ? [activeUnitId] : [],
-    stockUnitId: stockUnitFor(unitIds, activeUnitId),
-    baseStock: isCatalogProduct(existing) ? existing.unitStock : {},
-  }
 }
 
 function parseServiceFields(formData: FormData): ServiceFields | string {
@@ -164,17 +120,12 @@ async function parseCatalogItemForm(
     formData.get('priceVisibility'),
   )
 
-  const overrides = parseUnitOverrides(formData, scope.overrideUnitIds)
-  if (typeof overrides === 'string') return overrides
-  const unitOverrides = mergeUnitOverrides(scope, overrides)
-
   const common = {
     name,
     categoryId,
     priceCents,
     commission,
-    unitIds: scope.unitIds,
-    unitOverrides,
+    unitId: scope.unitId,
     publicVisible,
     priceVisibility,
     active,
@@ -201,7 +152,7 @@ async function parseCatalogItemForm(
     ...common,
     sku,
     ...fiscalFields,
-    unitStock: withStockAt(scope.baseStock, scope.stockUnitId, roundQuantity(stock)),
+    unitStock: withStockAt(scope.baseStock, scope.unitId, roundQuantity(stock)),
     measureUnit,
     gtin14: null,
   }
@@ -220,13 +171,12 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
   const orgId = r.ctx.membership.orgId
   const quotaError = await assertFreeQuota(orgId, 'catalogItems')
   if (quotaError) return { ok: false, error: quotaError }
-  const unitScope = await createUnitScope(r.ctx.membership)
-  if (typeof unitScope === 'string') return { ok: false, error: unitScope }
+  const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
+  if (activeUnitId === null) {
+    return { ok: false, error: 'Cadastre ao menos uma unidade em Unidades antes de criar itens.' }
+  }
   const parsed = await parseCatalogItemForm(orgId, formData, {
-    unitIds: unitScope.unitIds,
-    baseOverrides: null,
-    overrideUnitIds: [],
-    stockUnitId: stockUnitFor(unitScope.unitIds, unitScope.activeUnitId),
+    unitId: activeUnitId,
     baseStock: {},
   })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
@@ -241,12 +191,7 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
   const links =
     memberOperationIds === null
       ? []
-      : await planServiceMemberOperationLinks(
-          orgId,
-          linkTargetFor(id, parsed),
-          memberOperationIds,
-          unitScope.activeUnitId,
-        )
+      : await planServiceMemberOperationLinks(orgId, linkTargetFor(id, parsed), memberOperationIds)
   if (typeof links === 'string') return { ok: false, error: links }
 
   const now = new Date().toISOString()
@@ -278,8 +223,13 @@ export async function updateCatalogItem(
     getCatalogItemById(orgId, catalogItemId),
     resolveActiveUnit(r.ctx.membership),
   ])
-  if (!existing) return { ok: false, error: 'Item não encontrado' }
-  const parsed = await parseCatalogItemForm(orgId, formData, editUnitScope(existing, activeUnitId))
+  if (!existing || existing.unitId !== activeUnitId) {
+    return { ok: false, error: 'Item não encontrado nesta unidade' }
+  }
+  const parsed = await parseCatalogItemForm(orgId, formData, {
+    unitId: existing.unitId,
+    baseStock: isCatalogProduct(existing) ? existing.unitStock : {},
+  })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
   const changes = parsed.kind === 'product' ? omitGtinFields(parsed) : parsed
@@ -294,7 +244,6 @@ export async function updateCatalogItem(
           orgId,
           linkTargetFor(catalogItemId, parsed),
           memberOperationIds,
-          activeUnitId,
         )
   if (typeof links === 'string') return { ok: false, error: links }
   const updated = await attempt(() =>
@@ -351,48 +300,33 @@ function nextCatalogServiceIdsFor(
   pro: MemberOperation,
   service: ServiceLinkTarget,
   should: boolean,
-): { ids: string[] } | { error: string } {
-  if (should) {
-    const sharesUnit = (pro.unitIds ?? []).some((u) => service.unitSet.has(u))
-    if (!sharesUnit) {
-      const proName = pro.name || 'Profissional'
-      return {
-        error: `${proName} não atende em nenhuma unidade onde "${service.name}" é oferecido.`,
-      }
-    }
-    return { ids: Array.from(new Set([...(pro.catalogServiceIds ?? []), service.id])) }
-  }
-  return { ids: (pro.catalogServiceIds ?? []).filter((s) => s !== service.id) }
+): string[] {
+  if (should) return Array.from(new Set([...(pro.catalogServiceIds ?? []), service.id]))
+  return (pro.catalogServiceIds ?? []).filter((s) => s !== service.id)
 }
 
-type ServiceLinkTarget = { id: string; name: string; unitSet: ReadonlySet<string> }
+type ServiceLinkTarget = { id: string; name: string; unitId: string }
 type ServiceLinkUpdate = { proId: string; nextCatalogServiceIds: string[] }
 
 function linkUpdateFor(
   pro: MemberOperation,
   service: ServiceLinkTarget,
   should: boolean,
-  {
-    activeUnitId,
-    activeUserIds,
-  }: { activeUnitId: string | null; activeUserIds: ReadonlySet<string> },
+  activeUserIds: ReadonlySet<string>,
 ): ServiceLinkUpdate | null | string {
-  if (activeUnitId !== null && !(pro.unitIds ?? []).includes(activeUnitId)) {
+  if (!(pro.unitIds ?? []).includes(service.unitId)) {
     return should ? `${pro.name || 'Profissional'} não atende nesta unidade.` : null
   }
   if (should && !activeUserIds.has(pro.userId)) {
     return `${pro.name || 'Profissional'} não faz mais parte da equipe.`
   }
-  const next = nextCatalogServiceIdsFor(pro, service, should)
-  if ('error' in next) return next.error
-  return { proId: pro.id, nextCatalogServiceIds: next.ids }
+  return { proId: pro.id, nextCatalogServiceIds: nextCatalogServiceIdsFor(pro, service, should) }
 }
 
 async function planServiceMemberOperationLinks(
   orgId: string,
   service: ServiceLinkTarget,
   memberOperationIds: readonly string[],
-  activeUnitId: string | null,
 ): Promise<ServiceLinkUpdate[] | string> {
   const desired = new Set(memberOperationIds)
   const [currentlyLinked, activeUserIds] = await Promise.all([
@@ -406,7 +340,7 @@ async function planServiceMemberOperationLinks(
     if (has === should) continue
     const pro = await getMemberOperationById(orgId, proId)
     if (!pro) continue
-    const update = linkUpdateFor(pro, service, should, { activeUnitId, activeUserIds })
+    const update = linkUpdateFor(pro, service, should, activeUserIds)
     if (typeof update === 'string') return update
     if (update !== null) updates.push(update)
   }
@@ -434,5 +368,5 @@ function memberOperationIdsFromForm(formData: FormData): string[] | null {
 }
 
 function linkTargetFor(id: string, parsed: CatalogItemPayload): ServiceLinkTarget {
-  return { id, name: parsed.name, unitSet: new Set(parsed.unitIds ?? []) }
+  return { id, name: parsed.name, unitId: parsed.unitId }
 }

@@ -29,17 +29,17 @@ CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
 $$;
 CREATE FUNCTION pg_temp.item(p_id text) RETURNS void LANGUAGE sql AS $$
   INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active,
-    unit_stock, unit_ids, public_visible, created_at, updated_at)
-  VALUES ('org-fq', p_id, 'product', p_id, 100, 'visible', true, '{}', '["u-fq"]', false, now(), now());
+    unit_stock, unit_id, public_visible, created_at, updated_at)
+  VALUES ('org-fq', p_id, 'product', p_id, 100, 'visible', true, '{}', 'u-fq', false, now(), now());
 $$;
 CREATE FUNCTION pg_temp.category(p_id text) RETURNS void LANGUAGE sql AS $$
   INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at)
   VALUES ('org-fq', p_id, p_id, true, now(), now());
 $$;
 CREATE FUNCTION pg_temp.plan(p_id text) RETURNS void LANGUAGE sql AS $$
-  INSERT INTO public.subscription_plans (org_id, id, name, price_cents, billing_cycle, active,
+  INSERT INTO public.subscription_plans (org_id, id, unit_id, name, price_cents, billing_cycle, active,
     usage_limit_kind, usage_limit, included_item_ids, included_category_ids, created_at, updated_at)
-  VALUES ('org-fq', p_id, p_id, 100, 'monthly', true, 'unlimited', '{}', '[]', '[]', now(), now());
+  VALUES ('org-fq', p_id, 'u-fq', p_id, 100, 'monthly', true, 'unlimited', '{}', '[]', '[]', now(), now());
 $$;
 CREATE FUNCTION pg_temp.subscription(p_id text, p_customer text, p_status text) RETURNS void LANGUAGE sql AS $$
   INSERT INTO public.subscriptions (org_id, id, unit_id, customer_id, status, billing_cycle,

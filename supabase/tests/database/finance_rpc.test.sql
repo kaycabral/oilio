@@ -33,11 +33,11 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
 INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES
   ('org-a', 'cust-c', 'client-c', now(), now());
 
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, unit_ids, public_visible, created_at, updated_at) VALUES
-  ('org-a', 'prod-1', 'product', 'Pomada', 3000, 'visible', true, '{"unit-a":10}', '["unit-a"]', false, now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, unit_id, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'prod-1', 'product', 'Pomada', 3000, 'visible', true, '{"unit-a":10}', 'unit-a', false, now(), now());
 
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, measure_unit, unit_ids, public_visible, created_at, updated_at) VALUES
-  ('org-a', 'prod-sand', 'product', 'Areia média', 18000, 'visible', true, '{"unit-a":10}', 'm3', '["unit-a"]', false, now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, measure_unit, unit_id, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'prod-sand', 'product', 'Areia média', 18000, 'visible', true, '{"unit-a":10}', 'm3', 'unit-a', false, now(), now());
 
 INSERT INTO public.subscriptions (org_id, id, unit_id, customer_id, status, billing_cycle, cancel_at_period_end, past_due_cycles, past_due_threshold, plan, current_period, created_at, updated_at) VALUES
   ('org-a', 'sub-c', 'unit-a', 'cust-c', 'active', 'monthly', false, 0, 3,
@@ -143,8 +143,8 @@ SELECT throws_ok($$ SELECT public.supersede_fixed_cost('org-a', 'fc-1', 'fc-3', 
   'P0001', 'fixed_cost_not_current', 'only the current period can be superseded');
 RESET ROLE;
 
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, unit_ids, public_visible, created_at, updated_at) VALUES
-  ('org-a', 'prod-low', 'product', 'Cera', 2000, 'visible', true, '{"unit-a":1}', '["unit-a"]', false, now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, unit_id, public_visible, created_at, updated_at) VALUES
+  ('org-a', 'prod-low', 'product', 'Cera', 2000, 'visible', true, '{"unit-a":1}', 'unit-a', false, now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
   ('org-a', 'ord-low', 'unit-a', NULL, 'open', 0, 0, 0, '[
     {"id":"l1","kind":"product","refId":"prod-low","name":"Cera","quantity":3,"measureUnit":"un",

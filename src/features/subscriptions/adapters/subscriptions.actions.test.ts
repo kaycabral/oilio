@@ -192,6 +192,16 @@ describe('changeSubscriptionPlan', () => {
     expect(r).toEqual({ ok: false, error: 'Plano de destino está inativo' })
   })
 
+  it('recusa plano de outra unidade', async () => {
+    mocks.requireRecurringCan.mockResolvedValue(makeCtx())
+    stubReads({
+      subscription: subscriptionRow({ status: 'active' }),
+      plan: { id: 'plan-b', active: true, unitId: 'u2' },
+    })
+    const r = await changeSubscriptionPlan('sub-1', 'plan-b')
+    expect(r).toEqual({ ok: false, error: 'Plano de destino não está disponível nesta unidade' })
+  })
+
   it('fluxo feliz: emite plan_changed com snapshot fresco do plano de destino', async () => {
     mocks.requireRecurringCan.mockResolvedValue(makeCtx())
     stubReads({
@@ -199,6 +209,7 @@ describe('changeSubscriptionPlan', () => {
       plan: {
         id: 'plan-b',
         orgId: 'org-1',
+        unitId: 'u1',
         name: 'Plano B',
         description: null,
         active: true,

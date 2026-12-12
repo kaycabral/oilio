@@ -58,7 +58,9 @@ async function loadMemberOperationEditContext(
   ])
   const orgTimezone = units[0]?.timezone ?? EMPTY_MEMBER_OPERATION_EDIT.orgTimezone
   if (!memberOperation) return { ...EMPTY_MEMBER_OPERATION_EDIT, orgTimezone }
-  const services = catalogItems.filter(isCatalogService)
+  const services = catalogItems
+    .filter(isCatalogService)
+    .filter((s) => memberOperation.unitIds.includes(s.unitId))
   const memberOperationUnits = units.filter((u) => memberOperation.unitIds.includes(u.id))
   const memberOperationBlocks = (
     await listAgendaBlocksByMemberOperationId(orgId, memberOperation.id)

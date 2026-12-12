@@ -43,9 +43,9 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
   ('org-a', 'unit-a', 'Unit A', 'unit-a', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now()),
   ('org-a', 'unit-a2', 'Unit A2', 'unit-a2', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now());
 
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_ids, public_visible, duration_minutes, required_resources, created_at, updated_at) VALUES
-  ('org-a', 'svc-a', 'service', 'Corte', 5000, 'visible', true, '["unit-a"]', false, 30, '[]', now(), now()),
-  ('org-a', 'svc-a2', 'service', 'Barba', 3000, 'visible', true, '["unit-a"]', false, 30, '[]', now(), now());
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_id, public_visible, duration_minutes, required_resources, created_at, updated_at) VALUES
+  ('org-a', 'svc-a', 'service', 'Corte', 5000, 'visible', true, 'unit-a', false, 30, '[]', now(), now()),
+  ('org-a', 'svc-a2', 'service', 'Barba', 3000, 'visible', true, 'unit-a', false, 30, '[]', now(), now());
 
 INSERT INTO public.member_operations (org_id, id, user_id, member_id, unit_ids, catalog_service_ids, created_at, updated_at) VALUES
   ('org-a', 'mo-a', 'owner-a', 'org-a_owner-a', '[]', '[]', now(), now());

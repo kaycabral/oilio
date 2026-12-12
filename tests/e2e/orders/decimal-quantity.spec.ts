@@ -31,7 +31,7 @@ test.describe('Venda com quantidade decimal e unidade de medida (#223)', () => {
       priceCents: 18000,
       stock: 10,
       measureUnit: 'm3',
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
 
     await authedPage.goto('/orders/new')
@@ -59,7 +59,7 @@ test.describe('Venda com quantidade decimal e unidade de medida (#223)', () => {
       name: 'Tijolo baiano',
       priceCents: 90,
       stock: 5000,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
 
     await authedPage.goto('/orders/new')
@@ -86,7 +86,7 @@ test.describe('Venda com quantidade decimal e unidade de medida (#223)', () => {
       name: 'Pomada modeladora',
       priceCents: 3000,
       stock: 10,
-      unitIds: [org.unitIds[0]!],
+      unitId: org.unitIds[0],
     })
     await authedPage.goto('/orders/new')
     await addCatalogItemToOrder(authedPage, 'Pomada modeladora')

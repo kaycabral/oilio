@@ -43,7 +43,6 @@ test.describe('CatalogItem — baseline (#1002)', () => {
       categoryId: corteCatId,
       priceCents: 5000,
       durationMinutes: 30,
-      unitIds: org.unitIds,
       commission: { kind: 'percentage', value: 50 },
     })
     const productId = await seedCatalogItem(org.orgId, {
@@ -53,7 +52,6 @@ test.describe('CatalogItem — baseline (#1002)', () => {
       priceCents: 3000,
       sku: 'POM-1',
       stock: 10,
-      unitIds: org.unitIds,
     })
 
     const svcRow = await readRow('catalog_items', rowRef(org.orgId, serviceId))
@@ -78,7 +76,6 @@ test.describe('CatalogItem — baseline (#1002)', () => {
       priceCents: 0,
       stock: 0,
       sku: null,
-      unitIds: org.unitIds,
       active: false,
     })
     const row = await readRow('catalog_items', rowRef(org.orgId, id))

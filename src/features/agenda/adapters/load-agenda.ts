@@ -146,15 +146,13 @@ async function loadAgendaDayData(args: {
       ),
     ),
     listAgendaBlocksForUnit(orgId, activeUnitId, memberOperationScope),
-    listCatalogItems(orgId),
+    listCatalogItems(orgId, { unitIds: [activeUnitId] }),
     listCustomersForOrg(orgId),
     listCustomerIdsInUnit(orgId, activeUnitId),
     loadCustomerPlans(orgId),
   ])
   const blockSegments = getBlockSegmentsForDay(blocks, date, timezone)
-  const allServices = catalogItems
-    .filter(isCatalogService)
-    .filter((service) => service.unitIds.includes(activeUnitId))
+  const allServices = catalogItems.filter(isCatalogService)
   const sortedCustomers = enrichedCustomers.sort((a, b) =>
     a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }),
   )
