@@ -1,0 +1,42 @@
+import { expect, test } from '../fixtures'
+import { addCatalogItemToOrder } from '../helpers/orders'
+import { choosePaymentMethod } from '../helpers/select'
+import { seedProduct } from '../helpers/session'
+
+test.describe('Nova venda pela navegação do cliente (#363)', () => {
+  test.use({
+    orgInput: {
+      unitCount: 1,
+      memberOperationCount: 1,
+      memberOperationOperationalStatus: 'operational',
+      hasBusinessHours: true,
+      slotMinutes: 30,
+    },
+  })
+
+  test('abrir a nova venda e fechá-la mostram o diálogo, nunca a página 404', async ({
+    org,
+    authedPage,
+  }) => {
+    await seedProduct(org.orgId, { name: 'Pomada', priceCents: 3000, unitId: org.unitIds[0] })
+
+    await authedPage.goto('/orders')
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+    await expect(authedPage).toHaveURL(/\/orders\/new$/)
+    await expect(authedPage.getByRole('dialog', { name: 'Venda avulsa' })).toBeVisible()
+    await expect(authedPage.getByText('Página não encontrada')).toBeHidden()
+
+    await addCatalogItemToOrder(authedPage, 'Pomada')
+    await choosePaymentMethod(authedPage, 'pix')
+    await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
+
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+\?confirm=1&pay=pix$/)
+    const confirmDialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
+    await expect(confirmDialog).toBeVisible()
+    await expect(authedPage.getByText('Página não encontrada')).toBeHidden()
+
+    await confirmDialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
+    await expect(authedPage.getByText('Página não encontrada')).toBeHidden()
+  })
+})
