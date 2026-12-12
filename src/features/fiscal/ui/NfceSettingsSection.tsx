@@ -26,7 +26,7 @@ import {
   SelectValue,
   Switch,
 } from '@cbrl/design'
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useEffect } from 'react'
 import { toast } from 'sonner'
 
 const CSOSN_LABELS: Record<(typeof NFCE_CSOSN)[number], string> = {
@@ -78,8 +78,6 @@ export function NfceSettingsSection({
     (_: NfceActionResult, formData: FormData) => voidNfceNumbers(formData),
     IDLE,
   )
-  const [enabled, setEnabled] = useState(settings?.enabled ?? false)
-  const [simplesIbsCbs, setSimplesIbsCbs] = useState(settings?.simplesIbsCbs ?? false)
   useResultToast(certificateState)
   useResultToast(settingsState)
   useResultToast(voidState)
@@ -154,8 +152,8 @@ export function NfceSettingsSection({
               <Switch
                 id="nfce-enabled"
                 name="enabled"
-                checked={enabled}
-                onCheckedChange={setEnabled}
+                key={String(settings?.enabled ?? false)}
+                defaultChecked={settings?.enabled ?? false}
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -353,15 +351,21 @@ export function NfceSettingsSection({
             </div>
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="nfce-simples-ibs-cbs">
-                Informar IBS e CBS no Simples Nacional (obrigatório a partir de 2027)
+                Informar IBS e CBS no Simples Nacional e no MEI
               </Label>
               <Switch
                 id="nfce-simples-ibs-cbs"
                 name="simplesIbsCbs"
-                checked={simplesIbsCbs}
-                onCheckedChange={setSimplesIbsCbs}
+                key={String(settings?.simplesIbsCbs ?? false)}
+                defaultChecked={settings?.simplesIbsCbs ?? false}
               />
             </div>
+            <p className="text-ui text-muted-foreground">
+              Envia o grupo IBS/CBS da reforma tributária nas notas de empresas do Simples Nacional
+              e MEI. Passa a ser exigido pela SEFAZ com o novo leiaute do Simples (NT 2026.005), em
+              produção a partir de 14/12/2026; algumas SEFAZ já recusam a nota sem ele em
+              homologação. Empresas do regime normal sempre enviam o grupo.
+            </p>
             {!settingsState.ok ? <FieldError>{settingsState.error}</FieldError> : null}
             <div>
               <Button type="submit" pending={settingsPending}>
