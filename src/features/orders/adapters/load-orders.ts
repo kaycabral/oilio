@@ -24,6 +24,8 @@ export type OrdersPageData =
       state: ReturnType<typeof resolveListSurfaceState>
       orders: Order[]
       customers: Record<string, Customer>
+      orgId: string
+      unitId: string
     }
 
 export async function loadOrdersPage(searchParams: {
@@ -78,6 +80,8 @@ export async function loadOrdersPage(searchParams: {
     searchQuery,
     state,
     orders,
+    orgId,
+    unitId: activeUnitId,
     customers,
   }
 }
