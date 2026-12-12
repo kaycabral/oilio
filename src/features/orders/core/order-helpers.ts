@@ -24,6 +24,7 @@ export type ParsedItem = {
   quantity: number
   attributedUserId: string
   displayedPriceCents: number | null
+  soldOffline?: boolean | undefined
 }
 
 export function parseItemForm(formData: FormData): ParsedItem | string {
@@ -59,15 +60,16 @@ export function parseItemForm(formData: FormData): ParsedItem | string {
 
 function catalogItemProblem(
   item: CatalogItem | null,
-  kind: OrderItemKind,
+  parsed: ParsedItem,
   unitId: string,
 ): string | null {
+  const kind = parsed.kind
   const isService = kind === 'service'
   if (!item || item.unitId !== unitId)
     return isService ? 'Serviço não encontrado' : 'Produto não encontrado'
   if (isService && !isCatalogService(item)) return 'Item não é um serviço'
   if (!isService && !isCatalogProduct(item)) return 'Item não é um produto'
-  if (!item.active || item.archivedAt) {
+  if (parsed.soldOffline !== true && (!item.active || item.archivedAt)) {
     return isService ? 'Serviço descontinuado' : 'Produto descontinuado'
   }
   return null
@@ -87,7 +89,7 @@ export function snapshotCatalogItem(
   parsed: ParsedItem,
   unitId: string,
 ): Omit<OrderItem, 'id'> | string {
-  const problem = catalogItemProblem(item, parsed.kind, unitId)
+  const problem = catalogItemProblem(item, parsed, unitId)
   if (problem !== null || !item) return problem ?? 'Item não encontrado'
   const measureUnit = isCatalogProduct(item) ? measureUnitOf(item) : null
   const quantity = normalizeItemQuantity(
@@ -97,7 +99,10 @@ export function snapshotCatalogItem(
   )
   if (quantity === null) return quantityProblem(parsed, measureUnit)
   const resolved = catalogItemTerms(item)
-  const unitPriceCents = lawfulPriceCents(parsed.displayedPriceCents, resolved.priceCents)
+  const unitPriceCents =
+    parsed.soldOffline === true && parsed.displayedPriceCents !== null
+      ? parsed.displayedPriceCents
+      : lawfulPriceCents(parsed.displayedPriceCents, resolved.priceCents)
   return {
     kind: parsed.kind,
     refId: item.id,

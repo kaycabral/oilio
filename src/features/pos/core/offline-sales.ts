@@ -16,6 +16,7 @@ const OfflineSaleSchema = z.object({
   soldAt: z.iso.datetime(),
   totalCents: z.number().int().min(0),
   rejection: z.string().nullable(),
+  voided: z.boolean().default(false),
 })
 
 export type OfflineSale = z.infer<typeof OfflineSaleSchema>
@@ -23,7 +24,7 @@ export type OfflineSale = z.infer<typeof OfflineSaleSchema>
 export type OfflineSaleLine = OfflineSale['lines'][number]
 
 export type SendOutcome =
-  | { readonly kind: 'sent' }
+  | { readonly kind: 'sent'; readonly voidDone: boolean }
   | { readonly kind: 'rejected'; readonly reason: string }
   | { readonly kind: 'unreachable' }
 
@@ -67,6 +68,7 @@ export function newOfflineSale(input: {
     soldAt: input.soldAt.toISOString(),
     totalCents: input.totalCents,
     rejection: null,
+    voided: false,
   }
 }
 
@@ -80,11 +82,25 @@ export function settle(
   clientRef: string,
   outcome: SendOutcome,
 ): OfflineSale[] {
-  if (outcome.kind === 'sent') return queue.filter((sale) => sale.clientRef !== clientRef)
+  if (outcome.kind === 'sent') {
+    return queue.filter(
+      (sale) => sale.clientRef !== clientRef || (sale.voided && !outcome.voidDone),
+    )
+  }
   if (outcome.kind === 'unreachable') return [...queue]
   return queue.map((sale) =>
     sale.clientRef === clientRef ? { ...sale, rejection: outcome.reason } : sale,
   )
+}
+
+export function voidSale(queue: readonly OfflineSale[], clientRef: string): OfflineSale[] {
+  return queue.map((sale) =>
+    sale.clientRef === clientRef ? { ...sale, voided: true, rejection: null } : sale,
+  )
+}
+
+export function toSend(queue: readonly OfflineSale[]): OfflineSale[] {
+  return queue.filter((sale) => sale.rejection === null)
 }
 
 export function retry(queue: readonly OfflineSale[], clientRef: string): OfflineSale[] {
@@ -96,7 +112,7 @@ export function discard(queue: readonly OfflineSale[], clientRef: string): Offli
 }
 
 export function waiting(queue: readonly OfflineSale[]): OfflineSale[] {
-  return queue.filter((sale) => sale.rejection === null)
+  return queue.filter((sale) => sale.rejection === null && !sale.voided)
 }
 
 export function rejected(queue: readonly OfflineSale[]): OfflineSale[] {
@@ -105,8 +121,9 @@ export function rejected(queue: readonly OfflineSale[]): OfflineSale[] {
 
 export function outcomeOf(
   result: { ok: true } | { ok: false; error: string; retry?: true },
+  voidDone = false,
 ): SendOutcome {
-  if (result.ok) return { kind: 'sent' }
+  if (result.ok) return { kind: 'sent', voidDone }
   if (result.retry === true) return { kind: 'unreachable' }
   return { kind: 'rejected', reason: result.error }
 }

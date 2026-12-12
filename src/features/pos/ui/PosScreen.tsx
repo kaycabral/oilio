@@ -49,6 +49,7 @@ type Feedback = { tone: 'ok' | 'error'; text: string } | null
 
 type Completed = {
   orderId: string | null
+  clientRef: string
   totalCents: number
   method: PaymentMethod
   changeCents: number
@@ -236,6 +237,7 @@ export function PosScreen({
         offline.keep(sale)
         setCompleted({
           orderId: null,
+          clientRef: sale.clientRef,
           totalCents: sale.totalCents,
           method: sale.paymentMethod,
           changeCents: changeOf(sale.totalCents),
@@ -243,6 +245,7 @@ export function PosScreen({
       } else {
         setCompleted({
           orderId: result.orderId,
+          clientRef: sale.clientRef,
           totalCents: result.totalCents,
           method: result.paymentMethod,
           changeCents: changeOf(result.totalCents),
@@ -284,6 +287,7 @@ export function PosScreen({
           rejected={offline.rejected}
           onRetry={offline.retry}
           onDiscard={offline.discard}
+          onUndo={offline.undo}
         />
         <PosHeader
           unitName={unitName}
@@ -372,7 +376,16 @@ export function PosScreen({
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {completed && cart.lines.length === 0 ? (
-            <SaleDone completed={completed} onNext={focusScan} />
+            <SaleDone
+              completed={completed}
+              onNext={focusScan}
+              onUndo={() => {
+                offline.undo(completed.clientRef)
+                setCompleted(null)
+                setFeedback({ tone: 'ok', text: 'Venda desfeita' })
+                focusScan()
+              }}
+            />
           ) : (
             <PosCart
               cart={cart}
@@ -463,7 +476,16 @@ export function PosScreen({
   )
 }
 
-function SaleDone({ completed, onNext }: { completed: Completed; onNext: () => void }) {
+function SaleDone({
+  completed,
+  onNext,
+  onUndo,
+}: {
+  completed: Completed
+  onNext: () => void
+  onUndo: () => void
+}) {
+  const [confirmUndo, setConfirmUndo] = useState(false)
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
       <span className="bg-success-muted text-success flex size-16 items-center justify-center rounded-full">
@@ -489,10 +511,20 @@ function SaleDone({ completed, onNext }: { completed: Completed; onNext: () => v
         Bipe o próximo produto para começar outra venda.
       </p>
       {completed.orderId === null ? (
-        <p className="text-muted-foreground max-w-xs text-sm">
-          Sem internet agora. A venda será registrada sozinha quando a conexão voltar, e a nota
-          poderá ser emitida em seguida.
-        </p>
+        <>
+          <p className="text-muted-foreground max-w-xs text-sm">
+            Sem internet agora. A venda será registrada sozinha quando a conexão voltar, e a nota
+            poderá ser emitida em seguida.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant={confirmUndo ? 'destructive' : 'ghost'}
+            onClick={() => (confirmUndo ? onUndo() : setConfirmUndo(true))}
+          >
+            {confirmUndo ? 'Confirmar: desfazer venda' : 'Desfazer venda'}
+          </Button>
+        </>
       ) : (
         <Button asChild variant="outline" size="sm" onClick={onNext}>
           <Link href={toRoute(`/orders/${completed.orderId}`)}>Ver venda e emitir nota</Link>

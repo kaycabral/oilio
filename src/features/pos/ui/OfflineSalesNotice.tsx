@@ -20,17 +20,20 @@ export function OfflineSalesNotice({
   rejected,
   onRetry,
   onDiscard,
+  onUndo,
 }: {
   online: boolean
   waiting: readonly OfflineSale[]
   rejected: readonly OfflineSale[]
   onRetry: (clientRef: string) => void
   onDiscard: (clientRef: string) => void
+  onUndo: (clientRef: string) => void
 }) {
   if (online && waiting.length === 0 && rejected.length === 0) return null
   return (
     <div className="flex flex-col gap-2 px-4 pt-3 sm:px-6">
       <ConnectionLine online={online} waitingCount={waiting.length} />
+      {waiting.length > 0 ? <WaitingSales sales={waiting} onUndo={onUndo} /> : null}
       {rejected.map((sale) => (
         <RejectedSale key={sale.clientRef} sale={sale} onRetry={onRetry} onDiscard={onDiscard} />
       ))}
@@ -80,7 +83,8 @@ function RejectedSale({
     >
       <CircleAlert aria-hidden="true" className="text-destructive size-4 shrink-0" />
       <span className="min-w-0 flex-1">
-        Venda de {formatBRLFromCents(sale.totalCents)} das {timeOf(sale.soldAt)} não foi registrada:{' '}
+        {sale.voided ? 'Desfazer a venda' : 'Venda'} de {formatBRLFromCents(sale.totalCents)} das{' '}
+        {timeOf(sale.soldAt)} não {sale.voided ? 'foi concluído' : 'foi registrada'}:{' '}
         {sale.rejection}
       </span>
       <Button type="button" size="sm" variant="outline" onClick={() => onRetry(sale.clientRef)}>
@@ -101,5 +105,45 @@ function RejectedSale({
         </Button>
       )}
     </div>
+  )
+}
+
+function WaitingSales({
+  sales,
+  onUndo,
+}: {
+  sales: readonly OfflineSale[]
+  onUndo: (clientRef: string) => void
+}) {
+  return (
+    <details className="text-sm">
+      <summary className="text-muted-foreground cursor-pointer">
+        Ver vendas aguardando envio
+      </summary>
+      <ul aria-label="Vendas aguardando envio" className="mt-1 flex flex-col gap-1">
+        {sales.map((sale) => (
+          <WaitingSale key={sale.clientRef} sale={sale} onUndo={onUndo} />
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+function WaitingSale({ sale, onUndo }: { sale: OfflineSale; onUndo: (clientRef: string) => void }) {
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <li className="flex items-center justify-between gap-2">
+      <span className="tabular-nums">
+        {timeOf(sale.soldAt)} · {formatBRLFromCents(sale.totalCents)}
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        variant={confirming ? 'destructive' : 'ghost'}
+        onClick={() => (confirming ? onUndo(sale.clientRef) : setConfirming(true))}
+      >
+        {confirming ? 'Confirmar: desfazer' : 'Desfazer'}
+      </Button>
+    </li>
   )
 }

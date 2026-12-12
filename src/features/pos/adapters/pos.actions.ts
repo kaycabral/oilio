@@ -38,6 +38,9 @@ export type PosSaleResult =
     }
   | { readonly ok: false; readonly error: string; readonly retry?: true }
 
+export type PosVoidResult =
+  { readonly ok: true } | { readonly ok: false; readonly error: string; readonly retry?: true }
+
 const UNIQUE_VIOLATION = '23505'
 const SALE_IN_FLIGHT = 'Venda ainda sendo enviada'
 
@@ -135,6 +138,7 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
       attributedUserId: access.ctx.session.uid,
       displayedPriceCents: line.displayedPriceCents,
       coverage: 'sale' as const,
+      soldOffline: soldOfflineAt !== undefined,
     })),
     discount: null,
   })
@@ -161,4 +165,37 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
   const totalCents = await closedTotalCents(orgId, saved.orderId)
   revalidatePath('/pos')
   return { ok: true, orderId: saved.orderId, totalCents: totalCents ?? 0, paymentMethod }
+}
+
+const INVOICE_ISSUED = 'A nota desta venda já foi emitida. Cancele a nota em Vendas.'
+const VOID_FAILED = 'Não foi possível desfazer a venda'
+
+/**
+ * @remarks Undoes a sale the device kept while offline. Usually the server
+ * never saw it and there is nothing to do; when it was recorded after all (the
+ * answer was lost on the way back), `void_pos_sale` undoes it with the regular
+ * undo engine (stock, cash, commissions) and cancels it. The device reference
+ * is the proof that this checkout made the sale, so no manager is needed; a
+ * sale with an invoice is left to the invoice cancellation.
+ */
+export async function voidPosSale(clientRef: string): Promise<PosVoidResult> {
+  const ref = z.string().min(8).max(64).safeParse(clientRef)
+  if (!ref.success) return { ok: false, error: 'Venda inválida' }
+  const access = await requireCan('canCharge')
+  if (!access.ok) return { ok: false, error: access.error }
+
+  const db = await sessionDb()
+  const { error } = await db.rpc('void_pos_sale', {
+    p_org_id: access.ctx.membership.orgId,
+    p_client_ref: ref.data,
+  })
+  if (error) {
+    return {
+      ok: false,
+      error: error.message.includes('invoice_issued') ? INVOICE_ISSUED : VOID_FAILED,
+    }
+  }
+  revalidatePath('/orders')
+  revalidatePath('/pos')
+  return { ok: true }
 }

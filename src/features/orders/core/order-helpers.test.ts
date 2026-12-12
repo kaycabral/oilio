@@ -148,6 +148,24 @@ describe('snapshotCatalogItem — lawful pricing (CDC art. 30)', () => {
     expect(typeof dropped === 'object' && dropped.unitPriceCents).toBe(7000)
   })
 
+  it('keeps what happened at the counter for a sale made offline', () => {
+    const charged = snapshotCatalogItem(
+      product({ priceCents: 7000 }),
+      parsed({ kind: 'product', displayedPriceCents: 9000, soldOffline: true }),
+      'u1',
+    )
+    expect(typeof charged === 'object' && charged.unitPriceCents).toBe(9000)
+    const discontinued = snapshotCatalogItem(
+      product({ active: false }),
+      parsed({ kind: 'product', soldOffline: true }),
+      'u1',
+    )
+    expect(typeof discontinued).toBe('object')
+    expect(snapshotCatalogItem(product({ active: false }), parsed({ kind: 'product' }), 'u1')).toBe(
+      'Produto descontinuado',
+    )
+  })
+
   it('rejects a missing / wrong-kind / discontinued item', () => {
     expect(snapshotCatalogItem(null, parsed({ kind: 'service' }), 'u1')).toBe(
       'Serviço não encontrado',

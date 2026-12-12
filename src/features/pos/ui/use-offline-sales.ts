@@ -1,6 +1,6 @@
 'use client'
 
-import { completePosSale } from '@/features/pos/adapters/pos.actions'
+import { completePosSale, voidPosSale } from '@/features/pos/adapters/pos.actions'
 import {
   discard,
   enqueue,
@@ -11,6 +11,8 @@ import {
   retry,
   serializeQueue,
   settle,
+  toSend,
+  voidSale,
   waiting,
   type OfflineSale,
   type SendOutcome,
@@ -38,6 +40,7 @@ export function useOnline(): boolean {
 
 async function send(sale: OfflineSale): Promise<SendOutcome> {
   try {
+    if (sale.voided) return outcomeOf(await voidPosSale(sale.clientRef), true)
     const result = await completePosSale({
       clientRef: sale.clientRef,
       soldOfflineAt: sale.soldAt,
@@ -76,7 +79,7 @@ export function useOfflineSales(unitId: string) {
     if (sending.current || !navigator.onLine) return
     sending.current = true
     try {
-      for (const sale of waiting(read())) {
+      for (const sale of toSend(read())) {
         const outcome = await send(sale)
         write(settle(read(), sale.clientRef, outcome))
         if (outcome.kind === 'unreachable') break
@@ -123,5 +126,9 @@ export function useOfflineSales(unitId: string) {
       void flush()
     },
     discard: (clientRef: string) => write(discard(read(), clientRef)),
+    undo: (clientRef: string) => {
+      write(voidSale(read(), clientRef))
+      void flush()
+    },
   }
 }

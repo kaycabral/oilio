@@ -62,6 +62,7 @@ const SaveOrderInput = z.object({
       attributedUserId: z.string().min(1),
       displayedPriceCents: z.number().int().min(0),
       coverage: z.enum(ORDER_COVERAGES).optional(),
+      soldOffline: z.boolean().optional(),
     }),
   ),
   discount: z.object({ mode: z.enum(DISCOUNT_MODES), value: z.string() }).nullable(),
