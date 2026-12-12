@@ -25,9 +25,6 @@ function stop(e: React.SyntheticEvent): void {
   e.stopPropagation()
 }
 
-const NAV_TOOLTIP =
-  'dark:bg-[#303030] dark:text-foreground rounded-md px-2 py-[3px] text-[13px] [&>span:last-child]:hidden'
-
 const REVEAL =
   'ms-auto opacity-0 transition-opacity [@media(hover:none)]:hidden group-hover/nav-row:opacity-100 group-has-[:focus-visible]/nav-row:opacity-100 data-[open=true]:opacity-100'
 
@@ -70,7 +67,7 @@ export function NavRowExtras({ extra }: { extra: NavRowExtra | undefined }) {
   const withTooltip = (label: string, trigger: React.ReactNode) => (
     <Tooltip open={open ? false : undefined}>
       <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4} className={NAV_TOOLTIP}>
+      <TooltipContent side="top" sideOffset={4} arrow={false}>
         {label}
       </TooltipContent>
     </Tooltip>

@@ -1199,6 +1199,7 @@ export async function seedProduct(
     sku?: string
     measureUnit?: MeasureUnit
     unitId?: string
+    gtin14?: string
   } = {},
 ): Promise<string> {
   const id = `e2e-prod-${uniqueSuffix()}`
@@ -1224,7 +1225,7 @@ export async function seedProduct(
     sku,
     unitStock: { [unitId]: stock },
     ...(opts.measureUnit ? { measureUnit: opts.measureUnit } : {}),
-    gtin14: null,
+    gtin14: opts.gtin14 ?? null,
     createdAt: now,
     updatedAt: now,
   }

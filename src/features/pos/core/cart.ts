@@ -1,0 +1,317 @@
+import {
+  allowsFraction,
+  computeItemLineTotal,
+  matchesSearch,
+  MAX_ITEM_QUANTITY,
+  normalizeSearch,
+  parseQuantityInput,
+  roundQuantity,
+  searchWords,
+  type MeasureUnit,
+} from '@/domain'
+import { matchScaleLabel, type ScaleLabelLayout } from '@/domain/utils/scale-label'
+import { validateGtin } from '@/product'
+import { z } from 'zod'
+
+export interface PosProduct {
+  readonly id: string
+  readonly name: string
+  readonly priceCents: number
+  readonly measureUnit: MeasureUnit
+  readonly sku: string | null
+  readonly gtin14: string | null
+}
+
+export interface CartLine {
+  readonly productId: string
+  readonly name: string
+  readonly unitPriceCents: number
+  readonly measureUnit: MeasureUnit
+  readonly quantity: number
+}
+
+export interface Cart {
+  readonly lines: readonly CartLine[]
+  readonly lastProductId: string | null
+}
+
+export const EMPTY_CART: Cart = { lines: [], lastProductId: null }
+
+export type ScanResolution =
+  | { readonly kind: 'hit'; readonly product: PosProduct; readonly quantity: number }
+  | { readonly kind: 'search'; readonly term: string; readonly quantity: number }
+  | { readonly kind: 'miss'; readonly code: string }
+  | { readonly kind: 'invalid'; readonly error: string }
+
+const MULTIPLIER = /^\s*(\d+(?:[.,]\d+)?)\s*[*xX]\s*(.*)$/
+
+/**
+ * @remarks Splits the "3*7891234567895" and "0,5*pão" shortcuts of a checkout
+ * keyboard: the leading number is the quantity of what follows. Without it the
+ * quantity is null (one unit, or the weight a scale label carries).
+ */
+export function splitQuantity(raw: string): { quantity: number | null; rest: string } {
+  const match = MULTIPLIER.exec(raw)
+  if (!match) return { quantity: null, rest: raw.trim() }
+  return { quantity: parseQuantityInput(match[1] ?? ''), rest: (match[2] ?? '').trim() }
+}
+
+function sameSku(a: string, b: string): boolean {
+  return normalizeSearch(a) === normalizeSearch(b)
+}
+
+function acceptsQuantity(product: PosProduct, quantity: number): boolean {
+  const rounded = roundQuantity(quantity)
+  if (rounded <= 0 || rounded > MAX_ITEM_QUANTITY) return false
+  return allowsFraction(product.measureUnit) || Number.isInteger(rounded)
+}
+
+function byCode(code: string, products: readonly PosProduct[]): PosProduct | null {
+  const digits = code.replace(/\D/g, '')
+  if (digits === code) {
+    const validated = validateGtin(digits)
+    if (validated.kind !== 'rejected') {
+      const hit = products.find((p) => p.gtin14 === validated.gtin14)
+      if (hit) return hit
+    }
+  }
+  return products.find((p) => p.sku !== null && sameSku(p.sku, code)) ?? null
+}
+
+/**
+ * @remarks Reads what the cashier typed or the scanner sent, in the order a
+ * supermarket checkout does: the product's barcode (GTIN) or internal code
+ * (SKU), then a scale label (price or weight embedded in a "2…" EAN-13), and
+ * finally — when there are letters — a search by name. An unknown numeric
+ * code is a miss, never a guess.
+ */
+export function resolveScan(
+  raw: string,
+  products: readonly PosProduct[],
+  scaleLayout: ScaleLabelLayout,
+): ScanResolution | null {
+  const { quantity, rest } = splitQuantity(raw)
+  if (rest === '') return null
+  if (quantity !== null && !(quantity > 0)) return { kind: 'invalid', error: 'Quantidade inválida' }
+
+  const product = byCode(rest, products)
+  if (product) {
+    const wanted = quantity ?? 1
+    if (!acceptsQuantity(product, wanted)) {
+      return { kind: 'invalid', error: `${product.name} só é vendido em unidades inteiras` }
+    }
+    return { kind: 'hit', product, quantity: roundQuantity(wanted) }
+  }
+
+  const scale = matchScaleLabel(
+    rest,
+    scaleLayout,
+    products.map((p) => ({ ...p, code: p.sku })),
+  )
+  if (scale) {
+    const hit = products.find((p) => p.id === scale.option.id)
+    if (hit) return { kind: 'hit', product: hit, quantity: roundQuantity(scale.quantity) }
+  }
+
+  if (/\p{L}/u.test(rest)) return { kind: 'search', term: rest, quantity: quantity ?? 1 }
+  return { kind: 'miss', code: rest }
+}
+
+/** @remarks Name search for items without a barcode (bread, produce): every word must match, names starting with the query first. */
+export function searchProducts(
+  products: readonly PosProduct[],
+  term: string,
+  limit = 8,
+): PosProduct[] {
+  const words = searchWords(term)
+  if (words.length === 0) return []
+  const first = words[0] ?? ''
+  return products
+    .filter((p) => matchesSearch(words, [p.name, p.sku, p.gtin14]))
+    .sort((a, b) => {
+      const aStarts = normalizeSearch(a.name).startsWith(first) ? 0 : 1
+      const bStarts = normalizeSearch(b.name).startsWith(first) ? 0 : 1
+      return aStarts - bStarts || a.name.localeCompare(b.name, 'pt-BR')
+    })
+    .slice(0, limit)
+}
+
+/**
+ * @remarks A unit item scanned again adds to its line, as on a supermarket
+ * receipt; a weighed item (kg, L…) is always a new line, since each weighing is
+ * a different package.
+ */
+export function addToCart(cart: Cart, product: PosProduct, quantity: number): Cart {
+  const merge = !allowsFraction(product.measureUnit)
+  const index = merge ? cart.lines.findIndex((l) => l.productId === product.id) : -1
+  if (index >= 0) {
+    const lines = cart.lines.map((line, i) =>
+      i === index
+        ? {
+            ...line,
+            quantity: Math.min(MAX_ITEM_QUANTITY, roundQuantity(line.quantity + quantity)),
+          }
+        : line,
+    )
+    return { lines, lastProductId: product.id }
+  }
+  const line: CartLine = {
+    productId: product.id,
+    name: product.name,
+    unitPriceCents: product.priceCents,
+    measureUnit: product.measureUnit,
+    quantity: roundQuantity(quantity),
+  }
+  return { lines: [...cart.lines, line], lastProductId: product.id }
+}
+
+export function setLineQuantity(cart: Cart, index: number, quantity: number): Cart {
+  const line = cart.lines[index]
+  if (!line) return cart
+  if (!(quantity > 0)) return removeLine(cart, index)
+  const step = allowsFraction(line.measureUnit) ? roundQuantity(quantity) : Math.round(quantity)
+  const clamped = Math.min(MAX_ITEM_QUANTITY, Math.max(step, 0))
+  if (clamped <= 0) return removeLine(cart, index)
+  return {
+    lines: cart.lines.map((l, i) => (i === index ? { ...l, quantity: clamped } : l)),
+    lastProductId: line.productId,
+  }
+}
+
+export function removeLine(cart: Cart, index: number): Cart {
+  if (!cart.lines[index]) return cart
+  const lines = cart.lines.filter((_, i) => i !== index)
+  return { lines, lastProductId: lines.at(-1)?.productId ?? null }
+}
+
+export function lineTotalCents(line: CartLine): number {
+  return computeItemLineTotal({ quantity: line.quantity, unitPriceCents: line.unitPriceCents })
+}
+
+export interface CartTotals {
+  readonly totalCents: number
+  readonly lineCount: number
+  readonly itemCount: number
+}
+
+/** @remarks "Itens" counts packages: a weighed line is one item, a unit line counts its quantity. */
+export function cartTotals(cart: Cart): CartTotals {
+  return cart.lines.reduce<CartTotals>(
+    (acc, line) => ({
+      totalCents: acc.totalCents + lineTotalCents(line),
+      lineCount: acc.lineCount + 1,
+      itemCount: acc.itemCount + (allowsFraction(line.measureUnit) ? 1 : line.quantity),
+    }),
+    { totalCents: 0, lineCount: 0, itemCount: 0 },
+  )
+}
+
+/** @remarks Change owed for a cash payment; null while the amount received does not cover the total. */
+export function changeDueCents(totalCents: number, receivedCents: number | null): number | null {
+  if (receivedCents === null || receivedCents < totalCents) return null
+  return receivedCents - totalCents
+}
+
+const ROUND_TO_CENTS = [500, 1000] as const
+const NOTES_CENTS = [2000, 5000, 10000, 20000] as const
+
+/** @remarks Quick-pick amounts for cash: the exact total, then the next round values a customer usually hands over. */
+export function cashSuggestionsCents(totalCents: number, max = 4): number[] {
+  if (totalCents <= 0) return []
+  const rounded = ROUND_TO_CENTS.map((step) => Math.ceil(totalCents / step) * step)
+  const notes = NOTES_CENTS.filter((note) => note > totalCents)
+  const above = [...rounded, ...notes].filter((value) => value > totalCents)
+  return [...new Set([totalCents, ...above])].sort((a, b) => a - b).slice(0, max)
+}
+
+export function cartSnapshot(cart: Cart): string {
+  return JSON.stringify(cart)
+}
+
+const KeptCart = z.object({
+  lines: z.array(
+    z.object({ productId: z.string(), quantity: z.number().positive() }).nullable().catch(null),
+  ),
+})
+
+/**
+ * @remarks Restores a cart kept across a reload, keeping only lines whose
+ * product is still on sale and refreshing name, price and unit from the catalog.
+ */
+export function restoreCart(raw: string | null, products: readonly PosProduct[]): Cart {
+  if (!raw) return EMPTY_CART
+  let json: unknown
+  try {
+    json = JSON.parse(raw)
+  } catch {
+    return EMPTY_CART
+  }
+  const kept = KeptCart.safeParse(json)
+  if (!kept.success) return EMPTY_CART
+  const byId = new Map(products.map((p) => [p.id, p]))
+  const lines = kept.data.lines.flatMap((line) => {
+    const product = line ? byId.get(line.productId) : undefined
+    if (!line || !product || !acceptsQuantity(product, line.quantity)) return []
+    return [
+      {
+        productId: product.id,
+        name: product.name,
+        unitPriceCents: product.priceCents,
+        measureUnit: product.measureUnit,
+        quantity: roundQuantity(line.quantity),
+      },
+    ]
+  })
+  return { lines, lastProductId: lines.at(-1)?.productId ?? null }
+}
+
+export type ScanStep =
+  | { readonly kind: 'add'; readonly product: PosProduct; readonly quantity: number }
+  | { readonly kind: 'finish' }
+  | { readonly kind: 'error'; readonly text: string; readonly clear: boolean }
+  | { readonly kind: 'none' }
+
+/**
+ * @remarks What Enter on the scan field does: add the read product (or the
+ * highlighted search result), explain a miss, or — on an empty field, like the
+ * supermarket "subtotal" key — finish the sale once a payment is chosen.
+ */
+export function nextScanStep(input: {
+  readonly resolution: ScanResolution | null
+  readonly results: readonly PosProduct[]
+  readonly highlight: number
+  readonly hasLines: boolean
+  readonly hasMethod: boolean
+  readonly ready: boolean
+}): ScanStep {
+  const { resolution } = input
+  if (resolution === null) {
+    if (input.ready) return { kind: 'finish' }
+    if (input.hasLines && !input.hasMethod) {
+      return { kind: 'error', text: 'Escolha a forma de pagamento (F1–F4)', clear: false }
+    }
+    return { kind: 'none' }
+  }
+  switch (resolution.kind) {
+    case 'hit':
+      return { kind: 'add', product: resolution.product, quantity: resolution.quantity }
+    case 'search': {
+      const picked = input.results[input.highlight] ?? input.results[0]
+      return picked
+        ? { kind: 'add', product: picked, quantity: resolution.quantity }
+        : {
+            kind: 'error',
+            text: `Nenhum produto encontrado para “${resolution.term}”`,
+            clear: false,
+          }
+    }
+    case 'miss':
+      return {
+        kind: 'error',
+        text: `Código ${resolution.code} não está no catálogo desta unidade`,
+        clear: true,
+      }
+    case 'invalid':
+      return { kind: 'error', text: resolution.error, clear: false }
+  }
+}

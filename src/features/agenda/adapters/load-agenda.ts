@@ -26,7 +26,6 @@ import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { sessionDb } from '@/shared/db/client'
 import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
 import { must } from '@/shared/db/query'
-import { isFeatureEnabled } from '@/shared/flags'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listAgendaBlocksForUnit } from '@/shared/org/agenda-block-read'
 import { listOrderLinksForAppointments } from '@/shared/org/appointment-order-read'
@@ -274,6 +273,5 @@ export async function loadAgendaPage(searchParams: {
     memberOperationMissing,
     orderLinks,
     canCharge: hasMembershipCapability(ctx.membership, 'canCharge'),
-    checkoutFlow: isFeatureEnabled('agendaCheckout'),
   }
 }

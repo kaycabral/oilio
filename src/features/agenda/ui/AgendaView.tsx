@@ -90,7 +90,6 @@ export type AgendaViewProps = {
   memberOperationMissing: boolean
   orderLinks: Record<string, AppointmentOrderLink>
   canCharge: boolean
-  checkoutFlow: boolean
 }
 
 export function AgendaView({
@@ -119,7 +118,6 @@ export function AgendaView({
   memberOperationMissing,
   orderLinks,
   canCharge,
-  checkoutFlow,
 }: AgendaViewProps) {
   const router = useRouter()
   const today = getTodayInOrgTz(timezone)
@@ -143,7 +141,7 @@ export function AgendaView({
   const atNow = date === today && nowAligned
   const [highlightToCharge, setHighlightToCharge] = useState(false)
   const nowMs = useNowMs()
-  const toChargeIds = useToChargeIds(checkoutFlow, settled.appointments, orderLinks, nowMs)
+  const toChargeIds = useToChargeIds(settled.appointments, orderLinks, nowMs)
 
   function goToNow() {
     if (date === today) setScrollToNowKey((k) => k + 1)
@@ -231,16 +229,14 @@ export function AgendaView({
     router.push(`/orders/${orderId}`)
   }
 
-  const checkout = checkoutFlow
-    ? appointmentCheckout({
-        appointment: selectedAppointment,
-        orderLinks,
-        canCharge,
-        onOpenSale: openSale,
-        onSettled: settled.settle,
-        nowMs: nowMs ?? 0,
-      })
-    : null
+  const checkout = appointmentCheckout({
+    appointment: selectedAppointment,
+    orderLinks,
+    canCharge,
+    onOpenSale: openSale,
+    onSettled: settled.settle,
+    nowMs: nowMs ?? 0,
+  })
 
   return (
     <div className="flex flex-col gap-4 max-md:flex-1">

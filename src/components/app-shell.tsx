@@ -1,5 +1,6 @@
 'use client'
 
+import { AppModeSwitch, isPosPath, useRememberManagePath } from '@/components/mode-switch'
 import { RouteSkeleton } from '@/components/skeletons/page-skeletons'
 import { UserMenu } from '@/components/user-menu'
 import { unitUsesAgenda } from '@/domain'
@@ -15,6 +16,7 @@ import {
   AppShell as BaseAppShell,
   InstallApp,
   SidebarMenuButton,
+  TooltipProvider,
   useCommandShortcut,
   useSidebar,
 } from '@cbrl/design'
@@ -54,6 +56,19 @@ export function AppShell({
   const [searchOpen, setSearchOpen] = useCommandShortcut()
   useSettingsShortcut()
   useNewVersionNotice()
+  useRememberManagePath()
+  const checkoutMode = membership.permissions.canCharge
+
+  if (checkoutMode && isPosPath(pathname)) {
+    return (
+      <TooltipProvider>
+        <div className="bg-background text-foreground h-dvh overflow-hidden">
+          {switching ? <RouteSkeleton pathname={pathname} /> : children}
+          <SettingsModal />
+        </div>
+      </TooltipProvider>
+    )
+  }
 
   return (
     <OrgMenuProvider>
@@ -75,6 +90,7 @@ export function AppShell({
           notice={banner}
           appName={{ label: 'Oilio', href: homeHref }}
           search={{ label: 'Procurar', shortcut: 'Ctrl+K', onSelect: () => setSearchOpen(true) }}
+          modeSwitch={checkoutMode ? <AppModeSwitch /> : null}
           headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
           footer={
             <SidebarUserMenu
