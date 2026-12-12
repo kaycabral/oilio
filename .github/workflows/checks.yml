@@ -38,6 +38,32 @@ jobs:
       - uses: kaycabral/toolkit/.github/actions/setup@8526912c3a6b985a42610b1463068b931dfd960a # main
       - run: pnpm test
 
+  # Every Edge Function in supabase/functions: types, lint and its Deno tests
+  # (fake SEFAZ, no network). main.yml deploys them; a broken one never gets
+  # that far.
+  edge-functions:
+    name: Edge Functions (Deno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.x
+      - name: Check, lint and test each function
+        run: |
+          set -euo pipefail
+          for dir in supabase/functions/*/; do
+            [ -f "$dir/index.ts" ] || continue
+            echo "::group::$(basename "$dir")"
+            (cd "$dir" && deno check index.ts && deno lint && deno test --allow-read --allow-env)
+            echo "::endgroup::"
+          done
+
   # Migrations applied to a fresh LOCAL Supabase stack (Docker), then the
   # migration hygiene (applied ones are immutable, generated types match) and
   # the pgTAP suites (access model and SQL functions).
