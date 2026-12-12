@@ -1,7 +1,7 @@
 'use client'
 
 import { toRoute } from '@/shared/routes'
-import { SegmentedControl, SegmentedControlItem } from '@cbrl/design'
+import { ModeSwitch } from '@cbrl/design'
 import { LayoutGrid, ScanBarcode } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
@@ -35,33 +35,30 @@ export function useRememberManagePath() {
   }, [pathname])
 }
 
+const MODE_OPTIONS = [
+  { value: 'manage', label: 'Gestão', icon: LayoutGrid },
+  { value: 'pos', label: 'Caixa', icon: ScanBarcode },
+]
+
 /**
  * @remarks "Gestão | Caixa": flips the whole app between the management shell
  * and the full-screen checkout, as Claude flips between Chat and Code.
  */
-export function ModeSwitch({ className }: { className?: string }) {
+export function AppModeSwitch({ className }: { className?: string }) {
   const pathname = usePathname()
   const router = useRouter()
   const mode = isPosPath(pathname) ? 'pos' : 'manage'
 
   return (
-    <SegmentedControl
+    <ModeSwitch
       aria-label="Modo do app"
       className={className}
       value={mode}
+      options={MODE_OPTIONS}
       onValueChange={(next) => {
         if (next === mode) return
         router.push(toRoute(next === 'pos' ? POS_PATH : readLastManagePath()))
       }}
-    >
-      <SegmentedControlItem value="manage" aria-label="Gestão">
-        <LayoutGrid aria-hidden="true" />
-        Gestão
-      </SegmentedControlItem>
-      <SegmentedControlItem value="pos" aria-label="Caixa">
-        <ScanBarcode aria-hidden="true" />
-        Caixa
-      </SegmentedControlItem>
-    </SegmentedControl>
+    />
   )
 }
