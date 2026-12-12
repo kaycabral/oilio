@@ -57,6 +57,6 @@ function clearSessionCookies(request: NextRequest, response: NextResponse): void
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|monitoring-tunnel|api/webhooks|api/csp-report|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$).*)',
+    '/((?!_next/static|_next/image|monitoring-tunnel|api/webhooks|api/csp-report|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$).*)',
   ],
 }

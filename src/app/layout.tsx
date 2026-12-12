@@ -1,4 +1,5 @@
 import { HydrationMarker } from '@/components/hydration-marker'
+import { ServiceWorker } from '@/components/service-worker'
 import { metadataBase } from '@/shared/metadata-base'
 import { splashStartupImages } from '@/shared/pwa/splash-screens'
 import { ThemeProvider, Toaster } from '@cbrl/design'
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Toaster />
         </ThemeProvider>
         <HydrationMarker />
+        {process.env.NODE_ENV === 'production' ? <ServiceWorker /> : null}
         {process.env.VERCEL_ENV === 'production' ? (
           <WebAnalytics redactRoutes={ANALYTICS_REDACTED_ROUTES} />
         ) : null}

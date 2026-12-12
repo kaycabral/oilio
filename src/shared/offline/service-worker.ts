@@ -1,0 +1,30 @@
+export const SERVICE_WORKER_URL = '/sw.js'
+
+export function offlineEnabled(value: string | undefined): boolean {
+  return value?.trim().toLowerCase() !== 'off'
+}
+
+export async function forgetOfflinePages(): Promise<void> {
+  if (typeof window === 'undefined' || !('caches' in window)) return
+  await window.caches.delete('oilio-pages-v1').catch(() => false)
+}
+
+async function removeServiceWorkers(): Promise<void> {
+  const registrations = await navigator.serviceWorker.getRegistrations()
+  await Promise.all(registrations.map((registration) => registration.unregister()))
+  if ('caches' in window) {
+    const keys = await window.caches.keys()
+    await Promise.all(
+      keys.filter((key) => key.startsWith('oilio-')).map((key) => window.caches.delete(key)),
+    )
+  }
+}
+
+export async function syncServiceWorker(enabled: boolean): Promise<void> {
+  if (!('serviceWorker' in navigator)) return
+  if (!enabled) {
+    await removeServiceWorkers()
+    return
+  }
+  await navigator.serviceWorker.register(SERVICE_WORKER_URL, { scope: '/' })
+}

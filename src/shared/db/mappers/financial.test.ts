@@ -69,6 +69,8 @@ describe('order mapper', () => {
   const defaults: Tables<'orders'> = fill(
     {
       appointment_id: null,
+      client_ref: null,
+      offline_sold_at: null,
       closed_at: null,
       customer_id: null,
       payment_method: null,
