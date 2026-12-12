@@ -63,13 +63,16 @@ A **Data API precisa estar ligada** no projeto (Settings → API, schema `public
 
 ## Edge Functions
 
-O CI não publica as funções de `supabase/functions/` (`nfce`, `data-import`, `enrich-products`). Publicar à mão, **depois** que o deploy do PR (com as migrations) terminar, porque a função nova pode chamar RPC que só existe no schema novo:
+As funções de `supabase/functions/` (`nfce`, `nfse`) são publicadas pelo `main.yml` (job `Deploy (Edge Functions)`, workflow `supabase-functions-deploy.yml` do toolkit):
 
-```bash
-pnpm exec supabase functions deploy nfce --project-ref <ref> --no-verify-jwt
-```
+- rodam **depois** das migrations, porque uma função pode chamar RPC que só existe no schema novo;
+- só sobem as funções cujas entradas mudaram desde o push anterior (grafo de módulos do `deno info`, a pasta da função e `supabase/config.toml`); um `workflow_dispatch` publica todas;
+- `verify_jwt` vem do `supabase/config.toml` e é obrigatório para cada função (as duas autenticam por conta própria: `false`);
+- o `Promote` espera o deploy das funções: se ele falhar, o app anterior segue nos domínios.
 
-As três rodam com `verify_jwt` desligado (autenticam por conta própria); manter assim. Antes de publicar: `deno test` na pasta da função. Rollback: publicar de novo a partir do commit anterior.
+O PR prova as funções no job `Edge Functions (Deno)` do `checks.yml` (`deno check`, `deno lint`, `deno test`). `data-import` e `enrich-products` vêm dos serviços privados e não são publicadas por este repo.
+
+Rollback de função: reverter o commit por PR; o `main.yml` publica de novo a versão anterior.
 
 ## Rollback
 
