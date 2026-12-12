@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["eslint.config.mjs", "vitest.stryker.config.ts"],
+  "entry": ["eslint.config.mjs", "vitest.stryker.config.ts", "public/sw.js"],
   "ignoreDependencies": ["eslint-config-next"],
   "ignoreBinaries": ["pkill", "eslint", "type-coverage"],
   "rules": {

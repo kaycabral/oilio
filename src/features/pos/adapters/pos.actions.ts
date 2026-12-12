@@ -23,6 +23,8 @@ const PosSaleInput = z.object({
     .min(1)
     .max(MAX_LINES),
   paymentMethod: z.enum(PAYMENT_METHODS),
+  clientRef: z.string().min(8).max(64).optional(),
+  soldOfflineAt: z.iso.datetime().optional(),
 })
 
 export type PosSaleInput = z.infer<typeof PosSaleInput>
@@ -34,7 +36,46 @@ export type PosSaleResult =
       readonly totalCents: number
       readonly paymentMethod: PaymentMethod
     }
-  | { readonly ok: false; readonly error: string }
+  | { readonly ok: false; readonly error: string; readonly retry?: true }
+
+const UNIQUE_VIOLATION = '23505'
+const SALE_IN_FLIGHT = 'Venda ainda sendo enviada'
+
+type KnownSale = { id: string; status: string; total_cents: number; payment_method: string | null }
+
+async function saleByClientRef(orgId: string, clientRef: string): Promise<KnownSale | null> {
+  const db = await sessionDb()
+  const { data } = await db
+    .from('orders')
+    .select('id, status, total_cents, payment_method')
+    .eq('org_id', orgId)
+    .eq('client_ref', clientRef)
+    .neq('status', 'cancelled')
+    .maybeSingle()
+  return data
+}
+
+function alreadyRecorded(sale: KnownSale, fallback: PaymentMethod): PosSaleResult {
+  if (sale.status !== 'closed') return { ok: false, error: SALE_IN_FLIGHT, retry: true }
+  const method = PAYMENT_METHODS.find((m) => m === sale.payment_method) ?? fallback
+  return { ok: true, orderId: sale.id, totalCents: sale.total_cents, paymentMethod: method }
+}
+
+async function claimClientRef(
+  orgId: string,
+  orderId: string,
+  clientRef: string,
+  soldOfflineAt: string | undefined,
+): Promise<'claimed' | 'taken' | 'failed'> {
+  const db = await sessionDb()
+  const { error } = await db
+    .from('orders')
+    .update({ client_ref: clientRef, offline_sold_at: soldOfflineAt ?? null })
+    .eq('org_id', orgId)
+    .eq('id', orderId)
+  if (error === null) return 'claimed'
+  return error.code === UNIQUE_VIOLATION ? 'taken' : 'failed'
+}
 
 async function closedTotalCents(orgId: string, orderId: string): Promise<number | null> {
   const db = await sessionDb()
@@ -47,12 +88,28 @@ async function closedTotalCents(orgId: string, orderId: string): Promise<number 
   return data?.total_cents ?? null
 }
 
+async function tagSale(
+  orgId: string,
+  orderId: string,
+  sale: { clientRef: string; soldOfflineAt: string | undefined; paymentMethod: PaymentMethod },
+): Promise<PosSaleResult | null> {
+  const { clientRef, soldOfflineAt, paymentMethod } = sale
+  const claim = await claimClientRef(orgId, orderId, clientRef, soldOfflineAt)
+  if (claim === 'claimed') return null
+  await cancelOpenOrder(orgId, orderId)
+  const known = claim === 'taken' ? await saleByClientRef(orgId, clientRef) : null
+  if (known) return alreadyRecorded(known, paymentMethod)
+  return { ok: false, error: SALE_IN_FLIGHT, retry: true }
+}
+
 /**
  * @remarks One checkout sale = one order opened and closed in the same call,
  * attributed to the signed-in cashier. Prices are re-read from the catalog
  * (the lower of shown and current wins); stock and the cash entry follow
  * `close_order`. A sale that fails to close is cancelled, so no open order is
- * left behind.
+ * left behind. A sale sent with a `clientRef` (made on the device, possibly
+ * offline) is recorded once: sending it again returns the sale already
+ * recorded.
  */
 export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult> {
   const parsed = PosSaleInput.safeParse(raw)
@@ -60,8 +117,12 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
   const access = await requireCan('canCharge')
   if (!access.ok) return { ok: false, error: access.error }
 
-  const { lines, paymentMethod } = parsed.data
+  const { lines, paymentMethod, clientRef, soldOfflineAt } = parsed.data
   const orgId = access.ctx.membership.orgId
+  if (clientRef !== undefined) {
+    const known = await saleByClientRef(orgId, clientRef)
+    if (known) return alreadyRecorded(known, paymentMethod)
+  }
   const saved = await saveOrder({
     orderId: null,
     customer: null,
@@ -78,6 +139,15 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
     discount: null,
   })
   if (!saved.ok) return { ok: false, error: saved.error }
+
+  if (clientRef !== undefined) {
+    const duplicate = await tagSale(orgId, saved.orderId, {
+      clientRef,
+      soldOfflineAt,
+      paymentMethod,
+    })
+    if (duplicate) return duplicate
+  }
 
   const form = new FormData()
   form.set('paymentMethod', paymentMethod)

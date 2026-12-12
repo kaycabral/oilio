@@ -1,0 +1,112 @@
+import { PAYMENT_METHODS, type PaymentMethod } from '@/domain'
+import { z } from 'zod'
+
+const OfflineSaleSchema = z.object({
+  clientRef: z.string().min(8).max(64),
+  lines: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        quantity: z.number().positive(),
+        displayedPriceCents: z.number().int().min(0),
+      }),
+    )
+    .min(1),
+  paymentMethod: z.enum(PAYMENT_METHODS),
+  soldAt: z.iso.datetime(),
+  totalCents: z.number().int().min(0),
+  rejection: z.string().nullable(),
+})
+
+export type OfflineSale = z.infer<typeof OfflineSaleSchema>
+
+export type OfflineSaleLine = OfflineSale['lines'][number]
+
+export type SendOutcome =
+  | { readonly kind: 'sent' }
+  | { readonly kind: 'rejected'; readonly reason: string }
+  | { readonly kind: 'unreachable' }
+
+const QueueSchema = z.array(z.unknown())
+
+export function offlineSalesKey(unitId: string): string {
+  return `oilio:pos:offline-sales:${unitId}`
+}
+
+export function parseQueue(raw: string | null): OfflineSale[] {
+  if (raw === null) return []
+  let json: unknown
+  try {
+    json = JSON.parse(raw)
+  } catch {
+    return []
+  }
+  const list = QueueSchema.safeParse(json)
+  if (!list.success) return []
+  return list.data.flatMap((entry) => {
+    const sale = OfflineSaleSchema.safeParse(entry)
+    return sale.success ? [sale.data] : []
+  })
+}
+
+export function serializeQueue(queue: readonly OfflineSale[]): string {
+  return JSON.stringify(queue)
+}
+
+export function newOfflineSale(input: {
+  clientRef: string
+  lines: readonly OfflineSaleLine[]
+  paymentMethod: PaymentMethod
+  soldAt: Date
+  totalCents: number
+}): OfflineSale {
+  return {
+    clientRef: input.clientRef,
+    lines: [...input.lines],
+    paymentMethod: input.paymentMethod,
+    soldAt: input.soldAt.toISOString(),
+    totalCents: input.totalCents,
+    rejection: null,
+  }
+}
+
+export function enqueue(queue: readonly OfflineSale[], sale: OfflineSale): OfflineSale[] {
+  if (queue.some((entry) => entry.clientRef === sale.clientRef)) return [...queue]
+  return [...queue, sale]
+}
+
+export function settle(
+  queue: readonly OfflineSale[],
+  clientRef: string,
+  outcome: SendOutcome,
+): OfflineSale[] {
+  if (outcome.kind === 'sent') return queue.filter((sale) => sale.clientRef !== clientRef)
+  if (outcome.kind === 'unreachable') return [...queue]
+  return queue.map((sale) =>
+    sale.clientRef === clientRef ? { ...sale, rejection: outcome.reason } : sale,
+  )
+}
+
+export function retry(queue: readonly OfflineSale[], clientRef: string): OfflineSale[] {
+  return queue.map((sale) => (sale.clientRef === clientRef ? { ...sale, rejection: null } : sale))
+}
+
+export function discard(queue: readonly OfflineSale[], clientRef: string): OfflineSale[] {
+  return queue.filter((sale) => sale.clientRef !== clientRef)
+}
+
+export function waiting(queue: readonly OfflineSale[]): OfflineSale[] {
+  return queue.filter((sale) => sale.rejection === null)
+}
+
+export function rejected(queue: readonly OfflineSale[]): OfflineSale[] {
+  return queue.filter((sale) => sale.rejection !== null)
+}
+
+export function outcomeOf(
+  result: { ok: true } | { ok: false; error: string; retry?: true },
+): SendOutcome {
+  if (result.ok) return { kind: 'sent' }
+  if (result.retry === true) return { kind: 'unreachable' }
+  return { kind: 'rejected', reason: result.error }
+}

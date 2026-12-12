@@ -817,14 +817,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "appointment_id": string | null,"closed_at": string | null,"created_at": string,"customer_id": string | null,"discount_cents": number,"discount_percent": number | null,"id": string,"items": NonNullable<Json>,"number": number,"org_id": string,"payment_method": string | null,"sent_at": string | null,"share_token": string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
+                    "appointment_id": string | null,"client_ref": string | null,"closed_at": string | null,"created_at": string,"customer_id": string | null,"discount_cents": number,"discount_percent": number | null,"id": string,"items": NonNullable<Json>,"number": number,"offline_sold_at": string | null,"org_id": string,"payment_method": string | null,"sent_at": string | null,"share_token": string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "appointment_id"?: string | null,"closed_at"?: string | null,"created_at": string,"customer_id"?: string | null,"discount_cents": number,"discount_percent"?: number | null,"id": string,"items": NonNullable<Json>,"number"?: number,"org_id": string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
+                    "appointment_id"?: string | null,"client_ref"?: string | null,"closed_at"?: string | null,"created_at": string,"customer_id"?: string | null,"discount_cents": number,"discount_percent"?: number | null,"id": string,"items": NonNullable<Json>,"number"?: number,"offline_sold_at"?: string | null,"org_id": string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
                   }
                   Update: {
-                    "appointment_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"discount_cents"?: number,"discount_percent"?: number | null,"id"?: string,"items"?: NonNullable<Json>,"number"?: number,"org_id"?: string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status"?: string,"subtotal_cents"?: number,"total_cents"?: number,"unit_id"?: string,"updated_at"?: string
+                    "appointment_id"?: string | null,"client_ref"?: string | null,"closed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"discount_cents"?: number,"discount_percent"?: number | null,"id"?: string,"items"?: NonNullable<Json>,"number"?: number,"offline_sold_at"?: string | null,"org_id"?: string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status"?: string,"subtotal_cents"?: number,"total_cents"?: number,"unit_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

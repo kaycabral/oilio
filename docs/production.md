@@ -65,6 +65,7 @@ A **Data API precisa estar ligada** no projeto (Settings → API, schema `public
 
 - **App**: Vercel → Deployments → deploy anterior → _Instant Rollback_. Seguro por causa do expand → contract.
 - **Schema**: não há down migration. Corrige com migration nova via PR. Em incidente com perda de dado: Supabase → Database → Backups (point-in-time depende do plano).
+- **Caixa offline (service worker, ADR 0025)**: o SW é _network-first_ e só responde do cache quando a rede falha, então um rollback do app não fica preso nele. Para desligar de vez: env `NEXT_PUBLIC_OFFLINE=off` na Vercel (Production) e novo deploy; no próximo acesso cada aparelho desregistra o SW e apaga os caches `oilio-*`.
 - **Migration falhou no CI**: o `db push` aplica cada pendente na sua transação; a que falhou não deixa nada pela metade. Nada é deployado; o app anterior segue no ar. Corrigir com PR e mergear.
 
 ## Configuração (uma vez)

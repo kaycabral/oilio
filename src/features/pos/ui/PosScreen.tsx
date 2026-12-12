@@ -2,7 +2,7 @@
 
 import { formatQuantityWithUnit, type PaymentMethod } from '@/domain'
 import type { ScaleLabelLayout } from '@/domain/utils/scale-label'
-import { completePosSale } from '@/features/pos/adapters/pos.actions'
+import { completePosSale, type PosSaleResult } from '@/features/pos/adapters/pos.actions'
 import {
   addToCart,
   cartSnapshot,
@@ -17,6 +17,7 @@ import {
   type Cart,
   type PosProduct,
 } from '@/features/pos/core/cart'
+import { newOfflineSale } from '@/features/pos/core/offline-sales'
 import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
@@ -35,17 +36,19 @@ import {
 import { CircleAlert, CircleCheck, ScanBarcode } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
+import { OfflineSalesNotice } from './OfflineSalesNotice'
 import { PosCart } from './PosCart'
 import { PosHeader } from './PosHeader'
 import { cashCovers, PosPayment, receivedCentsOf } from './PosPayment'
 import { PosSearchResults } from './PosSearchResults'
 import { useCheckoutShortcuts } from './use-checkout-shortcuts'
+import { useOfflineSales } from './use-offline-sales'
 import { usePosPreferences } from './use-pos-preferences'
 
 type Feedback = { tone: 'ok' | 'error'; text: string } | null
 
 type Completed = {
-  orderId: string
+  orderId: string | null
   totalCents: number
   method: PaymentMethod
   changeCents: number
@@ -119,6 +122,7 @@ export function PosScreen({
   const [pending, startTransition] = useTransition()
   const scanRef = useRef<HTMLInputElement>(null)
   const prefs = usePosPreferences()
+  const offline = useOfflineSales(unitId)
   const ids = { scan: useId(), results: useId() }
 
   const totals = cartTotals(cart)
@@ -198,25 +202,52 @@ export function PosScreen({
     if (!ready || method === null || pending) return
     const receivedCents = method === 'cash' ? receivedCentsOf(received) : null
     const snapshot = cart
+    const sale = newOfflineSale({
+      clientRef: crypto.randomUUID(),
+      paymentMethod: method,
+      soldAt: new Date(),
+      totalCents: totals.totalCents,
+      lines: snapshot.lines.map((line) => ({
+        productId: line.productId,
+        quantity: line.quantity,
+        displayedPriceCents: line.unitPriceCents,
+      })),
+    })
+    const changeOf = (totalCents: number) =>
+      receivedCents === null ? 0 : Math.max(0, receivedCents - totalCents)
     startTransition(async () => {
-      const result = await completePosSale({
-        paymentMethod: method,
-        lines: snapshot.lines.map((line) => ({
-          productId: line.productId,
-          quantity: line.quantity,
-          displayedPriceCents: line.unitPriceCents,
-        })),
-      })
-      if (!result.ok) {
+      let result: PosSaleResult | null = null
+      if (navigator.onLine) {
+        try {
+          result = await completePosSale({
+            clientRef: sale.clientRef,
+            paymentMethod: sale.paymentMethod,
+            lines: sale.lines,
+          })
+        } catch {
+          result = null
+        }
+      }
+      if (result !== null && !result.ok && result.retry !== true) {
         fail(result.error)
         return
       }
-      setCompleted({
-        orderId: result.orderId,
-        totalCents: result.totalCents,
-        method: result.paymentMethod,
-        changeCents: receivedCents === null ? 0 : Math.max(0, receivedCents - result.totalCents),
-      })
+      if (result === null || !result.ok) {
+        offline.keep(sale)
+        setCompleted({
+          orderId: null,
+          totalCents: sale.totalCents,
+          method: sale.paymentMethod,
+          changeCents: changeOf(sale.totalCents),
+        })
+      } else {
+        setCompleted({
+          orderId: result.orderId,
+          totalCents: result.totalCents,
+          method: result.paymentMethod,
+          changeCents: changeOf(result.totalCents),
+        })
+      }
       setCart(EMPTY_CART)
       setMethod(null)
       setReceived('')
@@ -247,6 +278,13 @@ export function PosScreen({
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1">
       <section className="flex min-h-0 flex-col" aria-label="Venda em andamento">
+        <OfflineSalesNotice
+          online={offline.online}
+          waiting={offline.waiting}
+          rejected={offline.rejected}
+          onRetry={offline.retry}
+          onDiscard={offline.discard}
+        />
         <PosHeader
           unitName={unitName}
           operatorName={operatorName}
@@ -432,7 +470,9 @@ function SaleDone({ completed, onNext }: { completed: Completed; onNext: () => v
         <CircleCheck aria-hidden="true" className="size-8" />
       </span>
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold">Venda concluída</h2>
+        <h2 className="text-xl font-semibold">
+          {completed.orderId === null ? 'Venda guardada' : 'Venda concluída'}
+        </h2>
         <p className="text-muted-foreground tabular-nums">
           {formatBRLFromCents(completed.totalCents)} · {METHOD_LABEL[completed.method]}
         </p>
@@ -448,9 +488,16 @@ function SaleDone({ completed, onNext }: { completed: Completed; onNext: () => v
       <p className="text-muted-foreground text-sm">
         Bipe o próximo produto para começar outra venda.
       </p>
-      <Button asChild variant="outline" size="sm" onClick={onNext}>
-        <Link href={toRoute(`/orders/${completed.orderId}`)}>Ver venda e emitir nota</Link>
-      </Button>
+      {completed.orderId === null ? (
+        <p className="text-muted-foreground max-w-xs text-sm">
+          Sem internet agora. A venda será registrada sozinha quando a conexão voltar, e a nota
+          poderá ser emitida em seguida.
+        </p>
+      ) : (
+        <Button asChild variant="outline" size="sm" onClick={onNext}>
+          <Link href={toRoute(`/orders/${completed.orderId}`)}>Ver venda e emitir nota</Link>
+        </Button>
+      )}
     </div>
   )
 }
