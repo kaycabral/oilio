@@ -31,6 +31,7 @@ const RPC_ERRORS: Record<string, string> = {
   subscription_balance_insufficient: 'Saldo insuficiente da assinatura no ciclo',
   order_not_closed: 'Só uma venda fechada pode ser desfeita',
   undo_window_expired: 'A janela de 5 minutos para desfazer o fechamento expirou',
+  invoice_issued: 'A nota desta venda já foi emitida. Cancele a nota antes de desfazer.',
   commission_already_paid: 'Não é possível reabrir: há comissão já paga vinculada a esta venda',
 }
 

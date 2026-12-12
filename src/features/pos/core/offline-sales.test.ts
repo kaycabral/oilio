@@ -10,6 +10,8 @@ import {
   retry,
   serializeQueue,
   settle,
+  toSend,
+  voidSale,
   waiting,
 } from './offline-sales'
 
@@ -50,9 +52,9 @@ describe('offline sales queue', () => {
 
   it('removes a sale once it is sent', () => {
     const queue = enqueue([sale('ref-00001')], sale('ref-00002'))
-    expect(settle(queue, 'ref-00001', { kind: 'sent' }).map((s) => s.clientRef)).toEqual([
-      'ref-00002',
-    ])
+    expect(
+      settle(queue, 'ref-00001', { kind: 'sent', voidDone: false }).map((s) => s.clientRef),
+    ).toEqual(['ref-00002'])
   })
 
   it('keeps a sale waiting while the server is unreachable', () => {
@@ -72,11 +74,30 @@ describe('offline sales queue', () => {
   })
 
   it('maps a server answer to an outcome', () => {
-    expect(outcomeOf({ ok: true })).toEqual({ kind: 'sent' })
+    expect(outcomeOf({ ok: true })).toEqual({ kind: 'sent', voidDone: false })
     expect(outcomeOf({ ok: false, error: 'busy', retry: true })).toEqual({ kind: 'unreachable' })
     expect(outcomeOf({ ok: false, error: 'Venda inválida' })).toEqual({
       kind: 'rejected',
       reason: 'Venda inválida',
     })
+  })
+})
+
+describe('undoing a sale kept offline', () => {
+  it('hides the sale at once but keeps it until the server confirms', () => {
+    const queue = voidSale([sale('ref-00001')], 'ref-00001')
+    expect(waiting(queue)).toEqual([])
+    expect(toSend(queue)).toHaveLength(1)
+    expect(settle(queue, 'ref-00001', { kind: 'sent', voidDone: true })).toEqual([])
+  })
+
+  it('keeps the undo when the sale itself went through meanwhile', () => {
+    const queue = voidSale([sale('ref-00001')], 'ref-00001')
+    expect(settle(queue, 'ref-00001', { kind: 'sent', voidDone: false })).toEqual(queue)
+  })
+
+  it('reads sales kept before undo existed', () => {
+    const { voided: _voided, ...legacy } = sale('ref-00001')
+    expect(parseQueue(JSON.stringify([legacy]))[0]?.voided).toBe(false)
   })
 })

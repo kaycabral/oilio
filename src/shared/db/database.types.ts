@@ -1621,6 +1621,9 @@ isOneToOne: false
                            },
 "update_org_role":
 { Args: { "p_description": string,"p_name": string,"p_org_id": string,"p_permissions": Json,"p_role_id": string }; Returns: undefined
+                           },
+"void_pos_sale":
+{ Args: { "p_client_ref": string,"p_org_id": string }; Returns: undefined
                            }
           }
           Enums: {
