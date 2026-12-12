@@ -63,6 +63,31 @@ export type SubscriptionTransition = {
   newSubscription?: Subscription
   charge?: { id: string; patch: TablesUpdate<'charges'> }
   newCharge?: Charge
+  expected?: { chargeUpdatedAt?: string; subscriptionUpdatedAt?: string }
+}
+
+export type TransitionOutcome = WriteOutcome | { readonly ok: false; readonly stale: true }
+
+/** @remarks Like `attemptWrite`, but tells a write refused because the charge or the subscription changed since it was read (`stale_write`), so the caller can decide again from fresh data. */
+export async function attemptTransition(t: SubscriptionTransition): Promise<TransitionOutcome> {
+  try {
+    await applySubscriptionTransition(t)
+    return { ok: true }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('stale_write'))
+      return { ok: false, stale: true }
+    return { ok: false, error: messageForCategory(classifyError(err)) }
+  }
+}
+
+const STALE_RETRIES = 3
+
+export async function retryWhileStale<T>(once: () => Promise<T | 'stale'>, gaveUp: T): Promise<T> {
+  for (let attempt = 0; attempt < STALE_RETRIES; attempt++) {
+    const result = await once()
+    if (result !== 'stale') return result
+  }
+  return gaveUp
 }
 
 /** @remarks
@@ -83,6 +108,8 @@ export async function applySubscriptionTransition(t: SubscriptionTransition): Pr
       p_charge_id: t.charge?.id,
       p_charge_patch: toJsonOrNull(t.charge?.patch),
       p_new_charge: toJsonOrNull(t.newCharge ? chargeToRow(t.newCharge) : undefined),
+      p_charge_expected_at: t.expected?.chargeUpdatedAt,
+      p_subscription_expected_at: t.expected?.subscriptionUpdatedAt,
     }),
   )
 }
