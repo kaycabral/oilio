@@ -16,6 +16,7 @@ import {
   AppShell as BaseAppShell,
   InstallApp,
   SidebarMenuButton,
+  TooltipProvider,
   useCommandShortcut,
   useSidebar,
 } from '@cbrl/design'
@@ -60,10 +61,12 @@ export function AppShell({
 
   if (checkoutMode && isPosPath(pathname)) {
     return (
-      <div className="bg-background text-foreground h-dvh overflow-hidden">
-        {switching ? <RouteSkeleton pathname={pathname} /> : children}
-        <SettingsModal />
-      </div>
+      <TooltipProvider>
+        <div className="bg-background text-foreground h-dvh overflow-hidden">
+          {switching ? <RouteSkeleton pathname={pathname} /> : children}
+          <SettingsModal />
+        </div>
+      </TooltipProvider>
     )
   }
 
