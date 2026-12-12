@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"fiscal_documents": {
                   Row: {
-                    "access_key": string | null,"authorized_at": string | null,"buyer_tax_id": string | null,"cancel_protocol": string | null,"cancel_reason": string | null,"cancel_xml": string | null,"cancelled_at": string | null,"contingency_rejected_at": string | null,"contingency_since": string | null,"created_at": string,"created_by": string | null,"danfe_html": string | null,"emission_type": number,"environment": string,"id": string,"model": number,"next_retry_at": string | null,"number": number,"order_id": string,"org_id": string,"original_access_key": string | null,"original_xml": string | null,"protocol": string | null,"retry_attempts": number,"series": number,"status": string,"status_code": number | null,"status_message": string | null,"total_cents": number | null,"unit_id": string,"updated_at": string,"xml": string | null
+                    "access_key": string | null,"attempt_started_at": string | null,"authorized_at": string | null,"buyer_tax_id": string | null,"cancel_protocol": string | null,"cancel_reason": string | null,"cancel_xml": string | null,"cancelled_at": string | null,"contingency_rejected_at": string | null,"contingency_since": string | null,"created_at": string,"created_by": string | null,"danfe_html": string | null,"emission_type": number,"environment": string,"id": string,"model": number,"next_retry_at": string | null,"number": number,"order_id": string,"org_id": string,"original_access_key": string | null,"original_xml": string | null,"protocol": string | null,"retry_attempts": number,"series": number,"status": string,"status_code": number | null,"status_message": string | null,"total_cents": number | null,"unit_id": string,"updated_at": string,"xml": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_key"?: string | null,"authorized_at"?: string | null,"buyer_tax_id"?: string | null,"cancel_protocol"?: string | null,"cancel_reason"?: string | null,"cancel_xml"?: string | null,"cancelled_at"?: string | null,"contingency_rejected_at"?: string | null,"contingency_since"?: string | null,"created_at"?: string,"created_by"?: string | null,"danfe_html"?: string | null,"emission_type"?: number,"environment": string,"id"?: string,"model"?: number,"next_retry_at"?: string | null,"number": number,"order_id": string,"org_id": string,"original_access_key"?: string | null,"original_xml"?: string | null,"protocol"?: string | null,"retry_attempts"?: number,"series": number,"status"?: string,"status_code"?: number | null,"status_message"?: string | null,"total_cents"?: number | null,"unit_id": string,"updated_at"?: string,"xml"?: string | null
+                    "access_key"?: string | null,"attempt_started_at"?: string | null,"authorized_at"?: string | null,"buyer_tax_id"?: string | null,"cancel_protocol"?: string | null,"cancel_reason"?: string | null,"cancel_xml"?: string | null,"cancelled_at"?: string | null,"contingency_rejected_at"?: string | null,"contingency_since"?: string | null,"created_at"?: string,"created_by"?: string | null,"danfe_html"?: string | null,"emission_type"?: number,"environment": string,"id"?: string,"model"?: number,"next_retry_at"?: string | null,"number": number,"order_id": string,"org_id": string,"original_access_key"?: string | null,"original_xml"?: string | null,"protocol"?: string | null,"retry_attempts"?: number,"series": number,"status"?: string,"status_code"?: number | null,"status_message"?: string | null,"total_cents"?: number | null,"unit_id": string,"updated_at"?: string,"xml"?: string | null
                   }
                   Update: {
-                    "access_key"?: string | null,"authorized_at"?: string | null,"buyer_tax_id"?: string | null,"cancel_protocol"?: string | null,"cancel_reason"?: string | null,"cancel_xml"?: string | null,"cancelled_at"?: string | null,"contingency_rejected_at"?: string | null,"contingency_since"?: string | null,"created_at"?: string,"created_by"?: string | null,"danfe_html"?: string | null,"emission_type"?: number,"environment"?: string,"id"?: string,"model"?: number,"next_retry_at"?: string | null,"number"?: number,"order_id"?: string,"org_id"?: string,"original_access_key"?: string | null,"original_xml"?: string | null,"protocol"?: string | null,"retry_attempts"?: number,"series"?: number,"status"?: string,"status_code"?: number | null,"status_message"?: string | null,"total_cents"?: number | null,"unit_id"?: string,"updated_at"?: string,"xml"?: string | null
+                    "access_key"?: string | null,"attempt_started_at"?: string | null,"authorized_at"?: string | null,"buyer_tax_id"?: string | null,"cancel_protocol"?: string | null,"cancel_reason"?: string | null,"cancel_xml"?: string | null,"cancelled_at"?: string | null,"contingency_rejected_at"?: string | null,"contingency_since"?: string | null,"created_at"?: string,"created_by"?: string | null,"danfe_html"?: string | null,"emission_type"?: number,"environment"?: string,"id"?: string,"model"?: number,"next_retry_at"?: string | null,"number"?: number,"order_id"?: string,"org_id"?: string,"original_access_key"?: string | null,"original_xml"?: string | null,"protocol"?: string | null,"retry_attempts"?: number,"series"?: number,"status"?: string,"status_code"?: number | null,"status_message"?: string | null,"total_cents"?: number | null,"unit_id"?: string,"updated_at"?: string,"xml"?: string | null
                   }
                   Relationships: [
                     {
@@ -1093,14 +1093,14 @@ isOneToOne: false
                   ]
                 },"stripe_webhook_events": {
                   Row: {
-                    "event_id": string,"processed_at": string
+                    "done_at": string | null,"event_id": string,"processed_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "event_id": string,"processed_at"?: string
+                    "done_at"?: string | null,"event_id": string,"processed_at"?: string
                   }
                   Update: {
-                    "event_id"?: string,"processed_at"?: string
+                    "done_at"?: string | null,"event_id"?: string,"processed_at"?: string
                   }
                   Relationships: [
                     
@@ -1621,6 +1621,9 @@ isOneToOne: false
                            },
 "update_org_role":
 { Args: { "p_description": string,"p_name": string,"p_org_id": string,"p_permissions": Json,"p_role_id": string }; Returns: undefined
+                           },
+"void_pos_sale":
+{ Args: { "p_client_ref": string,"p_org_id": string }; Returns: undefined
                            }
           }
           Enums: {

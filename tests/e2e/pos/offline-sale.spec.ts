@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures'
 import { adminDb } from '../helpers/admin-db'
-import { seedProduct } from '../helpers/session'
+import { readCatalogItem, seedProduct } from '../helpers/session'
 
 const WATER_EAN = '7891000002001'
 
@@ -82,5 +82,77 @@ test.describe('checkout without internet', () => {
       )
       .toBeNull()
     expect(await recorded()).toHaveLength(1)
+  })
+
+  test('undoes a sale kept offline, and also when it had reached the server', async ({
+    authedPage: page,
+    org,
+  }) => {
+    const unitId = org.unitIds[0]!
+    const key = `oilio:pos:offline-sales:${unitId}`
+    const water = await seedProduct(org.orgId, {
+      name: 'Água Mineral 500ml',
+      priceCents: 300,
+      stock: 20,
+      unitId,
+      gtin14: `0${WATER_EAN}`,
+    })
+    const scan = page.getByRole('combobox', { name: 'Código de barras ou nome do produto' })
+    const sell = async () => {
+      await scan.fill(`2*${WATER_EAN}`)
+      await scan.press('Enter')
+      await page.keyboard.press('F2')
+      await scan.press('Enter')
+    }
+
+    await page.goto('/pos')
+    await expect(scan).toBeVisible()
+    await page.context().setOffline(true)
+    await sell()
+    await expect(page.getByRole('heading', { name: 'Venda guardada' })).toBeVisible()
+    await page.getByRole('button', { name: 'Desfazer venda' }).click()
+    await page.getByRole('button', { name: 'Confirmar: desfazer venda' }).click()
+    await expect(page.getByText('Venda desfeita')).toBeVisible()
+    await page.context().setOffline(false)
+    await expect.poll(() => page.evaluate((k) => window.localStorage.getItem(k), key)).toBeNull()
+
+    const orders = async () => {
+      const { data } = await adminDb()
+        .from('orders')
+        .select('status, client_ref')
+        .eq('org_id', org.orgId)
+      return data ?? []
+    }
+    expect(await orders()).toEqual([])
+
+    await sell()
+    await expect(page.getByRole('heading', { name: 'Venda concluída' })).toBeVisible()
+    const [recorded] = await orders()
+    expect(recorded?.status).toBe('closed')
+    const stockOf = () => readCatalogItem(org.orgId, water)
+    expect(await stockOf()).toMatchObject({ unitStock: { [unitId]: 18 } })
+
+    await page.evaluate(
+      ({ k, ref }) =>
+        window.localStorage.setItem(
+          k,
+          JSON.stringify([
+            {
+              clientRef: ref,
+              lines: [{ productId: 'x', quantity: 2, displayedPriceCents: 300 }],
+              paymentMethod: 'pix',
+              soldAt: new Date().toISOString(),
+              totalCents: 600,
+              rejection: null,
+              voided: true,
+            },
+          ]),
+        ),
+      { k: key, ref: recorded?.client_ref ?? '' },
+    )
+    await page.reload()
+    await expect.poll(() => page.evaluate((k) => window.localStorage.getItem(k), key)).toBeNull()
+    expect(await orders()).toEqual([{ status: 'cancelled', client_ref: recorded?.client_ref }])
+    expect(await stockOf()).toMatchObject({ unitStock: { [unitId]: 20 } })
   })
 })

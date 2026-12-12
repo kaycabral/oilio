@@ -18,7 +18,10 @@ Toda tela do Oilio é renderizada no servidor e toda escrita é server action: s
 5. **Nada é descartado em silêncio**: venda recusada fica na fila com o motivo, com "Tentar de novo" e "Descartar" (com confirmação).
 6. **Kill switch**: `NEXT_PUBLIC_OFFLINE=off` faz o app desregistrar o service worker e apagar os caches `oilio-*` no próximo acesso.
 7. **Logout** apaga o cache de páginas. A fila de vendas fica (sem dado pessoal), para não perder venda.
-8. **NFC-e**: a venda offline é registrada ao reconectar e a nota sai pelo fluxo normal, com a contingência de servidor (SEFAZ fora) quando preciso. Contingência offline no aparelho exigiria o certificado A1 no navegador: rejeitada.
+8. **Desfazer venda guardada**: some da tela na hora, mas fica na fila como "desfazer pendente" até o servidor confirmar (`void_pos_sale`). Se o servidor nunca viu a venda, nada a fazer; se viu (resposta perdida no envio), ela é desfeita pelo mesmo motor do desfazer normal (`private.undo_closed_order`: estoque, caixa, comissões e assinatura numa transação) e cancelada. O `clientRef`, que só o aparelho que vendeu conhece, é a prova de autoria: não exige gerente nem janela de 5 minutos.
+9. **Nenhuma venda é desfeita com nota viva** (pendente, em contingência ou autorizada), nem no caixa nem no desfazer do gerente: `invoice_issued`. A nota é cancelada antes, pelo fluxo fiscal. Como `nfce_reserve` e o desfazer travam a mesma venda (`FOR UPDATE`), a ordem é sempre uma ou outra, nunca as duas.
+10. **Venda offline grava o que aconteceu no balcão**: produto desativado entra e o preço é o cobrado (`soldOffline`), em vez de o menor entre exibido e atual.
+11. **NFC-e**: a venda offline é registrada ao reconectar e a nota sai pelo fluxo normal, com a contingência de servidor (SEFAZ fora) quando preciso. Contingência offline no aparelho exigiria o certificado A1 no navegador: rejeitada.
 
 ## Alternativas
 

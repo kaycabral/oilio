@@ -209,6 +209,7 @@ const MESSAGES: Record<string, string> = {
   no_products: 'A NFC-e lista produtos; esta comanda não tem nenhum.',
   product_without_ncm: 'Há produto sem NCM. Preencha o NCM no cadastro do produto.',
   already_issued: 'Esta comanda já tem NFC-e autorizada ou emitida em contingência.',
+  issue_in_progress: 'A nota desta venda já está sendo emitida. Aguarde alguns segundos.',
   buyer_required: 'Acima do limite da unidade, informe o CPF ou CNPJ do comprador.',
   csc_required: 'Para a contingência offline, cadastre o CSC da unidade.',
   document_not_in_contingency: 'Esta nota não está em contingência.',
