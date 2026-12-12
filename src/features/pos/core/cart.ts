@@ -303,6 +303,8 @@ export function restoreCart(raw: string | null, products: readonly PosProduct[])
   return { lines, lastProductId: lines.at(-1)?.productId ?? null }
 }
 
+const CATALOG_NOT_READY = 'O catálogo ainda está carregando. Bipe de novo em instantes.'
+
 export type ScanStep =
   | { readonly kind: 'add'; readonly product: PosProduct; readonly quantity: number }
   | { readonly kind: 'finish' }
@@ -312,7 +314,9 @@ export type ScanStep =
 /**
  * @remarks What Enter on the scan field does: add the read product (or the
  * highlighted search result), explain a miss, or — on an empty field, like the
- * supermarket "subtotal" key — finish the sale once a payment is chosen.
+ * supermarket "subtotal" key — finish the sale once a payment is chosen. While
+ * the catalog is still loading, an unknown code is not a miss: the code stays in
+ * the field to be read again.
  */
 export function nextScanStep(input: {
   readonly resolution: ScanResolution | null
@@ -321,6 +325,7 @@ export function nextScanStep(input: {
   readonly hasLines: boolean
   readonly hasMethod: boolean
   readonly ready: boolean
+  readonly catalogReady: boolean
 }): ScanStep {
   const { resolution } = input
   if (resolution === null) {
@@ -329,6 +334,10 @@ export function nextScanStep(input: {
       return { kind: 'error', text: 'Escolha a forma de pagamento (F1–F4)', clear: false }
     }
     return { kind: 'none' }
+  }
+  if (!input.catalogReady && (resolution.kind === 'miss' || resolution.kind === 'search')) {
+    const picked = input.results[input.highlight] ?? input.results[0]
+    if (!picked) return { kind: 'error', text: CATALOG_NOT_READY, clear: false }
   }
   switch (resolution.kind) {
     case 'hit':

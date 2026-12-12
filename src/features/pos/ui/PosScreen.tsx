@@ -5,16 +5,13 @@ import type { ScaleLabelLayout } from '@/domain/utils/scale-label'
 import { completePosSale, type PosSaleResult } from '@/features/pos/adapters/pos.actions'
 import {
   addToCart,
-  cartSnapshot,
   cartTotals,
   EMPTY_CART,
   nextScanStep,
   removeLine,
   resolveScan,
-  restoreCart,
   searchProducts,
   setLineQuantity,
-  type Cart,
   type PosProduct,
 } from '@/features/pos/core/cart'
 import { newOfflineSale } from '@/features/pos/core/offline-sales'
@@ -43,6 +40,7 @@ import { PosHeader } from './PosHeader'
 import { cashCovers, PosPayment, receivedCentsOf } from './PosPayment'
 import { PosSearchResults } from './PosSearchResults'
 import { useCheckoutShortcuts } from './use-checkout-shortcuts'
+import { useKeptCart } from './use-kept-cart'
 import { useOfflineSales } from './use-offline-sales'
 import { usePosCatalog } from './use-pos-catalog'
 import { usePosPreferences } from './use-pos-preferences'
@@ -62,36 +60,6 @@ const METHOD_LABEL: Record<PaymentMethod, string> = {
   pix: 'PIX',
   debit_card: 'Débito',
   credit_card: 'Crédito',
-}
-
-function cartKey(unitId: string): string {
-  return `oilio:pos-cart:${unitId}`
-}
-
-function useKeptCart(unitId: string, products: readonly PosProduct[]) {
-  const [cart, setCart] = useState<Cart>(EMPTY_CART)
-  const restored = useRef(false)
-
-  useEffect(() => {
-    try {
-      setCart(restoreCart(window.localStorage.getItem(cartKey(unitId)), products))
-    } catch {
-      setCart(EMPTY_CART)
-    }
-    restored.current = true
-  }, [unitId, products])
-
-  useEffect(() => {
-    if (!restored.current) return
-    try {
-      if (cart.lines.length === 0) window.localStorage.removeItem(cartKey(unitId))
-      else window.localStorage.setItem(cartKey(unitId), cartSnapshot(cart))
-    } catch {
-      return
-    }
-  }, [cart, unitId])
-
-  return [cart, setCart] as const
 }
 
 /**
@@ -185,6 +153,7 @@ export function PosScreen({
       hasLines: totals.lineCount > 0,
       hasMethod: method !== null,
       ready,
+      catalogReady: catalog.status === 'ready',
     })
     if (step.kind === 'add') add(step.product, step.quantity)
     else if (step.kind === 'finish') finish()

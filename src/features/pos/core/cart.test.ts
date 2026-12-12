@@ -248,7 +248,50 @@ describe('restoreCart', () => {
 })
 
 describe('nextScanStep', () => {
-  const base = { results: [], highlight: 0, hasLines: false, hasMethod: false, ready: false }
+  const base = {
+    results: [],
+    highlight: 0,
+    hasLines: false,
+    hasMethod: false,
+    ready: false,
+    catalogReady: true,
+  }
+
+  it('keeps an unknown code while the catalog is still loading, instead of a miss', () => {
+    expect(
+      nextScanStep({
+        ...base,
+        catalogReady: false,
+        resolution: { kind: 'miss', code: '7891000001004' },
+      }),
+    ).toEqual({
+      kind: 'error',
+      text: 'O catálogo ainda está carregando. Bipe de novo em instantes.',
+      clear: false,
+    })
+    expect(
+      nextScanStep({
+        ...base,
+        catalogReady: false,
+        resolution: { kind: 'search', term: 'pao', quantity: 1 },
+      }),
+    ).toEqual({
+      kind: 'error',
+      text: 'O catálogo ainda está carregando. Bipe de novo em instantes.',
+      clear: false,
+    })
+  })
+
+  it('still adds a product already known while the catalog refreshes', () => {
+    expect(
+      nextScanStep({
+        ...base,
+        catalogReady: false,
+        resolution: { kind: 'search', term: 'leite', quantity: 1 },
+        results: [MILK],
+      }),
+    ).toEqual({ kind: 'add', product: MILK, quantity: 1 })
+  })
 
   it('finishes on an empty Enter once the sale is ready', () => {
     expect(nextScanStep({ ...base, resolution: null, ready: true })).toEqual({ kind: 'finish' })
