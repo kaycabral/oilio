@@ -42,7 +42,7 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
         </>
       )
     }
-    if (canFormalize) return <FormalizeFlow unitId={unit.id} />
+    if (canFormalize) return <FormalizeFlow unitId={unit.id} unitAddress={unit.address} />
     return null
   }
 

@@ -72,4 +72,53 @@ describe('normalizeCompanyLookup', () => {
     expect(result.profile.shareCapital).toBe(50000)
     expect(result.tradeName).toBeNull()
   })
+
+  it('maps the Receita address, joining the street kind and dropping S/N', () => {
+    const raw = decode({
+      cep: '69005070',
+      uf: 'am',
+      municipio: 'MANAUS',
+      bairro: 'CENTRO',
+      descricao_tipo_de_logradouro: 'RUA',
+      logradouro: 'DOS ANDRADAS',
+      numero: 'S/N',
+      complemento: '',
+    })
+    expect(normalizeCompanyLookup(raw, '40148980000199').address).toEqual({
+      postalCode: '69005070',
+      state: 'AM',
+      city: 'MANAUS',
+      neighborhood: 'CENTRO',
+      street: 'RUA DOS ANDRADAS',
+      number: null,
+      complement: null,
+    })
+  })
+
+  it('keeps a street that already carries its kind and pads a numeric CEP', () => {
+    const raw = decode({
+      cep: 1310100,
+      uf: 'SP',
+      municipio: 'SAO PAULO',
+      descricao_tipo_de_logradouro: 'AVENIDA',
+      logradouro: 'AVENIDA PAULISTA',
+      numero: 1000,
+      complemento: 'SALA 1',
+    })
+    expect(normalizeCompanyLookup(raw, '40148980000199').address).toMatchObject({
+      postalCode: '01310100',
+      street: 'AVENIDA PAULISTA',
+      number: '1000',
+      complement: 'SALA 1',
+      neighborhood: '',
+    })
+  })
+
+  it('has no address without state or city', () => {
+    expect(normalizeCompanyLookup(decode({ municipio: 'MANAUS' }), '1').address).toBeNull()
+    expect(normalizeCompanyLookup(decode({ uf: 'AM' }), '1').address).toBeNull()
+    expect(
+      normalizeCompanyLookup(decode({ uf: 'AM', municipio: 'MANAUS' }), '1').address,
+    ).toMatchObject({ postalCode: '', street: '' })
+  })
 })
