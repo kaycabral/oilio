@@ -5,7 +5,7 @@ vi.mock('@/shared/auth/session', () => ({ getSessionUser: mocks.getSessionUser }
 
 import { GET } from './route'
 
-const fetchMock = vi.fn()
+const fetchMock = vi.fn<typeof fetch>()
 
 function call() {
   return GET(new Request('https://oilio.test/api/tax-id/[taxId]/11222333000181'), {
@@ -33,5 +33,13 @@ describe('GET /api/tax-id/[taxId]', () => {
     const res = await call()
     expect(res.status).toBe(404)
     expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('sends a User-Agent, without which BrasilAPI answers 403', async () => {
+    mocks.getSessionUser.mockResolvedValue({ uid: 'u1' })
+    fetchMock.mockResolvedValue(new Response(null, { status: 404 }))
+    await call()
+    const init = fetchMock.mock.calls[0]?.[1]
+    expect(new Headers(init?.headers).get('user-agent')).toBeTruthy()
   })
 })

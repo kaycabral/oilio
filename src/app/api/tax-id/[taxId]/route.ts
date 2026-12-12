@@ -17,6 +17,7 @@ async function getHandler(_req: Request, { params }: { params: Promise<{ taxId: 
   }
 
   const res = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${taxId}`, {
+    headers: { 'user-agent': 'oilio' },
     next: { revalidate: 86400 },
   })
   if (res.status === 404) {
