@@ -7,11 +7,29 @@ import { requireEnv } from '@cbrl/env'
 import { logger, withRequestContext } from '@cbrl/log'
 import { NextResponse } from 'next/server'
 
+const ABANDONED_AFTER_MS = 5 * 60_000
+
+/** @remarks Claims the event. One claimed but never finished (the process died mid-way) is claimed again after five minutes, so Stripe's retry is applied instead of dropped as a duplicate. */
 async function reserveEvent(db: OilioClient, eventId: string): Promise<boolean> {
   const { error } = await db.from('stripe_webhook_events').insert({ event_id: eventId })
   if (!error) return true
-  if (isUniqueViolation(error)) return false
-  throw error
+  if (!isUniqueViolation(error)) throw error
+  const { data, error: retakeError } = await db
+    .from('stripe_webhook_events')
+    .update({ processed_at: new Date().toISOString() })
+    .eq('event_id', eventId)
+    .is('done_at', null)
+    .lt('processed_at', new Date(Date.now() - ABANDONED_AFTER_MS).toISOString())
+    .select('event_id')
+  if (retakeError) throw retakeError
+  return data.length > 0
+}
+
+async function finishEvent(db: OilioClient, eventId: string): Promise<void> {
+  await db
+    .from('stripe_webhook_events')
+    .update({ done_at: new Date().toISOString() })
+    .eq('event_id', eventId)
 }
 
 async function releaseEvent(db: OilioClient, eventId: string): Promise<void> {
@@ -54,6 +72,7 @@ async function postHandler(request: Request): Promise<Response> {
     return NextResponse.json({ error: 'Webhook handler failed' }, { status: 500 })
   }
 
+  await finishEvent(db, event.id)
   return NextResponse.json({ received: true })
 }
 

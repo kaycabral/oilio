@@ -44,6 +44,7 @@ async function loadAppointmentById(
 /** @remarks Persists the new state of the customer's own appointment (status, times, tracking). */
 async function saveOwnAppointment(
   next: Appointment,
+  expectedStatus: Appointment['status'],
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { start_at, end_at, status, tracking, updated_at } = appointmentToRow(next, '')
   try {
@@ -54,9 +55,12 @@ async function saveOwnAppointment(
         .update({ start_at, end_at, status, tracking, updated_at })
         .eq('org_id', next.orgId)
         .eq('id', next.id)
+        .eq('status', expectedStatus)
         .select('id'),
     )
-    if (rows.length === 0) return { ok: false, error: 'Agendamento não encontrado.' }
+    if (rows.length === 0) {
+      return { ok: false, error: 'Este agendamento acabou de mudar. Atualize a página.' }
+    }
     return { ok: true }
   } catch (err) {
     return { ok: false, error: messageForCategory(classifyError(err)) }
@@ -116,14 +120,17 @@ export async function cancelOwnAppointment(input: {
   const cancelledBy: AppointmentActorRole = 'customer'
   const cancelledNoticeMinutes = computeNoticeMinutes(appointment.startAt, now)
 
-  const cancelled = await saveOwnAppointment({
-    ...appointment,
-    status: 'cancelled',
-    cancelledAt: now,
-    cancelledBy,
-    cancelledNoticeMinutes,
-    updatedAt: now,
-  })
+  const cancelled = await saveOwnAppointment(
+    {
+      ...appointment,
+      status: 'cancelled',
+      cancelledAt: now,
+      cancelledBy,
+      cancelledNoticeMinutes,
+      updatedAt: now,
+    },
+    appointment.status,
+  )
   if (!cancelled.ok) return { ok: false, error: cancelled.error }
 
   return { ok: true }
@@ -255,15 +262,18 @@ export async function rescheduleOwnAppointment(input: {
 
   const now = new Date().toISOString()
   const rescheduledBy: AppointmentActorRole = 'customer'
-  const moved = await saveOwnAppointment({
-    ...appointment,
-    startAt: newStartAt,
-    endAt: newEndAt,
-    rescheduledAt: now,
-    rescheduledBy,
-    rescheduledNoticeMinutes: computeNoticeMinutes(appointment.startAt, now),
-    updatedAt: now,
-  })
+  const moved = await saveOwnAppointment(
+    {
+      ...appointment,
+      startAt: newStartAt,
+      endAt: newEndAt,
+      rescheduledAt: now,
+      rescheduledBy,
+      rescheduledNoticeMinutes: computeNoticeMinutes(appointment.startAt, now),
+      updatedAt: now,
+    },
+    appointment.status,
+  )
   if (!moved.ok) return { ok: false, error: moved.error }
 
   track('appointment_rescheduled_self_service', {

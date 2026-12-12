@@ -130,7 +130,7 @@ export const DOUBLE_BOOK_MESSAGE =
 export async function writeAppointment(
   next: Appointment,
   memberId: string,
-  context: { actorUid: string; via: string },
+  context: { actorUid: string; via: string; expectedStatus: Appointment['status'] },
 ): Promise<{ ok: true } | { ok: false; error: string; conflicts?: string[] }> {
   const db = await sessionDb()
   const { data, error } = await db
@@ -138,6 +138,7 @@ export async function writeAppointment(
     .update(appointmentToRow(next, memberId))
     .eq('org_id', next.orgId)
     .eq('id', next.id)
+    .eq('status', context.expectedStatus)
     .select('id')
   if (error) {
     if (isSlotTaken(error)) {
@@ -146,7 +147,9 @@ export async function writeAppointment(
     }
     return { ok: false, error: messageForCategory(classifyError(error)) }
   }
-  if (data.length === 0) return { ok: false, error: 'Agendamento não encontrado' }
+  if (data.length === 0) {
+    return { ok: false, error: 'O agendamento mudou em outro aparelho. Atualize a agenda.' }
+  }
   return { ok: true }
 }
 
@@ -242,6 +245,7 @@ export async function persistAppointmentUpdate(args: {
   const written = await writeAppointment(next, userIds.ids.memberId, {
     actorUid,
     via: 'internal_panel',
+    expectedStatus: previous.status,
   })
   if (!written.ok) return written
 

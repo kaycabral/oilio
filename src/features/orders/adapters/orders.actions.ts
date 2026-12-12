@@ -107,7 +107,11 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
     updatedAt: now,
   }
   const createError = await insertOrder(order)
-  if (createError) return { ok: false, error: createError }
+  if (createError) {
+    const openedMeanwhile = await findOpenOrderIdForAppointment(orgId, appointmentId)
+    if (openedMeanwhile) return { ok: true, orderId: openedMeanwhile }
+    return { ok: false, error: createError }
+  }
 
   if (autosetSubscriptionId) {
     track('order_item_coverage_autoset', {

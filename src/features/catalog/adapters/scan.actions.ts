@@ -5,6 +5,7 @@ import { insertCatalogItem, toCatalogItem } from '@/features/catalog/adapters/ca
 import { parseScanInput, placeholderName, type ScanResult } from '@/features/catalog/core/scan'
 import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { sessionDb } from '@/shared/db/client'
+import type { TablesUpdate } from '@/shared/db/database.types'
 import { newId } from '@/shared/db/new-id'
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
@@ -46,31 +47,18 @@ export async function scanProductAction(
     if (activeUnitId === null) {
       return fail('Cadastre ao menos uma unidade antes de escanear produtos.')
     }
-    const existing = must(
-      await db
-        .from('catalog_items')
-        .select('id, name, unit_stock')
-        .eq('org_id', orgId)
-        .eq('unit_id', activeUnitId)
-        .eq('kind', 'product')
-        .eq('gtin14', gtin14)
-        .limit(1),
-    )[0]
+    const counted = await countIn(db, {
+      orgId,
+      unitId: activeUnitId,
+      gtin14,
+      quantity,
+      priceCents,
+    })
+    if (counted === 'busy') return fail(STOCK_BUSY)
 
-    if (existing !== undefined) {
-      const unitStock = UnitStock.parse(existing.unit_stock)
-      const stock = (unitStock[activeUnitId] ?? 0) + quantity
-      must(
-        await db
-          .from('catalog_items')
-          .update({
-            unit_stock: withStockAt(unitStock, activeUnitId, stock),
-            ...(priceCents === null ? {} : { price_cents: priceCents, active: true }),
-            updated_at: new Date().toISOString(),
-          })
-          .eq('org_id', orgId)
-          .eq('id', existing.id),
-      )
+    if (counted !== 'missing') {
+      const existing = counted
+      const stock = counted.stock
       revalidatePath('/catalog')
       return {
         ok: true,
@@ -159,6 +147,67 @@ export async function scannedNamesAction(
   }
 }
 
+const STOCK_WRITE_ATTEMPTS = 3
+const STOCK_BUSY = 'O estoque deste item mudou ao mesmo tempo. Tente de novo.'
+
+type Db = Awaited<ReturnType<typeof sessionDb>>
+
+async function readScanned(db: Db, orgId: string, unitId: string, gtin14: string) {
+  return must(
+    await db
+      .from('catalog_items')
+      .select('id, name, unit_stock, updated_at')
+      .eq('org_id', orgId)
+      .eq('unit_id', unitId)
+      .eq('kind', 'product')
+      .eq('gtin14', gtin14)
+      .limit(1),
+  )[0]
+}
+
+/** @remarks Writes only over the version just read, so a sale closing or another scanner counting at the same time is never overwritten; the caller reads again and retries. */
+async function writeIfUnchanged(
+  db: Db,
+  orgId: string,
+  item: { id: string; updated_at: string },
+  patch: TablesUpdate<'catalog_items'>,
+): Promise<boolean> {
+  const rows = must(
+    await db
+      .from('catalog_items')
+      .update({ ...patch, updated_at: new Date().toISOString() })
+      .eq('org_id', orgId)
+      .eq('id', item.id)
+      .eq('updated_at', item.updated_at)
+      .select('id'),
+  )
+  return rows.length > 0
+}
+
+async function countIn(
+  db: Db,
+  input: {
+    orgId: string
+    unitId: string
+    gtin14: string
+    quantity: number
+    priceCents: number | null
+  },
+): Promise<{ name: string; stock: number } | 'missing' | 'busy'> {
+  for (let attempt = 0; attempt < STOCK_WRITE_ATTEMPTS; attempt++) {
+    const item = await readScanned(db, input.orgId, input.unitId, input.gtin14)
+    if (item === undefined) return 'missing'
+    const unitStock = UnitStock.parse(item.unit_stock)
+    const stock = (unitStock[input.unitId] ?? 0) + input.quantity
+    const written = await writeIfUnchanged(db, input.orgId, item, {
+      unit_stock: withStockAt(unitStock, input.unitId, stock),
+      ...(input.priceCents === null ? {} : { price_cents: input.priceCents, active: true }),
+    })
+    if (written) return { name: item.name, stock }
+  }
+  return 'busy'
+}
+
 export type ScanRowResult =
   | { readonly ok: true; readonly gtin14: string; readonly name: string; readonly stock: number }
   | { readonly ok: false; readonly error: string }
@@ -176,31 +225,20 @@ async function updateScannedItem(
     const db = await sessionDb()
     const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
     if (activeUnitId === null) return { ok: false, error: 'Item não encontrado' }
-    const item = must(
-      await db
-        .from('catalog_items')
-        .select('id, name, unit_stock')
-        .eq('org_id', orgId)
-        .eq('unit_id', activeUnitId)
-        .eq('kind', 'product')
-        .eq('gtin14', gtin14)
-        .limit(1),
-    )[0]
-    if (item === undefined) return { ok: false, error: 'Item não encontrado' }
-    const unitStock = UnitStock.parse(item.unit_stock)
-    const next = change({ name: item.name, stock: unitStock[activeUnitId] ?? 0 })
-    if (typeof next === 'string') return { ok: false, error: next }
-    must(
-      await db
-        .from('catalog_items')
-        .update({
-          name: next.name,
-          unit_stock: withStockAt(unitStock, activeUnitId, next.stock),
-          updated_at: new Date().toISOString(),
-        })
-        .eq('org_id', orgId)
-        .eq('id', item.id),
-    )
+    let next: { name: string; stock: number } | null = null
+    for (let attempt = 0; attempt < STOCK_WRITE_ATTEMPTS && next === null; attempt++) {
+      const item = await readScanned(db, orgId, activeUnitId, gtin14)
+      if (item === undefined) return { ok: false, error: 'Item não encontrado' }
+      const unitStock = UnitStock.parse(item.unit_stock)
+      const wanted = change({ name: item.name, stock: unitStock[activeUnitId] ?? 0 })
+      if (typeof wanted === 'string') return { ok: false, error: wanted }
+      const written = await writeIfUnchanged(db, orgId, item, {
+        name: wanted.name,
+        unit_stock: withStockAt(unitStock, activeUnitId, wanted.stock),
+      })
+      if (written) next = wanted
+    }
+    if (next === null) return { ok: false, error: STOCK_BUSY }
     revalidatePath('/catalog')
     return { ok: true, gtin14, ...next }
   } catch (err) {

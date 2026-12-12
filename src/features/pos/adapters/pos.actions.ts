@@ -44,18 +44,31 @@ export type PosVoidResult =
 const UNIQUE_VIOLATION = '23505'
 const SALE_IN_FLIGHT = 'Venda ainda sendo enviada'
 
-type KnownSale = { id: string; status: string; total_cents: number; payment_method: string | null }
+type KnownSale = {
+  id: string
+  status: string
+  total_cents: number
+  payment_method: string | null
+  created_at: string
+}
+
+const STALLED_AFTER_MS = 2 * 60_000
 
 async function saleByClientRef(orgId: string, clientRef: string): Promise<KnownSale | null> {
   const db = await sessionDb()
   const { data } = await db
     .from('orders')
-    .select('id, status, total_cents, payment_method')
+    .select('id, status, total_cents, payment_method, created_at')
     .eq('org_id', orgId)
     .eq('client_ref', clientRef)
     .neq('status', 'cancelled')
     .maybeSingle()
   return data
+}
+
+/** @remarks An attempt that opened the sale but never closed it (the server stopped half-way) is cancelled, so the device's next send records it again instead of waiting forever. */
+function isStalled(sale: KnownSale): boolean {
+  return sale.status === 'open' && Date.now() - Date.parse(sale.created_at) > STALLED_AFTER_MS
 }
 
 function alreadyRecorded(sale: KnownSale, fallback: PaymentMethod): PosSaleResult {
@@ -124,7 +137,8 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
   const orgId = access.ctx.membership.orgId
   if (clientRef !== undefined) {
     const known = await saleByClientRef(orgId, clientRef)
-    if (known) return alreadyRecorded(known, paymentMethod)
+    if (known && !isStalled(known)) return alreadyRecorded(known, paymentMethod)
+    if (known) await cancelOpenOrder(orgId, known.id)
   }
   const saved = await saveOrder({
     orderId: null,
