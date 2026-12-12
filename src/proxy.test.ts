@@ -170,8 +170,6 @@ describe('proxy — public page 404', () => {
 })
 
 describe('proxy — signed-in landing visit', () => {
-  const CLEARED = { name: STALE.name, value: '', options: { path: '/', maxAge: 0 } }
-
   it('sends a signed-in visit to / straight to /start', async () => {
     fakeSupabaseAuth.keepsSession(CLAIMS)
     const res = await proxy(pageRequest('/'))
@@ -185,10 +183,35 @@ describe('proxy — signed-in landing visit', () => {
     expect(res.headers.get('set-cookie')).toContain(`${REFRESHED.name}=${REFRESHED.value}`)
   })
 
-  it('shows the landing when the refresh cleared the session', async () => {
-    fakeSupabaseAuth.refreshesSession(CLAIMS, [CLEARED], {})
+  it('shows the landing and drops a session cookie that does not verify', async () => {
     const res = await proxy(pageRequest('/'))
     expect(res.headers.get('x-middleware-next')).toBe('1')
+    expect(res.cookies.get(STALE.name)?.value).toBe('')
+  })
+
+  it('shows the pricing to a stale cookie, chunked or not, and keeps the PKCE verifier', async () => {
+    const res = await proxy(
+      new NextRequest(new URL('/pricing', ORIGIN), {
+        headers: {
+          cookie: [
+            'sb-oilio-auth-token.0=stale',
+            'sb-oilio-auth-token.1=stale',
+            'sb-oilio-auth-token-code-verifier=pkce',
+          ].join('; '),
+        },
+      }),
+    )
+    expect(res.headers.get('location')).toBeNull()
+    expect(res.cookies.get('sb-oilio-auth-token.0')?.value).toBe('')
+    expect(res.cookies.get('sb-oilio-auth-token.1')?.value).toBe('')
+    expect(res.cookies.get('sb-oilio-auth-token-code-verifier')).toBeUndefined()
+  })
+
+  it('keeps the cookie when the refresh failed: it may still be a good session', async () => {
+    fakeSupabaseAuth.isUnreachable(new AuthRetryableFetchError('fetch failed', 0))
+    const res = await proxy(pageRequest('/'))
+    expect(res.headers.get('x-middleware-next')).toBe('1')
+    expect(res.cookies.get(STALE.name)).toBeUndefined()
   })
 
   it('shows the landing to a visitor without a session cookie', async () => {
