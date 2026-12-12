@@ -60,7 +60,7 @@ async function transition(
   const written = await writeAppointment(
     { ...existing, ...changes, updatedAt: new Date().toISOString() },
     memberId,
-    { actorUid, via: 'internal_panel' },
+    { actorUid, via: 'internal_panel', expectedStatus: existing.status },
   )
   if (!written.ok) return written
   revalidatePath('/agenda')

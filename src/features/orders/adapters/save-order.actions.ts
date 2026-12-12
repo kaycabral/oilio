@@ -32,6 +32,7 @@ import {
   genItemId,
   insertOrder,
   loadOpenOrder,
+  ORDER_CHANGED,
   patchOpenOrder,
   resolveAssignedCustomerId,
   resolveItemCoverageSubscription,
@@ -395,12 +396,35 @@ export async function saveOrder(input: SaveOrderInput): Promise<SaveOrderResult>
   if (isFail(resolved)) return { ok: false, error: resolved.error }
   const { ctx, data } = resolved
 
+  let attemptInput = data
+  for (let attempt = 1; ; attempt++) {
+    const result = await writeOrder(ctx, attemptInput)
+    if (!('changed' in result)) return result
+    attemptInput = keepResolvedCustomer(attemptInput, result.customerId)
+    if (attempt >= MAX_WRITE_ATTEMPTS) {
+      return { ok: false, error: 'Esta venda foi alterada em outro aparelho. Tente de novo.' }
+    }
+  }
+}
+
+const MAX_WRITE_ATTEMPTS = 3
+
+type Changed = { readonly changed: true; readonly customerId: string | null }
+
+function keepResolvedCustomer(input: SaveOrderInput, customerId: string | null): SaveOrderInput {
+  if (input.customer?.mode !== 'new' || customerId === null) return input
+  return { ...input, customer: { mode: 'existing', customerId } }
+}
+
+/** @remarks The dialog sends changes by item id, so a sale another device changed meanwhile is rebuilt from its current version and the change applied again; nothing is overwritten. */
+async function writeOrder(ctx: Ctx, data: SaveOrderInput): Promise<SaveOrderResult | Changed> {
   const built = await buildOrder(ctx, data)
   if (isFail(built)) return { ok: false, error: built.error }
   const { order, before, coverage } = built
 
   const writeError = data.orderId
     ? await patchOpenOrder(ctx.orgId, order.id, {
+        expectedUpdatedAt: before.updatedAt,
         items: order.items,
         discountCents: order.discountCents,
         discountPercent: order.discountPercent ?? null,
@@ -410,6 +434,7 @@ export async function saveOrder(input: SaveOrderInput): Promise<SaveOrderResult>
         updatedAt: order.updatedAt,
       })
     : await insertOrder(order)
+  if (writeError === ORDER_CHANGED) return { changed: true, customerId: order.customerId }
   if (writeError) return { ok: false, error: writeError }
 
   trackCoverage(ctx, before, coverage, data)

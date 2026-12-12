@@ -255,7 +255,10 @@ export type OrderPatch = {
   totalCents?: number
   customerId?: string | null
   updatedAt: string
+  expectedUpdatedAt?: string
 }
+
+export const ORDER_CHANGED = 'order_changed'
 
 function writeError(error: unknown): string {
   return messageForCategory(classifyError(error))
@@ -273,7 +276,7 @@ export async function patchOpenOrder(
   patch: OrderPatch,
 ): Promise<string | null> {
   const db = await sessionDb()
-  const { data, error } = await db
+  const base = db
     .from('orders')
     .update({
       ...(patch.items === undefined ? {} : { items: toJsonValue(patch.items) }),
@@ -287,9 +290,12 @@ export async function patchOpenOrder(
     .eq('org_id', orgId)
     .eq('id', orderId)
     .eq('status', 'open')
-    .select('id')
+  const { data, error } = await (
+    patch.expectedUpdatedAt === undefined ? base : base.eq('updated_at', patch.expectedUpdatedAt)
+  ).select('id')
   if (error) return writeError(error)
-  return data.length === 0 ? ORDER_NOT_OPEN : null
+  if (data.length > 0) return null
+  return patch.expectedUpdatedAt === undefined ? ORDER_NOT_OPEN : ORDER_CHANGED
 }
 
 export async function cancelOpenOrder(orgId: string, orderId: string): Promise<string | null> {

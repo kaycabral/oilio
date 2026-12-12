@@ -257,11 +257,15 @@ export async function handleStripeEvent(
       return
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
-      await handleSubscriptionChange(db, event.data.object, false)
+    case 'customer.subscription.deleted': {
+      const current = await deps.retrieveSubscription(event.data.object.id)
+      await handleSubscriptionChange(
+        db,
+        current,
+        event.type === 'customer.subscription.deleted' || current.status === 'canceled',
+      )
       return
-    case 'customer.subscription.deleted':
-      await handleSubscriptionChange(db, event.data.object, true)
-      return
+    }
     case 'invoice.payment_failed':
       await handlePaymentFailed(db, event.data.object)
       return
