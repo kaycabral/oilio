@@ -19,7 +19,7 @@ import {
   SelectValue,
   Switch,
 } from '@cbrl/design'
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useEffect } from 'react'
 import { toast } from 'sonner'
 
 const SPECIAL_REGIMES: { value: string; label: string }[] = [
@@ -48,8 +48,6 @@ export function NfseSettingsSection({
     (_: NfseActionResult, formData: FormData) => saveNfseSettings(formData),
     IDLE,
   )
-  const [enabled, setEnabled] = useState(settings?.enabled ?? false)
-  const [ibsCbs, setIbsCbs] = useState(settings?.ibsCbs ?? false)
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
   }, [state])
@@ -78,8 +76,8 @@ export function NfseSettingsSection({
               <Switch
                 id="nfse-enabled"
                 name="enabled"
-                checked={enabled}
-                onCheckedChange={setEnabled}
+                key={String(settings?.enabled ?? false)}
+                defaultChecked={settings?.enabled ?? false}
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -206,8 +204,8 @@ export function NfseSettingsSection({
               <Switch
                 id="nfse-ibs-cbs"
                 name="ibsCbs"
-                checked={ibsCbs}
-                onCheckedChange={setIbsCbs}
+                key={String(settings?.ibsCbs ?? false)}
+                defaultChecked={settings?.ibsCbs ?? false}
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-3">

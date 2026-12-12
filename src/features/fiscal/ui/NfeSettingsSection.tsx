@@ -27,7 +27,7 @@ import {
   Switch,
 } from '@cbrl/design'
 import Link from 'next/link'
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useEffect } from 'react'
 import { toast } from 'sonner'
 
 const IDLE: NfeActionResult = { ok: true }
@@ -97,14 +97,18 @@ type FormProps = { unitId: string; settings: NfeSettings | null; canManage: bool
 
 function SettingsForm({ unitId, settings, canManage }: FormProps) {
   const { state, run, pending } = useNfeForm(saveNfeSettings)
-  const [enabled, setEnabled] = useState(settings?.enabled ?? false)
   return (
     <form action={run} className="flex flex-col gap-3">
       <input type="hidden" name="unitId" value={unitId} />
       <fieldset disabled={!canManage || pending} className="contents">
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor="nfe-enabled">Emitir NF-e nesta unidade</Label>
-          <Switch id="nfe-enabled" name="enabled" checked={enabled} onCheckedChange={setEnabled} />
+          <Switch
+            id="nfe-enabled"
+            name="enabled"
+            key={String(settings?.enabled ?? false)}
+            defaultChecked={settings?.enabled ?? false}
+          />
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Ambiente" htmlFor="nfe-environment">
