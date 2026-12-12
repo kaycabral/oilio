@@ -2,7 +2,7 @@
 
 import type { DeletionImpact } from '@/components/destructive/DeleteAction'
 import { RowActions, type RowAction } from '@/components/RowActions'
-import type { Category } from '@/domain'
+import { normalizeSearch, type Category } from '@/domain'
 import {
   deleteCategory,
   getCategoryDeletionImpactAction,
@@ -39,10 +39,8 @@ export function CategoryManager({
   searchQuery: string
   onNewCategory?: () => void
 }) {
-  const q = searchQuery.trim().toLocaleLowerCase('pt-BR')
-  const shown = q
-    ? categories.filter((c) => c.name.toLocaleLowerCase('pt-BR').includes(q))
-    : categories
+  const q = normalizeSearch(searchQuery)
+  const shown = q ? categories.filter((c) => normalizeSearch(c.name).includes(q)) : categories
 
   const [editing, setEditing] = useState<Category | null>(null)
   const keepHeader = categories.length === 0

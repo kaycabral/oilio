@@ -39,4 +39,19 @@ describe('filterBySearch', () => {
   it('returns an empty list when nothing matches', () => {
     expect(filterBySearch(rows, 'zzz', fields)).toEqual([])
   })
+
+  it('ignores accents and case in both query and fields', () => {
+    const items = [
+      { name: 'Açúcar', email: null },
+      { name: 'João', email: null },
+    ]
+    expect(filterBySearch(items, 'acucar', fields)).toEqual([items[0]])
+    expect(filterBySearch(items, 'JOAO', fields)).toEqual([items[1]])
+    expect(filterBySearch(items, 'joão', fields)).toEqual([items[1]])
+  })
+
+  it('keeps digits and punctuation in the term', () => {
+    const items = [{ name: 'Ana', email: '(11) 9999-0000' }]
+    expect(filterBySearch(items, '9999-0000', fields)).toEqual(items)
+  })
 })
