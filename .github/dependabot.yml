@@ -64,8 +64,9 @@ updates:
         patterns:
           - '*'
 
-  # Test infrastructure images (stripe-mock, the integration Postgres). Ungrouped,
-  # so each bump waits for a human; the E2E and integration jobs prove it.
+  # Test infrastructure images (stripe-mock, the integration Postgres). Minor and
+  # patch bumps join minor-and-patch and merge by themselves once the E2E and
+  # integration jobs prove them; majors wait for a human.
   - package-ecosystem: docker-compose
     directory: /docker
     schedule:
@@ -78,3 +79,8 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
