@@ -1,6 +1,5 @@
 # Dependabot template for apps that consume @cbrl/*. Copy to the app's
-# .github/dependabot.yml unchanged: patterns that match no dependency are inert,
-# so the `critical` list can stay shared across apps.
+# .github/dependabot.yml unchanged.
 version: 2
 updates:
   # Single package at the root: package.json + pnpm-lock.yaml (pnpm-workspace.yaml
@@ -32,35 +31,15 @@ updates:
         versions: ['>=7']
       - dependency-name: eslint
         versions: ['>=10']
-    # Groups drive auto-merge (dependabot-auto-merge.yml): `minor-and-patch` and
-    # the `actions` group below merge by themselves. `critical` holds what CI can't fully prove (payments, auth,
-    # database, framework, error reporting) and waits for a human, as do
-    # `cbrl-toolkit`, majors and security updates (ungrouped).
+    # One group for every minor and patch update: it merges by itself once the
+    # PR gate is green (dependabot-auto-merge.yml), and production promotion is
+    # still gated by the post-deploy smoke. Majors and security updates land
+    # ungrouped and wait for a human.
     groups:
-      cbrl-toolkit:
-        patterns:
-          - '@cbrl/*'
-      critical:
-        update-types:
-          - minor
-          - patch
-        patterns:
-          - next
-          - stripe
-          - '@supabase/*'
-          - supabase
-          - '@sentry/*'
       minor-and-patch:
         update-types:
           - minor
           - patch
-        exclude-patterns:
-          - '@cbrl/*'
-          - next
-          - stripe
-          - '@supabase/*'
-          - supabase
-          - '@sentry/*'
 
   # `/` only covers .github/workflows; composite actions live under
   # .github/actions and must be listed or their pins silently drift.
