@@ -21,6 +21,7 @@ import {
 } from '@/shared/fixtures/seed-domain-builders'
 import { seedClosedSale } from './closed-sale'
 import { seedDb } from './db'
+import { seedFiscalSecrets } from './fiscal-secrets'
 import { seedCatalogItem, seedCustomer, seedOrgWithOwner, seedUnit } from './org-base'
 import { daysFromNow, now } from './runtime'
 
@@ -29,6 +30,16 @@ const TAX_ID = '44769371000108'
 const OWNER = { uid: 'seed-owner', displayName: 'Zé Owner', mobile: '5511999990000' }
 const ORG_ID = 'seed-org-tj'
 const UNIT_ID = 'seed-unit-tj'
+
+// Public SEFAZ-AM registration (IE) and the homologation CSC id generated on
+// 2026-12-16; the CSC itself and the A1 come from `.env.local` (SEED_TJ_*).
+const NFCE_SETTINGS = {
+  stateRegistration: '054410126',
+  cityIbgeCode: '1302603',
+  series: 1,
+  nextNumber: 1,
+  cscId: '000001',
+}
 
 interface SeedCatalogProduct {
   id: string
@@ -303,4 +314,26 @@ export async function seedTjFerragens(): Promise<void> {
       now: daysFromNow(sale.daysAgo, 10),
     })
   }
+
+  must(
+    await seedDb().from('unit_nfce_settings').upsert(
+      {
+        org_id: ORG_ID,
+        unit_id: UNIT_ID,
+        state_registration: NFCE_SETTINGS.stateRegistration,
+        city_ibge_code: NFCE_SETTINGS.cityIbgeCode,
+        series: NFCE_SETTINGS.series,
+        next_number: NFCE_SETTINGS.nextNumber,
+        csc_id: NFCE_SETTINGS.cscId,
+      },
+      { onConflict: 'org_id,unit_id' },
+    ),
+  )
+  await seedFiscalSecrets({
+    label: 'TJ Ferragens',
+    orgId: ORG_ID,
+    unitId: UNIT_ID,
+    envPrefix: 'SEED_TJ',
+    settings: NFCE_SETTINGS,
+  })
 }
