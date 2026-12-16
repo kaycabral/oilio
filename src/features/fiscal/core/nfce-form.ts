@@ -1,10 +1,8 @@
 import {
   isValidStateRegistration,
   NFCE_CSOSN,
-  NFCE_ENVIRONMENTS,
   NFCE_ICMS_CST,
   type NfceCsosn,
-  type NfceEnvironment,
   type NfceIcmsCst,
 } from '@/domain'
 import {
@@ -16,7 +14,6 @@ import {
 export type NfceSettingsInput = {
   unitId: string
   enabled: boolean
-  environment: NfceEnvironment
   stateRegistration: string
   cityIbgeCode: string
   series: number
@@ -55,10 +52,6 @@ function digits(value: string): string {
   return value.replace(/\D/g, '')
 }
 
-function isEnvironment(value: string): value is NfceEnvironment {
-  return (NFCE_ENVIRONMENTS as readonly string[]).includes(value)
-}
-
 function isCsosn(value: string): value is NfceCsosn {
   return (NFCE_CSOSN as readonly string[]).includes(value)
 }
@@ -82,9 +75,6 @@ function stateRegistrationShapeError(value: string): string | null {
 export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | string {
   const unitId = field(formData, 'unitId')
   if (!unitId) return 'Unidade não informada'
-
-  const environment = field(formData, 'environment')
-  if (!isEnvironment(environment)) return 'Ambiente inválido'
 
   const stateRegistration = digits(field(formData, 'stateRegistration'))
   const registrationError = stateRegistrationShapeError(stateRegistration)
@@ -132,7 +122,6 @@ export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | s
   return {
     unitId,
     enabled: formData.get('enabled') === 'on',
-    environment,
     stateRegistration,
     cityIbgeCode,
     series,

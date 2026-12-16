@@ -14,15 +14,20 @@
 
 import { DEFAULT_UNIT_TIMEZONE, type FixedCost, type SubscriptionPlan } from '@/domain'
 import { firstInstantOfMonthUtc, toOrgMonth } from '@/domain/utils/competence-month'
+import { unitTaxIdentityToRow } from '@/shared/db/mappers/unit'
+import { must } from '@/shared/db/query'
 import {
   agendaAlwaysOpen,
   buildAddress,
   buildOrg,
   buildProductItem,
+  buildServiceItem,
   buildSubscriptionPlan,
   buildUnit,
+  companyFiscal,
 } from '@/shared/fixtures/seed-domain-builders'
 import { ensureAuthIdentity } from './auth'
+import { seedDb } from './db'
 import {
   seedCatalogItem,
   seedCustomer,
@@ -37,6 +42,7 @@ import {
 import { daysFromNow, now } from './runtime'
 
 const ORG_ID = 'seed-org-cbrl'
+const TAX_ID = '40148980000199'
 const OWNER = {
   uid: 'seed-owner-cbrl',
   email: 'kayron@cbrl.local',
@@ -78,8 +84,50 @@ export async function seedCbrl(): Promise<void> {
     buildUnit(UNIT_MATRIZ, ORG_ID, now, {
       name: 'Matriz',
       slug: 'matriz',
-      address: buildAddress({ neighborhood: 'Centro', street: 'Rua da Tecnologia' }),
+      address: buildAddress({
+        postalCode: '69065-110',
+        state: 'AM',
+        city: 'Manaus',
+        neighborhood: 'Cachoeirinha',
+        street: 'Avenida Ajuricaba',
+        number: '1167B',
+      }),
       agenda: agendaAlwaysOpen(),
+      fiscal: companyFiscal(TAX_ID, now, {
+        isMei: false,
+        taxRegime: 'simples_nacional',
+        primaryActivity: {
+          code: '6201501',
+          description: 'Desenvolvimento de programas de computador sob encomenda',
+        },
+        legalNature: 'Sociedade Empresária Limitada',
+      }),
+    }),
+    OWNER.uid,
+  )
+  // Real CNPJ (public Receita data) so NFS-e can be tested in the Sefin
+  // Nacional homologation with Kayron's own A1, uploaded through the screen.
+  must(
+    await seedDb()
+      .from('units')
+      .update(
+        unitTaxIdentityToRow({
+          kind: 'company',
+          taxId: TAX_ID,
+          legalName: 'Cabral Tecnologia Ltda',
+          tradeName: 'CBRL',
+        }),
+      )
+      .eq('org_id', ORG_ID)
+      .eq('id', UNIT_MATRIZ),
+  )
+  await seedCatalogItem(
+    buildServiceItem('seed-cbrl-svc-dev', ORG_ID, now, {
+      name: 'Desenvolvimento de software sob encomenda',
+      priceCents: 150000,
+      durationMinutes: 60,
+      unitId: UNIT_MATRIZ,
+      fiscal: { service: { nationalCode: '010101', nbs: '115021000' } },
     }),
     OWNER.uid,
   )

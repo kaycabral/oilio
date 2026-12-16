@@ -39,7 +39,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 'homologation',
+SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 
   '053456785', '1302603', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
 SELECT throws_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 20000, 5::smallint, 'price', true)$$,
   'P0001', 'csc_required', 'offline contingency needs the CSC for its QR Code');

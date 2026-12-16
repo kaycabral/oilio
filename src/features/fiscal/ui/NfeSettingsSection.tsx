@@ -110,18 +110,7 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
             defaultChecked={settings?.enabled ?? false}
           />
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Ambiente" htmlFor="nfe-environment">
-            <Select name="environment" defaultValue={settings?.environment ?? 'homologation'}>
-              <SelectTrigger id="nfe-environment">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="homologation">Homologação (teste, sem valor)</SelectItem>
-                <SelectItem value="production">Produção</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Série" htmlFor="nfe-series">
             <Input
               autoComplete="off"

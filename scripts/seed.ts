@@ -31,6 +31,7 @@ import { mercadinhoSampleCodes, seedMercadinho } from './seed/mercadinho'
 import { seedComercio, seedPizzaria } from './seed/pizzaria-comercio'
 import { seedRedeVariasUnidades } from './seed/rede-varias-unidades'
 import { resetDatabase } from './seed/reset'
+import { seedTjFerragens } from './seed/tj-ferragens'
 import { seedZeSegundoNegocio } from './seed/ze-segundo-negocio'
 
 async function main(): Promise<void> {
@@ -48,6 +49,9 @@ async function main(): Promise<void> {
 
   console.log("▸ seeding Depósito São José (Zé Owner's building-materials store, quotes)…")
   await seedDeposito()
+
+  console.log("▸ seeding TJ Ferragens (Zé Owner's real-CNPJ store for SEFAZ homologation)…")
+  await seedTjFerragens()
 
   console.log("▸ seeding Mercadinho Bom Preço (Zé Owner's mini market, checkout mode)…")
   await seedMercadinho()
@@ -67,12 +71,12 @@ async function main(): Promise<void> {
   console.log(
     [
       '',
-      '✓ seed complete — 10 orgs.',
+      '✓ seed complete — 11 orgs.',
       `  Caixa (Mercadinho Bom Preço): ${mercadinhoSampleCodes().join(' · ')}`,
       '  Login (local stack only, ENABLE_TEST_AUTH=true): POST /api/e2e-signin with one',
       '  of the emails below and password "oilio-local-dev" (see README § Scripts).',
       '  Each maps to a fixed seeded uid:',
-      '    • dev@cbrl.local        — Zé Owner (Barbearia + Tattoo + Depósito + Rede, owner)',
+      '    • dev@cbrl.local        — Zé Owner (Barbearia + Tattoo + Depósito + TJ + Rede, owner)',
       '    • ze.pro@cbrl.local     — Zé Barbeiro (member operator)',
       '    • recep@cbrl.local      — Paula (receptionist)',
       '    • cliente@cbrl.local    — Cliente Demo (customer)',

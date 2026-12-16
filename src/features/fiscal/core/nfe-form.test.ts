@@ -19,7 +19,6 @@ describe('parseNfeSettingsForm', () => {
   const valid = {
     unitId: 'unit-a',
     enabled: 'on',
-    environment: 'homologation',
     series: '1',
     nextNumber: '10',
   }
@@ -28,7 +27,6 @@ describe('parseNfeSettingsForm', () => {
     expect(parseNfeSettingsForm(form(valid))).toEqual({
       unitId: 'unit-a',
       enabled: true,
-      environment: 'homologation',
       series: 1,
       nextNumber: 10,
     })
@@ -36,7 +34,6 @@ describe('parseNfeSettingsForm', () => {
 
   it.each([
     ['unitId', '', 'Unidade não informada'],
-    ['environment', 'staging', 'Ambiente inválido'],
     ['series', '890', 'Série inválida (0 a 889)'],
     ['nextNumber', '0', 'Próximo número inválido'],
   ])('refuses an invalid %s', (name, value, message) => {
