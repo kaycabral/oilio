@@ -2,13 +2,34 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@cbrl/de
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { OrgUnitMenuItems } from './org-unit-menu-items'
+import { OrgMenuProvider, OrgUnitMenuItems } from './org-unit-menu-items'
 
 const NAMES = ['Centro', 'Aldeota', 'Meireles', 'Benfica', 'Fátima', 'Cocó', 'Papicu', 'Varjota']
 
 const setActiveUnit = vi.fn(() => Promise.resolve())
 const setActiveOrg = vi.fn(() => Promise.resolve())
 let ctx: Record<string, unknown> = {}
+
+const openSettings = vi.fn<(section: string) => void>()
+const push = vi.fn<(href: string) => void>()
+let pathname = '/agenda'
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => pathname,
+  useRouter: () => ({ push }),
+}))
+
+vi.mock('@/features/settings/ui/open-settings', () => ({
+  openSettings: (section: string) => openSettings(section),
+}))
+
+vi.mock('@/features/company/ui/NewOrgDialog', () => ({
+  NewOrgDialog: ({ onCreated }: { onCreated?: () => void }) => (
+    <button type="button" onClick={() => onCreated?.()}>
+      Criar negócio
+    </button>
+  ),
+}))
 
 vi.mock('@/shared/org/org-context', () => ({
   useOrg: () => ctx,
@@ -88,5 +109,31 @@ describe('OrgUnitMenuItems', () => {
     await user.keyboard('{ArrowRight}')
     await user.click(screen.getByRole('menuitemradio', { name: /Zé Tattoo Studio/ }))
     expect(setActiveOrg).toHaveBeenCalledWith('o2')
+  })
+})
+
+describe('OrgMenuProvider', () => {
+  beforeEach(() => {
+    openSettings.mockClear()
+    push.mockClear()
+    ctx = orgContext(1)
+  })
+
+  it('fora do host de configurações, o novo negócio abre Negócios navegando até o host', async () => {
+    const user = userEvent.setup()
+    pathname = '/agenda'
+    render(<OrgMenuProvider>conteúdo</OrgMenuProvider>)
+    await user.click(screen.getByRole('button', { name: 'Criar negócio' }))
+    expect(push).toHaveBeenCalledWith('/orders#settings/organizations')
+    expect(openSettings).not.toHaveBeenCalled()
+  })
+
+  it('já no host de configurações, o novo negócio abre Negócios no lugar', async () => {
+    const user = userEvent.setup()
+    pathname = '/orders'
+    render(<OrgMenuProvider>conteúdo</OrgMenuProvider>)
+    await user.click(screen.getByRole('button', { name: 'Criar negócio' }))
+    expect(openSettings).toHaveBeenCalledWith('organizations')
+    expect(push).not.toHaveBeenCalled()
   })
 })

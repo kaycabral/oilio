@@ -43,9 +43,9 @@ export function NewOrgDialog({
         setError(res.error)
         return
       }
-      await setActiveOrg(res.orgId)
       setOpen(false)
       onCreated?.()
+      await setActiveOrg(res.orgId)
     })
   }
 
