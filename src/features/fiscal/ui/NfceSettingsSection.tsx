@@ -1,6 +1,12 @@
 'use client'
 
-import { certificateExpiresSoon, NFCE_CSOSN, NFCE_ICMS_CST, type NfceSettings } from '@/domain'
+import {
+  CERTIFICATE_RENEWAL_NOTICE_DAYS,
+  certificateDaysLeft,
+  NFCE_CSOSN,
+  NFCE_ICMS_CST,
+  type NfceSettings,
+} from '@/domain'
 import {
   type NfceActionResult,
   saveNfceSettings,
@@ -11,6 +17,9 @@ import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-fo
 import { formatCnpj } from '@cbrl/br/tax-id'
 import {
   Badge,
+  Banner,
+  BannerDescription,
+  BannerTitle,
   Button,
   Card,
   CardContent,
@@ -51,6 +60,12 @@ const ICMS_CST_LABELS: Record<(typeof NFCE_ICMS_CST)[number], string> = {
 
 const IDLE: NfceActionResult = { ok: true }
 
+type SettingsSubmission = {
+  result: NfceActionResult
+  submitted: { enabled: boolean; simplesIbsCbs: boolean } | null
+  count: number
+}
+
 function useResultToast(state: NfceActionResult) {
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
@@ -70,10 +85,22 @@ export function NfceSettingsSection({
     (_: NfceActionResult, formData: FormData) => uploadNfceCertificate(formData),
     IDLE,
   )
-  const [settingsState, settingsAction, settingsPending] = useActionState(
-    (_: NfceActionResult, formData: FormData) => saveNfceSettings(formData),
-    IDLE,
+  const [settingsSubmission, settingsAction, settingsPending] = useActionState(
+    async (previous: SettingsSubmission, formData: FormData): Promise<SettingsSubmission> => ({
+      result: await saveNfceSettings(formData),
+      submitted: {
+        enabled: formData.get('enabled') === 'on',
+        simplesIbsCbs: formData.get('simplesIbsCbs') === 'on',
+      },
+      count: previous.count + 1,
+    }),
+    { result: IDLE, submitted: null, count: 0 },
   )
+  const settingsState = settingsSubmission.result
+  const switches = settingsSubmission.submitted ?? {
+    enabled: settings?.enabled ?? false,
+    simplesIbsCbs: settings?.simplesIbsCbs ?? false,
+  }
   const [voidState, voidAction, voidPending] = useActionState(
     (_: NfceActionResult, formData: FormData) => voidNfceNumbers(formData),
     IDLE,
@@ -83,7 +110,7 @@ export function NfceSettingsSection({
   useResultToast(voidState)
 
   const hasCertificate = settings?.certificateNotAfter != null
-  const expiresSoon = certificateExpiresSoon(settings?.certificateNotAfter ?? null, new Date())
+  const daysLeft = certificateDaysLeft(settings?.certificateNotAfter ?? null, new Date())
 
   return (
     <Card>
@@ -106,9 +133,10 @@ export function NfceSettingsSection({
               <p className="text-ui text-muted-foreground">
                 CNPJ {formatCnpj(settings.certificateCnpj ?? '')}, válido até{' '}
                 {new Date(settings.certificateNotAfter ?? '').toLocaleDateString('pt-BR')}.
-                {expiresSoon ? ' Renove o certificado: ele vence em breve.' : ''}
               </p>
-            ) : (
+            ) : null}
+            <CertificateExpiryBanner daysLeft={daysLeft} />
+            {hasCertificate ? null : (
               <p className="text-ui text-muted-foreground">
                 Envie o arquivo .pfx e a senha uma única vez. Ele fica guardado criptografado.
               </p>
@@ -152,8 +180,8 @@ export function NfceSettingsSection({
               <Switch
                 id="nfce-enabled"
                 name="enabled"
-                key={String(settings?.enabled ?? false)}
-                defaultChecked={settings?.enabled ?? false}
+                key={`${settingsSubmission.count}-${String(switches.enabled)}`}
+                defaultChecked={switches.enabled}
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -345,16 +373,16 @@ export function NfceSettingsSection({
               <Switch
                 id="nfce-simples-ibs-cbs"
                 name="simplesIbsCbs"
-                key={String(settings?.simplesIbsCbs ?? false)}
-                defaultChecked={settings?.simplesIbsCbs ?? false}
+                key={`${settingsSubmission.count}-${String(switches.simplesIbsCbs)}`}
+                defaultChecked={switches.simplesIbsCbs}
               />
             </div>
             <p className="text-ui text-muted-foreground">
               Envia o grupo IBS/CBS da reforma tributária nas notas de empresas do Simples Nacional
-              e MEI. Passa a ser exigido pela SEFAZ com o novo leiaute do Simples (NT 2026.005), em
-              produção a partir de 14/12/2026; algumas SEFAZ já recusam a nota sem ele em
-              homologação. Empresas do regime normal sempre enviam o grupo.
-            </p>
+              e do MEI. Ligue se a SEFAZ recusar a nota por falta dele (rejeição 1115); a partir de
+              janeiro de 2027 ele passa a ser exigido dessas empresas. Empresas do regime normal
+              sempre enviam o grupo, com a chave ligada ou não.
+            </p>{' '}
             {!settingsState.ok ? <FieldError>{settingsState.error}</FieldError> : null}
             <div>
               <Button type="submit" pending={settingsPending}>
@@ -428,6 +456,33 @@ export function NfceSettingsSection({
         ) : null}
       </CardContent>
     </Card>
+  )
+}
+
+function CertificateExpiryBanner({ daysLeft }: { daysLeft: number | null }) {
+  if (daysLeft === null || daysLeft > CERTIFICATE_RENEWAL_NOTICE_DAYS) return null
+  if (daysLeft < 0) {
+    return (
+      <Banner tone="destructive" role="group" aria-label="Certificado vencido">
+        <BannerTitle>Certificado vencido</BannerTitle>
+        <BannerDescription>
+          A SEFAZ recusa notas com certificado vencido. Envie o certificado renovado abaixo.
+        </BannerDescription>
+      </Banner>
+    )
+  }
+  return (
+    <Banner tone="warning" role="group" aria-label="Certificado perto de vencer">
+      <BannerTitle>
+        {daysLeft === 0
+          ? 'O certificado vence hoje'
+          : `O certificado vence em ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}`}
+      </BannerTitle>
+      <BannerDescription>
+        Renove o certificado A1 com a sua certificadora e envie o novo arquivo abaixo antes do
+        vencimento, para não parar a emissão de notas.
+      </BannerDescription>
+    </Banner>
   )
 }
 

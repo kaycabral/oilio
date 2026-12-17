@@ -211,6 +211,8 @@ const MESSAGES: Record<string, string> = {
   invalid_special_regime: 'Regime especial inválido.',
   invalid_reason: 'Descreva o motivo com 15 a 255 caracteres.',
   sefin_unavailable: 'A Sefin Nacional não respondeu. Tente de novo em instantes.',
+  internal_error:
+    'Erro inesperado no emissor de notas. Tente de novo; se continuar, fale com o suporte.',
   service_unavailable: 'O emissor de notas está fora do ar. Tente de novo em instantes.',
 }
 

@@ -1,7 +1,9 @@
 import {
   attachProtocol,
   CertificateError,
+  describeError,
   isAuthorizedCode,
+  isTransportFailure,
   NfceClient,
   type NfceClientOptions,
   renderDanfe,
@@ -21,6 +23,7 @@ import {
 } from './contingency.ts'
 import { InvoiceInputError, type Reservation } from './invoice.ts'
 import { nfeAction, type NfeBody } from './nfe.ts'
+import { skippingBurnedNumbers } from './numbering.ts'
 import {
   openSefaz,
   type Outcome,
@@ -107,7 +110,13 @@ Deno.serve(async (request) => {
       case 'certificate':
         return json(await storeCertificate(user, service, body))
       case 'issue':
-        return json(await issue(user, service, body))
+        return json(
+          await skippingBurnedNumbers(
+            () => issue(user, service, body),
+            (documentId) =>
+              rpc(service, 'nfce_burn_number', { p_org_id: body.orgId, p_document_id: documentId }),
+          ),
+        )
       case 'cancel':
         return json(await cancel(user, service, body))
       case 'void':
@@ -127,8 +136,9 @@ Deno.serve(async (request) => {
     if (error instanceof InvoiceInputError || error instanceof CertificateError) {
       return json({ ok: false, error: error.message }, 422)
     }
-    console.error('nfce failed', error instanceof Error ? error.name : 'unknown')
-    return json({ ok: false, error: 'sefaz_unavailable' }, 502)
+    console.error('nfce failed', describeError(error))
+    if (isTransportFailure(error)) return json({ ok: false, error: 'sefaz_unavailable' }, 502)
+    return json({ ok: false, error: 'internal_error' }, 500)
   }
 })
 
@@ -243,6 +253,7 @@ async function issue(
       code: result.code,
       message: result.message,
       documentId: reservation.documentId,
+      number: reservation.number,
     }
   } finally {
     close()

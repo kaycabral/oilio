@@ -236,6 +236,8 @@ const MESSAGES: Record<string, string> = {
   pending_unresolved: 'A SEFAZ ainda não confirmou a nota anterior. Tente de novo em instantes.',
   sefaz_unavailable: 'A SEFAZ não respondeu. Tente de novo em instantes.',
   service_unavailable: 'O emissor de notas está fora do ar. Tente de novo em instantes.',
+  internal_error:
+    'Erro inesperado no emissor de notas. Tente de novo; se continuar, fale com o suporte.',
 }
 
 export function nfceErrorMessage(error: string, sefazMessage?: string | null): string {
@@ -244,6 +246,14 @@ export function nfceErrorMessage(error: string, sefazMessage?: string | null): s
     return sefazMessage ? `${prefix}: ${sefazMessage}` : `${prefix}.`
   }
   return MESSAGES[error] ?? 'Não foi possível concluir. Tente de novo.'
+}
+
+export function skippedNumbersNotice(skipped: readonly number[] | undefined): string | null {
+  if (!skipped || skipped.length === 0) return null
+  const list = skipped.join(', ')
+  return skipped.length === 1
+    ? `O número ${list} já estava inutilizado ou usado na SEFAZ e foi pulado.`
+    : `Os números ${list} já estavam inutilizados ou usados na SEFAZ e foram pulados.`
 }
 
 export const CANCEL_REASON_MIN = 15
