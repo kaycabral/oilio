@@ -26,7 +26,7 @@ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, pe
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, mobile, created_at, updated_at) VALUES
   ('org-a', 'unit-pub', 'Centro', 'centro', 'America/Sao_Paulo', 'appointment', 'informal',
    '{"postalCode":"01000000","state":"SP","city":"SP","neighborhood":"Sé","street":"Rua A","number":null,"complement":null}',
-   '{"mode":"appointment","slotMinutes":30,"cancellationPolicy":{"enabled":true,"minNoticeMinutes":60}}',
+   '{"mode":"appointment","slotMinutes":30,"cancellationPolicy":{"enabled":true,"minNoticeMinutes":60},"businessHours":{"monday":{"open":"09:00","close":"18:00"},"tuesday":{"open":"09:00","close":"18:00"},"wednesday":null,"thursday":null,"friday":null,"saturday":null,"sunday":null}}',
    '{"kind":"informal"}', true, '5511987654321', now(), now()),
   ('org-a', 'unit-hidden', 'Oculta', 'oculta', 'America/Sao_Paulo', 'appointment', 'informal',
    '{"postalCode":"01000000","state":"SP","city":"SP","neighborhood":"Sé","street":"Rua B","number":null,"complement":null}',
@@ -79,17 +79,17 @@ RESET ROLE;
 -- client books ---------------------------------------------------------------
 SELECT pg_temp.as_user('client-c');
 SET LOCAL ROLE authenticated;
-SELECT results_eq($$ SELECT customer_created FROM public.self_book_appointment('org-a', 'unit-pub', 'svc-cut', 'mo-a', 'appt-new', '2030-01-07 15:00+00', '{"source":"ig"}') $$,
+SELECT results_eq($$ SELECT customer_created FROM public.self_book_appointment('org-a', 'unit-pub', 'svc-cut', 'mo-a', 'appt-new', '2030-01-07 16:00+00', '{"source":"ig"}') $$,
   $$ VALUES (true) $$, 'self-booking registers the caller as a customer');
 SELECT results_eq($$ SELECT customer_user_id, member_id, member_operator_user_id, end_at, service_price_cents_snapshot,
                             commission_snapshot, cancellation_policy_snapshot
                      FROM public.appointments WHERE id = 'appt-new' $$,
-  $$ VALUES ('client-c'::text, 'org-a_pro-a'::text, 'pro-a'::text, '2030-01-07 15:45+00'::timestamptz, 6000::bigint,
+  $$ VALUES ('client-c'::text, 'org-a_pro-a'::text, 'pro-a'::text, '2030-01-07 16:45+00'::timestamptz, 6000::bigint,
              '{"kind":"percent","value":40}'::jsonb, '{"enabled":true,"minNoticeMinutes":60}'::jsonb) $$,
   'snapshots come from the database');
 SELECT results_eq($$ SELECT customer_created FROM public.self_book_appointment('org-a', 'unit-pub', 'svc-cut', 'mo-a', 'appt-2', '2030-01-08 15:00+00') $$,
   $$ VALUES (false) $$, 'the customer record is reused');
-SELECT throws_ok($$ SELECT * FROM public.self_book_appointment('org-a', 'unit-pub', 'svc-cut', 'mo-a', 'appt-dup', '2030-01-07 13:15+00') $$,
+SELECT throws_ok($$ SELECT * FROM public.self_book_appointment('org-a', 'unit-pub', 'svc-cut', 'mo-a', 'appt-dup', '2030-01-07 13:30+00') $$,
   '23P01', NULL, 'an overlap is refused by appointments_no_double_book');
 SELECT throws_ok($$ SELECT * FROM public.self_book_appointment('org-a', 'unit-pub', 'svc-secret', 'mo-a', 'appt-x', '2030-01-09 15:00+00') $$,
   'P0002', NULL, 'an unpublished service is not bookable');

@@ -54,14 +54,30 @@ export async function eraseCustomerCascadeInOrg(
     }
   }
 
-  const subResult = await cancelActiveSubscriptions(orgId, userId, actor)
-  const cancelledAppointments = await cancelFutureAppointments(orgId, userId)
+  const session = await getSessionUser()
+  const selfErasure = session?.uid === userId
+  const subResult = selfErasure
+    ? await endOwnSubscriptions(orgId)
+    : await cancelActiveSubscriptions(orgId, userId, actor)
+  const cancelledAppointments = await cancelFutureAppointments(orgId, userId, selfErasure)
 
   return {
     hadActiveSubscription: subResult.hadActive,
     cancelledSubscriptions: subResult.cancelledSubscriptions,
     cancelledCharges: subResult.cancelledCharges,
     cancelledAppointments,
+  }
+}
+
+async function endOwnSubscriptions(
+  orgId: string,
+): Promise<{ hadActive: boolean; cancelledSubscriptions: number; cancelledCharges: number }> {
+  const db = await sessionDb()
+  const [row] = must(await db.rpc('end_own_subscriptions', { p_org_id: orgId }))
+  return {
+    hadActive: row?.had_active ?? false,
+    cancelledSubscriptions: row?.cancelled_subscriptions ?? 0,
+    cancelledCharges: row?.cancelled_charges ?? 0,
   }
 }
 
@@ -142,7 +158,11 @@ async function cancelPendingCharges(
   return cancelled
 }
 
-async function cancelFutureAppointments(orgId: string, userId: string): Promise<number> {
+async function cancelFutureAppointments(
+  orgId: string,
+  userId: string,
+  selfErasure: boolean,
+): Promise<number> {
   const db = await sessionDb()
   const rows = must(
     await db
@@ -153,8 +173,6 @@ async function cancelFutureAppointments(orgId: string, userId: string): Promise<
       .in('status', ['scheduled', 'in_service']),
   )
 
-  const session = await getSessionUser()
-  const selfErasure = session?.uid === userId
   const nowMs = Date.now()
   let cancelled = 0
   for (const row of rows) {

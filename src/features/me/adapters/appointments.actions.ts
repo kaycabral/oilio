@@ -14,7 +14,8 @@ import {
   ownAppointmentUnit,
 } from '@/features/me/adapters/own-appointment-context'
 import { formatNoticeWindow } from '@/features/me/core/cancel-notice'
-import { listPublicBusy } from '@/features/self-book/adapters/public-booking'
+import { blockedIntervalsForDay } from '@/features/me/core/reschedule-blocks'
+import { listPublicBlocks, listPublicBusy } from '@/features/self-book/adapters/public-booking'
 import { getSessionUser } from '@/shared/auth/session'
 import { sessionDb } from '@/shared/db/client'
 import { appointmentFromRow } from '@/shared/db/mappers/appointment'
@@ -39,6 +40,8 @@ async function loadAppointmentById(
   return row ? appointmentFromRow(row) : null
 }
 
+const SLOT_UNAVAILABLE = 'Esse horário não está disponível. Escolha outro.'
+
 type OwnAppointmentChange =
   | { kind: 'cancel'; orgId: string; appointmentId: string }
   | { kind: 'reschedule'; orgId: string; appointmentId: string; startAt: string }
@@ -49,7 +52,7 @@ async function saveOwnAppointment(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const db = await sessionDb()
-    const changed = must(
+    const result =
       change.kind === 'cancel'
         ? await db.rpc('cancel_own_appointment', {
             p_org_id: change.orgId,
@@ -59,8 +62,9 @@ async function saveOwnAppointment(
             p_org_id: change.orgId,
             p_appointment_id: change.appointmentId,
             p_start_at: change.startAt,
-          }),
-    )
+          })
+    if (result.error?.message === 'slot_unavailable') return { ok: false, error: SLOT_UNAVAILABLE }
+    const changed = must(result)
     if (!changed) {
       return { ok: false, error: 'Este agendamento acabou de mudar. Atualize a página.' }
     }
@@ -157,20 +161,33 @@ export async function loadOwnRescheduleBusy(input: {
   if (!context || !unit) return { ok: false, error: 'Unidade não encontrada.' }
 
   const { startUtc, endUtc } = getOrgDayBoundsUtc(input.date, unit.timezone)
-  const busy = (await listPublicBusy(input.orgId, unit.id, { startUtc, endUtc })).filter(
+  const [appointments, blocks] = await Promise.all([
+    listPublicBusy(input.orgId, unit.id, { startUtc, endUtc }),
+    listPublicBlocks(input.orgId, unit.id),
+  ])
+  const busy = appointments.filter(
     (a) =>
       a.memberOperationId === appointment.memberOperationId &&
       !(a.startAt === appointment.startAt && a.endAt === appointment.endAt),
   )
+  const blocked = blockedIntervalsForDay({
+    blocks,
+    memberOperationId: appointment.memberOperationId,
+    date: input.date,
+    timezone: unit.timezone,
+  })
   return {
     ok: true,
-    busy: busy.map((a) => ({
-      id: a.id,
-      memberOperationId: a.memberOperationId,
-      startAt: a.startAt,
-      endAt: a.endAt,
-      status: a.status,
-    })),
+    busy: [
+      ...busy.map((a) => ({
+        id: a.id,
+        memberOperationId: a.memberOperationId,
+        startAt: a.startAt,
+        endAt: a.endAt,
+        status: a.status,
+      })),
+      ...blocked,
+    ],
   }
 }
 
