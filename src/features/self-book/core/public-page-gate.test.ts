@@ -28,7 +28,7 @@ function topLevelSegments(dir: string): string[] {
 
 describe('APP_TOP_LEVEL_SEGMENTS', () => {
   it('lists every first segment that src/app serves besides [slug]', () => {
-    const expected = [...topLevelSegments(APP_DIR), 'monitoring-tunnel'].sort()
+    const expected = [...new Set([...topLevelSegments(APP_DIR), 'monitoring-tunnel'])].sort()
     expect([...APP_TOP_LEVEL_SEGMENTS].sort()).toEqual(expected)
   })
 })

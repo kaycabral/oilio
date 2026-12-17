@@ -20,6 +20,11 @@ import {
   type CustomerPlanSummary,
   summarizeCustomerPlans,
 } from '@/features/agenda/core/customer-plan'
+import {
+  buildOfflineAgenda,
+  type OfflineAgenda,
+  offlineAgendaDates,
+} from '@/features/agenda/core/offline-agenda'
 import type { AgendaViewProps } from '@/features/agenda/ui/AgendaView'
 import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
@@ -170,6 +175,44 @@ async function loadAgendaDayData(args: {
   }
 }
 
+function namesById(items: readonly { id: string; name: string }[]): Record<string, string> {
+  return Object.fromEntries(items.map((item) => [item.id, item.name]))
+}
+
+async function loadOfflineAgenda(args: {
+  enabled: boolean
+  orgId: string
+  unit: { id: string; name: string } | null
+  timezone: string
+  memberOperationScope: string
+  memberOperations: readonly { id: string; name: string }[]
+  dayData: AgendaDayData
+}): Promise<OfflineAgenda | null> {
+  const { unit } = args
+  if (!args.enabled || unit === null) return null
+  const now = new Date()
+  const dates = offlineAgendaDates(getTodayInOrgTz(args.timezone, now), args.timezone)
+  const first = getOrgDayBoundsUtc(dates[0] ?? '', args.timezone)
+  const last = getOrgDayBoundsUtc(dates[dates.length - 1] ?? '', args.timezone)
+  const appointments = await listUnitAppointmentsInRange(
+    args.orgId,
+    unit.id,
+    { startUtc: first.startUtc, endUtc: last.endUtc },
+    { memberOperationId: args.memberOperationScope },
+  )
+  return buildOfflineAgenda({
+    orgId: args.orgId,
+    unitId: unit.id,
+    unitName: unit.name,
+    timezone: args.timezone,
+    now,
+    appointments,
+    customerNames: namesById([...args.dayData.customersById.values()]),
+    serviceNames: namesById([...args.dayData.servicesById.values()]),
+    professionalNames: namesById(args.memberOperations),
+  })
+}
+
 export async function loadAgendaPage(searchParams: {
   date?: string
   showCancelled?: string
@@ -242,10 +285,21 @@ export async function loadAgendaPage(searchParams: {
 
   const canManage = ctx.membership.permissions.canManageOperators
 
-  const orderLinks = await listOrderLinksForAppointments(
-    ctx.membership.orgId,
-    dayData.appointments.map((a) => a.id),
-  )
+  const [orderLinks, offlineAgenda] = await Promise.all([
+    listOrderLinksForAppointments(
+      ctx.membership.orgId,
+      dayData.appointments.map((a) => a.id),
+    ),
+    loadOfflineAgenda({
+      enabled: shouldLoadDay,
+      orgId: ctx.membership.orgId,
+      unit: activeUnit,
+      timezone,
+      memberOperationScope: scope.memberOperationScope,
+      memberOperations,
+      dayData,
+    }),
+  ])
 
   return {
     date,
@@ -273,5 +327,6 @@ export async function loadAgendaPage(searchParams: {
     memberOperationMissing,
     orderLinks,
     canCharge: hasMembershipCapability(ctx.membership, 'canCharge'),
+    offlineAgenda,
   }
 }

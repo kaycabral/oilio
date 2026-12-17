@@ -2,6 +2,7 @@
 
 import { VERTICALS, type Vertical } from '@/domain'
 import { createOrg } from '@/features/onboarding/adapters/onboarding.actions'
+import { forgetOfflineAgenda } from '@/shared/offline/offline-agenda-storage'
 import { useOrg } from '@/shared/org/org-context'
 import {
   CreateDialog,
@@ -45,6 +46,7 @@ export function NewOrgDialog({
       }
       setOpen(false)
       onCreated?.()
+      forgetOfflineAgenda()
       await setActiveOrg(res.orgId)
     })
   }

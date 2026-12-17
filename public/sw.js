@@ -1,10 +1,14 @@
 const PAGES = 'oilio-pages-v1'
 const ASSETS = 'oilio-assets-v1'
-const KEEP = new Set([PAGES, ASSETS])
+const SHELLS = 'oilio-shells-v1'
+const KEEP = new Set([PAGES, ASSETS, SHELLS])
 const OFFLINE_PAGES = new Set(['/pos'])
+const AGENDA_PAGE = '/agenda'
+const AGENDA_SHELL = '/agenda/offline'
 const STATIC_ASSET = /\/_next\/static\/[^"'\s)\\]+/g
 
-self.addEventListener('install', () => {
+self.addEventListener('install', (event) => {
+  event.waitUntil(keepAgendaShell().catch(() => undefined))
   self.skipWaiting()
 })
 
@@ -39,16 +43,45 @@ async function keepAssetsOf(html) {
   )
 }
 
+function isPlainPage(response) {
+  const contentType = response.headers.get('content-type') ?? ''
+  return (
+    response.ok &&
+    !response.redirected &&
+    response.type === 'basic' &&
+    contentType.includes('text/html')
+  )
+}
+
+async function keepAgendaShell() {
+  const response = await fetch(AGENDA_SHELL, { cache: 'no-store', credentials: 'omit' })
+  if (!isPlainPage(response)) return
+  const cache = await caches.open(SHELLS)
+  await cache.put(AGENDA_SHELL, response.clone())
+  await keepAssetsOf(await response.text())
+}
+
+async function agendaOrShell(event) {
+  try {
+    const response = await fetch(event.request)
+    event.waitUntil(
+      caches
+        .match(AGENDA_SHELL, { cacheName: SHELLS })
+        .then((cached) => (cached ? undefined : keepAgendaShell()))
+        .catch(() => undefined),
+    )
+    return response
+  } catch (error) {
+    const shell = await caches.match(AGENDA_SHELL, { cacheName: SHELLS })
+    if (shell) return shell
+    throw error
+  }
+}
+
 async function networkFirstPage(request, path) {
   try {
     const response = await fetch(request)
-    const contentType = response.headers.get('content-type') ?? ''
-    if (
-      response.ok &&
-      !response.redirected &&
-      response.type === 'basic' &&
-      contentType.includes('text/html')
-    ) {
+    if (isPlainPage(response)) {
       const copy = response.clone()
       const cache = await caches.open(PAGES)
       await cache.put(path, copy.clone())
@@ -81,6 +114,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(cacheFirstAsset(request))
+    return
+  }
+  if (request.mode === 'navigate' && url.pathname === AGENDA_PAGE) {
+    event.respondWith(agendaOrShell(event))
     return
   }
   if (request.mode === 'navigate' && OFFLINE_PAGES.has(url.pathname)) {
