@@ -24,7 +24,8 @@ import { readLocalSupabase } from './local-supabase'
 const STRIPE_COMPOSE = path.resolve(import.meta.dirname, '../docker/stripe-mock.compose.yaml')
 const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 const FUNCTIONS_ENV = path.join(REPO_ROOT, 'supabase/functions/local.env')
-const FUNCTIONS_BOOT_MS = 180_000
+const FUNCTIONS_BOOT_MS = 240_000
+const FUNCTIONS_BOOT_ATTEMPTS = 2
 
 const BILLING_ERROR_SCOPES = [
   'billing-details',
@@ -89,6 +90,17 @@ async function serveFunctions(apiUrl: string): Promise<() => Promise<void>> {
     console.log('▸ Edge Functions already served by the stack: reusing them')
     return async () => {}
   }
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await startFunctions(apiUrl)
+    } catch (err) {
+      if (attempt >= FUNCTIONS_BOOT_ATTEMPTS) throw err
+      console.warn(`▸ ${String(err)}; retrying (the runtime image pull can stall)`)
+    }
+  }
+}
+
+async function startFunctions(apiUrl: string): Promise<() => Promise<void>> {
   const child = spawn(
     'pnpm',
     ['exec', 'supabase', 'functions', 'serve', '--workdir', '.', '--env-file', FUNCTIONS_ENV],
@@ -99,7 +111,9 @@ async function serveFunctions(apiUrl: string): Promise<() => Promise<void>> {
   const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()))
   const stop = async () => {
     if (child.exitCode === null) child.kill('SIGINT')
+    const forced = setTimeout(() => child.kill('SIGKILL'), 20_000)
     await exited
+    clearTimeout(forced)
   }
   const deadline = Date.now() + FUNCTIONS_BOOT_MS
   while (Date.now() < deadline) {
