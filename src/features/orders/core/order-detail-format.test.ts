@@ -79,7 +79,10 @@ describe('statusLine', () => {
 describe('buildCatalogOptions', () => {
   it('merges services + products and sorts by name (pt-BR)', () => {
     const options = buildCatalogOptions(
-      [{ id: 's1', name: 'Corte', priceCents: 8000 }],
+      [
+        { id: 's1', name: 'Corte', priceCents: 8000, priceVisibility: 'visible' },
+        { id: 's2', name: 'Polimento', priceCents: 20000, priceVisibility: 'starting_at' },
+      ],
       [
         {
           id: 'p1',
@@ -91,11 +94,12 @@ describe('buildCatalogOptions', () => {
         },
       ],
     )
-    expect(options.map((o) => o.name)).toEqual(['Ácido', 'Corte'])
+    expect(options.map((o) => o.name)).toEqual(['Ácido', 'Corte', 'Polimento'])
     expect(options[0]).toEqual({
       id: 'p1',
       name: 'Ácido',
       priceCents: 3000,
+      startingPrice: false,
       kind: 'product',
       code: 'ACD-1',
       barcode: '07891234567890',
@@ -103,6 +107,8 @@ describe('buildCatalogOptions', () => {
     })
     expect(options[1]?.code).toBeNull()
     expect(options[1]?.measureUnit).toBe('un')
+    expect(options[1]?.startingPrice).toBe(false)
+    expect(options[2]?.startingPrice).toBe(true)
   })
 })
 

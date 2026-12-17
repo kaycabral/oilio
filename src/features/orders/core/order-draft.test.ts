@@ -4,6 +4,7 @@ import {
   draftChanges,
   draftDiscountCents,
   draftHasSaleItem,
+  draftPricePending,
   draftTotals,
   hasDraftChanges,
   hasPreviewInput,
@@ -278,5 +279,58 @@ describe('coverage preview', () => {
       items: [...saved.items, newLine({ coverage: 'sale' })],
     }).addedItems
     expect(added[0]).toMatchObject({ coverage: 'sale' })
+  })
+})
+
+describe('"a partir de" lines (#173)', () => {
+  const saved = order([
+    item({ startingPriceCents: 20000, priceConfirmed: false, unitPriceCents: 20000 }),
+  ])
+  const original = initialDraft(saved, null)
+
+  it('loads the starting price and waits for the final value', () => {
+    expect(original.items[0]).toMatchObject({ startingPriceCents: 20000, priceConfirmed: false })
+    expect(draftPricePending(original)).toBe(true)
+  })
+
+  it('saves the final value once it is confirmed', () => {
+    const next: OrderDraft = {
+      ...original,
+      items: [{ ...original.items[0]!, unitPriceCents: 32000, priceConfirmed: true }],
+    }
+    expect(draftPricePending(next)).toBe(false)
+    expect(draftChanges(original, next).updatedItems).toEqual([
+      { id: 'i1', finalPriceCents: 32000 },
+    ])
+  })
+
+  it('sends nothing while the value is still unconfirmed', () => {
+    const next: OrderDraft = {
+      ...original,
+      items: [{ ...original.items[0]!, unitPriceCents: 25000, priceConfirmed: false }],
+    }
+    expect(draftChanges(original, next).updatedItems).toEqual([])
+  })
+
+  it('never waits on a line covered by a plan', () => {
+    const next: OrderDraft = {
+      ...original,
+      items: [{ ...original.items[0]!, coverage: 'subscription' }],
+    }
+    expect(draftPricePending(next)).toBe(false)
+  })
+
+  it('adds a new line with its confirmed final value', () => {
+    const next: OrderDraft = {
+      ...original,
+      items: [
+        ...original.items,
+        newLine({ startingPriceCents: 20000, unitPriceCents: 30000, priceConfirmed: true }),
+      ],
+    }
+    expect(draftChanges(original, next).addedItems[0]).toMatchObject({
+      displayedPriceCents: 30000,
+      finalPriceCents: 30000,
+    })
   })
 })

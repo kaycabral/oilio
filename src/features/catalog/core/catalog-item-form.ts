@@ -1,4 +1,10 @@
-import type { CatalogItem, CatalogItemKind, CommissionRule } from '@/domain'
+import {
+  normalizeServicePriceVisibility,
+  type CatalogItem,
+  type CatalogItemKind,
+  type CommissionRule,
+  type ServicePriceVisibility,
+} from '@/domain'
 import type { NameSearchResult, ProductMeasures } from '@/product'
 
 import { formCents, formString } from '@/shared/form-data'
@@ -141,4 +147,14 @@ export function codeNotice(state: CodeFormState): string | null {
   return state.reason === 'unavailable'
     ? 'Não foi possível consultar a base agora — você pode preencher os dados normalmente.'
     : 'Código não reconhecido — preencha os dados do produto normalmente.'
+}
+
+/** @remarks "A partir de" is a service-only choice and wins over "sob consulta": the starting price is meant to be shown. */
+export function priceVisibilityFromForm(
+  kind: CatalogItemKind,
+  formData: FormData,
+): ServicePriceVisibility {
+  if (kind === 'service' && formData.get('startingPrice') === 'on') return 'starting_at'
+  const chosen = normalizeServicePriceVisibility(formData.get('priceVisibility'))
+  return chosen === 'starting_at' ? 'visible' : chosen
 }

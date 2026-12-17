@@ -12,9 +12,12 @@ import {
   PAYMENT_METHODS,
   catalogItemTerms,
   computeOrderTotals,
+  finalPriceProblem,
+  hasStartingPrice,
   isCatalogProduct,
   isCatalogService,
   isOperational,
+  isPricePending,
   lawfulPriceCents,
   measureUnitOf,
   normalizeItemQuantity,
@@ -27,6 +30,7 @@ export type ParsedItem = {
   quantity: number
   attributedUserId: string
   displayedPriceCents: number | null
+  finalPriceCents?: number | undefined
   soldOffline?: boolean | undefined
 }
 
@@ -102,6 +106,7 @@ export function snapshotCatalogItem(
   )
   if (quantity === null) return quantityProblem(parsed, measureUnit)
   const resolved = catalogItemTerms(item)
+  if (hasStartingPrice(item)) return startingPriceLine(item, parsed, resolved)
   const unitPriceCents =
     parsed.soldOffline === true && parsed.displayedPriceCents !== null
       ? parsed.displayedPriceCents
@@ -113,6 +118,38 @@ export function snapshotCatalogItem(
     quantity,
     ...(measureUnit ? { measureUnit } : {}),
     unitPriceCents,
+    commission: resolved.commission,
+    attributedUserId: parsed.attributedUserId,
+  }
+}
+
+/** @remarks The starting-price fields of a line opened at `startingPriceCents` (e.g. from an appointment): still waiting for its final value. */
+export function openStartingPrice(
+  item: CatalogItem,
+  startingPriceCents: number,
+): Pick<OrderItem, 'startingPriceCents' | 'priceConfirmed'> {
+  return hasStartingPrice(item) ? { startingPriceCents, priceConfirmed: false } : {}
+}
+
+function startingPriceLine(
+  item: CatalogItem,
+  parsed: ParsedItem,
+  resolved: ReturnType<typeof catalogItemTerms>,
+): Omit<OrderItem, 'id'> | string {
+  const startingPriceCents = resolved.priceCents
+  const final = parsed.finalPriceCents
+  if (final !== undefined) {
+    const problem = finalPriceProblem(startingPriceCents, final)
+    if (problem !== null) return problem
+  }
+  return {
+    kind: parsed.kind,
+    refId: item.id,
+    name: item.name,
+    quantity: 1,
+    unitPriceCents: final ?? startingPriceCents,
+    startingPriceCents,
+    priceConfirmed: final !== undefined,
     commission: resolved.commission,
     attributedUserId: parsed.attributedUserId,
   }
@@ -140,6 +177,7 @@ export function validateClosableItems(items: OrderItem[]): string | null {
   if (items.length === 0) return 'Venda vazia — adicione pelo menos um item'
   for (const item of items) {
     if (!item.attributedUserId) return `Item "${item.name}" sem membro atribuído`
+    if (isPricePending(item)) return `Informe o valor final de "${item.name}" antes de cobrar`
   }
   return null
 }

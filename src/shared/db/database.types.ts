@@ -1561,7 +1561,7 @@ isOneToOne: false
                            },
 "public_unit_services":
 { Args: { "p_org_id": string,"p_unit_id": string }; Returns: {
-              "category_id": string,"category_name": string,"duration_minutes": number,"id": string,"name": string,"price_cents": number,"required_resources": (string)[]
+              "category_id": string,"category_name": string,"duration_minutes": number,"id": string,"name": string,"price_cents": number,"required_resources": (string)[],"starting_price": boolean
             }[]
                            },
 "record_self_booking_blocked":

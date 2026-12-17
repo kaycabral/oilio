@@ -256,6 +256,7 @@ export {
   PublicCatalogItem,
   catalogItemTerms,
   catalogSearchFields,
+  hasStartingPrice,
   isCatalogProduct,
   isCatalogService,
   normalizeCatalogItemKind,
@@ -490,6 +491,7 @@ export type { Weekday } from './utils/business-hours'
 export { buildPlanSnapshot } from './utils/plan-snapshot'
 
 export { lawfulPriceCents } from './utils/lawful-price'
+export { finalPriceProblem, isPricePending, withFinalPrice } from './utils/starting-price'
 
 export { Notification, NotificationSource, NotificationType } from './types/notification'
 export {

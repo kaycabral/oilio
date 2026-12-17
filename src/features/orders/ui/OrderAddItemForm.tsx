@@ -86,7 +86,7 @@ export function OrderAddItemForm({
       catalogOptions.map((o) => ({
         value: optionKey(o),
         label: o.name,
-        detail: `${o.kind === 'service' ? 'Serviço' : 'Produto'} · ${formatBRLFromCents(o.priceCents)}${o.measureUnit === DEFAULT_MEASURE_UNIT ? '' : `/${MEASURE_UNIT_SYMBOL[o.measureUnit]}`}`,
+        detail: `${o.kind === 'service' ? 'Serviço' : 'Produto'} · ${o.startingPrice ? 'a partir de ' : ''}${formatBRLFromCents(o.priceCents)}${o.measureUnit === DEFAULT_MEASURE_UNIT ? '' : `/${MEASURE_UNIT_SYMBOL[o.measureUnit]}`}`,
         keywords: [o.code, o.barcode].filter((k): k is string => k !== null),
       })),
     [catalogOptions],
@@ -128,6 +128,8 @@ export function OrderAddItemForm({
       refId: selected.id,
       name: selected.name,
       unitPriceCents: selected.priceCents,
+      startingPriceCents: selected.startingPrice ? selected.priceCents : null,
+      priceConfirmed: false,
       quantity: effectiveQuantity,
       measureUnit: selected.kind === 'product' ? selected.measureUnit : null,
       attributedUserId: effectiveAttributedUserId,

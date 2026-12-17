@@ -71,6 +71,7 @@ export async function listPublicUnitServices(
     categoryName: row.category_name,
     requiredResources: row.required_resources,
     priceCents: row.price_cents,
+    startingPrice: row.starting_price,
     durationMinutes: row.duration_minutes,
   }))
 }
@@ -84,6 +85,11 @@ export async function listPublicUnitProfessionals(
     await db.rpc('public_unit_professionals', { p_org_id: orgId, p_unit_id: unitId }),
   )
   return rows.map((row) => ({ id: row.id, name: row.name, catalogServiceIds: row.service_ids }))
+}
+
+function publicPriceVisibility(item: PublicCatalogItem): CatalogServiceItem['priceVisibility'] {
+  if (item.priceCents === null) return 'on_request'
+  return item.startingPrice === true ? 'starting_at' : 'visible'
 }
 
 /** @remarks
@@ -104,7 +110,7 @@ export function bookableService(
     commission: null,
     unitId,
     publicVisible: true,
-    priceVisibility: item.priceCents === null ? 'on_request' : 'visible',
+    priceVisibility: publicPriceVisibility(item),
     active: true,
     archivedAt: null,
     createdAt: '',
