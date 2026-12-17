@@ -1,6 +1,6 @@
 'use client'
 
-import { AppModeSwitch } from '@/components/mode-switch'
+import { AppModeSwitch, PosBackButton } from '@/components/mode-switch'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@cbrl/design'
 import { Keyboard, KeyboardOff, Volume2, VolumeX } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -19,7 +19,11 @@ export function PosHeader({
 }) {
   return (
     <header className="border-border-subtle flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 sm:px-6">
-      <AppModeSwitch />
+      <div className="flex min-w-0 items-center gap-2">
+        <PosBackButton className="-ml-2 md:hidden" />
+        <h1 className="text-ui font-medium md:hidden">Caixa</h1>
+        <AppModeSwitch className="max-md:hidden" />
+      </div>
       <div className="flex min-w-0 items-center gap-1">
         <span className="text-muted-foreground mr-2 hidden truncate text-sm sm:inline">
           {unitName} · {operatorName}
