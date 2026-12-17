@@ -6,6 +6,7 @@ import {
   type CatalogServiceItem,
   type Commission,
   type Customer,
+  type MemberServiceCommission,
   type Order,
   type OrderStatus,
   type PaymentMethod,
@@ -17,15 +18,14 @@ import {
   draftDiscountCents,
   draftHasSaleItem,
   draftTotals,
-  type DraftItem,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
 import { formatOrderNumber, quoteSentLabel, sendDisabledReason } from '@/features/orders/core/quote'
 import type { OrgMember } from '@/shared/org/membership'
-import { Badge, Button, DialogFooter, FieldError, Typography } from '@cbrl/design'
-import { CalendarDays, ShoppingBag } from 'lucide-react'
+import { Badge, Button, DialogFooter, FieldError } from '@cbrl/design'
+import { CalendarDays } from 'lucide-react'
 import Link from 'next/link'
-import { useId, useMemo, useState, useTransition, type ComponentProps, type ReactNode } from 'react'
+import { useId, useMemo, useState, useTransition, type ComponentProps } from 'react'
 import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { OrderAddItemForm } from './OrderAddItemForm'
 import { CancelOrderAction } from './OrderCancelAction'
@@ -38,7 +38,7 @@ import {
 import { OrderCommissionsTable } from './OrderCommissionsTable'
 import { OrderCustomerSelector } from './OrderCustomerSelector'
 import { useOrderDialogClose, useOrderDialogFrame } from './OrderDialogFrame'
-import { OrderItemRow } from './OrderItemRow'
+import { ItemsSection, Section } from './OrderItemsSection'
 import { OrderSummary } from './OrderSummary'
 import { SendQuoteButton } from './SendQuoteButton'
 import { useOrderDraft } from './use-order-draft'
@@ -53,6 +53,7 @@ export type OrderDetailProps = {
   serviceMembers: OrgMember[]
   currentUserId: string
   commissions: Commission[]
+  memberCommissions: MemberServiceCommission[]
   subscriptionCoverage: { remaining: number | null } | null
   canCancel: boolean
   canCharge: boolean
@@ -83,28 +84,6 @@ export type OrderDialogHandlers = {
   onPaymentMethodChange: (method: PaymentMethod) => void
   onRefresh: () => void
   onCreatedForClosing: (orderId: string) => void
-}
-
-function Section({
-  title,
-  aside,
-  children,
-}: {
-  title: string
-  aside?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <Typography variant="section" as="h3">
-          {title}
-        </Typography>
-        {aside}
-      </div>
-      {children}
-    </section>
-  )
 }
 
 function OrderStatusRow({
@@ -138,73 +117,6 @@ function OrderStatusRow({
         </Button>
       ) : null}
     </div>
-  )
-}
-
-function ItemsSection({
-  items,
-  members,
-  serviceMembers,
-  memberByUserId,
-  editable,
-  subscriptionCoverage,
-  notices,
-  onChange,
-  onRemove,
-  addForm,
-}: {
-  items: DraftItem[]
-  members: OrgMember[]
-  serviceMembers: OrgMember[]
-  memberByUserId: Record<string, OrgMember>
-  editable: boolean
-  subscriptionCoverage: { remaining: number | null } | null
-  notices: string[]
-  onChange: (key: string, patch: Partial<DraftItem>) => void
-  onRemove: (key: string) => void
-  addForm: ReactNode
-}) {
-  return (
-    <Section
-      title="Itens"
-      aside={
-        items.length > 0 ? (
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {items.length} {items.length === 1 ? 'item' : 'itens'}
-          </span>
-        ) : null
-      }
-    >
-      {items.length > 0 ? (
-        <ul className="divide-border border-border divide-y rounded-lg border">
-          {items.map((item) => (
-            <OrderItemRow
-              key={item.key}
-              item={item}
-              members={item.kind === 'service' ? serviceMembers : members}
-              memberByUserId={memberByUserId}
-              editable={editable}
-              subscriptionCoverage={subscriptionCoverage}
-              onRemove={() => onRemove(item.key)}
-              onChange={(patch) => onChange(item.key, patch)}
-            />
-          ))}
-        </ul>
-      ) : (
-        <div className="border-border text-muted-foreground text-ui flex flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center">
-          <ShoppingBag className="size-5" aria-hidden="true" />
-          Nenhum item ainda. Adicione serviços ou produtos abaixo.
-        </div>
-      )}
-      {notices.length > 0 ? (
-        <ul className="text-muted-foreground text-ui flex flex-col gap-1" aria-live="polite">
-          {notices.map((notice) => (
-            <li key={notice}>{notice}</li>
-          ))}
-        </ul>
-      ) : null}
-      {addForm}
-    </Section>
   )
 }
 
@@ -461,6 +373,8 @@ export function OrderDialog({
             memberByUserId={memberByUserId}
             editable={editable}
             subscriptionCoverage={planCoverage}
+            memberCommissions={props.memberCommissions}
+            commissions={commissions}
             notices={notices}
             onChange={edit.changeItem}
             onRemove={edit.removeItem}

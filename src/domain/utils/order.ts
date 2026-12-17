@@ -1,4 +1,4 @@
-import type { CommissionRule } from '../types/member-operation'
+import type { CommissionRule, MemberServiceCommission } from '../types/member-operation'
 import { coverageOf, type Order, type OrderItem } from '../types/order'
 
 export type OrderTotals = {
@@ -73,14 +73,32 @@ export type CommissionAccrual = {
   amountCents: number
 }
 
+export type ItemCommission = { rule: CommissionRule; source: 'member' | 'item' }
+
+/** @remarks The rule a close applies to a line: the professional's own rule for that service, else the line's. Mirrors `private.member_service_commission`. */
+export function resolveItemCommission(
+  item: Pick<OrderItem, 'kind' | 'refId' | 'attributedUserId' | 'commission'>,
+  memberCommissions: readonly MemberServiceCommission[] = [],
+): ItemCommission | null {
+  if (item.kind === 'service') {
+    const own = memberCommissions.find(
+      (c) => c.userId === item.attributedUserId && c.serviceId === item.refId,
+    )
+    if (own) return { rule: own.commission, source: 'member' }
+  }
+  return item.commission ? { rule: item.commission, source: 'item' } : null
+}
+
 export function accrueCommissionForItem(
   item: OrderItem,
   resolveMemberName: (userId: string) => string = () => '',
+  memberCommissions: readonly MemberServiceCommission[] = [],
 ): CommissionAccrual | null {
   if (coverageOf(item) === 'subscription') return null
-  if (!item.commission) return null
+  const resolved = resolveItemCommission(item, memberCommissions)
+  if (!resolved) return null
   const itemTotalCents = computeItemLineTotal(item)
-  const amountCents = computeCommissionAmountCents(itemTotalCents, item.commission)
+  const amountCents = computeCommissionAmountCents(itemTotalCents, resolved.rule)
   if (amountCents <= 0) return null
   return {
     orderItemId: item.id,
@@ -89,8 +107,8 @@ export function accrueCommissionForItem(
     itemKind: item.kind,
     itemName: item.name,
     itemTotalCents,
-    commissionKind: item.commission.kind,
-    commissionValue: item.commission.value,
+    commissionKind: resolved.rule.kind,
+    commissionValue: resolved.rule.value,
     amountCents,
   }
 }

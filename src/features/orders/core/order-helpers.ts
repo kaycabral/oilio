@@ -1,6 +1,9 @@
 import {
   type CatalogItem,
+  type Commission,
+  type ItemCommission,
   type MeasureUnit,
+  type MemberServiceCommission,
   type OperationalStatus,
   type Order,
   type OrderItem,
@@ -21,6 +24,7 @@ import {
   lawfulPriceCents,
   measureUnitOf,
   normalizeItemQuantity,
+  resolveItemCommission,
 } from '@/domain'
 import { formString } from '@/shared/form-data'
 
@@ -198,4 +202,19 @@ export function pickAttributedUserId(
 ): string {
   if (candidates.some((c) => c.userId === preferred)) return preferred
   return candidates[0]?.userId ?? ''
+}
+
+/** @remarks The commission a line shows: what the close accrued once closed, otherwise the rule the close will apply. */
+export function lineCommission(
+  item: Pick<OrderItem, 'kind' | 'refId' | 'attributedUserId' | 'commission'> & {
+    persistedId: string | null
+  },
+  memberCommissions: readonly MemberServiceCommission[],
+  accrued: readonly Pick<Commission, 'orderItemId' | 'commissionKind' | 'commissionValue'>[],
+): ItemCommission | null {
+  const closed = accrued.find((c) => c.orderItemId === item.persistedId)
+  if (closed) {
+    return { rule: { kind: closed.commissionKind, value: closed.commissionValue }, source: 'item' }
+  }
+  return resolveItemCommission(item, memberCommissions)
 }

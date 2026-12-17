@@ -6,6 +6,7 @@ import {
   roleLabel,
   type CatalogServiceItem,
   type MemberOperation,
+  type MemberServiceCommission,
   type MembershipStatus,
   type OperationalStatus,
   type Role,
@@ -55,6 +56,7 @@ export function TeamMembers({
   operationalByUserId,
   mobileByUserId,
   memberOperationByUserId,
+  memberServiceCommissions,
   services,
   roles,
   roleIdByUserId,
@@ -68,6 +70,7 @@ export function TeamMembers({
   operationalByUserId: Record<string, OperationalStatus>
   mobileByUserId: Record<string, string>
   memberOperationByUserId: Record<string, MemberOperation>
+  memberServiceCommissions: MemberServiceCommission[]
   services: CatalogServiceItem[]
   roles: OrgRole[]
   roleIdByUserId: Record<string, string>
@@ -156,6 +159,9 @@ export function TeamMembers({
                       displayName: name,
                       mobile: mobileByUserId[member.userId] ?? null,
                       memberOperation: memberOperationByUserId[member.userId] ?? null,
+                      serviceCommissions: memberServiceCommissions.filter(
+                        (c) => c.userId === member.userId,
+                      ),
                     })
                   }
                 />

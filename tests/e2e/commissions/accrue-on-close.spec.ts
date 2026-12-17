@@ -5,6 +5,7 @@ import { choosePaymentMethod } from '../helpers/select'
 import {
   seedAppointment,
   seedCustomer,
+  seedMemberServiceCommission,
   seedProduct,
   seedService,
   uniqueWhatsapp,
@@ -12,7 +13,7 @@ import {
 } from '../helpers/session'
 import { AgendaPage } from '../pages'
 
-async function seedFixture(org: SeededOrg): Promise<void> {
+async function seedFixture(org: SeededOrg): Promise<string> {
   const serviceId = await seedService(org.orgId, {
     name: 'Corte Comissionado',
     durationMinutes: 30,
@@ -37,6 +38,7 @@ async function seedFixture(org: SeededOrg): Promise<void> {
     serviceDurationMinutesSnapshot: 30,
     commissionSnapshot: { kind: 'percentage', value: 50 },
   })
+  return serviceId
 }
 
 async function startOrder(authedPage: Page): Promise<void> {
@@ -107,5 +109,25 @@ test.describe('Comissão — accrual no fechamento (#999)', { tag: '@critical' }
 
     await authedPage.goto('/reports/commissions')
     await expect(authedPage.getByText('Corte Comissionado', { exact: false })).toBeHidden()
+  })
+
+  test('#158: a regra do profissional no serviço vence a do serviço', async ({
+    org,
+    authedPage,
+  }) => {
+    const serviceId = await seedFixture(org)
+    await seedMemberServiceCommission(org.orgId, org.memberOperationIds[0]!, serviceId, {
+      kind: 'percentage',
+      value: 70,
+    })
+    await startOrder(authedPage)
+    await expect(authedPage.getByText(/comissão 70% do profissional/)).toBeVisible()
+
+    await closeOrderWith(authedPage, 'pix')
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
+    const section = authedPage
+      .locator('section')
+      .filter({ has: authedPage.getByRole('heading', { name: 'Comissões geradas' }) })
+    await expect(section.getByText('R$ 35,00').first()).toBeVisible()
   })
 })

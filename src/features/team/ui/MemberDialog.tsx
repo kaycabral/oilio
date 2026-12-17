@@ -1,6 +1,11 @@
 'use client'
 
-import { type CatalogServiceItem, type MemberOperation, type Membership } from '@/domain'
+import {
+  type CatalogServiceItem,
+  type MemberOperation,
+  type MemberServiceCommission,
+  type Membership,
+} from '@/domain'
 import { roleKindOf, type OrgRole } from '@/features/roles/core/org-role'
 import { saveMember } from '@/features/team/adapters/team.actions'
 import {
@@ -23,6 +28,7 @@ export type MemberDialogMember = {
   displayName: string
   mobile: string | null
   memberOperation: MemberOperation | null
+  serviceCommissions: MemberServiceCommission[]
 }
 
 export function MemberDialog({
@@ -141,6 +147,7 @@ export function MemberDialog({
           taxKind={taxKind}
           onTaxKindChange={setTaxKind}
           memberOperation={memberOperation}
+          serviceCommissions={member.serviceCommissions}
           blocksHref={memberOperation ? `/team/${membership.userId}` : null}
         />
       ) : null}

@@ -7,6 +7,46 @@ export type MemberOperationPayload = {
   defaultCommission: CommissionRule | null
   unitIds: string[]
   catalogServiceIds: string[]
+  serviceCommissions: ServiceCommissionInput[]
+}
+
+export type ServiceCommissionInput = { serviceId: string; commission: CommissionRule }
+
+export const serviceCommissionKindField = (serviceId: string) =>
+  `serviceCommissionKind:${serviceId}`
+export const serviceCommissionValueField = (serviceId: string) =>
+  `serviceCommissionValue:${serviceId}`
+
+function parseServiceCommission(
+  formData: FormData,
+  serviceId: string,
+): CommissionRule | null | string {
+  if (formString(formData, serviceCommissionValueField(serviceId)).trim() === '') return null
+  const kind = formString(formData, serviceCommissionKindField(serviceId))
+  if (kind === 'fixed') {
+    const cents = formCents(formData, serviceCommissionValueField(serviceId))
+    if (cents === null) return 'Comissão por serviço inválida'
+    return { kind, value: cents }
+  }
+  if (kind !== 'percentage') return 'Comissão por serviço inválida'
+  const raw = Number(formString(formData, serviceCommissionValueField(serviceId)).replace(',', '.'))
+  if (!Number.isInteger(raw) || raw < 0 || raw > 100) {
+    return 'Comissão por serviço: use um percentual inteiro de 0 a 100'
+  }
+  return { kind, value: raw }
+}
+
+export function parseServiceCommissions(
+  formData: FormData,
+  catalogServiceIds: readonly string[],
+): ServiceCommissionInput[] | string {
+  const out: ServiceCommissionInput[] = []
+  for (const serviceId of catalogServiceIds) {
+    const commission = parseServiceCommission(formData, serviceId)
+    if (typeof commission === 'string') return commission
+    if (commission) out.push({ serviceId, commission })
+  }
+  return out
 }
 
 export function parseMemberOperationForm(formData: FormData): MemberOperationPayload | string {
@@ -44,5 +84,8 @@ export function parseMemberOperationForm(formData: FormData): MemberOperationPay
     ),
   )
 
-  return { taxIdentity, defaultCommission, unitIds, catalogServiceIds }
+  const serviceCommissions = parseServiceCommissions(formData, catalogServiceIds)
+  if (typeof serviceCommissions === 'string') return serviceCommissions
+
+  return { taxIdentity, defaultCommission, unitIds, catalogServiceIds, serviceCommissions }
 }

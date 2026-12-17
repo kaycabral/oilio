@@ -5,6 +5,7 @@ import {
   ORDER_COVERAGES,
   computeItemLineTotal,
   formatQuantityWithUnit,
+  type ItemCommission,
   type OrderItem,
 } from '@/domain'
 import { attributionLabel } from '@/features/orders/core/order-detail-format'
@@ -47,6 +48,7 @@ function itemMeta(
     chargedApart: boolean
     roleLabel: string
     attributed: OrgMember | undefined
+    commission: ItemCommission | null
   },
 ): string[] {
   const starting = item.startingPriceCents ?? null
@@ -59,7 +61,10 @@ function itemMeta(
     `${formatQuantityWithUnit(item.quantity, item.measureUnit ?? DEFAULT_MEASURE_UNIT)} × ${formatBRLFromCents(item.unitPriceCents)}`,
   ]
   if (!ctx.editable) parts.push(`${ctx.roleLabel}: ${ctx.attributed?.name ?? '—'}`)
-  if (item.commission && !ctx.covered) parts.push(`comissão ${commissionText(item.commission)}`)
+  if (ctx.commission && !ctx.covered) {
+    const own = ctx.commission.source === 'member' ? ' do profissional' : ''
+    parts.push(`comissão ${commissionText(ctx.commission.rule)}${own}`)
+  }
   if (ctx.chargedApart) parts.push('cobrado à parte do plano')
   return parts
 }
@@ -216,10 +221,12 @@ export function OrderItemRow({
   memberByUserId,
   editable,
   subscriptionCoverage,
+  commission,
   onRemove,
   onChange,
 }: {
   item: DraftItem
+  commission: ItemCommission | null
   members: OrgMember[]
   memberByUserId: Record<string, OrgMember>
   editable: boolean
@@ -247,6 +254,7 @@ export function OrderItemRow({
     chargedApart,
     roleLabel,
     attributed,
+    commission,
   })
 
   return (

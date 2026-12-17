@@ -1151,6 +1151,22 @@ export async function seedService(
   return id
 }
 
+export async function seedMemberServiceCommission(
+  orgId: string,
+  memberOperationId: string,
+  serviceId: string,
+  commission: { kind: 'percentage' | 'fixed'; value: number },
+): Promise<void> {
+  must(
+    await adminDb().from('member_service_commissions').insert({
+      org_id: orgId,
+      member_operation_id: memberOperationId,
+      service_id: serviceId,
+      commission,
+    }),
+  )
+}
+
 export async function linkMemberOperationToServices(
   orgId: string,
   memberOperationId: string,

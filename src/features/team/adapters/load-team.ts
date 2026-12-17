@@ -5,6 +5,7 @@ import {
   ROLE_SUBJECT_NOUN,
   type CatalogServiceItem,
   type MemberOperation,
+  type MemberServiceCommission,
   type Membership,
   type OperationalStatus,
 } from '@/domain'
@@ -14,7 +15,10 @@ import { isInviteExpired, orderTeamEntries, type TeamEntry } from '@/features/te
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { getUsersByIds } from '@/shared/db/users'
 import { listPendingTeamInvites } from '@/shared/org/invite-read'
-import { listMemberOperationsForOrg } from '@/shared/org/member-operation-read'
+import {
+  listMemberOperationsForOrg,
+  listMemberServiceCommissions,
+} from '@/shared/org/member-operation-read'
 import { listMembershipsForOrg } from '@/shared/org/membership'
 import { resolveBaseUrl } from '@/shared/site-url'
 import 'server-only'
@@ -31,6 +35,7 @@ export type TeamSnapshot = {
   birthDateByUserId: Record<string, string>
   operationalByUserId: Record<string, OperationalStatus>
   memberOperationByUserId: Record<string, MemberOperation>
+  memberServiceCommissions: MemberServiceCommission[]
   services: CatalogServiceItem[]
   pendingCount: number
   roles: OrgRole[]
@@ -65,15 +70,23 @@ export async function loadTeamSnapshot(
 ): Promise<TeamSnapshot> {
   const baseUrl = await resolveBaseUrl()
 
-  const [allMemberships, invites, memberOperations, catalogItems, roles, roleIdByUserId] =
-    await Promise.all([
-      listMembershipsForOrg(orgId),
-      listPendingTeamInvites(orgId, activeUnitId),
-      listMemberOperationsForOrg(orgId),
-      listCatalogItems(orgId),
-      listOrgRoles(orgId),
-      listRoleIdsByUserId(orgId),
-    ])
+  const [
+    allMemberships,
+    invites,
+    memberOperations,
+    catalogItems,
+    roles,
+    roleIdByUserId,
+    memberServiceCommissions,
+  ] = await Promise.all([
+    listMembershipsForOrg(orgId),
+    listPendingTeamInvites(orgId, activeUnitId),
+    listMemberOperationsForOrg(orgId),
+    listCatalogItems(orgId),
+    listOrgRoles(orgId),
+    listRoleIdsByUserId(orgId),
+    listMemberServiceCommissions(orgId),
+  ])
   const roleIdByInviteId: Record<string, string> = {}
   for (const row of invites) if (row.roleId) roleIdByInviteId[row.invite.id] = row.roleId
 
@@ -113,6 +126,7 @@ export async function loadTeamSnapshot(
     birthDateByUserId,
     operationalByUserId,
     memberOperationByUserId,
+    memberServiceCommissions,
     services: catalogItems.filter(isCatalogService),
     pendingCount: inviteEntries.filter((e) => e.kind === 'invite' && !e.expired).length,
     roles,

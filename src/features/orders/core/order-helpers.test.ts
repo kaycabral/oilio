@@ -1,7 +1,8 @@
-import type { CatalogProductItem, CatalogServiceItem, OrderItem } from '@/domain'
+import type { CatalogProductItem, CatalogServiceItem, Commission, OrderItem } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import {
   canPerformServices,
+  lineCommission,
   openStartingPrice,
   parseItemForm,
   parsePaymentMethod,
@@ -359,5 +360,36 @@ describe('openStartingPrice', () => {
 
   it('adds nothing to a fixed-price service', () => {
     expect(openStartingPrice(service(), 15000)).toEqual({})
+  })
+})
+
+describe('lineCommission (#158)', () => {
+  const line = {
+    persistedId: 'i1',
+    kind: 'service' as const,
+    refId: 'svc',
+    attributedUserId: 'lead',
+    commission: { kind: 'percentage' as const, value: 40 },
+  }
+  const own = [
+    { userId: 'lead', serviceId: 'svc', commission: { kind: 'percentage' as const, value: 60 } },
+  ]
+
+  it('an open line shows the rule the close will apply', () => {
+    expect(lineCommission(line, own, [])).toEqual({
+      rule: { kind: 'percentage', value: 60 },
+      source: 'member',
+    })
+    expect(lineCommission(line, [], [])?.source).toBe('item')
+  })
+
+  it('a closed line shows what was accrued', () => {
+    const accrued = [
+      { orderItemId: 'i1', commissionKind: 'fixed', commissionValue: 1200 },
+    ] as const satisfies readonly Pick<
+      Commission,
+      'orderItemId' | 'commissionKind' | 'commissionValue'
+    >[]
+    expect(lineCommission(line, own, accrued)?.rule).toEqual({ kind: 'fixed', value: 1200 })
   })
 })

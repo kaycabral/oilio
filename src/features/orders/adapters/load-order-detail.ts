@@ -13,7 +13,10 @@ import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getCustomerById, listActiveCustomersInUnit } from '@/shared/org/customer-read'
-import { listMemberOperationStatuses } from '@/shared/org/member-operation-read'
+import {
+  listMemberOperationStatuses,
+  listMemberServiceCommissions,
+} from '@/shared/org/member-operation-read'
 import {
   getActiveOrgContext,
   hasMembershipCapability,
@@ -82,6 +85,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     nfce,
     scaleLayout,
     operationStatuses,
+    memberCommissions,
   ] = await Promise.all([
     customerId ? getCustomerById(orgId, customerId) : Promise.resolve(null),
     listCatalogItems(orgId, { activeOnly: true, unitIds: [unitId] }),
@@ -92,6 +96,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     order?.status === 'closed' ? loadOrderFiscal(orgId, unitId, order.id) : Promise.resolve(null),
     loadScaleLayout(orgId, unitId),
     listMemberOperationStatuses(orgId),
+    editable ? listMemberServiceCommissions(orgId) : Promise.resolve([]),
   ])
 
   const members = orgMembers.filter(
@@ -111,6 +116,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     serviceMembers,
     currentUserId: session.uid,
     commissions,
+    memberCommissions,
     subscriptionCoverage,
     canCancel: ctx.membership.permissions.canViewFinancials,
     canCharge: hasMembershipCapability(ctx.membership, 'canCharge'),

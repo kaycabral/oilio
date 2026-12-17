@@ -120,6 +120,7 @@ export {
   CommissionRule,
   MemberOperation,
   MemberOperationPii,
+  MemberServiceCommission,
   StoredMemberOperation,
   memberOperationsForService,
 } from './types/member-operation'
@@ -427,7 +428,9 @@ export {
   coveredServiceQuantity,
   hasSaleItem,
   isOrderEditable,
+  resolveItemCommission,
   stockDecrementTargets,
+  type ItemCommission,
 } from './utils/order'
 export type { CommissionAccrual, OrderTotals } from './utils/order'
 

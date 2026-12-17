@@ -1,4 +1,4 @@
-import type { OrderCoverage } from '@/domain'
+import type { ItemCommission, OrderCoverage } from '@/domain'
 import type { DraftItem } from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
 import { render, screen } from '@testing-library/react'
@@ -30,6 +30,7 @@ function buildItem(coverage: OrderCoverage): DraftItem {
 function renderRow(
   item: DraftItem,
   subscriptionCoverage: { remaining: number | null } | null = null,
+  commission: ItemCommission | null = { rule: { kind: 'percentage', value: 50 }, source: 'item' },
 ): void {
   render(
     <OrderItemRow
@@ -38,6 +39,7 @@ function renderRow(
       memberByUserId={{ u1: member }}
       editable={false}
       subscriptionCoverage={subscriptionCoverage}
+      commission={commission}
       onRemove={vi.fn()}
       onChange={vi.fn()}
     />,
@@ -48,6 +50,14 @@ describe('OrderItemRow — commission visibility vs coverage (#1328)', () => {
   it('shows the commission for a sale item (paga, gera comissão)', () => {
     renderRow(buildItem('sale'))
     expect(screen.getByText(/comissão 50%/i)).toBeInTheDocument()
+  })
+
+  it('says when the commission is the professional own rule (#158)', () => {
+    renderRow(buildItem('sale'), null, {
+      rule: { kind: 'percentage', value: 60 },
+      source: 'member',
+    })
+    expect(screen.getByText(/comissão 60% do profissional/i)).toBeInTheDocument()
   })
 
   it('hides the commission for an item covered by the plan (não gera comissão)', () => {

@@ -17,6 +17,7 @@ import {
   insertInvite,
   patchMembership,
   revokePendingInvites,
+  setMemberServiceCommissions,
   setMemberUnits,
   updateMemberOperationRow,
 } from '@/features/team/adapters/member-writes'
@@ -229,7 +230,7 @@ export async function updateMemberOperation(
   )
   if (invariantErr) return { ok: false, error: invariantErr }
 
-  const { taxIdentity, defaultCommission, unitIds, catalogServiceIds } = parsed
+  const { taxIdentity, defaultCommission, unitIds, catalogServiceIds, serviceCommissions } = parsed
   const orgId = r.ctx.membership.orgId
   let found = true
   const failed = await attempt(async () => {
@@ -238,7 +239,9 @@ export async function updateMemberOperation(
       unitIds,
       catalogServiceIds,
     })
-    if (found) await writeMemberOperationPii(orgId, memberOperationId, { taxIdentity })
+    if (!found) return
+    await writeMemberOperationPii(orgId, memberOperationId, { taxIdentity })
+    await setMemberServiceCommissions(orgId, memberOperationId, serviceCommissions)
   })
   if (failed) return failed
   if (!found) return { ok: false, error: 'Profissional não encontrado' }

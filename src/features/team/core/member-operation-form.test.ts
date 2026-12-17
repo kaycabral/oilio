@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { parseMemberOperationForm, type MemberOperationPayload } from './member-operation-form'
+import {
+  parseMemberOperationForm,
+  parseServiceCommissions,
+  type MemberOperationPayload,
+} from './member-operation-form'
 
 function form(fields: Record<string, string | string[]>): FormData {
   const fd = new FormData()
@@ -22,6 +26,7 @@ describe('parseMemberOperationForm', () => {
       defaultCommission: null,
       unitIds: ['u1', 'u2'],
       catalogServiceIds: [],
+      serviceCommissions: [],
     })
   })
 
@@ -71,5 +76,85 @@ describe('parseMemberOperationForm', () => {
     expect(
       parseMemberOperationForm(form({ unitIds: ['u1'], taxKind: 'individual', taxId: '123' })),
     ).toBe('CPF inválido')
+  })
+})
+
+describe('parseServiceCommissions (#158)', () => {
+  it('blank values keep the service commission', () => {
+    expect(
+      parseServiceCommissions(
+        form({ 'serviceCommissionKind:s1': 'percentage', 'serviceCommissionValue:s1': ' ' }),
+        ['s1'],
+      ),
+    ).toEqual([])
+  })
+
+  it('parses a percentage and a fixed amount per service', () => {
+    expect(
+      parseServiceCommissions(
+        form({
+          'serviceCommissionKind:s1': 'percentage',
+          'serviceCommissionValue:s1': '60',
+          'serviceCommissionKind:s2': 'fixed',
+          'serviceCommissionValue:s2': '15,50',
+        }),
+        ['s1', 's2'],
+      ),
+    ).toEqual([
+      { serviceId: 's1', commission: { kind: 'percentage', value: 60 } },
+      { serviceId: 's2', commission: { kind: 'fixed', value: 1550 } },
+    ])
+  })
+
+  it('ignores services the professional no longer performs', () => {
+    expect(
+      parseServiceCommissions(
+        form({ 'serviceCommissionKind:gone': 'percentage', 'serviceCommissionValue:gone': '60' }),
+        [],
+      ),
+    ).toEqual([])
+  })
+
+  it.each([
+    ['percentage', '120'],
+    ['percentage', '40,5'],
+    ['percentage', 'abc'],
+    ['fixed', 'abc'],
+    ['other', '10'],
+  ])('refuses %s %s', (kind, value) => {
+    expect(
+      typeof parseServiceCommissions(
+        form({ 'serviceCommissionKind:s1': kind, 'serviceCommissionValue:s1': value }),
+        ['s1'],
+      ),
+    ).toBe('string')
+  })
+
+  it('the member form carries them', () => {
+    expect(
+      asPayload(
+        parseMemberOperationForm(
+          form({
+            unitIds: ['u1'],
+            catalogServiceIds: ['s1'],
+            'serviceCommissionKind:s1': 'percentage',
+            'serviceCommissionValue:s1': '55',
+          }),
+        ),
+      ).serviceCommissions,
+    ).toEqual([{ serviceId: 's1', commission: { kind: 'percentage', value: 55 } }])
+  })
+
+  it('a bad rule fails the member form', () => {
+    expect(
+      typeof parseMemberOperationForm(
+        form({
+          unitIds: ['u1'],
+          catalogServiceIds: ['s1'],
+          'serviceCommissionKind:s1': 'percentage',
+          'serviceCommissionValue:s1': '101',
+        }),
+      ),
+    ).toBe('string')
   })
 })
