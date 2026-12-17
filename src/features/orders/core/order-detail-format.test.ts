@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  attributionFieldLabel,
   attributionLabel,
   buildCatalogOptions,
   clampQuantity,
@@ -10,6 +11,19 @@ describe('attributionLabel', () => {
   it('labels a service line "Executor" and a product line "Vendedor"', () => {
     expect(attributionLabel('service')).toBe('Executor')
     expect(attributionLabel('product')).toBe('Vendedor')
+  })
+})
+
+describe('attributionFieldLabel', () => {
+  it('follows the picked or last added kind', () => {
+    expect(attributionFieldLabel('product', ['service', 'product'])).toBe('Vendedor')
+  })
+
+  it('falls back to the only kind the catalog sells, else a neutral label', () => {
+    expect(attributionFieldLabel(null, ['product', 'product'])).toBe('Vendedor')
+    expect(attributionFieldLabel(null, ['service'])).toBe('Executor')
+    expect(attributionFieldLabel(null, ['service', 'product'])).toBe('Profissional')
+    expect(attributionFieldLabel(null, [])).toBe('Profissional')
   })
 })
 

@@ -8,6 +8,7 @@ import {
   formatQuantity,
   formatQuantityWithUnit,
   parseQuantityInput,
+  type OrderItemKind,
 } from '@/domain'
 import {
   DEFAULT_SCALE_LAYOUT,
@@ -15,7 +16,7 @@ import {
   type ScaleLabelLayout,
 } from '@/domain/utils/scale-label'
 import {
-  attributionLabel,
+  attributionFieldLabel,
   clampQuantity,
   type CatalogOption,
 } from '@/features/orders/core/order-detail-format'
@@ -61,6 +62,7 @@ export function OrderAddItemForm({
   scaleLayout?: ScaleLabelLayout
 }) {
   const [selectedKey, setSelectedKey] = useState('')
+  const [lastKind, setLastKind] = useState<OrderItemKind | null>(null)
   const [attributedUserId, setAttributedUserId] = useState(defaultUserId)
   const [error, setError] = useState<string | null>(null)
   const [quantityText, setQuantityText] = useState('1')
@@ -69,7 +71,10 @@ export function OrderAddItemForm({
   const candidates = isService ? serviceMembers : members
   const effectiveAttributedUserId = pickAttributedUserId(candidates, attributedUserId)
   const unit = selected?.measureUnit ?? DEFAULT_MEASURE_UNIT
-  const attributionFieldLabel = selected ? attributionLabel(selected.kind) : 'Profissional'
+  const fieldLabel = attributionFieldLabel(
+    selected?.kind ?? lastKind,
+    catalogOptions.map((o) => o.kind),
+  )
   const effectiveQuantity = clampQuantity(parseQuantityInput(quantityText) ?? 1, isService, unit)
 
   function stepQuantity(delta: number) {
@@ -129,6 +134,7 @@ export function OrderAddItemForm({
       coverage: null,
       commission: null,
     })
+    setLastKind(selected.kind)
     setSelectedKey('')
     setQuantityText('1')
   }
@@ -164,7 +170,7 @@ export function OrderAddItemForm({
         />
       </Field>
       <Field className="sm:col-span-1">
-        <FieldLabel htmlFor="add-item-attribution">{attributionFieldLabel}</FieldLabel>
+        <FieldLabel htmlFor="add-item-attribution">{fieldLabel}</FieldLabel>
         <Select value={effectiveAttributedUserId} onValueChange={setAttributedUserId}>
           <SelectTrigger id="add-item-attribution" className="w-full">
             <SelectValue placeholder="Selecione…" />
