@@ -12,6 +12,7 @@ import {
   type NfseIssueResult,
 } from '@cbrl/dfe'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { deployedEnvironment, environmentAllowed } from './environment.ts'
 import { createFakeSefin } from './fake.ts'
 import {
   NFSE_ENVIRONMENTS,
@@ -33,6 +34,7 @@ import {
 
 const SOFTWARE = { name: 'Oilio', version: '1.0' }
 const FAKE_SEFIN = Deno.env.get('NFSE_SEFIN_MODE') === 'fake'
+const DEPLOYED_ENVIRONMENT = deployedEnvironment(Deno.env.get('FISCAL_ENVIRONMENT'))
 const CANCEL_REASONS = new Set([1, 2, 9])
 
 type Body =
@@ -295,6 +297,9 @@ async function connection(
     readonly unit: { readonly fiscal: { readonly taxId?: string } }
   },
 ): Promise<{ certificate: Certificate; fetch: Fetch; close: () => void }> {
+  if (!environmentAllowed(target.environment, DEPLOYED_ENVIRONMENT)) {
+    throw new CertificateError('fiscal_environment_mismatch')
+  }
   if (FAKE_SEFIN) {
     if (target.environment === 'production') throw new CertificateError('fake_sefin_in_production')
     const cnpj = (target.unit.fiscal.taxId ?? '').replace(/\D/g, '')

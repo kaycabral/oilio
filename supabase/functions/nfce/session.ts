@@ -8,6 +8,7 @@ import {
   loadCertificate,
 } from '@cbrl/dfe'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { deployedEnvironment, environmentAllowed } from './environment.ts'
 
 export const SOFTWARE = { name: 'Oilio', version: '1.0' }
 export const TECHNICAL_CONTACT = {
@@ -17,6 +18,7 @@ export const TECHNICAL_CONTACT = {
   phone: '9284896424',
 }
 const FAKE_SEFAZ = Deno.env.get('NFCE_SEFAZ_MODE') === 'fake'
+const DEPLOYED_ENVIRONMENT = deployedEnvironment(Deno.env.get('FISCAL_ENVIRONMENT'))
 const FAKE_OUTAGE = Deno.env.get('NFCE_SEFAZ_FAKE_OUTAGE') === 'true'
 
 export type Outcome = Record<string, unknown> & { readonly ok: boolean }
@@ -38,6 +40,9 @@ export async function openSefaz(
   environment: 'homologation' | 'production',
   cnpj: () => Promise<string>,
 ): Promise<SefazSession> {
+  if (!environmentAllowed(environment, DEPLOYED_ENVIRONMENT)) {
+    throw new CertificateError('fiscal_environment_mismatch')
+  }
   if (FAKE_SEFAZ) {
     if (environment === 'production') {
       throw new CertificateError('fake_sefaz_in_production')
