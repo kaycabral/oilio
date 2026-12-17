@@ -1,4 +1,4 @@
--- Customer fiscal data (20261230100000_customer_fiscal_data.sql): the NF-e
+-- Customer fiscal data (20261231200100_customer_fiscal_data.sql): the NF-e
 -- recipient is a customer. The profile carries CPF or CNPJ, ICMS status and
 -- address with the IBGE code found by city name; a company is registered by its CNPJ; the NF-e
 -- snapshots the customer and refuses one with missing data.

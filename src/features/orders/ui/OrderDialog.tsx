@@ -341,7 +341,7 @@ function PaymentOrCoverage({
   paymentMethod: PaymentMethod | ''
   onPaymentMethodChange: (method: PaymentMethod) => void
 }) {
-  if (draftHasSaleItem(draft)) {
+  if (draft.items.length === 0 || draftHasSaleItem(draft)) {
     return <PaymentMethodField value={paymentMethod} onValueChange={onPaymentMethodChange} />
   }
   return (

@@ -1,4 +1,10 @@
-import type { FiscalDocumentStatus, NfseDocumentStatus, OrderItemKind } from '@/domain'
+import type {
+  FiscalDocumentStatus,
+  NfeDocumentStatus,
+  NfePurpose,
+  NfseDocumentStatus,
+  OrderItemKind,
+} from '@/domain'
 
 export type OrderInvoicesInput = {
   items: readonly { kind: OrderItemKind }[]
@@ -24,6 +30,39 @@ export function pendingOrderInvoices(input: OrderInvoicesInput): OrderInvoices {
       input.nfse?.enabled === true &&
       !input.nfse.statuses.some((status) => LIVE_NFSE.includes(status)),
   }
+}
+
+export type SaleInvoiceModel = 'nfce' | 'nfe'
+
+/** @remarks A sale is documented by one model only: the authorized one (NFC-e also in contingency) locks out the other, as the database does. */
+export function issuedSaleModel(input: {
+  nfceStatuses: readonly FiscalDocumentStatus[]
+  nfeDocuments: readonly { purpose: NfePurpose; status: NfeDocumentStatus }[]
+}): SaleInvoiceModel | null {
+  if (input.nfceStatuses.some((status) => status === 'authorized' || status === 'contingency'))
+    return 'nfce'
+  if (input.nfeDocuments.some((d) => d.purpose === 'sale' && d.status === 'authorized'))
+    return 'nfe'
+  return null
+}
+
+export type NfceBuyerOrder = {
+  items: readonly { kind: OrderItemKind; quantity: number; unitPriceCents: number }[]
+  subtotalCents: number
+  discountCents: number
+}
+
+/** @remarks Mirrors the issuer: the NFC-e lists only products, with their share of the discount; above the unit threshold the buyer must be identified. */
+export function nfceBuyerRequired(order: NfceBuyerOrder, thresholdCents: number | null): boolean {
+  if (thresholdCents === null) return false
+  const productsCents = order.items
+    .filter((item) => item.kind === 'product')
+    .reduce((sum, item) => sum + Math.round(item.quantity * item.unitPriceCents), 0)
+  const discountShare =
+    order.subtotalCents > 0
+      ? Math.round((order.discountCents * productsCents) / order.subtotalCents)
+      : 0
+  return productsCents - discountShare > thresholdCents
 }
 
 export function issuesBoth(invoices: OrderInvoices): boolean {

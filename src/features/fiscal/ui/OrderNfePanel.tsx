@@ -10,12 +10,12 @@ import {
   type ReturnableLine,
   type SoldItem,
 } from '@/features/fiscal/core/nfe-return'
+import { IssueAttemptFeedback } from '@/features/fiscal/ui/IssueAttemptFeedback'
 import { NfeDocumentActions } from '@/features/fiscal/ui/NfeDocumentActions'
 import { useNfeAction } from '@/features/fiscal/ui/use-nfe-action'
 import {
   Badge,
   Button,
-  FieldError,
   Input,
   Label,
   Select,
@@ -48,16 +48,20 @@ export function OrderNfePanel({
   orderId,
   data,
   canCharge,
+  canIssue = true,
 }: {
   orderId: string
   data: OrderNfeData
   canCharge: boolean
+  canIssue?: boolean
 }) {
   const sales = data.documents.filter((d) => d.purpose === 'sale')
   const sale =
     sales.find((d) => d.status === 'authorized') ?? sales.find((d) => d.status === 'cancelled')
   const returns = data.documents.filter(
-    (d) => d.purpose === 'return' && (d.status === 'authorized' || d.status === 'pending'),
+    (d) =>
+      d.purpose === 'return' &&
+      (d.status === 'authorized' || d.status === 'pending' || d.status === 'cancelled'),
   )
   const attempt = data.documents.find((d) => d.status === 'rejected' || d.status === 'pending')
   const shown = [...(sale ? [sale] : []), ...returns]
@@ -66,7 +70,7 @@ export function OrderNfePanel({
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4" aria-label="NF-e">
       <h3 className="text-ui font-medium">Nota fiscal de produto (NF-e)</h3>
-      {attempt?.statusMessage ? (
+      {attempt?.statusMessage && (sale || !canCharge) ? (
         <p className="text-ui text-destructive">Última tentativa: {attempt.statusMessage}</p>
       ) : null}
       {shown.map((document) => (
@@ -78,13 +82,19 @@ export function OrderNfePanel({
           returnable={document.purpose === 'sale' ? returnable : []}
         />
       ))}
-      {!sale && canCharge ? (
+      {!sale && !canIssue ? (
+        <p className="text-ui text-muted-foreground">
+          Esta venda já tem NFC-e autorizada, então não recebe NF-e.
+        </p>
+      ) : null}
+      {!sale && canIssue && canCharge ? (
         <IssueForm
           orderId={orderId}
           customers={data.customers}
           orderCustomerId={data.orderCustomerId}
           unitState={data.unitState}
           difalRates={data.difalRates}
+          lastAttempt={attempt?.statusMessage ?? null}
         />
       ) : null}
     </section>
@@ -97,12 +107,14 @@ function IssueForm({
   orderCustomerId,
   unitState,
   difalRates,
+  lastAttempt,
 }: {
   orderId: string
   customers: NfeCustomer[]
   orderCustomerId: string | null
   unitState: string | null
   difalRates: DifalRate[]
+  lastAttempt: string | null
 }) {
   const [customerId, setCustomerId] = useState(orderCustomerId ?? customers[0]?.id ?? '')
   const { pending, error, run } = useNfeAction(issueNfe)
@@ -123,7 +135,13 @@ function IssueForm({
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="nfe-customer">Cliente</Label>
         <div className="flex flex-wrap gap-2">
-          <Select value={customerId} onValueChange={setCustomerId} disabled={pending}>
+          <Select
+            value={customerId}
+            onValueChange={(value) => {
+              if (value) setCustomerId(value)
+            }}
+            disabled={pending}
+          >
             <SelectTrigger id="nfe-customer" className="min-w-64 flex-1">
               <SelectValue placeholder="Escolha o cliente ou cadastre a empresa" />
             </SelectTrigger>
@@ -194,7 +212,7 @@ function IssueForm({
           </div>
         </div>
       ) : null}
-      {error ? <FieldError>{error}</FieldError> : null}
+      <IssueAttemptFeedback error={error} lastAttempt={lastAttempt} />
       <div>
         <Button
           type="submit"
@@ -241,6 +259,18 @@ function IssuedNfe({
         <dd className="text-caption font-mono break-all">
           {document.accessKey ? formatAccessKey(document.accessKey) : '—'}
         </dd>
+        {document.protocol ? (
+          <>
+            <dt className="text-muted-foreground">Protocolo</dt>
+            <dd>{document.protocol}</dd>
+          </>
+        ) : null}
+        {document.cancelProtocol ? (
+          <>
+            <dt className="text-muted-foreground">Cancelamento</dt>
+            <dd>Protocolo {document.cancelProtocol}</dd>
+          </>
+        ) : null}
         {document.corrections.length > 0 ? (
           <>
             <dt className="text-muted-foreground">Correções</dt>
@@ -248,6 +278,10 @@ function IssuedNfe({
               {document.corrections.map((c) => (
                 <p key={c.sequence}>
                   {c.sequence}. {c.correction}
+                  <span className="text-caption text-muted-foreground">
+                    {' '}
+                    · protocolo {c.protocol}
+                  </span>
                 </p>
               ))}
             </dd>

@@ -1,4 +1,4 @@
--- IBGE city codes (20261230100000_ibge_cities.sql): the official table and the
+-- IBGE city codes (20261231200000_ibge_cities.sql): the official table and the
 -- lookup by state and city name that spares the user from typing the code.
 BEGIN;
 SELECT plan(5);

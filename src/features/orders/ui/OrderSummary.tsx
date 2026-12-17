@@ -6,7 +6,7 @@ import {
   draftTotals,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
-import { formatBRLFromCents } from '@cbrl/br/money'
+import { formatBRLFromCents, maskBRLInput } from '@cbrl/br/money'
 import {
   Field,
   FieldError,
@@ -84,7 +84,9 @@ export function OrderSummary({
                 placeholder={isPercent ? '0' : '0,00'}
                 value={draft.discount}
                 aria-invalid={error !== null}
-                onChange={(e) => onDiscountChange(e.target.value)}
+                onChange={(e) =>
+                  onDiscountChange(isPercent ? e.target.value : maskBRLInput(e.target.value))
+                }
               />
               {isPercent ? <InputGroupAddon align="inline-end">%</InputGroupAddon> : null}
             </InputGroup>
