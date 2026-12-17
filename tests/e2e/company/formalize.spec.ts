@@ -1,27 +1,24 @@
 import { expect, test } from '../fixtures'
+import { stubCompany } from '../helpers/lookup'
 import { UnitsPage } from '../pages'
 
 const CNPJ_DIGITS = '40148980000199'
 const CNPJ_MASKED = '40.148.980/0001-99'
 
 const LOOKUP_BODY = {
-  profile: {
-    taxId: CNPJ_DIGITS,
-    isMei: false,
-    taxRegime: 'simples_nacional',
-    primaryActivity: {
-      code: '6201501',
-      description: 'Desenvolvimento de programas de computador sob encomenda',
-    },
-    secondaryActivities: [],
-    companySize: 'micro',
-    legalNature: 'Sociedade Empresária Limitada',
-    registrationStatus: 'ATIVA',
-    shareCapital: 1000,
-    activityStartedAt: '2020-12-17',
-  },
-  legalName: 'CABRAL TECNOLOGIA LTDA',
-  tradeName: 'CABRAL TECH',
+  cnpj: CNPJ_DIGITS,
+  razao_social: 'CABRAL TECNOLOGIA LTDA',
+  nome_fantasia: 'CABRAL TECH',
+  descricao_situacao_cadastral: 'ATIVA',
+  opcao_pelo_simples: true,
+  opcao_pelo_mei: false,
+  codigo_porte: 1,
+  cnae_fiscal: 6201501,
+  cnae_fiscal_descricao: 'Desenvolvimento de programas de computador sob encomenda',
+  cnaes_secundarios: [],
+  natureza_juridica: 'Sociedade Empresária Limitada',
+  capital_social: 1000,
+  data_inicio_atividade: '2020-12-17',
 }
 
 test.describe('Formalização fiscal (brief 0048)', () => {
@@ -29,13 +26,7 @@ test.describe('Formalização fiscal (brief 0048)', () => {
     org,
     authedPage,
   }) => {
-    await authedPage.route('**/api/tax-id/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(LOOKUP_BODY),
-      }),
-    )
+    await stubCompany(authedPage, LOOKUP_BODY)
 
     await new UnitsPage(authedPage).gotoById(org.unitIds[0]!)
 
@@ -65,13 +56,7 @@ test.describe('Formalização fiscal (brief 0048)', () => {
     org,
     authedPage,
   }) => {
-    await authedPage.route('**/api/tax-id/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(LOOKUP_BODY),
-      }),
-    )
+    await stubCompany(authedPage, LOOKUP_BODY)
     await new UnitsPage(authedPage).gotoById(org.unitIds[0]!)
     await authedPage.getByLabel('CNPJ', { exact: true }).fill(CNPJ_DIGITS)
     await authedPage.getByRole('button', { name: 'Consultar CNPJ' }).click()
@@ -98,16 +83,7 @@ test.describe('Formalização fiscal (brief 0048)', () => {
     org,
     authedPage,
   }) => {
-    await authedPage.route('**/api/tax-id/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          ...LOOKUP_BODY,
-          profile: { ...LOOKUP_BODY.profile, registrationStatus: 'BAIXADA' },
-        }),
-      }),
-    )
+    await stubCompany(authedPage, { ...LOOKUP_BODY, descricao_situacao_cadastral: 'BAIXADA' })
 
     await new UnitsPage(authedPage).gotoById(org.unitIds[0]!)
     await authedPage.getByLabel('CNPJ', { exact: true }).fill(CNPJ_DIGITS)

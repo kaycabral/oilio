@@ -2,31 +2,16 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { enableUnitBusinessHours, fillUnitWizardUntilReview } from '../helpers/forms'
 import { checkStable } from '../helpers/hydration'
+import { PAULISTA_ADDRESS, stubLookup } from '../helpers/lookup'
 import { enterUnitsAfterCreate } from '../helpers/session'
 import { UnitsPage } from '../pages'
 
 function mockCep(page: Page) {
-  return page.route('**/api/postal-code/**', (route) => {
-    const url = route.request().url()
-    if (url.includes('99999999')) {
-      return route.fulfill({
-        status: 404,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'CEP não encontrado' }),
-      })
-    }
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        postalCode: '01310100',
-        state: 'SP',
-        city: 'São Paulo',
-        neighborhood: 'Bela Vista',
-        street: 'Avenida Paulista',
-      }),
-    })
-  })
+  return stubLookup(page, (request) =>
+    request.kind === 'postal_code' && request.postalCode !== '99999999'
+      ? { ok: true, data: PAULISTA_ADDRESS }
+      : { ok: false, error: 'not_found' },
+  )
 }
 
 test.describe('Wizard de criação de unidade — DoD (#1438 · 0097)', { tag: '@critical' }, () => {

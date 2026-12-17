@@ -1,0 +1,8 @@
+{
+  "imports": {
+    "@cbrl/br/postal-code": "npm:@cbrl/br@0.2.1/postal-code",
+    "@cbrl/br/tax-id": "npm:@cbrl/br@0.2.1/tax-id",
+    "@std/assert": "jsr:@std/assert@^1.0.13",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2.86.0"
+  }
+}

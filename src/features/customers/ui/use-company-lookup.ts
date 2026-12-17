@@ -1,19 +1,11 @@
 'use client'
 
-import { Address } from '@/domain'
-import { readJson } from '@/shared/http'
+import type { CompanyLookup } from '@/shared/company/company-lookup'
+import { lookupCompany } from '@/shared/lookup/lookup'
 import { isValidCnpj } from '@cbrl/br/tax-id'
 import { useEffect, useState } from 'react'
-import { z } from 'zod'
 
-const CompanyFound = z.object({
-  legalName: z.string(),
-  tradeName: z.string().nullable(),
-  address: Address.nullable(),
-})
-export type CompanyFound = z.infer<typeof CompanyFound>
-
-const LookupError = z.object({ error: z.string().optional() })
+export type CompanyFound = Pick<CompanyLookup, 'legalName' | 'tradeName' | 'address'>
 
 export type CompanyLookupState = {
   loading: boolean
@@ -34,33 +26,18 @@ export function useCompanyLookup(taxId: string, skip: string | null): CompanyLoo
     if (!active) return
     let cancelled = false
     setState({ loading: true, data: null, error: null })
-    fetch(`/api/tax-id/${digits}`)
-      .then(async (res) => {
-        if (!res.ok) {
-          const body = await readJson(res, (v: unknown) => LookupError.parse(v)).catch(() => ({
-            error: undefined,
-          }))
-          if (!cancelled) {
-            setState({
+    void lookupCompany(digits).then((result) => {
+      if (cancelled) return
+      setState(
+        result.ok
+          ? { loading: false, data: result.data, error: null }
+          : {
               loading: false,
               data: null,
-              error: body.error ?? 'Não foi possível consultar o CNPJ. Preencha à mão.',
-            })
-          }
-          return
-        }
-        const data = await readJson(res, (v: unknown) => CompanyFound.parse(v))
-        if (!cancelled) setState({ loading: false, data, error: null })
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setState({
-            loading: false,
-            data: null,
-            error: 'Não foi possível consultar o CNPJ. Preencha à mão.',
-          })
-        }
-      })
+              error: result.error ?? 'Não foi possível consultar o CNPJ. Preencha à mão.',
+            },
+      )
+    })
     return () => {
       cancelled = true
     }

@@ -90,3 +90,6 @@ verify_jwt = false
 
 [functions.nfse]
 verify_jwt = false
+
+[functions.lookup]
+verify_jwt = false

@@ -1,24 +1,25 @@
 import { expect, test } from '../fixtures'
 import { adminDb } from '../helpers/admin-db'
 import { rowAction } from '../helpers/list'
+import { stubCompany } from '../helpers/lookup'
 import { seedCustomer, uniqueWhatsapp } from '../helpers/session'
 
 const CNPJ = '11444777000161'
 
+const LEGAL_NAME = 'ACME COMERCIO DE FERRAGENS LTDA'
+
 const LOOKUP_BODY = {
-  profile: { taxId: CNPJ },
-  legalName: 'ACME COMERCIO DE FERRAGENS LTDA',
-  tradeName: 'ACME',
-  address: {
-    postalCode: '69005070',
-    state: 'AM',
-    city: 'MANAUS',
-    neighborhood: 'CENTRO',
-    street: 'RUA DOS ANDRADAS',
-    number: '100',
-    complement: null,
-    cityIbgeCode: null,
-  },
+  cnpj: CNPJ,
+  razao_social: LEGAL_NAME,
+  nome_fantasia: 'ACME',
+  cep: '69005070',
+  uf: 'AM',
+  municipio: 'MANAUS',
+  bairro: 'CENTRO',
+  logradouro: 'RUA DOS ANDRADAS',
+  numero: '100',
+  complemento: '',
+  codigo_municipio_ibge: null,
 }
 
 test.describe('Cliente com dados fiscais (#405)', () => {
@@ -30,19 +31,13 @@ test.describe('Cliente com dados fiscais (#405)', () => {
       name: 'Compras Acme',
       mobile: uniqueWhatsapp(),
     })
-    await authedPage.route('**/api/tax-id/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(LOOKUP_BODY),
-      }),
-    )
+    await stubCompany(authedPage, LOOKUP_BODY)
 
     await authedPage.goto('/customers')
     await rowAction(authedPage, /Compras Acme/, 'Editar')
     const dialog = authedPage.getByRole('dialog')
     await dialog.getByLabel('CPF ou CNPJ').fill(CNPJ)
-    await expect(dialog.getByLabel('Razão social')).toHaveValue(LOOKUP_BODY.legalName)
+    await expect(dialog.getByLabel('Razão social')).toHaveValue(LEGAL_NAME)
     await expect(dialog.getByLabel('Logradouro')).toHaveValue('RUA DOS ANDRADAS')
     await dialog.getByRole('button', { name: 'Salvar' }).click()
     await expect(dialog).toBeHidden()
@@ -61,7 +56,7 @@ test.describe('Cliente com dados fiscais (#405)', () => {
     expect(user?.tax_identity).toMatchObject({
       kind: 'company',
       taxId: CNPJ,
-      legalName: LOOKUP_BODY.legalName,
+      legalName: LEGAL_NAME,
       ieIndicator: 9,
     })
     expect(user?.address).toMatchObject({ city: 'MANAUS', cityIbgeCode: '1302603' })
