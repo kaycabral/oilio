@@ -1,5 +1,5 @@
-import type { MemberOperation } from '@/domain'
-import { formatAmountFromCents } from '@cbrl/br/money'
+import type { CommissionRule, MemberOperation } from '@/domain'
+import { formatAmountFromCents, formatBRLFromCents } from '@cbrl/br/money'
 
 export type TaxKind = 'none' | 'individual' | 'company'
 export type CommissionKind = 'none' | 'percentage' | 'fixed'
@@ -27,6 +27,11 @@ export function memberCommissionValue(
   if (commission?.kind === 'fixed') return formatAmountFromCents(commission.value)
   if (commission?.kind === 'percentage') return String(commission.value)
   return ''
+}
+
+export function commissionRuleLabel(rule: CommissionRule | null): string {
+  if (!rule) return 'sem comissão'
+  return rule.kind === 'percentage' ? `${rule.value}%` : formatBRLFromCents(rule.value)
 }
 
 export function initialMemberUnitIds(

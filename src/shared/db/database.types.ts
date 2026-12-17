@@ -673,6 +673,38 @@ isOneToOne: false
       referencedColumns: ["uid"]
     }
                   ]
+                },"member_service_commissions": {
+                  Row: {
+                    "commission": NonNullable<Json>,"member_operation_id": string,"org_id": string,"service_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "commission": NonNullable<Json>,"member_operation_id": string,"org_id": string,"service_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "commission"?: NonNullable<Json>,"member_operation_id"?: string,"org_id"?: string,"service_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_service_commissions_member_operation_fk"
+      columns: ["org_id","member_operation_id"]
+isOneToOne: false
+      referencedRelation: "member_operations"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "member_service_commissions_org_id_fk"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["org_id"]
+    },{
+      foreignKeyName: "member_service_commissions_service_fk"
+      columns: ["org_id","service_id"]
+isOneToOne: false
+      referencedRelation: "catalog_items"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"memberships": {
                   Row: {
                     "access_unit_ids": Json | null,"id": string,"invited_by": string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"role": string,"role_id": string | null,"status": string,"updated_at": string,"user_id": string
@@ -1638,6 +1670,9 @@ isOneToOne: false
 { Args: { "p_org_id": string,"p_unit_id": string }; Returns: {
               "quota": number,"quota_reached": boolean,"used": number
             }[]
+                           },
+"set_member_service_commissions":
+{ Args: { "p_commissions": Json,"p_member_operation_id": string,"p_org_id": string }; Returns: undefined
                            },
 "set_member_units":
 { Args: { "p_membership_id": string,"p_org_id": string,"p_unit_ids": Json }; Returns: undefined

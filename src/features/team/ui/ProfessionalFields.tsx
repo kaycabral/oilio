@@ -1,12 +1,17 @@
 'use client'
 
 import { MultiSelect } from '@/components/MultiSelect'
-import type { CatalogServiceItem, MemberOperation } from '@/domain'
+import type { CatalogServiceItem, MemberOperation, MemberServiceCommission } from '@/domain'
 import {
+  commissionRuleLabel,
   memberCommissionValue,
   type CommissionKind,
   type TaxKind,
 } from '@/features/team/core/member-form'
+import {
+  serviceCommissionKindField,
+  serviceCommissionValueField,
+} from '@/features/team/core/member-operation-form'
 import { toRoute } from '@/shared/routes'
 import {
   Button,
@@ -22,7 +27,7 @@ import {
 } from '@cbrl/design'
 import { CalendarOff } from 'lucide-react'
 import Link from 'next/link'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 
 function isCommissionKind(v: string): v is CommissionKind {
   return v === 'none' || v === 'percentage' || v === 'fixed'
@@ -71,6 +76,79 @@ export function ServicesField({
   )
 }
 
+type RuleKind = 'percentage' | 'fixed'
+
+function isRuleKind(v: string): v is RuleKind {
+  return v === 'percentage' || v === 'fixed'
+}
+
+function ServiceCommissionRow({
+  service,
+  own,
+}: {
+  service: CatalogServiceItem
+  own: MemberServiceCommission | undefined
+}) {
+  const id = useId()
+  const [kind, setKind] = useState<RuleKind>(
+    own?.commission.kind ?? service.commission?.kind ?? 'percentage',
+  )
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <FieldLabel htmlFor={id} className="min-w-0 flex-1 font-normal">
+        {service.name}
+      </FieldLabel>
+      <input type="hidden" name={serviceCommissionKindField(service.id)} value={kind} />
+      <SegmentedControl
+        value={kind}
+        onValueChange={(v) => isRuleKind(v) && setKind(v)}
+        aria-label={`Tipo de comissão em ${service.name}`}
+      >
+        <SegmentedControlItem value="percentage">%</SegmentedControlItem>
+        <SegmentedControlItem value="fixed">R$</SegmentedControlItem>
+      </SegmentedControl>
+      <Input
+        autoComplete="off"
+        id={id}
+        name={serviceCommissionValueField(service.id)}
+        inputMode={kind === 'percentage' ? 'numeric' : 'decimal'}
+        className="w-36"
+        placeholder={`Serviço: ${commissionRuleLabel(service.commission)}`}
+        defaultValue={memberCommissionValue(own?.commission)}
+      />
+    </div>
+  )
+}
+
+export function ServiceCommissionsField({
+  services,
+  selected,
+  commissions,
+}: {
+  services: CatalogServiceItem[]
+  selected: ReadonlySet<string>
+  commissions: MemberServiceCommission[]
+}) {
+  const chosen = services.filter((s) => selected.has(s.id))
+  if (chosen.length === 0) return null
+  return (
+    <FieldSet>
+      <FieldLegend variant="label">Comissão por serviço</FieldLegend>
+      <FieldDescription>
+        Em branco, vale a comissão do serviço. Preencha só onde este profissional ganha diferente,
+        como o líder. Vendas já fechadas não mudam.
+      </FieldDescription>
+      {chosen.map((service) => (
+        <ServiceCommissionRow
+          key={service.id}
+          service={service}
+          own={commissions.find((c) => c.serviceId === service.id)}
+        />
+      ))}
+    </FieldSet>
+  )
+}
+
 export function CommissionField({
   kind,
   onKindChange,
@@ -110,6 +188,10 @@ export function CommissionField({
           />
         </Field>
       )}
+      <FieldDescription>
+        Não entra no cálculo: o fechamento da venda usa a comissão por serviço ou a do próprio
+        serviço.
+      </FieldDescription>
     </FieldSet>
   )
 }
@@ -177,9 +259,11 @@ export function ProfessionalFields({
   taxKind,
   onTaxKindChange,
   memberOperation,
+  serviceCommissions,
   blocksHref,
 }: {
   services: CatalogServiceItem[]
+  serviceCommissions: MemberServiceCommission[]
   selectedServices: ReadonlySet<string>
   onServicesChange: (next: Set<string>) => void
   commissionKind: CommissionKind
@@ -193,6 +277,11 @@ export function ProfessionalFields({
     <>
       <FieldSeparator />
       <ServicesField services={services} selected={selectedServices} onChange={onServicesChange} />
+      <ServiceCommissionsField
+        services={services}
+        selected={selectedServices}
+        commissions={serviceCommissions}
+      />
       <FieldSeparator />
       <CommissionField
         kind={commissionKind}

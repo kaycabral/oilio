@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import type { MemberServiceCommission } from '../types/member-operation'
 import type { OrderItem } from '../types/order'
-import { accrueCommissionForItem } from './order'
+import { accrueCommissionForItem, resolveItemCommission } from './order'
 
 function item(overrides: Partial<OrderItem>): OrderItem {
   return {
@@ -87,5 +88,50 @@ describe('accrueCommissionForItem', () => {
     })
     expect(called).toBe(false)
     expect(accrual?.attributedMemberName).toBe('')
+  })
+})
+
+describe('resolveItemCommission', () => {
+  const lead: MemberServiceCommission[] = [
+    { userId: 'lead', serviceId: 'svc-1', commission: { kind: 'percentage', value: 60 } },
+  ]
+
+  it('sem regra do profissional → a comissão do item, como antes', () => {
+    expect(resolveItemCommission(item({}), lead)).toEqual({
+      rule: { kind: 'percentage', value: 50 },
+      source: 'item',
+    })
+  })
+
+  it('regra do profissional no serviço → vence a do item', () => {
+    expect(resolveItemCommission(item({ attributedUserId: 'lead' }), lead)).toEqual({
+      rule: { kind: 'percentage', value: 60 },
+      source: 'member',
+    })
+  })
+
+  it('regra vale mesmo quando o serviço não tem comissão', () => {
+    expect(
+      resolveItemCommission(item({ attributedUserId: 'lead', commission: null }), lead)?.source,
+    ).toBe('member')
+  })
+
+  it('outro serviço ou produto ignoram a regra', () => {
+    expect(
+      resolveItemCommission(item({ attributedUserId: 'lead', refId: 'svc-2' }), lead)?.source,
+    ).toBe('item')
+    expect(
+      resolveItemCommission(item({ attributedUserId: 'lead', kind: 'product' }), lead)?.source,
+    ).toBe('item')
+  })
+
+  it('sem regra nenhuma → null', () => {
+    expect(resolveItemCommission(item({ commission: null }))).toBeNull()
+  })
+
+  it('o acúmulo usa a regra do profissional (60% de R$50 = R$30)', () => {
+    expect(
+      accrueCommissionForItem(item({ attributedUserId: 'lead' }), () => '', lead),
+    ).toMatchObject({ commissionValue: 60, amountCents: 3000 })
   })
 })

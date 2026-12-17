@@ -4,6 +4,7 @@ import {
   resolveSubjectName,
   type MemberOperation,
   type MemberOperationPii,
+  type MemberServiceCommission,
   type Membership,
   type OperationalStatus,
   type StoredMemberOperation,
@@ -15,6 +16,7 @@ import {
   memberOperationFromRow,
   memberOperationTaxIdentityFromRow,
 } from '@/shared/db/mappers/member-operation'
+import { memberServiceCommissionFromRow } from '@/shared/db/mappers/member-service-commission'
 import { must, uniqueIds } from '@/shared/db/query'
 import { getUsersByIds } from '@/shared/db/users'
 import {
@@ -293,4 +295,23 @@ export async function listMemberOperationIdsForService(
       .eq('service_id', serviceId),
   )
   return rows.map((r) => r.member_operation_id)
+}
+
+/** @remarks Each professional's own commission per service (#158); empty for who cannot manage the team or charge. */
+export async function listMemberServiceCommissions(
+  orgId: string,
+): Promise<MemberServiceCommission[]> {
+  const db = await sessionDb()
+  const [rules, operations] = await Promise.all([
+    db
+      .from('member_service_commissions')
+      .select('member_operation_id, service_id, commission')
+      .eq('org_id', orgId),
+    db.from('member_operations').select('id, user_id').eq('org_id', orgId),
+  ])
+  const userIdByOperation = new Map(must(operations).map((o) => [o.id, o.user_id]))
+  return must(rules).flatMap((row) => {
+    const userId = userIdByOperation.get(row.member_operation_id)
+    return userId ? [memberServiceCommissionFromRow(row, userId)] : []
+  })
 }

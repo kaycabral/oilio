@@ -51,6 +51,7 @@ const FILTER_COLUMN: {
   invites: 'id',
   member_funnel_events: 'id',
   member_operation_services: 'member_operation_id',
+  member_service_commissions: 'member_operation_id',
   member_operation_units: 'member_operation_id',
   member_operations: 'id',
   memberships: 'id',

@@ -9,6 +9,13 @@ export const CommissionRule = z.object({
 })
 export type CommissionRule = z.infer<typeof CommissionRule>
 
+export const MemberServiceCommission = z.object({
+  userId: z.string(),
+  serviceId: z.string(),
+  commission: CommissionRule,
+})
+export type MemberServiceCommission = z.infer<typeof MemberServiceCommission>
+
 export const MemberOperation = z.object({
   id: z.string(),
   orgId: z.string(),

@@ -51,16 +51,24 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       const pros = new MemberOperationsPage(authedPage)
       const dialog = await pros.openMember('Profissional 1')
 
-      await dialog.getByRole('radio', { name: '%', exact: true }).click()
+      const defaultKind = (d: typeof dialog) =>
+        d.getByRole('radiogroup', { name: 'Tipo de comissão', exact: true })
+      await defaultKind(dialog).getByRole('radio', { name: '%', exact: true }).click()
       await dialog.locator('input[name="commissionValue"]').fill('40')
       await pros.toggleOptions('Serviços', ['Corte Detalhe'])
+      await dialog.getByRole('textbox', { name: 'Corte Detalhe', exact: true }).fill('60')
       await pros.saveButton().click()
       await expect(authedPage.getByText('Membro atualizado')).toBeVisible()
 
       const reopened = await pros.openMember('Profissional 1')
-      await expect(reopened.getByRole('radio', { name: '%', exact: true })).toBeChecked()
+      await expect(
+        defaultKind(reopened).getByRole('radio', { name: '%', exact: true }),
+      ).toBeChecked()
       await expect(reopened.locator('input[name="commissionValue"]')).toHaveValue('40')
       await expect(pros.multiSelect('Serviços')).toHaveValue(/Corte Detalhe/)
+      await expect(
+        reopened.getByRole('textbox', { name: 'Corte Detalhe', exact: true }),
+      ).toHaveValue('60')
     })
   })
 

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import type { Membership, StoredInvite, StoredMemberOperation } from '@/domain'
+import type { CommissionRule, Membership, StoredInvite, StoredMemberOperation } from '@/domain'
 import { sessionDb } from '@/shared/db/client'
 import type { TablesUpdate } from '@/shared/db/database.types'
 import { inviteToRow } from '@/shared/db/mappers/invite'
@@ -156,6 +156,24 @@ export async function assignMemberRole(
       p_org_id: orgId,
       p_membership_id: membershipId,
       p_role_id: roleId,
+    }),
+  )
+}
+
+export type ServiceCommission = { serviceId: string; commission: CommissionRule }
+
+/** @remarks Replaces a professional's own commission per service through `set_member_service_commissions`. */
+export async function setMemberServiceCommissions(
+  orgId: string,
+  memberOperationId: string,
+  commissions: ServiceCommission[],
+): Promise<void> {
+  const db = await sessionDb()
+  must(
+    await db.rpc('set_member_service_commissions', {
+      p_org_id: orgId,
+      p_member_operation_id: memberOperationId,
+      p_commissions: toJsonValue(commissions),
     }),
   )
 }

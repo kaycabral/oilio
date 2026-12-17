@@ -48,6 +48,7 @@ export function TeamPanel({ data }: { data: TeamSectionData }) {
       operationalByUserId={data.operationalByUserId}
       mobileByUserId={data.mobileByUserId}
       memberOperationByUserId={data.memberOperationByUserId}
+      memberServiceCommissions={data.memberServiceCommissions}
       services={data.services}
       roles={data.roles}
       roleIdByUserId={data.roleIdByUserId}

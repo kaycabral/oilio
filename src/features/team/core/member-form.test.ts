@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { computeEligibleServices, initialMemberUnitIds, memberCommissionValue } from './member-form'
+import {
+  commissionRuleLabel,
+  computeEligibleServices,
+  initialMemberUnitIds,
+  memberCommissionValue,
+} from './member-form'
+
+describe('commissionRuleLabel', () => {
+  it('labels each rule', () => {
+    expect(commissionRuleLabel({ kind: 'percentage', value: 40 })).toBe('40%')
+    expect(commissionRuleLabel({ kind: 'fixed', value: 1500 })).toMatch(/R\$\s15,00/)
+    expect(commissionRuleLabel(null)).toBe('sem comissão')
+  })
+})
 
 describe('memberCommissionValue', () => {
   it('formats a fixed commission as reais (cents/100, comma)', () => {
