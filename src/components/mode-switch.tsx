@@ -1,8 +1,8 @@
 'use client'
 
 import { toRoute } from '@/shared/routes'
-import { ModeSwitch } from '@cbrl/design'
-import { LayoutGrid, ScanBarcode } from 'lucide-react'
+import { Button, ModeSwitch } from '@cbrl/design'
+import { ChevronLeft, LayoutGrid, ScanBarcode } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 
@@ -60,5 +60,25 @@ export function AppModeSwitch({ className }: { className?: string }) {
         router.push(toRoute(next === 'pos' ? POS_PATH : readLastManagePath()))
       }}
     />
+  )
+}
+
+/**
+ * @remarks Phones get no "Gestão | Caixa" toggle: as in the Claude app, the
+ * checkout is a route of its own, opened from the drawer and left by going back.
+ */
+export function PosBackButton({ className }: { className?: string }) {
+  const router = useRouter()
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label="Voltar para a gestão"
+      className={className}
+      onClick={() => router.push(toRoute(readLastManagePath()))}
+    >
+      <ChevronLeft />
+    </Button>
   )
 }

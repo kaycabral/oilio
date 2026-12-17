@@ -1,6 +1,6 @@
 'use client'
 
-import { AppModeSwitch, isPosPath, useRememberManagePath } from '@/components/mode-switch'
+import { AppModeSwitch, isPosPath, POS_PATH, useRememberManagePath } from '@/components/mode-switch'
 import { RouteSkeleton } from '@/components/skeletons/page-skeletons'
 import { UserMenu } from '@/components/user-menu'
 import { unitUsesAgenda } from '@/domain'
@@ -18,9 +18,11 @@ import {
   SidebarMenuButton,
   TooltipProvider,
   useCommandShortcut,
+  useIsMobile,
   useSidebar,
+  type NavSection,
 } from '@cbrl/design'
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown, ScanBarcode } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
@@ -50,14 +52,16 @@ export function AppShell({
   const pathname = usePathname()
   const { membership, units, tier, switching } = useOrg()
   const usesAgenda = units.some((u) => unitUsesAgenda(u))
-  const sections = getNavSections(membership, { usesAgenda }, tier)
+  const checkoutMode = membership.permissions.canCharge
+  const isMobile = useIsMobile()
+  const baseSections = getNavSections(membership, { usesAgenda }, tier)
+  const sections = checkoutMode && isMobile ? withPosRoute(baseSections) : baseSections
   const homeHref = sections[0]?.items[0]?.href ?? '/start'
   const shortcuts = getSearchShortcuts(membership, { usesAgenda }, tier)
   const [searchOpen, setSearchOpen] = useCommandShortcut()
   useSettingsShortcut()
   useNewVersionNotice()
   useRememberManagePath()
-  const checkoutMode = membership.permissions.canCharge
 
   if (checkoutMode && isPosPath(pathname)) {
     return (
@@ -90,7 +94,7 @@ export function AppShell({
           notice={banner}
           appName={{ label: 'Oilio', href: homeHref }}
           search={{ label: 'Procurar', shortcut: 'Ctrl+K', onSelect: () => setSearchOpen(true) }}
-          modeSwitch={checkoutMode ? <AppModeSwitch /> : null}
+          modeSwitch={checkoutMode && !isMobile ? <AppModeSwitch /> : null}
           headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
           footer={
             <SidebarUserMenu
@@ -114,6 +118,22 @@ export function AppShell({
       </ShellCreateHost>
     </OrgMenuProvider>
   )
+}
+
+const POS_NAV_ITEM = { href: POS_PATH, label: 'Caixa', icon: ScanBarcode, match: 'prefix' } as const
+
+/**
+ * @remarks On phones the "Gestão | Caixa" toggle becomes a drawer route, right
+ * after Vendas — the way the Claude app lists Code among its routes on iOS.
+ */
+function withPosRoute(sections: NavSection[]): NavSection[] {
+  return sections.map((section) => {
+    const at = section.items.findIndex((item) => item.href.startsWith('/orders'))
+    if (at === -1) return section
+    const items = [...section.items]
+    items.splice(at + 1, 0, POS_NAV_ITEM)
+    return { ...section, items }
+  })
 }
 
 function SidebarUserMenu({
