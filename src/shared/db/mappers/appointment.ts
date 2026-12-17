@@ -46,6 +46,7 @@ export function appointmentFromRow(row: Tables<'appointments'>): Appointment {
     memberOperatorUserId: row.member_operator_user_id,
     startAt: iso(row.start_at),
     endAt: iso(row.end_at),
+    ...(row.ended_at ? { endedAt: iso(row.ended_at) } : {}),
     status: row.status,
     servicePriceCentsSnapshot: row.service_price_cents_snapshot,
     serviceDurationMinutesSnapshot: row.service_duration_minutes_snapshot,

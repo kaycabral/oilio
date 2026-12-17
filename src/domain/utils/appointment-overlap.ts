@@ -11,7 +11,17 @@ export type AppointmentForOverlap = {
   readonly memberOperationId: string
   readonly startAt: string
   readonly endAt: string
+  readonly endedAt?: string
   readonly status: string
+}
+
+/** @remarks The time an appointment actually holds: its recorded actual end when there is one, else the booked end. */
+export function occupiedInterval(a: {
+  readonly startAt: string
+  readonly endAt: string
+  readonly endedAt?: string
+}): AppointmentInterval {
+  return { startAt: a.startAt, endAt: a.endedAt ?? a.endAt }
 }
 
 export function intervalsOverlap(a: AppointmentInterval, b: AppointmentInterval): boolean {
@@ -34,7 +44,7 @@ function appointmentConflicts(
         a.status !== 'cancelled' &&
         a.memberOperationId === memberOperationId &&
         !(excludeAppointmentId && a.id === excludeAppointmentId) &&
-        intervalsOverlap(proposed, a),
+        intervalsOverlap(proposed, occupiedInterval(a)),
     )
     .map((a) => ({ kind: 'appointment', appointmentId: a.id }))
 }

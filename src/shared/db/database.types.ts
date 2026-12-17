@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"appointments": {
                   Row: {
-                    "attribution": Json | null,"cancellation_policy_snapshot": Json | null,"channel": string,"commission_snapshot": Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id": string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking": Json | null,"unit_id": string,"updated_at": string
+                    "attribution": Json | null,"cancellation_policy_snapshot": Json | null,"channel": string,"commission_snapshot": Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"ended_at": string | null,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id": string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking": Json | null,"unit_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"channel"?: string,"commission_snapshot"?: Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id"?: string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking"?: Json | null,"unit_id": string,"updated_at"?: string
+                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"channel"?: string,"commission_snapshot"?: Json | null,"created_at": string,"customer_id": string,"customer_user_id": string,"end_at": string,"ended_at"?: string | null,"id": string,"member_id": string,"member_operation_id": string,"member_operator_user_id"?: string | null,"org_id": string,"service_duration_minutes_snapshot": number,"service_id": string,"service_price_cents_snapshot": number,"start_at": string,"status": string,"tracking"?: Json | null,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"channel"?: string,"commission_snapshot"?: Json | null,"created_at"?: string,"customer_id"?: string,"customer_user_id"?: string,"end_at"?: string,"id"?: string,"member_id"?: string,"member_operation_id"?: string,"member_operator_user_id"?: string | null,"org_id"?: string,"service_duration_minutes_snapshot"?: number,"service_id"?: string,"service_price_cents_snapshot"?: number,"start_at"?: string,"status"?: string,"tracking"?: Json | null,"unit_id"?: string,"updated_at"?: string
+                    "attribution"?: Json | null,"cancellation_policy_snapshot"?: Json | null,"channel"?: string,"commission_snapshot"?: Json | null,"created_at"?: string,"customer_id"?: string,"customer_user_id"?: string,"end_at"?: string,"ended_at"?: string | null,"id"?: string,"member_id"?: string,"member_operation_id"?: string,"member_operator_user_id"?: string | null,"org_id"?: string,"service_duration_minutes_snapshot"?: number,"service_id"?: string,"service_price_cents_snapshot"?: number,"start_at"?: string,"status"?: string,"tracking"?: Json | null,"unit_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1395,6 +1395,9 @@ isOneToOne: false
                            },
 "erase_owned_org":
 { Args: { "p_org_id": string }; Returns: Json
+                           },
+"extend_appointment":
+{ Args: { "p_appointment_id": string,"p_minutes": number,"p_org_id": string }; Returns: string
                            },
 "import_job_attach":
 { Args: { "p_addresses": Json,"p_import_id": string,"p_org_id": string }; Returns: undefined

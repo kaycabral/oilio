@@ -10,6 +10,7 @@ import {
   hhmmToMinutes,
   intervalsOverlap,
   minutesToHHmm,
+  occupiedInterval,
   renderWhatsappTemplate,
   toOrgTime,
 } from '@/domain'
@@ -113,7 +114,7 @@ export function filterGridByBusy(
     const endAt = new Date(
       new Date(startAt).getTime() + opts.durationMinutes * 60_000,
     ).toISOString()
-    return !relevant.some((b) => intervalsOverlap({ startAt, endAt }, b))
+    return !relevant.some((b) => intervalsOverlap({ startAt, endAt }, occupiedInterval(b)))
   })
 }
 
