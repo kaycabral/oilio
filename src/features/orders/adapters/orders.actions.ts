@@ -12,6 +12,7 @@ import { getAppointmentById } from '@/shared/org/appointment-read'
 import { getMemberOperationById } from '@/shared/org/member-operation-read'
 import { canActOnOwnedResource, requireCan, requireOrgCtx } from '@/shared/org/membership'
 
+import { openStartingPrice } from '@/features/orders/core/order-helpers'
 import type { OrderMutationResult } from '@/features/orders/core/order-results'
 import { findOpenOrderIdForAppointment } from './order-financial-read'
 import {
@@ -67,6 +68,7 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
     name: service.name,
     quantity: 1,
     unitPriceCents: appointment.servicePriceCentsSnapshot,
+    ...openStartingPrice(service, appointment.servicePriceCentsSnapshot),
     commission: appointment.commissionSnapshot,
     attributedUserId: memberOperation.userId,
   }

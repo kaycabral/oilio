@@ -5,8 +5,8 @@ import { getPublicUnitBundle } from '@/features/self-book/adapters/public-org'
 import { ConfirmBookingForm } from '@/features/self-book/ui/ConfirmBookingForm'
 import { PlanCoverageBanner } from '@/features/self-book/ui/PlanCoverageBanner'
 import { getSessionUser } from '@/shared/auth/session'
+import { catalogPriceLabel } from '@/shared/catalog-price'
 import { getUserDoc } from '@/shared/org/membership'
-import { formatBRLFromCents } from '@cbrl/br/money'
 import { Typography } from '@cbrl/design'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -111,10 +111,10 @@ async function WizardBookPageContent({ params, searchParams }: PageProps) {
     minute: '2-digit',
   })
   const startAtLabel = fmt.format(startAt)
-  const priceLabel =
-    publicService.priceCents === null
-      ? 'Sob consulta'
-      : formatBRLFromCents(publicService.priceCents)
+  const priceLabel = catalogPriceLabel(
+    publicService.priceCents,
+    publicService.startingPrice === true,
+  )
   const durationLabel =
     publicService.durationMinutes !== null
       ? `${formatDuration(publicService.durationMinutes)} · `

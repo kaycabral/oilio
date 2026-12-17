@@ -16,6 +16,7 @@ export type CatalogOption = {
   id: string
   name: string
   priceCents: number
+  startingPrice: boolean
   kind: OrderItemKind
   code: string | null
   barcode: string | null
@@ -59,7 +60,7 @@ export function statusLine(
 }
 
 export function buildCatalogOptions(
-  services: Pick<CatalogServiceItem, 'id' | 'name' | 'priceCents'>[],
+  services: Pick<CatalogServiceItem, 'id' | 'name' | 'priceCents' | 'priceVisibility'>[],
   products: Pick<
     CatalogProductItem,
     'id' | 'name' | 'priceCents' | 'sku' | 'gtin14' | 'measureUnit'
@@ -70,6 +71,7 @@ export function buildCatalogOptions(
       id: s.id,
       name: s.name,
       priceCents: s.priceCents,
+      startingPrice: s.priceVisibility === 'starting_at',
       kind: 'service' as const,
       code: null,
       barcode: null,
@@ -79,6 +81,7 @@ export function buildCatalogOptions(
       id: p.id,
       name: p.name,
       priceCents: p.priceCents,
+      startingPrice: false,
       kind: 'product' as const,
       code: p.sku,
       barcode: p.gtin14,

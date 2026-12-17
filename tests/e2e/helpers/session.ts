@@ -1120,7 +1120,7 @@ export async function seedService(
     priceCents?: number
     commission?: { kind: 'percentage' | 'fixed'; value: number } | null
     publicVisible?: boolean
-    priceVisibility?: 'visible' | 'on_request'
+    priceVisibility?: 'visible' | 'on_request' | 'starting_at'
     unitId?: string
   } = {},
 ): Promise<string> {

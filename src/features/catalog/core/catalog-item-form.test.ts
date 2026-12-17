@@ -18,6 +18,7 @@ import {
   normalizeKindFilter,
   normalizeSearchTerm,
   parseCommissionFromForm,
+  priceVisibilityFromForm,
   referenceGtinToWire,
   suggestionFromResult,
   type ProductIntrinsics,
@@ -326,5 +327,39 @@ describe('autocomplete por nome — filledFromSuggestion + referenceGtinToWire',
     expect(referenceGtinToWire({ kind: 'idle' })).toBeNull()
     expect(referenceGtinToWire({ kind: 'contributing' })).toBeNull()
     expect(referenceGtinToWire({ kind: 'free', reason: 'unavailable' })).toBeNull()
+  })
+})
+
+describe('priceVisibilityFromForm', () => {
+  function form(entries: Record<string, string>): FormData {
+    const data = new FormData()
+    for (const [key, value] of Object.entries(entries)) data.set(key, value)
+    return data
+  }
+
+  it('keeps a fixed price by default', () => {
+    expect(priceVisibilityFromForm('service', form({}))).toBe('visible')
+  })
+
+  it('marks a service as "a partir de", even over "sob consulta"', () => {
+    expect(
+      priceVisibilityFromForm(
+        'service',
+        form({ startingPrice: 'on', priceVisibility: 'on_request' }),
+      ),
+    ).toBe('starting_at')
+  })
+
+  it('keeps "sob consulta"', () => {
+    expect(priceVisibilityFromForm('service', form({ priceVisibility: 'on_request' }))).toBe(
+      'on_request',
+    )
+  })
+
+  it('never gives a product a starting price', () => {
+    expect(priceVisibilityFromForm('product', form({ startingPrice: 'on' }))).toBe('visible')
+    expect(priceVisibilityFromForm('product', form({ priceVisibility: 'starting_at' }))).toBe(
+      'visible',
+    )
   })
 })

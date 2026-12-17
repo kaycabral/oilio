@@ -85,11 +85,21 @@ describe('toPublicCatalogItem', () => {
         'name',
         'priceCents',
         'requiredResources',
+        'startingPrice',
       ].sort(),
     )
     expect(pub.kind).toBe('service')
     expect(pub.priceCents).toBe(7000)
+    expect(pub.startingPrice).toBe(false)
     expect(pub.durationMinutes).toBe(30)
+  })
+
+  it('flags a "a partir de" service and keeps its minimum public', () => {
+    const pub = toPublicCatalogItem(
+      buildServiceItem({ priceCents: 20000, priceVisibility: 'starting_at' }),
+    )
+    expect(pub.priceCents).toBe(20000)
+    expect(pub.startingPrice).toBe(true)
   })
 
   it('resolves categoryName from the label map', () => {

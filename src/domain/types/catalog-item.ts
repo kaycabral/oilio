@@ -80,6 +80,11 @@ export function isCatalogService(item: CatalogItem): item is CatalogServiceItem 
   return item.kind === 'service'
 }
 
+/** @remarks A service priced "a partir de": the catalog price is the minimum and the final value is set at the sale. */
+export function hasStartingPrice(item: Pick<CatalogItem, 'kind' | 'priceVisibility'>): boolean {
+  return item.kind === 'service' && item.priceVisibility === 'starting_at'
+}
+
 /** @remarks What a catalog search matches: the name and, for a product, its own code and barcode. */
 export function catalogSearchFields(item: CatalogItem): (string | null)[] {
   return isCatalogProduct(item) ? [item.name, item.sku, item.gtin14] : [item.name]
@@ -130,6 +135,7 @@ export const PublicCatalogItem = z.object({
   categoryName: z.string().nullable(),
   requiredResources: z.array(z.string()),
   priceCents: z.number().nullable(),
+  startingPrice: z.boolean().optional(),
   durationMinutes: z.number().nullable(),
 })
 export type PublicCatalogItem = z.infer<typeof PublicCatalogItem>
@@ -148,6 +154,7 @@ export function toPublicCatalogItem(
       item.categoryId !== null ? (categoryNameById?.get(item.categoryId) ?? null) : null,
     requiredResources: isCatalogService(item) ? item.requiredResources : [],
     priceCents: priceVisibility === 'on_request' ? null : item.priceCents,
+    startingPrice: hasStartingPrice(item),
     durationMinutes: isCatalogService(item) ? item.durationMinutes : null,
   }
 }

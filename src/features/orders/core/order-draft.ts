@@ -26,6 +26,8 @@ export type DraftItem = {
   refId: string
   name: string
   unitPriceCents: number
+  startingPriceCents?: number | null
+  priceConfirmed?: boolean
   quantity: number
   measureUnit?: MeasureUnit | null
   attributedUserId: string
@@ -55,6 +57,8 @@ export function initialDraft(order: Order | null, customer: Customer | null): Or
       refId: item.refId,
       name: item.name,
       unitPriceCents: item.unitPriceCents,
+      startingPriceCents: item.startingPriceCents ?? null,
+      priceConfirmed: item.priceConfirmed === true,
       quantity: item.quantity,
       measureUnit: item.measureUnit ?? null,
       attributedUserId: item.attributedUserId,
@@ -138,16 +142,38 @@ function customerChange(
 export type DraftChanges = {
   customer: ReturnType<typeof customerChange>
   removedItemIds: string[]
-  updatedItems: { id: string; attributedUserId?: string; coverage?: OrderCoverage }[]
+  updatedItems: {
+    id: string
+    attributedUserId?: string
+    coverage?: OrderCoverage
+    finalPriceCents?: number
+  }[]
   addedItems: {
     kind: OrderItemKind
     refId: string
     quantity: number
     attributedUserId: string
     displayedPriceCents: number
+    finalPriceCents?: number
     coverage?: OrderCoverage
   }[]
   discount: { mode: DiscountMode; value: string } | null
+}
+
+function finalPriceChanged(before: DraftItem, after: DraftItem): boolean {
+  if (after.priceConfirmed !== true) return false
+  return before.priceConfirmed !== true || before.unitPriceCents !== after.unitPriceCents
+}
+
+/** @remarks An "a partir de" line still without its final value blocks charging; a plan-covered line never waits. */
+export function draftPricePending(draft: OrderDraft): boolean {
+  return draft.items.some(
+    (item) =>
+      item.startingPriceCents !== null &&
+      item.startingPriceCents !== undefined &&
+      item.priceConfirmed !== true &&
+      item.coverage !== 'subscription',
+  )
 }
 
 export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChanges {
@@ -161,7 +187,10 @@ export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChang
       change.attributedUserId = after.attributedUserId
     }
     if (after.coverage && after.coverage !== before.coverage) change.coverage = after.coverage
-    if (change.attributedUserId || change.coverage) updatedItems.push(change)
+    if (finalPriceChanged(before, after)) change.finalPriceCents = after.unitPriceCents
+    if (change.attributedUserId || change.coverage || change.finalPriceCents !== undefined) {
+      updatedItems.push(change)
+    }
   }
   const discountChanged =
     discountKey(original.discount, original.discountMode) !==
@@ -180,6 +209,7 @@ export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChang
         quantity: i.quantity,
         attributedUserId: i.attributedUserId,
         displayedPriceCents: i.unitPriceCents,
+        ...(i.priceConfirmed === true ? { finalPriceCents: i.unitPriceCents } : {}),
         ...(i.coverage ? { coverage: i.coverage } : {}),
       })),
     discount: discountChanged ? discountChange(next) : null,

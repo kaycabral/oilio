@@ -13,7 +13,11 @@ import {
   undoCloseOrderFormAction,
 } from '@/features/orders/adapters/close.actions'
 import { PAYMENT_LABEL } from '@/features/orders/core/order-detail-format'
-import { draftHasSaleItem, type OrderDraft } from '@/features/orders/core/order-draft'
+import {
+  draftHasSaleItem,
+  draftPricePending,
+  type OrderDraft,
+} from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
@@ -117,7 +121,11 @@ export function OrderClosePanel({
         <div className="flex items-center gap-2">{leading}</div>
         <div className="flex items-center gap-2">
           {trailing}
-          <Button type="button" disabled={disabled || needsPayment} onClick={onStart}>
+          <Button
+            type="button"
+            disabled={disabled || needsPayment || draftPricePending(draft)}
+            onClick={onStart}
+          >
             Fechar venda
           </Button>
         </div>

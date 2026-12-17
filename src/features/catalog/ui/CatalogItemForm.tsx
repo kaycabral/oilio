@@ -88,6 +88,7 @@ export function CatalogItemFormFields({
   const isService = resolvedKind === 'service'
   const serviceItem = item != null && isCatalogService(item) ? item : undefined
   const productItem = item != null && isCatalogProduct(item) ? item : undefined
+  const [startingPrice, setStartingPrice] = useState(item?.priceVisibility === 'starting_at')
   const activeLabel = isService
     ? 'Ativo (visível em agendamentos)'
     : 'Ativo (disponível para venda)'
@@ -118,6 +119,8 @@ export function CatalogItemFormFields({
         stockDefault={productItem ? stockAt(productItem, productItem.unitId) : 0}
         measureUnitDefault={productItem ? measureUnitOf(productItem) : undefined}
         initialPrice={item != null ? formatCents(item.priceCents) : ''}
+        startingPrice={startingPrice}
+        onStartingPriceChange={setStartingPrice}
       />
 
       <CommissionFieldset commission={item?.commission ?? null} />
@@ -151,6 +154,7 @@ export function CatalogItemFormFields({
         activeDefault={item?.active ?? true}
         publicVisibleDefault={item?.publicVisible ?? false}
         priceOnRequestDefault={item?.priceVisibility === 'on_request'}
+        showPriceOnRequest={!(isService && startingPrice)}
       />
     </>
   )

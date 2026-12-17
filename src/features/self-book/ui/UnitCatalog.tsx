@@ -1,5 +1,5 @@
 import type { Org, PublicCatalogItem, Unit } from '@/domain'
-import { formatBRLFromCents } from '@cbrl/br/money'
+import { catalogPriceLabel } from '@/shared/catalog-price'
 import { Button, Typography } from '@cbrl/design'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -153,7 +153,7 @@ export function UnitCatalog({
               ]
                 .filter(Boolean)
                 .join(' · '),
-              price: formatPrice(s.priceCents),
+              price: catalogPriceLabel(s.priceCents, s.startingPrice === true),
               covered: covered.has(s.id),
             }))}
           />
@@ -165,11 +165,6 @@ export function UnitCatalog({
       </footer>
     </main>
   )
-}
-
-function formatPrice(cents: number | null): string {
-  if (cents === null) return 'Sob consulta'
-  return formatBRLFromCents(cents)
 }
 
 function formatDuration(minutes: number): string {

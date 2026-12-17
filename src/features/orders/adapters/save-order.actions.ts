@@ -8,6 +8,7 @@ import {
   ORDER_COVERAGES,
   parsePercentInput,
   percentDiscountCents,
+  withFinalPrice,
   type Membership,
   type Order,
   type OrderCoverage,
@@ -53,6 +54,7 @@ const SaveOrderInput = z.object({
       id: z.string().min(1),
       attributedUserId: z.string().min(1).optional(),
       coverage: z.enum(ORDER_COVERAGES).optional(),
+      finalPriceCents: z.number().int().min(0).optional(),
     }),
   ),
   addedItems: z.array(
@@ -62,6 +64,7 @@ const SaveOrderInput = z.object({
       quantity: z.number().positive().max(MAX_ITEM_QUANTITY),
       attributedUserId: z.string().min(1),
       displayedPriceCents: z.number().int().min(0),
+      finalPriceCents: z.number().int().min(0).optional(),
       coverage: z.enum(ORDER_COVERAGES).optional(),
       soldOffline: z.boolean().optional(),
     }),
@@ -151,6 +154,23 @@ async function checkAttribution(
   return operateError ? { error: operateError } : null
 }
 
+async function updatedItem(
+  ctx: Ctx,
+  order: Order,
+  item: OrderItem,
+  update: SaveOrderInput['updatedItems'][number] | undefined,
+): Promise<OrderItem | Fail> {
+  let next = item
+  if (update?.attributedUserId && update.attributedUserId !== item.attributedUserId) {
+    const fail = await checkAttribution(ctx, order, update.attributedUserId, item.kind)
+    if (fail) return fail
+    next = { ...next, attributedUserId: update.attributedUserId }
+  }
+  if (update?.finalPriceCents === undefined) return next
+  const priced = withFinalPrice(next, update.finalPriceCents)
+  return typeof priced === 'string' ? { error: priced } : priced
+}
+
 async function keptItems(
   ctx: Ctx,
   order: Order,
@@ -161,14 +181,9 @@ async function keptItems(
   const items: OrderItem[] = []
   for (const item of order.items) {
     if (removed.has(item.id)) continue
-    const update = updates.get(item.id)
-    if (update?.attributedUserId && update.attributedUserId !== item.attributedUserId) {
-      const fail = await checkAttribution(ctx, order, update.attributedUserId, item.kind)
-      if (fail) return fail
-      items.push({ ...item, attributedUserId: update.attributedUserId })
-    } else {
-      items.push(item)
-    }
+    const next = await updatedItem(ctx, order, item, updates.get(item.id))
+    if (isFail(next)) return next
+    items.push(next)
   }
   const unknown = [...removed, ...updates.keys()].some(
     (id) => !order.items.some((item) => item.id === id),

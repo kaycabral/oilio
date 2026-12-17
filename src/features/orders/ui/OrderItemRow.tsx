@@ -10,10 +10,19 @@ import {
 import { attributionLabel } from '@/features/orders/core/order-detail-format'
 import type { DraftItem } from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
-import { formatBRLFromCents } from '@cbrl/br/money'
+import {
+  formatAmountFromCents,
+  formatBRLFromCents,
+  maskBRLInput,
+  parseBRLInput,
+} from '@cbrl/br/money'
 import {
   Badge,
   Button,
+  FieldError,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
   Label,
   Select,
   SelectContent,
@@ -22,6 +31,7 @@ import {
   SelectValue,
 } from '@cbrl/design'
 import { Package, Scissors, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 
 function commissionText(commission: NonNullable<OrderItem['commission']>): string {
   return commission.kind === 'percentage'
@@ -39,6 +49,12 @@ function itemMeta(
     attributed: OrgMember | undefined
   },
 ): string[] {
+  const starting = item.startingPriceCents ?? null
+  if (starting !== null && item.priceConfirmed !== true) {
+    const parts = [`a partir de ${formatBRLFromCents(starting)}`]
+    if (!ctx.editable) parts.push(`${ctx.roleLabel}: ${ctx.attributed?.name ?? '—'}`)
+    return parts
+  }
   const parts = [
     `${formatQuantityWithUnit(item.quantity, item.measureUnit ?? DEFAULT_MEASURE_UNIT)} × ${formatBRLFromCents(item.unitPriceCents)}`,
   ]
@@ -46,6 +62,152 @@ function itemMeta(
   if (item.commission && !ctx.covered) parts.push(`comissão ${commissionText(item.commission)}`)
   if (ctx.chargedApart) parts.push('cobrado à parte do plano')
   return parts
+}
+
+function FinalPriceField({
+  item,
+  startingPriceCents,
+  onChange,
+}: {
+  item: DraftItem
+  startingPriceCents: number
+  onChange: (patch: Partial<DraftItem>) => void
+}) {
+  const [text, setText] = useState(
+    item.priceConfirmed === true ? formatAmountFromCents(item.unitPriceCents) : '',
+  )
+  const cents = text.trim() === '' ? null : parseBRLInput(text)
+  const tooLow = cents !== null && cents < startingPriceCents
+  const id = `final-price-${item.key}`
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={id} className="sr-only">
+        Valor final de {item.name}
+      </Label>
+      <InputGroup className="w-40">
+        <InputGroupAddon>R$</InputGroupAddon>
+        <InputGroupInput
+          id={id}
+          autoComplete="off"
+          inputMode="decimal"
+          placeholder={formatAmountFromCents(startingPriceCents)}
+          value={text}
+          aria-invalid={tooLow}
+          onChange={(e) => {
+            const next = maskBRLInput(e.target.value)
+            setText(next)
+            const parsed = next.trim() === '' ? null : parseBRLInput(next)
+            const valid = parsed !== null && parsed >= startingPriceCents
+            onChange({
+              unitPriceCents: valid ? parsed : startingPriceCents,
+              priceConfirmed: valid,
+            })
+          }}
+        />
+      </InputGroup>
+      {tooLow ? <FieldError>Mínimo {formatBRLFromCents(startingPriceCents)}</FieldError> : null}
+    </div>
+  )
+}
+
+function LineAmount({
+  covered,
+  pending,
+  totalCents,
+}: {
+  covered: boolean
+  pending: boolean
+  totalCents: number
+}) {
+  if (covered) return <span className="text-muted-foreground font-normal">Plano</span>
+  if (pending) return <span className="text-muted-foreground font-normal">—</span>
+  return formatBRLFromCents(totalCents)
+}
+
+function CoverageSelect({
+  item,
+  canCover,
+  onChange,
+}: {
+  item: DraftItem
+  canCover: boolean
+  onChange: (patch: Partial<DraftItem>) => void
+}) {
+  return (
+    <>
+      <Label htmlFor={`coverage-${item.key}`} className="sr-only">
+        Cobertura do item
+      </Label>
+      <Select
+        value={item.coverage ?? 'sale'}
+        onValueChange={(value) => {
+          const coverage = ORDER_COVERAGES.find((c) => c === value)
+          if (coverage) onChange({ coverage })
+        }}
+      >
+        <SelectTrigger id={`coverage-${item.key}`} size="sm">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="sale">Venda</SelectItem>
+          <SelectItem value="subscription" disabled={!canCover}>
+            Consumo do plano
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </>
+  )
+}
+
+function ItemControls({
+  item,
+  members,
+  attributed,
+  roleLabel,
+  showFinalPrice,
+  showCoverage,
+  canCover,
+  onChange,
+}: {
+  item: DraftItem
+  members: OrgMember[]
+  attributed: OrgMember | undefined
+  roleLabel: string
+  showFinalPrice: boolean
+  showCoverage: boolean
+  canCover: boolean
+  onChange: (patch: Partial<DraftItem>) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 pl-11">
+      <Select
+        value={item.attributedUserId}
+        onValueChange={(attributedUserId) => onChange({ attributedUserId })}
+      >
+        <SelectTrigger id={`attribution-${item.key}`} size="sm" aria-label={roleLabel}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {members.map((m) => (
+            <SelectItem key={m.userId} value={m.userId}>
+              {m.name}
+            </SelectItem>
+          ))}
+          {attributed && !members.some((m) => m.userId === attributed.userId) ? (
+            <SelectItem value={attributed.userId}>{attributed.name} (inativo)</SelectItem>
+          ) : null}
+        </SelectContent>
+      </Select>
+      {showFinalPrice ? (
+        <FinalPriceField
+          item={item}
+          startingPriceCents={item.startingPriceCents ?? 0}
+          onChange={onChange}
+        />
+      ) : null}
+      {showCoverage ? <CoverageSelect item={item} canCover={canCover} onChange={onChange} /> : null}
+    </div>
+  )
 }
 
 export function OrderItemRow({
@@ -76,6 +238,8 @@ export function OrderItemRow({
   const isService = item.kind === 'service'
   const KindIcon = isService ? Scissors : Package
   const roleLabel = attributionLabel(item.kind)
+  const startingPriceCents = item.startingPriceCents ?? null
+  const pricePending = startingPriceCents !== null && item.priceConfirmed !== true && !covered
 
   const meta = itemMeta(item, {
     editable,
@@ -96,15 +260,12 @@ export function OrderItemRow({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-ui truncate font-medium">{item.name}</span>
             {covered ? <Badge variant="success">Consumo do plano</Badge> : null}
+            {pricePending ? <Badge variant="warning">Definir valor</Badge> : null}
           </div>
           <p className="text-muted-foreground mt-0.5 text-xs">{meta.join(' · ')}</p>
         </div>
         <span className="text-ui shrink-0 font-semibold tabular-nums">
-          {covered ? (
-            <span className="text-muted-foreground font-normal">Plano</span>
-          ) : (
-            formatBRLFromCents(lineTotal)
-          )}
+          <LineAmount covered={covered} pending={pricePending} totalCents={lineTotal} />
         </span>
         {editable ? (
           <Button
@@ -122,50 +283,16 @@ export function OrderItemRow({
       </div>
 
       {editable ? (
-        <div className="flex flex-wrap items-center gap-2 pl-11">
-          <Select
-            value={item.attributedUserId}
-            onValueChange={(attributedUserId) => onChange({ attributedUserId })}
-          >
-            <SelectTrigger id={`attribution-${item.key}`} size="sm" aria-label={roleLabel}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {members.map((m) => (
-                <SelectItem key={m.userId} value={m.userId}>
-                  {m.name}
-                </SelectItem>
-              ))}
-              {attributed && !members.some((m) => m.userId === attributed.userId) ? (
-                <SelectItem value={attributed.userId}>{attributed.name} (inativo)</SelectItem>
-              ) : null}
-            </SelectContent>
-          </Select>
-          {showCoverage ? (
-            <>
-              <Label htmlFor={`coverage-${item.key}`} className="sr-only">
-                Cobertura do item
-              </Label>
-              <Select
-                value={item.coverage ?? 'sale'}
-                onValueChange={(value) => {
-                  const coverage = ORDER_COVERAGES.find((c) => c === value)
-                  if (coverage) onChange({ coverage })
-                }}
-              >
-                <SelectTrigger id={`coverage-${item.key}`} size="sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="sale">Venda</SelectItem>
-                  <SelectItem value="subscription" disabled={!canCover}>
-                    Consumo do plano
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </>
-          ) : null}
-        </div>
+        <ItemControls
+          item={item}
+          members={members}
+          attributed={attributed}
+          roleLabel={roleLabel}
+          showFinalPrice={startingPriceCents !== null && !covered}
+          showCoverage={showCoverage}
+          canCover={canCover}
+          onChange={onChange}
+        />
       ) : null}
     </li>
   )

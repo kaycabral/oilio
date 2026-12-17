@@ -6,13 +6,11 @@ import {
   type CatalogServiceItem,
   type MemberOperation,
   type ProductFiscal,
-  type ServicePriceVisibility,
   MeasureUnit,
   allowsFraction,
   isCatalogProduct,
   isCatalogService,
   normalizeCatalogItemKind,
-  normalizeServicePriceVisibility,
   parseQuantityInput,
   roundQuantity,
   withStockAt,
@@ -25,7 +23,10 @@ import {
   setMemberOperationServices,
   toCatalogItem,
 } from '@/features/catalog/adapters/catalog-item-write'
-import { parseCommissionFromForm } from '@/features/catalog/core/catalog-item-form'
+import {
+  parseCommissionFromForm,
+  priceVisibilityFromForm,
+} from '@/features/catalog/core/catalog-item-form'
 import {
   parseProductFiscalForm,
   parseServiceFiscalForm,
@@ -116,9 +117,7 @@ async function parseCatalogItemForm(
 
   const active = formData.get('active') === 'on'
   const publicVisible = formData.get('publicVisible') === 'on'
-  const priceVisibility: ServicePriceVisibility = normalizeServicePriceVisibility(
-    formData.get('priceVisibility'),
-  )
+  const priceVisibility = priceVisibilityFromForm(kind, formData)
 
   const common = {
     name,

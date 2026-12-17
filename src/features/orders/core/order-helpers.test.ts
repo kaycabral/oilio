@@ -2,6 +2,7 @@ import type { CatalogProductItem, CatalogServiceItem, OrderItem } from '@/domain
 import { describe, expect, it } from 'vitest'
 import {
   canPerformServices,
+  openStartingPrice,
   parseItemForm,
   parsePaymentMethod,
   pickAttributedUserId,
@@ -266,6 +267,48 @@ describe('validateClosableItems', () => {
   it('accepts a cart where every item has a member', () => {
     expect(validateClosableItems([baseItem(), { ...baseItem(), id: 'i2' }])).toBeNull()
   })
+
+  it('refuses to charge a "a partir de" line still without its final value', () => {
+    const pending = { ...baseItem(), name: 'Polimento', startingPriceCents: 1000 }
+    expect(validateClosableItems([{ ...pending, priceConfirmed: false }])).toBe(
+      'Informe o valor final de "Polimento" antes de cobrar',
+    )
+    expect(validateClosableItems([{ ...pending, priceConfirmed: true }])).toBeNull()
+    expect(validateClosableItems([{ ...pending, coverage: 'subscription' }])).toBeNull()
+  })
+})
+
+describe('snapshotCatalogItem with a starting price (#173)', () => {
+  const fromService = service({ priceCents: 20000, priceVisibility: 'starting_at' })
+
+  it('opens the line at the minimum, waiting for the final value', () => {
+    const line = snapshotCatalogItem(fromService, parsed({ displayedPriceCents: 20000 }), 'u1')
+    expect(line).toMatchObject({
+      unitPriceCents: 20000,
+      startingPriceCents: 20000,
+      priceConfirmed: false,
+    })
+  })
+
+  it('snapshots a final value at or above the minimum', () => {
+    const line = snapshotCatalogItem(fromService, parsed({ finalPriceCents: 32000 }), 'u1')
+    expect(line).toMatchObject({
+      unitPriceCents: 32000,
+      startingPriceCents: 20000,
+      priceConfirmed: true,
+    })
+  })
+
+  it('refuses a final value below the minimum', () => {
+    expect(snapshotCatalogItem(fromService, parsed({ finalPriceCents: 19000 }), 'u1')).toBe(
+      'O valor final não pode ser menor que o preço "a partir de"',
+    )
+  })
+
+  it('leaves a fixed-price line without a starting price', () => {
+    const line = snapshotCatalogItem(service(), parsed({ finalPriceCents: 1 }), 'u1')
+    expect(line).not.toHaveProperty('startingPriceCents')
+  })
 })
 
 function baseItem(): OrderItem {
@@ -303,5 +346,18 @@ describe('pickAttributedUserId', () => {
   it('falls back to the first candidate, or none', () => {
     expect(pickAttributedUserId(candidates, 'z')).toBe('a')
     expect(pickAttributedUserId([], 'z')).toBe('')
+  })
+})
+
+describe('openStartingPrice', () => {
+  it('opens a "a partir de" service waiting for its final value', () => {
+    expect(openStartingPrice(service({ priceVisibility: 'starting_at' }), 15000)).toEqual({
+      startingPriceCents: 15000,
+      priceConfirmed: false,
+    })
+  })
+
+  it('adds nothing to a fixed-price service', () => {
+    expect(openStartingPrice(service(), 15000)).toEqual({})
   })
 })

@@ -109,11 +109,13 @@ export function VisibilityFieldset({
   activeDefault,
   publicVisibleDefault,
   priceOnRequestDefault,
+  showPriceOnRequest = true,
 }: {
   activeLabel: string
   activeDefault: boolean
   publicVisibleDefault: boolean
   priceOnRequestDefault: boolean
+  showPriceOnRequest?: boolean
 }) {
   const uid = useId()
   return (
@@ -128,17 +130,19 @@ export function VisibilityFieldset({
         Exibir no catálogo público (landing /{`{slug}`})
       </label>
 
-      <div className="text-ui flex items-center gap-2">
-        <Checkbox
-          id={`${uid}-catalog-priceVisibility`}
-          name="priceVisibility"
-          value="on_request"
-          defaultChecked={priceOnRequestDefault}
-        />
-        <Label htmlFor={`${uid}-catalog-priceVisibility`} className="font-normal">
-          Preço "sob consulta" no catálogo público
-        </Label>
-      </div>
+      {showPriceOnRequest ? (
+        <div className="text-ui flex items-center gap-2">
+          <Checkbox
+            id={`${uid}-catalog-priceVisibility`}
+            name="priceVisibility"
+            value="on_request"
+            defaultChecked={priceOnRequestDefault}
+          />
+          <Label htmlFor={`${uid}-catalog-priceVisibility`} className="font-normal">
+            Preço "sob consulta" no catálogo público
+          </Label>
+        </div>
+      ) : null}
     </>
   )
 }
@@ -311,12 +315,16 @@ export function PriceAndKindFields({
   stockDefault,
   measureUnitDefault = DEFAULT_MEASURE_UNIT,
   initialPrice,
+  startingPrice = false,
+  onStartingPriceChange,
 }: {
   isService: boolean
   durationDefault: number
   stockDefault: number
   measureUnitDefault?: MeasureUnit
   initialPrice: string
+  startingPrice?: boolean
+  onStartingPriceChange?: (startingPrice: boolean) => void
 }) {
   const uid = useId()
   const priceLabel = (
@@ -351,6 +359,17 @@ export function PriceAndKindFields({
           />
         </div>
         {priceLabel}
+        <div className="text-ui col-span-2 flex items-center gap-2">
+          <Checkbox
+            id={`${uid}-catalog-startingPrice`}
+            name="startingPrice"
+            checked={startingPrice}
+            onCheckedChange={(checked) => onStartingPriceChange?.(checked === true)}
+          />
+          <Label htmlFor={`${uid}-catalog-startingPrice`} className="font-normal">
+            Preço "a partir de" (valor final definido na venda)
+          </Label>
+        </div>
       </div>
     )
   }
