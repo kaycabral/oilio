@@ -79,7 +79,7 @@ export function fiscalRecipientFromRow(row: FiscalRecipientRow): FiscalRecipient
 }
 
 export const NFE_DOCUMENT_COLUMNS =
-  'id, order_id, purpose, returns_id, recipient, environment, series, number, status, emission_type, access_key, status_message, authorized_at, cancelled_at, total_cents, danfe_html, returned_items, created_at' as const
+  'id, order_id, purpose, returns_id, recipient, environment, series, number, status, emission_type, access_key, status_message, protocol, authorized_at, cancel_protocol, cancelled_at, total_cents, danfe_html, returned_items, created_at' as const
 
 type NfeDocumentRow = Pick<
   Tables<'nfe_documents'>,
@@ -95,7 +95,9 @@ type NfeDocumentRow = Pick<
   | 'emission_type'
   | 'access_key'
   | 'status_message'
+  | 'protocol'
   | 'authorized_at'
+  | 'cancel_protocol'
   | 'cancelled_at'
   | 'total_cents'
   | 'danfe_html'
@@ -103,11 +105,11 @@ type NfeDocumentRow = Pick<
   | 'created_at'
 >
 
-export const NFE_EVENT_COLUMNS = 'document_id, sequence, correction, created_at' as const
+export const NFE_EVENT_COLUMNS = 'document_id, sequence, correction, protocol, created_at' as const
 
 type NfeEventRow = Pick<
   Tables<'nfe_events'>,
-  'document_id' | 'sequence' | 'correction' | 'created_at'
+  'document_id' | 'sequence' | 'correction' | 'protocol' | 'created_at'
 >
 
 const NORMAL_EMISSION = 1
@@ -146,6 +148,7 @@ export function nfeDocumentFromRow(row: NfeDocumentRow, events: NfeEventRow[]): 
     .map((event) => ({
       sequence: event.sequence,
       correction: event.correction,
+      protocol: event.protocol,
       createdAt: iso(event.created_at),
     }))
     .sort((a, b) => a.sequence - b.sequence)
@@ -162,7 +165,9 @@ export function nfeDocumentFromRow(row: NfeDocumentRow, events: NfeEventRow[]): 
     contingency: row.emission_type !== null && row.emission_type !== NORMAL_EMISSION,
     accessKey: row.access_key,
     statusMessage: row.status_message,
+    protocol: row.protocol,
     authorizedAt: isoOrNull(row.authorized_at),
+    cancelProtocol: row.cancel_protocol,
     cancelledAt: isoOrNull(row.cancelled_at),
     totalCents: row.total_cents,
     hasDanfe: row.danfe_html !== null,

@@ -56,6 +56,7 @@ export type NfePurpose = z.infer<typeof NfePurpose>
 export const NfeCorrection = z.object({
   sequence: z.number().int(),
   correction: z.string(),
+  protocol: z.string(),
   createdAt: z.string(),
 })
 export type NfeCorrection = z.infer<typeof NfeCorrection>
@@ -87,7 +88,9 @@ export const NfeDocument = z.object({
   contingency: z.boolean(),
   accessKey: z.string().nullable(),
   statusMessage: z.string().nullable(),
+  protocol: z.string().nullable(),
   authorizedAt: z.string().nullable(),
+  cancelProtocol: z.string().nullable(),
   cancelledAt: z.string().nullable(),
   totalCents: z.number().int().nullable(),
   hasDanfe: z.boolean(),

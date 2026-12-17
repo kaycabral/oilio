@@ -3,7 +3,7 @@ import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
 import { seedProduct } from '../helpers/session'
 
-test.describe('Nova venda pela navegação do cliente (#363)', () => {
+test.describe('Navegação de vendas pelo cliente (#363, #400)', () => {
   test.use({
     orgInput: {
       unitCount: 1,
@@ -36,6 +36,13 @@ test.describe('Nova venda pela navegação do cliente (#363)', () => {
     await expect(authedPage.getByText('Página não encontrada')).toBeHidden()
 
     await confirmDialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
+    await expect(authedPage.getByText('Página não encontrada')).toBeHidden()
+    const orderUrl = new URL(authedPage.url()).pathname
+
+    await authedPage.goto('/orders')
+    await authedPage.locator(`a[href="${orderUrl}"]`).first().click()
+    await expect(authedPage).toHaveURL(new RegExp(`${orderUrl}$`))
     await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
     await expect(authedPage.getByText('Página não encontrada')).toBeHidden()
   })

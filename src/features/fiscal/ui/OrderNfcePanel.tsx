@@ -3,7 +3,13 @@
 import { formatAccessKey, type FiscalDocument, type Order } from '@/domain'
 import { cancelNfce, issueNfce, retransmitNfce } from '@/features/fiscal/adapters/nfce.actions'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN } from '@/features/fiscal/core/nfce-form'
-import { issuesBoth, pendingOrderInvoices } from '@/features/fiscal/core/order-invoices'
+import {
+  issuedSaleModel,
+  issuesBoth,
+  nfceBuyerRequired,
+  pendingOrderInvoices,
+} from '@/features/fiscal/core/order-invoices'
+import { IssueAttemptFeedback } from '@/features/fiscal/ui/IssueAttemptFeedback'
 import {
   ContingencyDeadline,
   ContingencyRejectedNotice,
@@ -35,6 +41,7 @@ import { toast } from 'sonner'
 export type ClosedOrderNfceData = {
   enabled: boolean
   documents: FiscalDocument[]
+  buyerIdThresholdCents: number | null
   nfse: OrderNfseData | null
   nfe: OrderNfeData | null
 }
@@ -44,15 +51,23 @@ export function ClosedOrderNfce({
   nfce,
   canCharge,
 }: {
-  order: Pick<Order, 'id' | 'status' | 'items'> | null
+  order: Pick<Order, 'id' | 'status' | 'items' | 'subtotalCents' | 'discountCents'> | null
   nfce: ClosedOrderNfceData | null
   canCharge: boolean
 }) {
   if (order?.status !== 'closed' || !nfce) return null
+  const issued = issuedSaleModel({
+    nfceStatuses: nfce.documents.map((d) => d.status),
+    nfeDocuments: nfce.nfe?.documents ?? [],
+  })
+  const buyerRequired = nfceBuyerRequired(order, nfce.buyerIdThresholdCents)
   const both = issuesBoth(
     pendingOrderInvoices({
       items: order.items,
-      nfce: { enabled: nfce.enabled, statuses: nfce.documents.map((d) => d.status) },
+      nfce: {
+        enabled: nfce.enabled && issued !== 'nfe',
+        statuses: nfce.documents.map((d) => d.status),
+      },
       nfse: nfce.nfse
         ? { enabled: nfce.nfse.enabled, statuses: nfce.nfse.documents.map((d) => d.status) }
         : null,
@@ -60,17 +75,26 @@ export function ClosedOrderNfce({
   )
   return (
     <>
-      {both && canCharge ? <OrderInvoicesForm orderId={order.id} /> : null}
-      {nfce.enabled ? (
+      {both && canCharge ? (
+        <OrderInvoicesForm orderId={order.id} buyerRequired={buyerRequired} />
+      ) : null}
+      {nfce.enabled && (issued !== 'nfe' || nfce.documents.length > 0) ? (
         <OrderNfcePanel
           orderId={order.id}
           documents={nfce.documents}
           defaultBuyerTaxId={null}
+          buyerRequired={buyerRequired}
           canCharge={canCharge}
+          issuedAsNfe={issued === 'nfe'}
         />
       ) : null}
-      {nfce.nfe?.enabled ? (
-        <OrderNfePanel orderId={order.id} data={nfce.nfe} canCharge={canCharge} />
+      {nfce.nfe?.enabled && (issued !== 'nfce' || nfce.nfe.documents.length > 0) ? (
+        <OrderNfePanel
+          orderId={order.id}
+          data={nfce.nfe}
+          canCharge={canCharge}
+          canIssue={issued !== 'nfce'}
+        />
       ) : null}
       {nfce.nfse?.enabled ? (
         <OrderNfsePanel orderId={order.id} documents={nfce.nfse.documents} canCharge={canCharge} />
@@ -92,12 +116,16 @@ export function OrderNfcePanel({
   orderId,
   documents,
   defaultBuyerTaxId,
+  buyerRequired,
   canCharge,
+  issuedAsNfe = false,
 }: {
   orderId: string
   documents: FiscalDocument[]
   defaultBuyerTaxId: string | null
+  buyerRequired: boolean
   canCharge: boolean
+  issuedAsNfe?: boolean
 }) {
   const live = documents.find(
     (d) => d.status === 'authorized' || d.status === 'cancelled' || d.status === 'contingency',
@@ -119,25 +147,67 @@ export function OrderNfcePanel({
           {lastRejected?.contingencyRejectedAt ? (
             <ContingencyRejectedNotice document={lastRejected} />
           ) : null}
-          {lastRejected?.statusMessage && !lastRejected.contingencyRejectedAt ? (
-            <p className="text-ui text-destructive">
-              Última tentativa: {lastRejected.statusMessage}
-            </p>
-          ) : null}
-          {canCharge ? <IssueForm orderId={orderId} defaultBuyerTaxId={defaultBuyerTaxId} /> : null}
+          <UnissuedNfce
+            orderId={orderId}
+            defaultBuyerTaxId={defaultBuyerTaxId}
+            buyerRequired={buyerRequired}
+            canCharge={canCharge}
+            issuedAsNfe={issuedAsNfe}
+            lastAttempt={
+              lastRejected?.contingencyRejectedAt ? null : (lastRejected?.statusMessage ?? null)
+            }
+          />
         </>
       )}
     </section>
   )
 }
 
-function IssueForm({
+function UnissuedNfce({
   orderId,
   defaultBuyerTaxId,
+  buyerRequired,
+  canCharge,
+  issuedAsNfe,
+  lastAttempt,
 }: {
   orderId: string
   defaultBuyerTaxId: string | null
+  buyerRequired: boolean
+  canCharge: boolean
+  issuedAsNfe: boolean
+  lastAttempt: string | null
 }) {
+  if (issuedAsNfe) {
+    return (
+      <p className="text-ui text-muted-foreground">
+        Esta venda já tem NF-e autorizada, então não recebe NFC-e.
+      </p>
+    )
+  }
+  if (!canCharge) return <IssueAttemptFeedback error={null} lastAttempt={lastAttempt} />
+  return (
+    <IssueForm
+      orderId={orderId}
+      defaultBuyerTaxId={defaultBuyerTaxId}
+      buyerRequired={buyerRequired}
+      lastAttempt={lastAttempt}
+    />
+  )
+}
+
+function IssueForm({
+  orderId,
+  defaultBuyerTaxId,
+  buyerRequired,
+  lastAttempt,
+}: {
+  orderId: string
+  defaultBuyerTaxId: string | null
+  buyerRequired: boolean
+  lastAttempt: string | null
+}) {
+  const [buyerTaxId, setBuyerTaxId] = useState(defaultBuyerTaxId ?? '')
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -159,21 +229,31 @@ function IssueForm({
   return (
     <form action={onSubmit} className="flex flex-col gap-2">
       <input type="hidden" name="orderId" value={orderId} />
-      <Label htmlFor="nfce-buyer">CPF ou CNPJ na nota (opcional)</Label>
+      <Label htmlFor="nfce-buyer">
+        {buyerRequired ? 'CPF ou CNPJ do comprador' : 'CPF ou CNPJ na nota (opcional)'}
+      </Label>
       <div className="flex gap-2">
         <Input
           autoComplete="off"
           id="nfce-buyer"
           name="buyerTaxId"
           inputMode="numeric"
-          defaultValue={defaultBuyerTaxId ?? ''}
+          value={buyerTaxId}
+          onChange={(event) => setBuyerTaxId(event.target.value)}
+          required={buyerRequired}
+          aria-describedby={buyerRequired ? 'nfce-buyer-hint' : undefined}
           disabled={pending}
         />
         <Button type="submit" pending={pending} pendingLabel="Emitindo…">
           Emitir NFC-e
         </Button>
       </div>
-      {error ? <FieldError>{error}</FieldError> : null}
+      {buyerRequired ? (
+        <p id="nfce-buyer-hint" className="text-caption text-muted-foreground">
+          Obrigatório: a venda passa do limite da unidade para nota sem identificação.
+        </p>
+      ) : null}
+      <IssueAttemptFeedback error={error} lastAttempt={lastAttempt} />
     </form>
   )
 }
@@ -197,6 +277,12 @@ function IssuedDocument({
         </dd>
         <dt className="text-muted-foreground">Protocolo</dt>
         <dd>{document.protocol}</dd>
+        {document.cancelProtocol ? (
+          <>
+            <dt className="text-muted-foreground">Cancelamento</dt>
+            <dd>Protocolo {document.cancelProtocol}</dd>
+          </>
+        ) : null}
         <dt className="text-muted-foreground">Chave</dt>
         <dd className="text-caption font-mono break-all">
           {document.accessKey ? formatAccessKey(document.accessKey) : '—'}

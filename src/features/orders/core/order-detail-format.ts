@@ -33,6 +33,17 @@ export function attributionLabel(kind: OrderItemKind): string {
   return kind === 'service' ? 'Executor' : 'Vendedor'
 }
 
+/** @remarks With no item picked, the field keeps the label of the last kind added, or of the only kind the catalog sells, so it does not flip after the first item. */
+export function attributionFieldLabel(
+  kind: OrderItemKind | null,
+  catalogKinds: readonly OrderItemKind[],
+): string {
+  if (kind) return attributionLabel(kind)
+  const kinds = new Set(catalogKinds)
+  const [only] = kinds
+  return kinds.size === 1 && only ? attributionLabel(only) : 'Profissional'
+}
+
 export function statusLine(
   order: Pick<Order, 'status' | 'createdAt' | 'updatedAt' | 'closedAt' | 'paymentMethod'>,
 ): string {

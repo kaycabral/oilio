@@ -3,14 +3,14 @@
 import { PAYMENT_METHODS, type PaymentMethod } from '@/domain'
 import { Skeleton } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { OrderDialog, type OrderDetailProps } from './OrderDialog'
 
 function paymentMethodOf(raw: string): PaymentMethod | '' {
   return PAYMENT_METHODS.find((m) => m === raw) ?? ''
 }
 
-/** @remarks Keeps the closing step and the chosen payment across reloads of the sale (each save re-renders it with fresh data); a status change (closed, reopened) ends the closing step. */
+/** @remarks Keeps the closing step and the chosen payment across reloads of the sale (each save re-renders it with fresh data); a status change (closed, reopened) ends the closing step. Hiding the route (`<Activity>`) ends it too, but only after a microtask: Strict Mode's synchronous effect replay in dev re-mounts first and keeps the step the URL asked for (#400). */
 export function OrderDialogRoute({
   initialConfirm,
   initialPaymentMethod,
@@ -21,12 +21,16 @@ export function OrderDialogRoute({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>(() =>
     paymentMethodOf(initialPaymentMethod),
   )
-  useLayoutEffect(
-    () => () => {
-      setConfirmRequested(false)
-    },
-    [],
-  )
+  const mountedRef = useRef(false)
+  useLayoutEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      queueMicrotask(() => {
+        if (!mountedRef.current) setConfirmRequested(false)
+      })
+    }
+  }, [])
   const status = detail.order?.status ?? null
   const [seenStatus, setSeenStatus] = useState(status)
   if (status !== seenStatus) {
