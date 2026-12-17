@@ -83,6 +83,7 @@ describe('normalizeCompanyLookup', () => {
       logradouro: 'DOS ANDRADAS',
       numero: 'S/N',
       complemento: '',
+      codigo_municipio_ibge: 1302603,
     })
     expect(normalizeCompanyLookup(raw, '40148980000199').address).toEqual({
       postalCode: '69005070',
@@ -92,6 +93,7 @@ describe('normalizeCompanyLookup', () => {
       street: 'RUA DOS ANDRADAS',
       number: null,
       complement: null,
+      cityIbgeCode: '1302603',
     })
   })
 
@@ -111,6 +113,7 @@ describe('normalizeCompanyLookup', () => {
       number: '1000',
       complement: 'SALA 1',
       neighborhood: '',
+      cityIbgeCode: null,
     })
   })
 

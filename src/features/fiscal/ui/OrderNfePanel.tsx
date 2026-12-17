@@ -1,6 +1,9 @@
 'use client'
 
-import { formatAccessKey, type DifalRate, type FiscalRecipient, type NfeDocument } from '@/domain'
+import { formatAccessKey, type DifalRate, type NfeDocument } from '@/domain'
+import { formatCustomerTaxId, nfeMissingFields } from '@/features/customers/core/customer-profile'
+import { CustomerFiscalDialog } from '@/features/customers/ui/CustomerFiscalDialog'
+import type { NfeCustomer } from '@/features/fiscal/adapters/load-nfe'
 import { issueNfe } from '@/features/fiscal/adapters/nfe.actions'
 import {
   returnableLines,
@@ -9,9 +12,7 @@ import {
 } from '@/features/fiscal/core/nfe-return'
 import { IssueAttemptFeedback } from '@/features/fiscal/ui/IssueAttemptFeedback'
 import { NfeDocumentActions } from '@/features/fiscal/ui/NfeDocumentActions'
-import { NfeRecipientDialog } from '@/features/fiscal/ui/NfeRecipientDialog'
 import { useNfeAction } from '@/features/fiscal/ui/use-nfe-action'
-import { formatCnpj, formatCpf } from '@cbrl/br/tax-id'
 import {
   Badge,
   Button,
@@ -28,7 +29,8 @@ import { useState } from 'react'
 export type OrderNfeData = {
   enabled: boolean
   documents: NfeDocument[]
-  recipients: FiscalRecipient[]
+  customers: NfeCustomer[]
+  orderCustomerId: string | null
   unitState: string | null
   difalRates: DifalRate[]
   soldItems: SoldItem[]
@@ -40,10 +42,6 @@ const STATUS_LABEL: Record<NfeDocument['status'], string> = {
   rejected: 'Rejeitada',
   denied: 'Denegada',
   cancelled: 'Cancelada',
-}
-
-function formatTaxId(taxId: string): string {
-  return taxId.length === 11 ? formatCpf(taxId) : formatCnpj(taxId)
 }
 
 export function OrderNfePanel({
@@ -92,7 +90,8 @@ export function OrderNfePanel({
       {!sale && canIssue && canCharge ? (
         <IssueForm
           orderId={orderId}
-          recipients={data.recipients}
+          customers={data.customers}
+          orderCustomerId={data.orderCustomerId}
           unitState={data.unitState}
           difalRates={data.difalRates}
           lastAttempt={attempt?.statusMessage ?? null}
@@ -104,58 +103,92 @@ export function OrderNfePanel({
 
 function IssueForm({
   orderId,
-  recipients,
+  customers,
+  orderCustomerId,
   unitState,
   difalRates,
   lastAttempt,
 }: {
   orderId: string
-  recipients: FiscalRecipient[]
+  customers: NfeCustomer[]
+  orderCustomerId: string | null
   unitState: string | null
   difalRates: DifalRate[]
   lastAttempt: string | null
 }) {
-  const [recipientId, setRecipientId] = useState(recipients[0]?.id ?? '')
+  const [customerId, setCustomerId] = useState(orderCustomerId ?? customers[0]?.id ?? '')
   const { pending, error, run } = useNfeAction(issueNfe)
-  const recipient = recipients.find((r) => r.id === recipientId)
+  const customer = customers.find((c) => c.id === customerId)
+  const missing = customer ? nfeMissingFields(customer.name, customer.profile) : []
+  const recipientState = customer?.profile.address?.state.toUpperCase() ?? null
   const needsDifal =
-    recipient !== undefined && recipient.ieIndicator === 9 && recipient.state !== unitState
-  const stateRate = difalRates.find((rate) => rate.state === recipient?.state)
+    customer !== undefined &&
+    missing.length === 0 &&
+    customer.profile.ieIndicator === 9 &&
+    recipientState !== unitState
+  const stateRate = difalRates.find((rate) => rate.state === recipientState)
 
   return (
     <form action={(formData) => run(formData)} className="flex flex-col gap-3">
       <input type="hidden" name="orderId" value={orderId} />
-      <input type="hidden" name="recipientId" value={recipientId} />
+      <input type="hidden" name="customerId" value={customerId} />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="nfe-recipient">Destinatário</Label>
+        <Label htmlFor="nfe-customer">Cliente</Label>
         <div className="flex flex-wrap gap-2">
           <Select
-            value={recipientId}
+            value={customerId}
             onValueChange={(value) => {
-              if (value) setRecipientId(value)
+              if (value) setCustomerId(value)
             }}
             disabled={pending}
           >
-            <SelectTrigger id="nfe-recipient" className="min-w-64 flex-1">
-              <SelectValue placeholder="Cadastre um destinatário" />
+            <SelectTrigger id="nfe-customer" className="min-w-64 flex-1">
+              <SelectValue placeholder="Escolha o cliente ou cadastre a empresa" />
             </SelectTrigger>
             <SelectContent>
-              {recipients.map((r) => (
-                <SelectItem key={r.id} value={r.id}>
-                  {r.name} · {formatTaxId(r.taxId)} · {r.state}
+              {customers.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {[
+                    c.profile.legalName ?? c.name,
+                    formatCustomerTaxId(c.profile.taxId),
+                    c.id === orderCustomerId ? 'cliente da venda' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <NfeRecipientDialog orderId={orderId} onSaved={setRecipientId} />
+          <CustomerFiscalDialog
+            orderId={orderId}
+            customer={null}
+            triggerLabel="Outro cliente (CPF/CNPJ)"
+            onSaved={setCustomerId}
+          />
         </div>
       </div>
+      {customer && missing.length > 0 ? (
+        <div className="flex flex-col gap-2 rounded-md border p-3">
+          <p className="text-ui">
+            Para emitir, faltam no cadastro de {customer.name}: {missing.join(', ')}.
+          </p>
+          <div>
+            <CustomerFiscalDialog
+              key={customer.id}
+              orderId={orderId}
+              customer={customer}
+              triggerLabel="Completar dados"
+              onSaved={setCustomerId}
+            />
+          </div>
+        </div>
+      ) : null}
       {needsDifal ? (
-        <div key={recipient.state} className="grid gap-3 sm:grid-cols-2">
+        <div key={recipientState} className="grid gap-3 sm:grid-cols-2">
           <p className="text-caption text-muted-foreground sm:col-span-2">
-            Consumidor final de outro estado: o DIFAL usa as alíquotas de {recipient.state} da
-            tabela em Cadastros fiscais. Produtos com alíquota própria usam a deles; altere aqui só
-            para esta nota.
+            Consumidor final de outro estado: o DIFAL usa as alíquotas de {recipientState} da tabela
+            em Cadastros fiscais. Produtos com alíquota própria usam a deles; altere aqui só para
+            esta nota.
           </p>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="nfe-difal-rate">Alíquota interna do destino (%)</Label>
@@ -185,7 +218,7 @@ function IssueForm({
           type="submit"
           pending={pending}
           pendingLabel="Emitindo…"
-          disabled={recipientId === ''}
+          disabled={customer === undefined || missing.length > 0}
         >
           Emitir NF-e
         </Button>

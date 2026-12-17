@@ -35,15 +35,27 @@ export function AddressFields({
   const uid = useId()
   const [postalCode, setPostalCode] = useState(defaults?.postalCode ?? '')
   const lookup = useCepLookup(postalCode)
-  const [state, setState] = useState(defaults?.state ?? '')
-  const [city, setCity] = useState(defaults?.city ?? '')
+  const [state, setStateValue] = useState(defaults?.state ?? '')
+  const [city, setCityValue] = useState(defaults?.city ?? '')
+  const [cityIbgeCode, setCityIbgeCode] = useState(defaults?.cityIbgeCode ?? '')
   const [neighborhood, setNeighborhood] = useState(defaults?.neighborhood ?? '')
   const [street, setStreet] = useState(defaults?.street ?? '')
 
+  function setState(value: string): void {
+    setStateValue(value)
+    setCityIbgeCode('')
+  }
+
+  function setCity(value: string): void {
+    setCityValue(value)
+    setCityIbgeCode('')
+  }
+
   useEffect(() => {
     if (lookup.data) {
-      setState(lookup.data.state)
-      setCity(lookup.data.city)
+      setStateValue(lookup.data.state)
+      setCityValue(lookup.data.city)
+      setCityIbgeCode('')
       setNeighborhood(lookup.data.neighborhood)
       if (lookup.data.street) setStreet(lookup.data.street)
     }
@@ -56,6 +68,7 @@ export function AddressFields({
   return (
     <FieldSet>
       <FieldLegend>Endereço</FieldLegend>
+      <input type="hidden" name="cityIbgeCode" value={cityIbgeCode} />
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor={`${uid}-addr-cep`} required={!optional}>

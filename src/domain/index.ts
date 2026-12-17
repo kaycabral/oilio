@@ -36,7 +36,6 @@ export {
 
 export {
   DifalRate,
-  FiscalRecipient,
   IE_INDICATORS,
   IeIndicator,
   NFE_CONTINGENCIES,

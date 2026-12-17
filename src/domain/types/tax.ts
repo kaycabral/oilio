@@ -1,12 +1,20 @@
 import { z } from 'zod'
+import { IeIndicator } from './nfe'
 
 export const TaxIdentity = z.union([
-  z.object({ kind: z.literal('individual'), taxId: z.string() }),
+  z.object({
+    kind: z.literal('individual'),
+    taxId: z.string(),
+    ieIndicator: IeIndicator.optional(),
+    stateRegistration: z.string().nullable().optional(),
+  }),
   z.object({
     kind: z.literal('company'),
     taxId: z.string(),
     legalName: z.string(),
     tradeName: z.string().nullable().optional(),
+    ieIndicator: IeIndicator.optional(),
+    stateRegistration: z.string().nullable().optional(),
   }),
 ])
 export type TaxIdentity = z.infer<typeof TaxIdentity>

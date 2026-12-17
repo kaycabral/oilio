@@ -34,6 +34,7 @@ export type NfeBody =
       readonly orgId: string
       readonly orderId: string
       readonly recipientId?: string | null
+      readonly customerId?: string | null
       readonly returnsDocumentId?: string | null
       readonly returnItems?: readonly { readonly index: number; readonly quantity: number }[] | null
       readonly difal?: DifalInput | null
@@ -102,6 +103,7 @@ async function issue(
     p_recipient_id: body.recipientId ?? null,
     p_returns_document_id: body.returnsDocumentId ?? null,
     p_return_items: body.returnItems ?? null,
+    p_customer_id: body.customerId ?? null,
   })
   const client = await clientFor(service, body.orgId, reservation.unit.id, {
     state: reservation.unit.address.state.toUpperCase(),

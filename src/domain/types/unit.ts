@@ -177,6 +177,7 @@ export const Address = z.object({
   street: z.string(),
   number: z.string().nullable(),
   complement: z.string().nullable(),
+  cityIbgeCode: z.string().nullable().optional(),
 })
 export type Address = z.infer<typeof Address>
 

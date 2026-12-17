@@ -4,7 +4,6 @@ import { parseDifalRateForm } from '@/features/fiscal/core/difal-form'
 import { parseVoidNumbersForm, skippedNumbersNotice } from '@/features/fiscal/core/nfce-form'
 import {
   nfeErrorMessage,
-  parseFiscalRecipientForm,
   parseNfeCancelForm,
   parseNfeContingencyForm,
   parseNfeCorrectionForm,
@@ -13,7 +12,6 @@ import {
 } from '@/features/fiscal/core/nfe-form'
 import { parseNfeReturnForm } from '@/features/fiscal/core/nfe-return'
 import { sessionDb } from '@/shared/db/client'
-import { formString } from '@/shared/form-data'
 import { requireCan } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
 
@@ -116,41 +114,6 @@ export async function voidNfeNumbers(formData: FormData): Promise<NfeActionResul
   return outcome.ok ? { ok: true, message: 'Numeração da NF-e inutilizada' } : failure(outcome)
 }
 
-export async function saveFiscalRecipient(formData: FormData): Promise<NfeActionResult> {
-  const r = await requireCan('canCharge')
-  if (!r.ok) return r
-  const parsed = parseFiscalRecipientForm(formData)
-  if (typeof parsed === 'string') return { ok: false, error: parsed }
-
-  const db = await sessionDb()
-  const { data, error } = await db.rpc('save_fiscal_recipient', {
-    p_org_id: r.ctx.membership.orgId,
-    p_id: parsed.id ?? '',
-    p_tax_id: parsed.taxId,
-    p_name: parsed.name,
-    p_state_registration: parsed.stateRegistration ?? '',
-    p_ie_indicator: parsed.ieIndicator,
-    p_email: parsed.email ?? '',
-    p_street: parsed.street,
-    p_number: parsed.number,
-    p_complement: parsed.complement ?? '',
-    p_district: parsed.district,
-    p_city_ibge_code: parsed.cityIbgeCode,
-    p_city_name: parsed.cityName,
-    p_state: parsed.state,
-    p_postal_code: parsed.postalCode,
-  })
-  if (error) {
-    if (error.code === '23505')
-      return { ok: false, error: 'Já existe destinatário com esse CPF/CNPJ' }
-    return rpcFailure(error.message)
-  }
-  const orderId = formString(formData, 'orderId').trim()
-  if (orderId) revalidatePath(`/orders/${orderId}`)
-  revalidatePath('/fiscal')
-  return { ok: true, message: 'Destinatário salvo', id: data }
-}
-
 export async function issueNfe(formData: FormData): Promise<NfeActionResult> {
   const r = await requireCan('canCharge')
   if (!r.ok) return r
@@ -161,7 +124,7 @@ export async function issueNfe(formData: FormData): Promise<NfeActionResult> {
     action: 'nfe_issue',
     orgId: r.ctx.membership.orgId,
     orderId: parsed.orderId,
-    recipientId: parsed.recipientId,
+    customerId: parsed.customerId,
     difal: parsed.difal,
   })
   revalidatePath(`/orders/${parsed.orderId}`)
@@ -215,22 +178,6 @@ export async function cancelNfe(formData: FormData): Promise<NfeActionResult> {
   })
   revalidatePath(`/orders/${parsed.orderId}`)
   return outcome.ok ? { ok: true, message: 'NF-e cancelada' } : failure(outcome)
-}
-
-export async function anonymizeFiscalRecipient(formData: FormData): Promise<NfeActionResult> {
-  const r = await requireCan('canManageOperators')
-  if (!r.ok) return r
-  const id = formString(formData, 'id').trim()
-  if (!id) return { ok: false, error: 'Destinatário não informado' }
-
-  const db = await sessionDb()
-  const { error } = await db.rpc('anonymize_fiscal_recipient', {
-    p_org_id: r.ctx.membership.orgId,
-    p_id: id,
-  })
-  if (error) return rpcFailure(error.message)
-  revalidatePath('/fiscal')
-  return { ok: true, message: 'Dados do destinatário apagados' }
 }
 
 export async function saveDifalRate(formData: FormData): Promise<NfeActionResult> {
