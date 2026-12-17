@@ -92,6 +92,34 @@ function appt(o: Partial<Appointment> = {}): Appointment {
 }
 
 describe('computeAvailabilityForDay', () => {
+  const dayWith = (appointments: Appointment[]) =>
+    computeAvailabilityForDay({
+      service: svc(),
+      unitId: UNIT_ID,
+      memberOperations: [pro()],
+      unitBusinessHours: bh(),
+      appointments,
+      blockSegments: [],
+      date: '2026-08-17',
+      slotMinutes: 30,
+      timezone: BR,
+      nowMs: new Date('2026-08-15T00:00:00.000Z').getTime(),
+    }).map((s) => s.startAt)
+
+  it('frees the rest of the slot when the appointment ended early', () => {
+    const hour = { startAt: '2026-08-17T13:00:00.000Z', endAt: '2026-08-17T14:00:00.000Z' }
+    expect(dayWith([appt(hour)])).not.toContain('2026-08-17T13:30:00.000Z')
+    expect(
+      dayWith([appt({ ...hour, status: 'completed', endedAt: '2026-08-17T13:30:00.000Z' })]),
+    ).toContain('2026-08-17T13:30:00.000Z')
+  })
+
+  it('holds the extension of a running-late appointment', () => {
+    expect(
+      dayWith([appt({ status: 'in_service', endedAt: '2026-08-17T14:00:00.000Z' })]),
+    ).not.toContain('2026-08-17T13:30:00.000Z')
+  })
+
   it('returns the full grid when there are no conflicts', () => {
     const slots = computeAvailabilityForDay({
       service: svc(),

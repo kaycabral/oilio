@@ -4,9 +4,11 @@ import { type Appointment, type AppointmentStatus } from '@/domain'
 import {
   type AppointmentFormActionState,
   cancelAppointmentFormAction,
+  extendServiceFormAction,
   markAppointmentNoShowFormAction,
   unmarkAppointmentNoShowFormAction,
 } from '@/features/agenda/adapters/agenda.actions'
+import { EXTEND_STEP_MINUTES } from '@/features/agenda/core/appointment-transitions'
 import { type CheckoutState } from '@/features/agenda/core/checkout-state'
 import { startAttendanceFormAction } from '@/features/orders/adapters/orders.actions'
 import { Button, buttonVariants } from '@cbrl/design'
@@ -68,6 +70,10 @@ export function AppointmentStatusActions({
         <StartAttendanceForm appointmentId={appointment.id} />
       ) : null}
 
+      {appointment.status === 'in_service' ? (
+        <ExtendServiceForm appointmentId={appointment.id} onSuccess={onClose} />
+      ) : null}
+
       {canMarkNoShow ? <NoShowMarkForm appointmentId={appointment.id} onSuccess={onClose} /> : null}
 
       {appointment.status === 'no_show' ? (
@@ -114,6 +120,28 @@ function NoShowMarkForm({
       <input type="hidden" name="appointmentId" value={appointmentId} />
       <Button type="submit" variant="outline" disabled={pending} className="w-full">
         Marcar não compareceu
+      </Button>
+      {state.error ? <p className="text-destructive text-ui">{state.error}</p> : null}
+    </form>
+  )
+}
+
+function ExtendServiceForm({
+  appointmentId,
+  onSuccess,
+}: {
+  appointmentId: string
+  onSuccess: () => void
+}) {
+  const [state, formAction, pending] = useActionState(extendServiceFormAction, INITIAL_FORM_STATE)
+  useEffect(() => {
+    if (state.ok) onSuccess()
+  }, [state.ok, onSuccess])
+  return (
+    <form action={formAction} className="flex flex-col gap-1">
+      <input type="hidden" name="appointmentId" value={appointmentId} />
+      <Button type="submit" variant="outline" disabled={pending} className="w-full">
+        ⏱ Atrasou: +{EXTEND_STEP_MINUTES} min
       </Button>
       {state.error ? <p className="text-destructive text-ui">{state.error}</p> : null}
     </form>

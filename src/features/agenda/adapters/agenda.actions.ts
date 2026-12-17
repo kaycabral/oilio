@@ -19,6 +19,7 @@ import {
 } from '@/features/agenda/core/appointment-form'
 import {
   decideCancel,
+  decideExtendService,
   decideFinishService,
   decideNoShow,
   decideStartService,
@@ -29,7 +30,10 @@ import { startAttendance } from '@/features/orders/adapters/orders.actions'
 import { revalidatePath } from 'next/cache'
 
 import { resolveAppointmentUserIds } from '@/features/booking/adapters/appointment-user-ids'
+import { sessionDb } from '@/shared/db/client'
 import { newId } from '@/shared/db/new-id'
+import { classifyError } from '@/shared/errors/classify'
+import { messageForCategory } from '@/shared/errors/messages'
 import { formString } from '@/shared/form-data'
 
 import { getAppointmentById } from '@/shared/org/appointment-read'
@@ -148,6 +152,23 @@ export async function finishService(appointmentId: string): Promise<ServiceMutat
   const moved = await transition(loaded.existing, { status: 'completed' }, loaded.uid)
   if (!moved.ok) return moved
   return { ok: true, orderId: order.orderId }
+}
+
+/** @remarks Running late: pushes the actual end of an appointment in service by one step; the next customer's slot is kept and the agenda shows the overlap. */
+export async function extendService(appointmentId: string): Promise<AppointmentMutationResult> {
+  const loaded = await loadOwnAppointment(appointmentId)
+  if (!loaded.ok) return loaded
+  const decision = decideExtendService(loaded.existing)
+  if (!decision.ok) return decision
+  const db = await sessionDb()
+  const { error } = await db.rpc('extend_appointment', {
+    p_org_id: loaded.existing.orgId,
+    p_appointment_id: loaded.existing.id,
+    p_minutes: decision.value.minutes,
+  })
+  if (error) return { ok: false, error: messageForCategory(classifyError(error)) }
+  revalidatePath('/agenda')
+  return { ok: true, appointmentId: loaded.existing.id }
 }
 
 /** @remarks The sale to charge for an attended appointment, opening one if it has none yet. */
@@ -422,6 +443,16 @@ export async function unmarkAppointmentNoShowFormAction(
   const id = readAppointmentId(formData)
   if (!id) return { ok: false, error: 'Agendamento não informado' }
   const res = await unmarkAppointmentNoShow(id)
+  return res.ok ? { ok: true } : { ok: false, error: res.error }
+}
+
+export async function extendServiceFormAction(
+  _prev: AppointmentFormActionState,
+  formData: FormData,
+): Promise<AppointmentFormActionState> {
+  const id = readAppointmentId(formData)
+  if (!id) return { ok: false, error: 'Agendamento não informado' }
+  const res = await extendService(id)
   return res.ok ? { ok: true } : { ok: false, error: res.error }
 }
 

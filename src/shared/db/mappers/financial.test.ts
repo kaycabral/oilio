@@ -351,6 +351,7 @@ describe('appointment mapper', () => {
     customer_id: '',
     customer_user_id: '',
     end_at: '',
+    ended_at: null,
     id: '',
     member_id: '',
     member_operation_id: '',
@@ -381,6 +382,14 @@ describe('appointment mapper', () => {
     const row = fill(defaults, appointmentToRow(appointment, 'm'))
     const plain = appointmentFromRow({ ...row, status: 'scheduled', tracking: [] })
     expect(plain.cancelledAt).toBeUndefined()
+  })
+
+  it('reads the actual end when one was recorded, and never writes it', () => {
+    const row = fill(defaults, appointmentToRow(appointment, 'm'))
+    expect(appointmentFromRow(row).endedAt).toBeUndefined()
+    const ended = appointmentFromRow({ ...row, ended_at: '2026-06-10 14:20:00+00' })
+    expect(ended.endedAt).toBe('2026-06-10T14:20:00.000Z')
+    expect(appointmentToRow(ended, 'm')).not.toHaveProperty('ended_at')
   })
 })
 

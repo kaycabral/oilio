@@ -2,6 +2,7 @@ import type { Appointment } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import {
   decideCancel,
+  decideExtendService,
   decideFinishService,
   decideNoShow,
   decideStartService,
@@ -113,4 +114,17 @@ describe('decideFinishService', () => {
       expect(decideFinishService(base(status)).ok).toBe(false)
     }
   })
+})
+
+describe('decideExtendService', () => {
+  it('extends an appointment in service by one step', () => {
+    expect(decideExtendService(base('in_service'))).toEqual({ ok: true, value: { minutes: 15 } })
+  })
+
+  it.each(['scheduled', 'completed', 'cancelled', 'no_show'] as const)(
+    'refuses to extend a %s appointment',
+    (status) => {
+      expect(decideExtendService(base(status)).ok).toBe(false)
+    },
+  )
 })

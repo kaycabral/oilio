@@ -4,7 +4,7 @@ import { isOperational } from '../types/enums'
 import type { MemberOperation } from '../types/member-operation'
 import type { BusinessHours } from '../types/unit'
 import type { BlockSegment } from './agenda-blocks'
-import { intervalsOverlap } from './appointment-overlap'
+import { intervalsOverlap, occupiedInterval } from './appointment-overlap'
 import { getBusinessHoursForDay, hhmmToMinutes, type Weekday } from './business-hours'
 import { fromOrgTime, toOrgTime } from './timezone'
 
@@ -76,7 +76,7 @@ function slotsForMemberOperation(
       const blocked = proBlocks.some((b) => m < b.endMin && b.startMin < m + window.duration)
       if (blocked) continue
       const booked = proAppointments.some((a) =>
-        intervalsOverlap({ startAt: startUtcIso, endAt: endUtcIso }, a),
+        intervalsOverlap({ startAt: startUtcIso, endAt: endUtcIso }, occupiedInterval(a)),
       )
       if (booked) continue
       slots.push({ memberOperationId: pro.id, startAt: startUtcIso })

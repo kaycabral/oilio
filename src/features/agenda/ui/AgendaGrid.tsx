@@ -11,10 +11,12 @@ import {
   getTodayInOrgTz,
   hhmmToMinutes,
   minutesToHHmm,
+  occupiedInterval,
   toOrgTime,
 } from '@/domain'
 import { type AgendaRules, agendaRules } from '@/features/agenda/core/agenda-rules'
 import { isDraggableAppointment } from '@/features/agenda/core/appointment-drag'
+import { overrunConflictIds } from '@/features/agenda/core/appointment-overrun'
 import { computeSlotLanes } from '@/features/agenda/core/slot-lanes'
 import { useEffect, useMemo, useRef } from 'react'
 import { cardStyle } from './agenda-card-style'
@@ -45,6 +47,8 @@ function minutesFromGridStart(iso: string, dayISO: string, tz: string): number {
 function formatTimeLabel(hour: number, minute: number): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
 }
+
+const OVERRUN_LABEL = 'Atrasado: conflita com o próximo'
 
 function formatHHmm(iso: string, tz: string): string {
   const { hour, minute } = toOrgTime(iso, tz)
@@ -168,7 +172,8 @@ export function AgendaGrid({
           memberOperationId: a.memberOperationId,
           status: a.status,
           startMin: minutesFromGridStart(a.startAt, date, timezone) + GRID_START_HOUR * 60,
-          endMin: minutesFromGridStart(a.endAt, date, timezone) + GRID_START_HOUR * 60,
+          endMin:
+            minutesFromGridStart(occupiedInterval(a).endAt, date, timezone) + GRID_START_HOUR * 60,
         })),
         memberOperations,
         blockSegments,
@@ -355,18 +360,18 @@ function MemberOperationColumn({
   const offHoursBands = computeOffHoursBands(dayHours, hasBusinessHours)
   const closedAllDay = hasBusinessHours && dayHours.length === 0
 
-  const { placed, lanes } = useMemo(() => {
+  const { placed, lanes, overruns } = useMemo(() => {
     const placedCards = appointments
       .map((a) => ({
         a,
         startMin: minutesFromGridStart(a.startAt, date, timezone),
-        endMin: minutesFromGridStart(a.endAt, date, timezone),
+        endMin: minutesFromGridStart(occupiedInterval(a).endAt, date, timezone),
       }))
       .filter((p) => p.startMin >= 0 && p.endMin > p.startMin)
     const laneMap = computeSlotLanes(
       placedCards.map((p) => ({ id: p.a.id, startMin: p.startMin, endMin: p.endMin })),
     )
-    return { placed: placedCards, lanes: laneMap }
+    return { placed: placedCards, lanes: laneMap, overruns: overrunConflictIds(appointments) }
   }, [appointments, date, timezone])
 
   const gridStartMin = GRID_START_HOUR * 60
@@ -467,7 +472,8 @@ function MemberOperationColumn({
             : { left: '0.25rem', right: '0.25rem' }
         const customer = customersById[a.customerId]
         const service = servicesById[a.serviceId]
-        const title = `${formatHHmm(a.startAt, timezone)}–${formatHHmm(a.endAt, timezone)} · ${customer?.name ?? 'Cliente'} · ${service?.name ?? 'Serviço'}`
+        const overrun = overruns.has(a.id)
+        const title = `${formatHHmm(a.startAt, timezone)}–${formatHHmm(occupiedInterval(a).endAt, timezone)} · ${customer?.name ?? 'Cliente'} · ${service?.name ?? 'Serviço'}${overrun ? ` · ${OVERRUN_LABEL}` : ''}`
         const absStart = startMin + gridStartMin
         const absEnd = endMin + gridStartMin
         return (
@@ -503,6 +509,9 @@ function MemberOperationColumn({
               {formatHHmm(a.startAt, timezone)} {customer?.name ?? 'Cliente'}
             </p>
             <p className="text-muted-foreground truncate">{service?.name ?? 'Serviço'}</p>
+            {overrun ? (
+              <p className="text-destructive truncate font-medium">⚠ {OVERRUN_LABEL}</p>
+            ) : null}
           </AgendaAppointmentCard>
         )
       })}

@@ -27,6 +27,7 @@ export const Appointment = z.object({
   serviceId: z.string(),
   startAt: z.string(),
   endAt: z.string(),
+  endedAt: z.string().optional(),
   status: AppointmentStatus,
   servicePriceCentsSnapshot: NonNegativeInt,
   serviceDurationMinutesSnapshot: NonNegativeInt,

@@ -431,7 +431,11 @@ export {
 } from './utils/order'
 export type { CommissionAccrual, OrderTotals } from './utils/order'
 
-export { findAppointmentConflicts, intervalsOverlap } from './utils/appointment-overlap'
+export {
+  findAppointmentConflicts,
+  intervalsOverlap,
+  occupiedInterval,
+} from './utils/appointment-overlap'
 export type {
   AppointmentConflict,
   AppointmentForOverlap,

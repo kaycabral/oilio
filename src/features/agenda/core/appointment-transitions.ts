@@ -75,3 +75,14 @@ export function decideFinishService(
   }
   return { ok: true, value: null }
 }
+
+export const EXTEND_STEP_MINUTES = 15
+
+export function decideExtendService(
+  existing: Pick<Appointment, 'status'>,
+): TransitionDecision<{ minutes: number }> {
+  if (existing.status !== 'in_service') {
+    return { ok: false, error: 'Só um atendimento em andamento pode ser estendido' }
+  }
+  return { ok: true, value: { minutes: EXTEND_STEP_MINUTES } }
+}
