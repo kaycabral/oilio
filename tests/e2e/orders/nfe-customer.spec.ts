@@ -2,22 +2,24 @@ import { must } from '@/shared/db/query'
 
 import { expect, test } from '../fixtures'
 import { adminDb } from '../helpers/admin-db'
+import { stubCompany } from '../helpers/lookup'
 import { seedClosedOrder, seedCustomer, uniqueWhatsapp } from '../helpers/session'
 
+const CNPJ = '11444777000161'
+const LEGAL_NAME = 'ACME COMERCIO DE FERRAGENS LTDA'
+
 const LOOKUP_BODY = {
-  profile: { taxId: '11444777000161' },
-  legalName: 'ACME COMERCIO DE FERRAGENS LTDA',
-  tradeName: null,
-  address: {
-    postalCode: '69005070',
-    state: 'AM',
-    city: 'MANAUS',
-    neighborhood: 'CENTRO',
-    street: 'RUA DOS ANDRADAS',
-    number: '100',
-    complement: null,
-    cityIbgeCode: '1302603',
-  },
+  cnpj: CNPJ,
+  razao_social: LEGAL_NAME,
+  nome_fantasia: '',
+  cep: '69005070',
+  uf: 'AM',
+  municipio: 'MANAUS',
+  bairro: 'CENTRO',
+  logradouro: 'RUA DOS ANDRADAS',
+  numero: '100',
+  complemento: '',
+  codigo_municipio_ibge: 1302603,
 }
 
 test.describe('NF-e para um cliente (#405)', () => {
@@ -42,13 +44,7 @@ test.describe('NF-e para um cliente (#405)', () => {
         .from('unit_nfe_settings')
         .insert({ org_id: org.orgId, unit_id: unitId, enabled: true }),
     )
-    await authedPage.route('**/api/tax-id/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(LOOKUP_BODY),
-      }),
-    )
+    await stubCompany(authedPage, LOOKUP_BODY)
 
     await authedPage.goto(`/orders/${orderId}`)
     const panel = authedPage.getByRole('region', { name: 'NF-e' })
@@ -60,8 +56,8 @@ test.describe('NF-e para um cliente (#405)', () => {
 
     await panel.getByRole('button', { name: 'Completar dados' }).click()
     const dialog = authedPage.getByRole('dialog', { name: 'Dados fiscais de Comprador Acme' })
-    await dialog.getByLabel('CPF ou CNPJ').fill(LOOKUP_BODY.profile.taxId)
-    await expect(dialog.getByLabel('Razão social')).toHaveValue(LOOKUP_BODY.legalName)
+    await dialog.getByLabel('CPF ou CNPJ').fill(CNPJ)
+    await expect(dialog.getByLabel('Razão social')).toHaveValue(LEGAL_NAME)
     await dialog.getByRole('button', { name: 'Salvar' }).click()
     await expect(dialog).toBeHidden()
 

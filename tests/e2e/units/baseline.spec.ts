@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { openNewUnitFromMenu } from '../helpers/context-menu'
 import { createUnitViaWizard } from '../helpers/forms'
+import { stubPaulistaPostalCode } from '../helpers/lookup'
 import { enterUnitsAfterCreate, seedUnit, setActiveUnitCookie } from '../helpers/session'
 import { UnitsPage } from '../pages'
 
@@ -22,19 +23,7 @@ test.describe('Units — baseline (#17)', () => {
 
   test('criar pelo fluxo real → listar → editar → excluir', async ({ authedPage }) => {
     test.slow()
-    await authedPage.route('**/api/postal-code/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          postalCode: '01310100',
-          state: 'SP',
-          city: 'São Paulo',
-          neighborhood: 'Bela Vista',
-          street: 'Avenida Paulista',
-        }),
-      }),
-    )
+    await stubPaulistaPostalCode(authedPage)
     const ts = Date.now().toString()
     const name = `Unidade Baseline ${ts}`
     const edited = `${name} Editada`
@@ -105,19 +94,7 @@ test.describe('Units — baseline (#17)', () => {
   })
 
   test('livre: "Excluir" hard-delete remove de vez (sem referências)', async ({ authedPage }) => {
-    await authedPage.route('**/api/postal-code/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          postalCode: '01310100',
-          state: 'SP',
-          city: 'São Paulo',
-          neighborhood: 'Bela Vista',
-          street: 'Avenida Paulista',
-        }),
-      }),
-    )
+    await stubPaulistaPostalCode(authedPage)
     const ts = Date.now().toString()
     const name = `Unidade Livre ${ts}`
     await authedPage.goto('/orders')

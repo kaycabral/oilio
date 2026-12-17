@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { checkStable } from './hydration'
+import { stubPaulistaPostalCode } from './lookup'
 
 export async function fillBirthDate(
   page: Page,
@@ -44,22 +45,6 @@ const WIZARD_MODE_LABEL = {
   fixed: /Ordem de chegada/,
   always_open: /Sempre aberto/,
 } as const
-
-async function stubPaulistaPostalCode(page: Page): Promise<void> {
-  await page.route('**/api/postal-code/**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        postalCode: '01310100',
-        state: 'SP',
-        city: 'São Paulo',
-        neighborhood: 'Bela Vista',
-        street: 'Avenida Paulista',
-      }),
-    }),
-  )
-}
 
 export async function fillUnitWizardUntilReview(
   scope: Page | Locator,

@@ -1,9 +1,10 @@
 'use client'
 
-import { Address, normalizeTaxId } from '@/domain'
+import { type Address, normalizeTaxId } from '@/domain'
 import { formalizeUnit } from '@/features/company/adapters/formalize.actions'
 import { sameStateAndCity } from '@/features/company/core/formalize'
-import { readJson } from '@/shared/http'
+import type { CompanyLookup } from '@/shared/company/company-lookup'
+import { lookupCompany } from '@/shared/lookup/lookup'
 import { formatCnpj, isValidCnpj, maskCnpj } from '@cbrl/br/tax-id'
 import {
   Button,
@@ -18,90 +19,16 @@ import {
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
-type CompanyLookupResponse = {
-  profile: {
-    taxId: string
-    isMei: boolean
-    taxRegime: 'mei' | 'simples_nacional' | 'other'
-    primaryActivity: { code: string; description: string }
-    secondaryActivities: { code: string; description: string }[]
-    companySize: 'micro' | 'small' | 'other'
-    legalNature: string
-    registrationStatus: string
-    shareCapital: number
-    activityStartedAt: string
-  }
-  legalName: string
-  tradeName: string | null
-  address: Address | null
-}
-
-const REGIME_LABELS: Record<CompanyLookupResponse['profile']['taxRegime'], string> = {
+const REGIME_LABELS: Record<CompanyLookup['profile']['taxRegime'], string> = {
   mei: 'MEI',
   simples_nacional: 'Simples Nacional',
   other: 'Outro',
 }
 
-const SIZE_LABELS: Record<CompanyLookupResponse['profile']['companySize'], string> = {
+const SIZE_LABELS: Record<CompanyLookup['profile']['companySize'], string> = {
   micro: 'Microempresa',
   small: 'Pequeno porte',
   other: 'Demais',
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null
-}
-
-function asString(v: unknown): string {
-  return typeof v === 'string' ? v : ''
-}
-
-function asNumber(v: unknown): number {
-  return typeof v === 'number' && Number.isFinite(v) ? v : 0
-}
-
-function asCnae(v: unknown): { code: string; description: string } {
-  if (!isRecord(v)) return { code: '', description: '' }
-  return { code: asString(v.code), description: asString(v.description) }
-}
-
-function asRegime(v: unknown): CompanyLookupResponse['profile']['taxRegime'] {
-  return v === 'mei' || v === 'simples_nacional' ? v : 'other'
-}
-
-function asSize(v: unknown): CompanyLookupResponse['profile']['companySize'] {
-  return v === 'micro' || v === 'small' ? v : 'other'
-}
-
-function validateLookup(data: unknown): CompanyLookupResponse {
-  if (!isRecord(data) || !isRecord(data.profile)) throw new Error('Resposta inválida')
-  const p = data.profile
-  if (typeof p.taxId !== 'string' || typeof data.legalName !== 'string') {
-    throw new Error('Resposta inválida')
-  }
-  const secondary = Array.isArray(p.secondaryActivities) ? p.secondaryActivities.map(asCnae) : []
-  return {
-    profile: {
-      taxId: p.taxId,
-      isMei: p.isMei === true,
-      taxRegime: asRegime(p.taxRegime),
-      primaryActivity: asCnae(p.primaryActivity),
-      secondaryActivities: secondary,
-      companySize: asSize(p.companySize),
-      legalNature: asString(p.legalNature),
-      registrationStatus: asString(p.registrationStatus),
-      shareCapital: asNumber(p.shareCapital),
-      activityStartedAt: asString(p.activityStartedAt),
-    },
-    legalName: data.legalName,
-    tradeName: typeof data.tradeName === 'string' ? data.tradeName : null,
-    address: asAddress(data.address),
-  }
-}
-
-function asAddress(v: unknown): Address | null {
-  const parsed = Address.safeParse(v)
-  return parsed.success ? parsed.data : null
 }
 
 function formatAddress(address: Address | null): string {
@@ -109,11 +36,6 @@ function formatAddress(address: Address | null): string {
   const street = [address.street, address.number].filter(Boolean).join(', ')
   const place = [address.neighborhood, `${address.city}/${address.state}`].filter(Boolean)
   return [street, ...place].filter(Boolean).join(' — ')
-}
-
-function validateErrorBody(data: unknown): { error?: string } {
-  if (!isRecord(data)) return {}
-  return { error: typeof data.error === 'string' ? data.error : undefined }
 }
 
 type Step = 'input' | 'review'
@@ -169,7 +91,7 @@ function ReceitaAddressOffer({
 export function FormalizeFlow({ unitId, unitAddress }: { unitId: string; unitAddress: Address }) {
   const [step, setStep] = useState<Step>('input')
   const [cnpj, setCnpj] = useState('')
-  const [lookup, setLookup] = useState<CompanyLookupResponse | null>(null)
+  const [lookup, setLookup] = useState<CompanyLookup | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [looking, setLooking] = useState(false)
   const [useReceitaAddress, setUseReceitaAddress] = useState(false)
@@ -182,18 +104,15 @@ export function FormalizeFlow({ unitId, unitAddress }: { unitId: string; unitAdd
     setError(null)
     setLooking(true)
     try {
-      const res = await fetch(`/api/tax-id/${digits}`)
-      if (!res.ok) {
-        const body = await readJson(res, validateErrorBody).catch((): { error?: string } => ({}))
-        setError(body.error ?? 'Falha na consulta do CNPJ. Tente novamente.')
+      const result = await lookupCompany(digits)
+      if (!result.ok) {
+        setError(result.error ?? 'Falha na consulta do CNPJ. Tente novamente.')
         return
       }
-      const data = await readJson(res, validateLookup)
+      const data = result.data
       setLookup(data)
       setUseReceitaAddress(data.address !== null && !sameStateAndCity(unitAddress, data.address))
       setStep('review')
-    } catch {
-      setError('Falha na consulta do CNPJ. Tente novamente.')
     } finally {
       setLooking(false)
     }

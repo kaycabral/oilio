@@ -1,5 +1,7 @@
+import type { CompanyLookup } from '@/shared/company/company-lookup'
+import type { Lookup } from '@/shared/lookup/lookup'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FormalizeFlow } from './FormalizeFlow'
 
 type FormalizeResult = { ok: true } | { ok: false; error: string }
@@ -11,7 +13,12 @@ vi.mock('@/features/company/adapters/formalize.actions', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn() } }))
 
-const LOOKUP_BODY = {
+const lookupCompany = vi.fn<(taxId: string) => Promise<Lookup<CompanyLookup>>>()
+vi.mock('@/shared/lookup/lookup', () => ({
+  lookupCompany: (taxId: string) => lookupCompany(taxId),
+}))
+
+const LOOKUP_BODY: Omit<CompanyLookup, 'address'> = {
   profile: {
     taxId: '40148980000199',
     isMei: false,
@@ -49,7 +56,7 @@ const RECEITA_ADDRESS = {
 }
 
 async function reviewWith(address: typeof RECEITA_ADDRESS | null, unitAddress = UNIT_ADDRESS) {
-  mockFetchOnce({ ...LOOKUP_BODY, address })
+  mockLookupOnce({ ...LOOKUP_BODY, address })
   formalizeUnit.mockResolvedValue({ ok: true })
   render(<FormalizeFlow unitId="u1" unitAddress={unitAddress} />)
   fireEvent.change(screen.getByLabelText('CNPJ'), { target: { value: '40148980000199' } })
@@ -63,24 +70,13 @@ async function submitted(): Promise<FormData | undefined> {
   return formalizeUnit.mock.calls[0]?.[0]
 }
 
-function mockFetchOnce(body: unknown, ok = true, status = 200): void {
-  const response: Pick<Response, 'ok' | 'status' | 'json'> = {
-    ok,
-    status,
-    json: () => Promise.resolve(body),
-  }
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => Promise.resolve(response)),
-  )
+function mockLookupOnce(data: Omit<CompanyLookup, 'address'> & Partial<CompanyLookup>): void {
+  lookupCompany.mockResolvedValueOnce({ ok: true, data: { address: null, ...data } })
 }
 
 beforeEach(() => {
   formalizeUnit.mockReset()
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
+  lookupCompany.mockReset()
 })
 
 describe('FormalizeFlow (brief 0048 AC-07/AC-08)', () => {
@@ -101,7 +97,7 @@ describe('FormalizeFlow (brief 0048 AC-07/AC-08)', () => {
   })
 
   it('lookup → review shows razão social / fantasia before confirming', async () => {
-    mockFetchOnce(LOOKUP_BODY)
+    mockLookupOnce(LOOKUP_BODY)
     render(<FormalizeFlow unitId="u1" unitAddress={UNIT_ADDRESS} />)
     fireEvent.change(screen.getByLabelText('CNPJ'), { target: { value: '40148980000199' } })
     fireEvent.click(screen.getByRole('button', { name: 'Consultar CNPJ' }))
@@ -113,7 +109,7 @@ describe('FormalizeFlow (brief 0048 AC-07/AC-08)', () => {
   })
 
   it('confirm submits the looked-up data to the action', async () => {
-    mockFetchOnce(LOOKUP_BODY)
+    mockLookupOnce(LOOKUP_BODY)
     formalizeUnit.mockResolvedValue({ ok: true })
     render(<FormalizeFlow unitId="u1" unitAddress={UNIT_ADDRESS} />)
     fireEvent.change(screen.getByLabelText('CNPJ'), { target: { value: '40148980000199' } })
@@ -129,7 +125,7 @@ describe('FormalizeFlow (brief 0048 AC-07/AC-08)', () => {
   })
 
   it('surfaces a lookup error and stays on the input step', async () => {
-    mockFetchOnce({ error: 'CNPJ não encontrado.' }, false, 404)
+    lookupCompany.mockResolvedValueOnce({ ok: false, error: 'CNPJ não encontrado.' })
     render(<FormalizeFlow unitId="u1" unitAddress={UNIT_ADDRESS} />)
     fireEvent.change(screen.getByLabelText('CNPJ'), { target: { value: '40148980000199' } })
     fireEvent.click(screen.getByRole('button', { name: 'Consultar CNPJ' }))
@@ -138,7 +134,7 @@ describe('FormalizeFlow (brief 0048 AC-07/AC-08)', () => {
   })
 
   it('cancel from review returns to the input step', async () => {
-    mockFetchOnce(LOOKUP_BODY)
+    mockLookupOnce(LOOKUP_BODY)
     render(<FormalizeFlow unitId="u1" unitAddress={UNIT_ADDRESS} />)
     fireEvent.change(screen.getByLabelText('CNPJ'), { target: { value: '40148980000199' } })
     fireEvent.click(screen.getByRole('button', { name: 'Consultar CNPJ' }))

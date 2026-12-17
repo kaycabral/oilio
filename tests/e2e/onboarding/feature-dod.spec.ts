@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures'
 import { checkStable, fillStable } from '../helpers/hydration'
+import { stubPaulistaPostalCode } from '../helpers/lookup'
 import { expectHttpNotFound } from '../helpers/not-found'
 import { linkMemberOperationToServices, seedService } from '../helpers/session'
 import { PublicBookingPage, UnitsPage, orgSlug } from '../pages'
@@ -101,19 +102,7 @@ test.describe('Feature 0008 — Definition of Done (onboarding just-in-time)', (
 
       await expectHttpNotFound(page, `/${slug}/unidade-1`)
 
-      await authedPage.route('**/api/postal-code/**', (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            postalCode: '01310100',
-            state: 'SP',
-            city: 'São Paulo',
-            neighborhood: 'Bela Vista',
-            street: 'Avenida Paulista',
-          }),
-        }),
-      )
+      await stubPaulistaPostalCode(authedPage)
 
       await new UnitsPage(authedPage).openEdit(unitId)
       await fillStable(authedPage.locator('input[name="postalCode"]'), '01310100')
