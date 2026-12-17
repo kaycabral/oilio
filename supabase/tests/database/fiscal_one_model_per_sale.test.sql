@@ -1,4 +1,4 @@
--- One fiscal model per sale (20261228100040_fiscal_one_model_per_sale.sql):
+-- One fiscal model per sale (20261231100040_fiscal_one_model_per_sale.sql):
 -- a sale with an authorized NF-e refuses an NFC-e and vice versa, while the
 -- NF-e of return of an authorized sale stays allowed.
 BEGIN;
