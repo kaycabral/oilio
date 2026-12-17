@@ -48,7 +48,10 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         unitId: org.unitIds[0],
       })
       const editing = await pros.openMember('Profissional 1')
-      await editing.getByRole('radio', { name: '%', exact: true }).click()
+      await editing
+        .getByRole('radiogroup', { name: 'Tipo de comissão', exact: true })
+        .getByRole('radio', { name: '%', exact: true })
+        .click()
       await editing.locator('input[name="commissionValue"]').fill('35')
       await pros.toggleOptions('Serviços', ['Corte Jornada'])
       await pros.saveButton().click()
