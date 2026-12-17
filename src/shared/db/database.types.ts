@@ -1556,13 +1556,13 @@ isOneToOne: false
 { Args: { "p_buyer_id_threshold_cents": number,"p_offline_contingency": boolean,"p_org_id": string,"p_scale_code_length": number,"p_scale_value": string,"p_unit_id": string }; Returns: undefined
                            },
 "save_unit_nfce_settings":
-{ Args: { "p_city_ibge_code": string,"p_csc_id": string,"p_csc_secret": string,"p_default_cfop": string,"p_default_cofins_rate": number,"p_default_csosn": string,"p_default_ibs_cbs_classification": string,"p_default_ibs_cbs_cst": string,"p_default_icms_cst": string,"p_default_icms_rate": number,"p_default_pis_cofins_cst": string,"p_default_pis_rate": number,"p_enabled": boolean,"p_environment": string,"p_next_number": number,"p_org_id": string,"p_series": number,"p_simples_ibs_cbs": boolean,"p_state_registration": string,"p_unit_id": string }; Returns: undefined
+{ Args: { "p_city_ibge_code": string,"p_csc_id": string,"p_csc_secret": string,"p_default_cfop": string,"p_default_cofins_rate": number,"p_default_csosn": string,"p_default_ibs_cbs_classification": string,"p_default_ibs_cbs_cst": string,"p_default_icms_cst": string,"p_default_icms_rate": number,"p_default_pis_cofins_cst": string,"p_default_pis_rate": number,"p_enabled": boolean,"p_next_number": number,"p_org_id": string,"p_series": number,"p_simples_ibs_cbs": boolean,"p_state_registration": string,"p_unit_id": string }; Returns: undefined
                            },
 "save_unit_nfe_settings":
-{ Args: { "p_enabled": boolean,"p_environment": string,"p_next_number": number,"p_org_id": string,"p_series": number,"p_unit_id": string }; Returns: undefined
+{ Args: { "p_enabled": boolean,"p_next_number": number,"p_org_id": string,"p_series": number,"p_unit_id": string }; Returns: undefined
                            },
 "save_unit_nfse_settings":
-{ Args: { "p_city_ibge_code": string,"p_default_ibs_cbs_classification": string,"p_default_ibs_cbs_cst": string,"p_default_national_code": string,"p_default_nbs": string,"p_enabled": boolean,"p_environment": string,"p_ibs_cbs": boolean,"p_iss_rate": number,"p_municipal_registration": string,"p_next_number": number,"p_operation_code": string,"p_org_id": string,"p_series": number,"p_simples_tax_rate"?: number,"p_special_regime": number,"p_unit_id": string }; Returns: undefined
+{ Args: { "p_city_ibge_code": string,"p_default_ibs_cbs_classification": string,"p_default_ibs_cbs_cst": string,"p_default_national_code": string,"p_default_nbs": string,"p_enabled": boolean,"p_ibs_cbs": boolean,"p_iss_rate": number,"p_municipal_registration": string,"p_next_number": number,"p_operation_code": string,"p_org_id": string,"p_series": number,"p_simples_tax_rate"?: number,"p_special_regime": number,"p_unit_id": string }; Returns: undefined
                            },
 "search_products":
 { Args: { "p_limit": number,"p_query": string }; Returns: {

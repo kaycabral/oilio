@@ -48,9 +48,9 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT public.save_unit_nfce_settings('org', 'unit-a', false, 'homologation', '053456785',
+SELECT public.save_unit_nfce_settings('org', 'unit-a', false, '053456785',
   '1302603', 1, 51, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
-SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 'homologation', 1, 1);
+SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 1);
 SELECT public.save_fiscal_recipient('org', 'r1', '52998224725', 'Maria Silva', NULL, 9::smallint,
   NULL, 'Rua B', '10', NULL, 'Centro', '3550308', 'São Paulo', 'SP', '01001000');
 

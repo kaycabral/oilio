@@ -157,17 +157,6 @@ export function NfceSettingsSection({
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Ambiente" htmlFor="nfce-environment">
-                <Select name="environment" defaultValue={settings?.environment ?? 'homologation'}>
-                  <SelectTrigger id="nfce-environment">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="homologation">Homologação (teste, sem valor)</SelectItem>
-                    <SelectItem value="production">Produção</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
               <Field label="Inscrição Estadual" htmlFor="nfce-ie">
                 <Input
                   autoComplete="off"

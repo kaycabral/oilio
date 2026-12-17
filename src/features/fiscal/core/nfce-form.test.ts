@@ -16,7 +16,6 @@ function form(values: Record<string, string>): FormData {
 const valid = {
   unitId: 'unit-a',
   enabled: 'on',
-  environment: 'homologation',
   stateRegistration: '05.345.678-5',
   cityIbgeCode: '1302603',
   series: '1',
@@ -39,7 +38,6 @@ describe('parseNfceSettingsForm', () => {
     expect(parseNfceSettingsForm(form(valid))).toEqual({
       unitId: 'unit-a',
       enabled: true,
-      environment: 'homologation',
       stateRegistration: '053456785',
       cityIbgeCode: '1302603',
       series: 1,
@@ -66,7 +64,6 @@ describe('parseNfceSettingsForm', () => {
   })
 
   it.each([
-    ['environment', 'staging', 'Ambiente inválido'],
     ['stateRegistration', '', 'Informe a Inscrição Estadual'],
     ['stateRegistration', '000000000', 'Inscrição Estadual inválida: confira os dígitos'],
     ['cityIbgeCode', '130260', 'O código IBGE do município tem 7 dígitos'],

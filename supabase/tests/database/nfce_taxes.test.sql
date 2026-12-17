@@ -41,10 +41,10 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT throws_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 'homologation',
+SELECT throws_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 
   '053456789', '1302603', 1, 1, NULL, NULL, '5102', '102', '01', '30', 18, 0.65, 3, '000', '000001', false)$$,
   '23514', NULL, 'an unknown ICMS CST is refused');
-SELECT lives_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 'homologation',
+SELECT lives_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 
   '053456789', '1302603', 1, 1, NULL, NULL, '5102', '102', '01', '00', 20, 1.65, 7.6, '000', '000001', false)$$,
   'the owner saves regular-regime defaults');
 

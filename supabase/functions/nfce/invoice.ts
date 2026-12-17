@@ -295,7 +295,8 @@ export function pisCofins(
 
 /**
  * IBS/CBS: always for the regular regime (2026 test rates); for Simples/MEI only
- * when the unit opted in (NT 2026.005, mandatory later).
+ * when the unit opted in (NT 2026.005, mandatory later). Simples (CRT 1) also
+ * sends gIBSCBS when the CST requires it, or SEFAZ rejects with cStat 1022.
  */
 export function itemIbsCbs(
   fiscal: ProductFiscal,
@@ -313,6 +314,7 @@ export function itemIbsCbs(
   return {
     cst,
     classification,
+    rates: taxRegime === 1 ? IBS_CBS_RATES_2026 : undefined,
     simples: { ibsRate: IBS_CBS_RATES_2026.state, cbsRate: IBS_CBS_RATES_2026.cbs },
   }
 }

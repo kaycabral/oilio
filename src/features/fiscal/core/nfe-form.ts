@@ -1,10 +1,8 @@
 import {
   IE_INDICATORS,
   isValidStateRegistration,
-  NFCE_ENVIRONMENTS,
   NFE_CONTINGENCIES,
   type IeIndicator,
-  type NfceEnvironment,
   type NfeContingency,
 } from '@/domain'
 import { isValidCnpj, isValidCpf } from '@cbrl/br/tax-id'
@@ -12,7 +10,6 @@ import { isValidCnpj, isValidCpf } from '@cbrl/br/tax-id'
 export type NfeSettingsInput = {
   unitId: string
   enabled: boolean
-  environment: NfceEnvironment
   series: number
   nextNumber: number
 }
@@ -62,10 +59,6 @@ function digits(formData: FormData, name: string): string {
   return field(formData, name).replace(/\D/g, '')
 }
 
-function isEnvironment(value: string): value is NfceEnvironment {
-  return (NFCE_ENVIRONMENTS as readonly string[]).includes(value)
-}
-
 function isContingency(value: string): value is NfeContingency {
   return (NFE_CONTINGENCIES as readonly string[]).includes(value)
 }
@@ -85,15 +78,13 @@ function between(value: string, min: number, max: number): boolean {
 export function parseNfeSettingsForm(formData: FormData): NfeSettingsInput | string {
   const unitId = field(formData, 'unitId')
   if (!unitId) return 'Unidade não informada'
-  const environment = field(formData, 'environment')
-  if (!isEnvironment(environment)) return 'Ambiente inválido'
   const series = Number(field(formData, 'series'))
   if (!Number.isInteger(series) || series < 0 || series > 889) return 'Série inválida (0 a 889)'
   const nextNumber = Number(field(formData, 'nextNumber'))
   if (!Number.isInteger(nextNumber) || nextNumber < 1 || nextNumber > 999_999_999) {
     return 'Próximo número inválido'
   }
-  return { unitId, enabled: formData.get('enabled') === 'on', environment, series, nextNumber }
+  return { unitId, enabled: formData.get('enabled') === 'on', series, nextNumber }
 }
 
 export function parseNfeContingencyForm(formData: FormData): NfeContingencyInput | string {

@@ -39,23 +39,23 @@ $$;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('outsider');
-SELECT throws_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', false, 'homologation',
+SELECT throws_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', false, 
   '123', '1302603', 1, 1, '060101', NULL, 2, 0::smallint, false, '100301', '000', '000001', 6)$$,
   '42501', NULL, 'someone outside the org cannot configure the unit');
 
 SELECT pg_temp.act_as('clerk');
-SELECT throws_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', false, 'homologation',
+SELECT throws_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', false, 
   '123', '1302603', 1, 1, '060101', NULL, 2, 0::smallint, false, '100301', '000', '000001', 6)$$,
   '42501', NULL, 'only who manages the unit configures it');
 
 SELECT pg_temp.act_as('owner');
-SELECT throws_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', true, 'homologation',
+SELECT throws_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', true, 
   '123', '1302603', 1, 1, NULL, NULL, 2, 0::smallint, false, '100301', '000', '000001', 6)$$,
   '23514', NULL, 'issuing cannot be enabled without the service code');
-SELECT throws_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', false, 'homologation',
+SELECT throws_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', false, 
   '123', '1302603', 1, 1, '060101', NULL, 6, 0::smallint, false, '100301', '000', '000001', 6)$$,
   '23514', NULL, 'the ISS rate stays within 5%');
-SELECT lives_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', true, 'homologation',
+SELECT lives_ok($$SELECT public.save_unit_nfse_settings('org', 'unit-a', true, 
   '123', '1302603', 1, 1, '060101', NULL, 2, 0::smallint, true, '100301', '000', '000001', 6)$$,
   'the owner saves the setup');
 SELECT throws_ok($$SELECT public.nfse_reserve('org', 'ord-1', NULL, NULL)$$,

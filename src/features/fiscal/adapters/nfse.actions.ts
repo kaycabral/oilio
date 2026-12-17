@@ -49,7 +49,6 @@ export async function saveNfseSettings(formData: FormData): Promise<NfseActionRe
     p_org_id: r.ctx.membership.orgId,
     p_unit_id: parsed.unitId,
     p_enabled: parsed.enabled,
-    p_environment: parsed.environment,
     p_municipal_registration: parsed.municipalRegistration ?? '',
     p_city_ibge_code: parsed.cityIbgeCode,
     p_series: parsed.series,

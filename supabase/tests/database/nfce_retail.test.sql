@@ -1,7 +1,7 @@
 -- Retail NFC-e (20261221100000_nfce_retail.sql): taxable unit shape, retail
 -- settings, offline contingency and the retry queue.
 BEGIN;
-SELECT plan(17);
+SELECT plan(19);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -39,7 +39,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 'homologation',
+SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 
   '053456785', '1302603', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
 SELECT throws_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 20000, 5::smallint, 'price', true)$$,
   'P0001', 'csc_required', 'offline contingency needs the CSC for its QR Code');
@@ -49,6 +49,10 @@ SELECT is((SELECT scale_code_length::int FROM public.unit_nfce_settings), 6,
   'members read the scale layout');
 SELECT is(public.nfce_reserve('org', 'ord-1', NULL) #>> '{settings,buyerIdThresholdCents}', '20000',
   'the reservation carries the identification threshold');
+SELECT is(public.nfce_reserve('org', 'ord-1', '529.982.247-25') ->> 'buyerTaxId', '52998224725',
+  'a retry that never reached SEFAZ takes the buyer typed now');
+SELECT is((SELECT count(*)::int FROM public.fiscal_documents WHERE order_id = 'ord-1'), 1,
+  'and keeps its reserved number');
 
 SELECT pg_temp.act_as('clerk');
 SELECT throws_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 0, 5::smallint, 'price', false)$$,

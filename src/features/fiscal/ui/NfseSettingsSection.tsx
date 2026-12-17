@@ -81,17 +81,6 @@ export function NfseSettingsSection({
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Ambiente" htmlFor="nfse-environment">
-                <Select name="environment" defaultValue={settings?.environment ?? 'homologation'}>
-                  <SelectTrigger id="nfse-environment">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="homologation">Produção restrita (teste)</SelectItem>
-                    <SelectItem value="production">Produção</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
               <Field label="Inscrição Municipal" htmlFor="nfse-im" hint="Se o município exigir">
                 <Input
                   autoComplete="off"

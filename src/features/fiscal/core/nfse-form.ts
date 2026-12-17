@@ -1,9 +1,8 @@
-import { NFCE_ENVIRONMENTS, NFSE_SPECIAL_REGIMES, type NfceEnvironment } from '@/domain'
+import { NFSE_SPECIAL_REGIMES } from '@/domain'
 
 export type NfseSettingsInput = {
   unitId: string
   enabled: boolean
-  environment: NfceEnvironment
   municipalRegistration: string | null
   cityIbgeCode: string
   series: number
@@ -51,24 +50,18 @@ function decimal(formData: FormData, name: string): number | null | undefined {
   return Number.isFinite(value) && value >= 0 ? value : null
 }
 
-function isEnvironment(value: string): value is NfceEnvironment {
-  return (NFCE_ENVIRONMENTS as readonly string[]).includes(value)
-}
-
 function isSpecialRegime(value: number): boolean {
   return (NFSE_SPECIAL_REGIMES as readonly number[]).includes(value)
 }
 
 type Numbering = Pick<
   NfseSettingsInput,
-  'unitId' | 'environment' | 'municipalRegistration' | 'cityIbgeCode' | 'series' | 'nextNumber'
+  'unitId' | 'municipalRegistration' | 'cityIbgeCode' | 'series' | 'nextNumber'
 >
 
 function parseNumbering(formData: FormData): Numbering | string {
   const unitId = field(formData, 'unitId')
   if (!unitId) return 'Unidade não informada'
-  const environment = field(formData, 'environment')
-  if (!isEnvironment(environment)) return 'Ambiente inválido'
   const municipalRegistration = field(formData, 'municipalRegistration').replace(
     /[^0-9A-Za-z]/g,
     '',
@@ -84,7 +77,6 @@ function parseNumbering(formData: FormData): Numbering | string {
   }
   return {
     unitId,
-    environment,
     municipalRegistration: municipalRegistration || null,
     cityIbgeCode,
     series,

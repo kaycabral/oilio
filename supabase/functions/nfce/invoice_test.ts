@@ -1,3 +1,4 @@
+import { IBS_CBS_RATES_2026 } from '@cbrl/dfe'
 import { assertEquals, assertThrows } from '@std/assert'
 import { cement, reservation, service } from './fixtures_test_data.ts'
 import {
@@ -116,9 +117,22 @@ Deno.test('Simples: IBS/CBS only when the unit opted in', () => {
   assertEquals(opted.items[0].ibsCbs, {
     cst: '000',
     classification: '000001',
+    rates: IBS_CBS_RATES_2026,
     simples: { ibsRate: 0.1, cbsRate: 0.9 },
   })
 })
+
+Deno.test(
+  'Simples with a CST that requires gIBSCBS sends it next to gTribSN (SEFAZ cStat 1022)',
+  () => {
+    const invoice = toConsumerInvoice(
+      { ...reservation, settings: { ...reservation.settings, simplesIbsCbs: true } },
+      new Date(),
+    )
+    assertEquals(invoice.items[0].ibsCbs?.rates, IBS_CBS_RATES_2026)
+    assertEquals(invoice.items[0].ibsCbs?.simples, { ibsRate: 0.1, cbsRate: 0.9 })
+  },
+)
 
 Deno.test('the state registration must be valid for the state', () => {
   assertThrows(

@@ -65,7 +65,6 @@ export async function saveNfceSettings(formData: FormData): Promise<NfceActionRe
     p_org_id: r.ctx.membership.orgId,
     p_unit_id: parsed.unitId,
     p_enabled: parsed.enabled,
-    p_environment: parsed.environment,
     p_state_registration: parsed.stateRegistration,
     p_city_ibge_code: parsed.cityIbgeCode,
     p_series: parsed.series,

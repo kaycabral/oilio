@@ -59,7 +59,6 @@ export async function saveNfeSettings(formData: FormData): Promise<NfeActionResu
     p_org_id: r.ctx.membership.orgId,
     p_unit_id: parsed.unitId,
     p_enabled: parsed.enabled,
-    p_environment: parsed.environment,
     p_series: parsed.series,
     p_next_number: parsed.nextNumber,
   })
