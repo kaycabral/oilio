@@ -7,6 +7,7 @@ import {
   parseNfceRetailForm,
   parseNfceSettingsForm,
   parseVoidNumbersForm,
+  skippedNumbersNotice,
   unitStateRegistrationError,
 } from '@/features/fiscal/core/nfce-form'
 import { sessionDb } from '@/shared/db/client'
@@ -23,6 +24,7 @@ type FunctionOutcome = {
   message?: string | null
   protocol?: string
   contingency?: boolean
+  skippedNumbers?: number[]
 }
 
 const MAX_CERTIFICATE_BYTES = 50_000
@@ -135,13 +137,16 @@ export async function issueNfce(formData: FormData): Promise<NfceActionResult> {
     buyerTaxId: buyerTaxId || null,
   })
   revalidatePath(`/orders/${orderId}`)
+  const skipped = skippedNumbersNotice(outcome.skippedNumbers)
   if (!outcome.ok) {
-    return { ok: false, error: nfceErrorMessage(outcome.error ?? '', outcome.message) }
+    const error = nfceErrorMessage(outcome.error ?? '', outcome.message)
+    return { ok: false, error: skipped ? `${error} ${skipped}` : error }
   }
-  if (outcome.contingency === true) {
-    return { ok: true, message: 'NFC-e emitida em contingência; será transmitida em seguida' }
-  }
-  return { ok: true, message: 'NFC-e autorizada' }
+  const message =
+    outcome.contingency === true
+      ? 'NFC-e emitida em contingência; será transmitida em seguida'
+      : 'NFC-e autorizada'
+  return { ok: true, message: skipped ? `${message}. ${skipped}` : message }
 }
 
 export async function saveNfceRetailSettings(formData: FormData): Promise<NfceActionResult> {

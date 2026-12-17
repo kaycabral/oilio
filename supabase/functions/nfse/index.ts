@@ -3,8 +3,10 @@ import {
   CertificateError,
   createDenoFetch,
   createTestCertificate,
+  describeError,
   dpsId,
   type Fetch,
+  isTransportFailure,
   loadCertificate,
   NfseClient,
   type NfseIssueResult,
@@ -88,11 +90,15 @@ Deno.serve(async (request) => {
     if (error instanceof ServiceInputError || error instanceof CertificateError) {
       return json({ ok: false, error: error.message }, 422)
     }
+    if (isTransportFailure(error)) {
+      console.error('nfse failed', describeError(error))
+      return json({ ok: false, error: 'sefin_unavailable' }, 502)
+    }
     if (error instanceof Error && !(error instanceof TypeError)) {
       return json({ ok: false, error: 'invalid_dps', message: error.message }, 422)
     }
-    console.error('nfse failed', error instanceof Error ? error.name : 'unknown')
-    return json({ ok: false, error: 'sefin_unavailable' }, 502)
+    console.error('nfse failed', describeError(error))
+    return json({ ok: false, error: 'internal_error' }, 500)
   }
 })
 

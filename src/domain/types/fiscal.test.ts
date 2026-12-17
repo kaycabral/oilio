@@ -1,21 +1,21 @@
 import {
-  certificateExpiresSoon,
+  certificateDaysLeft,
   formatAccessKey,
   isValidStateRegistration,
 } from '@/domain/types/fiscal'
 import { describe, expect, it } from 'vitest'
 
-describe('certificateExpiresSoon', () => {
+describe('certificateDaysLeft', () => {
   const now = new Date('2026-12-08T12:00:00Z')
 
-  it('warns within the renewal notice', () => {
-    expect(certificateExpiresSoon('2026-12-20T00:00:00Z', now)).toBe(true)
-    expect(certificateExpiresSoon('2026-12-01T00:00:00Z', now)).toBe(true)
+  it('counts whole days until the certificate expires', () => {
+    expect(certificateDaysLeft('2026-12-20T12:00:00Z', now)).toBe(12)
+    expect(certificateDaysLeft('2026-12-09T00:00:00Z', now)).toBe(0)
   })
 
-  it('stays quiet before the notice or without a certificate', () => {
-    expect(certificateExpiresSoon('2027-03-01T00:00:00Z', now)).toBe(false)
-    expect(certificateExpiresSoon(null, now)).toBe(false)
+  it('goes negative once expired and is null without a certificate', () => {
+    expect(certificateDaysLeft('2026-12-01T00:00:00Z', now)).toBeLessThan(0)
+    expect(certificateDaysLeft(null, now)).toBeNull()
   })
 })
 

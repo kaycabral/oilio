@@ -105,7 +105,8 @@ function decodeBase64(value: string): Uint8Array {
 export function withoutAuthorization(fetch: Fetch): Fetch {
   return (url, init) => {
     const action = new Headers(init.headers).get('content-type') ?? ''
-    if (action.includes('NFeAutorizacao4')) return Promise.reject(new TypeError('fake_outage'))
+    if (action.includes('NFeAutorizacao4'))
+      return Promise.reject(new TypeError('error sending request: fake outage'))
     return fetch(url, init)
   }
 }
