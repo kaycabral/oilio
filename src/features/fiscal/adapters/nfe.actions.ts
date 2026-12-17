@@ -1,7 +1,7 @@
 'use server'
 
 import { parseDifalRateForm } from '@/features/fiscal/core/difal-form'
-import { parseVoidNumbersForm } from '@/features/fiscal/core/nfce-form'
+import { parseVoidNumbersForm, skippedNumbersNotice } from '@/features/fiscal/core/nfce-form'
 import {
   nfeErrorMessage,
   parseNfeCancelForm,
@@ -18,7 +18,12 @@ import { revalidatePath } from 'next/cache'
 export type NfeActionResult =
   { ok: true; message?: string; id?: string } | { ok: false; error: string }
 
-type FunctionOutcome = { ok: boolean; error?: string; message?: string | null }
+type FunctionOutcome = {
+  ok: boolean
+  error?: string
+  message?: string | null
+  skippedNumbers?: number[]
+}
 
 function isOutcome(value: unknown): value is FunctionOutcome {
   return typeof value === 'object' && value !== null && 'ok' in value
@@ -39,7 +44,15 @@ async function invokeNfe(body: Record<string, unknown>): Promise<FunctionOutcome
 }
 
 function failure(outcome: FunctionOutcome): NfeActionResult {
-  return { ok: false, error: nfeErrorMessage(outcome.error ?? '', outcome.message) }
+  const error = nfeErrorMessage(outcome.error ?? '', outcome.message)
+  const skipped = skippedNumbersNotice(outcome.skippedNumbers)
+  return { ok: false, error: skipped ? `${error} ${skipped}` : error }
+}
+
+function issued(outcome: FunctionOutcome, message: string): NfeActionResult {
+  if (!outcome.ok) return failure(outcome)
+  const skipped = skippedNumbersNotice(outcome.skippedNumbers)
+  return { ok: true, message: skipped ? `${message}. ${skipped}` : message }
 }
 
 function rpcFailure(message: string): NfeActionResult {
@@ -115,7 +128,7 @@ export async function issueNfe(formData: FormData): Promise<NfeActionResult> {
     difal: parsed.difal,
   })
   revalidatePath(`/orders/${parsed.orderId}`)
-  return outcome.ok ? { ok: true, message: 'NF-e autorizada' } : failure(outcome)
+  return issued(outcome, 'NF-e autorizada')
 }
 
 export async function returnNfe(formData: FormData): Promise<NfeActionResult> {
@@ -132,7 +145,7 @@ export async function returnNfe(formData: FormData): Promise<NfeActionResult> {
     returnItems: parsed.items,
   })
   revalidatePath(`/orders/${parsed.orderId}`)
-  return outcome.ok ? { ok: true, message: 'NF-e de devolução autorizada' } : failure(outcome)
+  return issued(outcome, 'NF-e de devolução autorizada')
 }
 
 export async function correctNfe(formData: FormData): Promise<NfeActionResult> {

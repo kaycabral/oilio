@@ -29,7 +29,7 @@ export {
   SCALE_CODE_LENGTHS,
   SCALE_VALUES,
   ServiceCodes,
-  certificateExpiresSoon,
+  certificateDaysLeft,
   formatAccessKey,
   isValidStateRegistration,
 } from './types/fiscal'

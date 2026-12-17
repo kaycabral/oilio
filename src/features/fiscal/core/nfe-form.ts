@@ -146,6 +146,10 @@ const MESSAGES: Record<string, string> = {
   number_in_use: 'Há nota emitida nessa faixa; ela não pode ser inutilizada.',
   sefaz_unavailable: 'A SEFAZ não respondeu. Tente de novo ou ative a contingência SVC.',
   service_unavailable: 'O emissor de notas está fora do ar. Tente de novo em instantes.',
+  contingency_unavailable:
+    'O SVC (contingência) também não respondeu. A NF-e segue pendente com o mesmo número: tente de novo em instantes.',
+  internal_error:
+    'Erro inesperado no emissor de notas. Tente de novo; se continuar, fale com o suporte.',
 }
 
 export function nfeErrorMessage(error: string, sefazMessage?: string | null): string {

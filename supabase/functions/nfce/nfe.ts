@@ -1,12 +1,15 @@
 import {
   CertificateError,
+  describeError,
   type InvoiceAuthorizationResult,
+  isTransportFailure,
   NfeClient,
   renderDanfeA4,
 } from '@cbrl/dfe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { InvoiceInputError } from './invoice.ts'
 import { type DifalInput, type NfeReservation, toInvoice } from './nfe_invoice.ts'
+import { skippingBurnedNumbers } from './numbering.ts'
 import {
   openSefaz,
   type Outcome,
@@ -75,7 +78,11 @@ export async function nfeAction(
 ): Promise<Outcome> {
   switch (body.action) {
     case 'nfe_issue':
-      return await issue(user, service, body)
+      return await skippingBurnedNumbers(
+        () => issue(user, service, body),
+        (documentId) =>
+          rpc(service, 'nfe_burn_number', { p_org_id: body.orgId, p_document_id: documentId }),
+      )
     case 'nfe_correct':
       return await correct(user, service, body)
     case 'nfe_cancel':
@@ -114,8 +121,15 @@ async function issue(
       p_total_cents: built.totalCents,
       p_emission_type: built.emissionType,
     })
-    const result = await client.nfe.send(built)
-    return await finish(service, body.orgId, reservation.documentId, result)
+    let result: InvoiceAuthorizationResult
+    try {
+      result = await client.nfe.send(built)
+    } catch (error) {
+      if (!reservation.contingency || !isTransportFailure(error)) throw error
+      console.error('nfe contingency failed', describeError(error))
+      return { ok: false, error: 'contingency_unavailable', documentId: reservation.documentId }
+    }
+    return await finish(service, body.orgId, reservation, result)
   } finally {
     client.close()
   }
@@ -134,9 +148,10 @@ async function build(client: NfeClient, reservation: NfeReservation, difal: Difa
 async function finish(
   service: SupabaseClient,
   orgId: string,
-  documentId: string,
+  reservation: Pick<NfeReservation, 'documentId' | 'number'>,
   result: InvoiceAuthorizationResult,
 ): Promise<Outcome> {
+  const { documentId, number } = reservation
   const authorized = result.status === 'authorized'
   await rpc(service, 'nfe_finish', {
     p_org_id: orgId,
@@ -150,7 +165,14 @@ async function finish(
     p_danfe_html: authorized ? renderDanfeA4(result.xml) : null,
   })
   if (authorized) return { ok: true, documentId, protocol: result.protocol }
-  return { ok: false, error: result.status, code: result.code, message: result.message, documentId }
+  return {
+    ok: false,
+    error: result.status,
+    code: result.code,
+    message: result.message,
+    documentId,
+    number,
+  }
 }
 
 async function correct(
