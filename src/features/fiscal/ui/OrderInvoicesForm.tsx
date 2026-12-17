@@ -6,7 +6,14 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
-export function OrderInvoicesForm({ orderId }: { orderId: string }) {
+export function OrderInvoicesForm({
+  orderId,
+  buyerRequired,
+}: {
+  orderId: string
+  buyerRequired: boolean
+}) {
+  const [taxId, setTaxId] = useState('')
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -37,19 +44,30 @@ export function OrderInvoicesForm({ orderId }: { orderId: string }) {
       <p className="text-ui text-muted-foreground">
         A comanda tem produtos e serviços: emita a NFC-e e a NFS-e de uma vez.
       </p>
-      <Label htmlFor="order-invoices-tax-id">CPF ou CNPJ nas notas (opcional)</Label>
+      <Label htmlFor="order-invoices-tax-id">
+        {buyerRequired ? 'CPF ou CNPJ do comprador' : 'CPF ou CNPJ nas notas (opcional)'}
+      </Label>
       <div className="flex gap-2">
         <Input
           autoComplete="off"
           id="order-invoices-tax-id"
           name="taxId"
           inputMode="numeric"
+          value={taxId}
+          onChange={(event) => setTaxId(event.target.value)}
+          required={buyerRequired}
+          aria-describedby={buyerRequired ? 'order-invoices-tax-id-hint' : undefined}
           disabled={pending}
         />
         <Button type="submit" pending={pending} pendingLabel="Emitindo…">
           Emitir NFC-e e NFS-e
         </Button>
       </div>
+      {buyerRequired ? (
+        <p id="order-invoices-tax-id-hint" className="text-caption text-muted-foreground">
+          Obrigatório: a venda passa do limite da unidade para nota sem identificação.
+        </p>
+      ) : null}
       {error ? <FieldError>{error}</FieldError> : null}
     </form>
   )

@@ -32,7 +32,11 @@ export async function loadScaleLayout(orgId: string, unitId: string): Promise<Sc
   return { codeLength: settings.scaleCodeLength, value: settings.scaleValue }
 }
 
-export type OrderNfce = { enabled: boolean; documents: FiscalDocument[] }
+export type OrderNfce = {
+  enabled: boolean
+  documents: FiscalDocument[]
+  buyerIdThresholdCents: number | null
+}
 
 export async function loadOrderNfce(
   orgId: string,
@@ -51,6 +55,7 @@ export async function loadOrderNfce(
   ])
   return {
     enabled: settings?.enabled ?? false,
+    buyerIdThresholdCents: settings?.buyerIdThresholdCents ?? null,
     documents: must(documents).map(fiscalDocumentFromRow),
   }
 }

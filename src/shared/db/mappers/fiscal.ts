@@ -63,7 +63,7 @@ export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
 }
 
 export const FISCAL_DOCUMENT_COLUMNS =
-  'id, order_id, environment, series, number, status, access_key, status_code, status_message, protocol, authorized_at, cancelled_at, total_cents, contingency_since, contingency_rejected_at, created_at' as const
+  'id, order_id, environment, series, number, status, access_key, status_code, status_message, protocol, authorized_at, cancel_protocol, cancelled_at, total_cents, contingency_since, contingency_rejected_at, created_at' as const
 
 type FiscalDocumentRow = Pick<
   Tables<'fiscal_documents'>,
@@ -78,6 +78,7 @@ type FiscalDocumentRow = Pick<
   | 'status_message'
   | 'protocol'
   | 'authorized_at'
+  | 'cancel_protocol'
   | 'cancelled_at'
   | 'total_cents'
   | 'contingency_since'
@@ -98,6 +99,7 @@ export function fiscalDocumentFromRow(row: FiscalDocumentRow): FiscalDocument {
     statusMessage: row.status_message,
     protocol: row.protocol,
     authorizedAt: isoOrNull(row.authorized_at),
+    cancelProtocol: row.cancel_protocol,
     cancelledAt: isoOrNull(row.cancelled_at),
     totalCents: row.total_cents,
     contingencySince: isoOrNull(row.contingency_since),

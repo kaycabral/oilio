@@ -1,6 +1,8 @@
 import {
   combineInvoiceResults,
+  issuedSaleModel,
   issuesBoth,
+  nfceBuyerRequired,
   pendingOrderInvoices,
 } from '@/features/fiscal/core/order-invoices'
 import { describe, expect, it } from 'vitest'
@@ -33,6 +35,51 @@ describe('pendingOrderInvoices', () => {
         nfse: null,
       }),
     ).toEqual({ nfce: false, nfse: false })
+  })
+})
+
+describe('issuedSaleModel', () => {
+  it('locks the sale to the model already authorized', () => {
+    expect(issuedSaleModel({ nfceStatuses: ['contingency'], nfeDocuments: [] })).toBe('nfce')
+    expect(
+      issuedSaleModel({
+        nfceStatuses: ['rejected'],
+        nfeDocuments: [{ purpose: 'sale', status: 'authorized' }],
+      }),
+    ).toBe('nfe')
+  })
+
+  it('leaves the sale open while nothing of sale is authorized', () => {
+    expect(
+      issuedSaleModel({
+        nfceStatuses: ['cancelled', 'pending'],
+        nfeDocuments: [
+          { purpose: 'sale', status: 'cancelled' },
+          { purpose: 'return', status: 'authorized' },
+        ],
+      }),
+    ).toBeNull()
+  })
+})
+
+describe('nfceBuyerRequired', () => {
+  const order = {
+    items: [
+      { kind: 'product' as const, quantity: 2, unitPriceCents: 15000 },
+      { kind: 'service' as const, quantity: 1, unitPriceCents: 10000 },
+    ],
+    subtotalCents: 40000,
+    discountCents: 4000,
+  }
+
+  it('asks for the buyer when the products pass the threshold after their discount share', () => {
+    expect(nfceBuyerRequired(order, 20000)).toBe(true)
+    expect(nfceBuyerRequired(order, 27000)).toBe(false)
+  })
+
+  it('never asks without a threshold or without a subtotal', () => {
+    expect(nfceBuyerRequired(order, null)).toBe(false)
+    expect(nfceBuyerRequired({ items: [], subtotalCents: 0, discountCents: 0 }, 0)).toBe(false)
   })
 })
 

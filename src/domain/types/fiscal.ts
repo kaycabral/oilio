@@ -193,6 +193,7 @@ export const FiscalDocument = z.object({
   statusMessage: z.string().nullable(),
   protocol: z.string().nullable(),
   authorizedAt: z.string().nullable(),
+  cancelProtocol: z.string().nullable(),
   cancelledAt: z.string().nullable(),
   totalCents: z.number().int().nullable(),
   contingencySince: z.string().nullable(),

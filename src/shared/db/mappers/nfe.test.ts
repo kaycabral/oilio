@@ -16,7 +16,9 @@ const row = {
   emission_type: 7,
   access_key: '1'.repeat(44),
   status_message: 'Autorizado',
+  protocol: '113000000000001',
   authorized_at: AT,
+  cancel_protocol: null,
   cancelled_at: null,
   total_cents: 3000,
   danfe_html: '<html/>',
@@ -27,14 +29,34 @@ const row = {
 describe('nfeDocumentFromRow', () => {
   it('maps the document with its corrections in order', () => {
     const document = nfeDocumentFromRow(row, [
-      { document_id: 'doc', sequence: 2, correction: 'Segunda correção da nota', created_at: AT },
-      { document_id: 'other', sequence: 1, correction: 'De outra nota fiscal', created_at: AT },
-      { document_id: 'doc', sequence: 1, correction: 'Primeira correção da nota', created_at: AT },
+      {
+        document_id: 'doc',
+        sequence: 2,
+        correction: 'Segunda correção da nota',
+        protocol: '2',
+        created_at: AT,
+      },
+      {
+        document_id: 'other',
+        sequence: 1,
+        correction: 'De outra nota fiscal',
+        protocol: '9',
+        created_at: AT,
+      },
+      {
+        document_id: 'doc',
+        sequence: 1,
+        correction: 'Primeira correção da nota',
+        protocol: '1',
+        created_at: AT,
+      },
     ])
     expect(document.recipientName).toBe('Cliente Ltda')
     expect(document.contingency).toBe(true)
     expect(document.hasDanfe).toBe(true)
     expect(document.corrections.map((c) => c.sequence)).toEqual([1, 2])
+    expect(document.corrections.map((c) => c.protocol)).toEqual(['1', '2'])
+    expect(document.protocol).toBe('113000000000001')
   })
 
   it('reads a normal emission without DANFE nor recipient name', () => {
