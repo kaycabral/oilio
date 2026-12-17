@@ -15,6 +15,7 @@ import {
 import { createQuickBlock } from '@/features/agenda/adapters/quick-block.actions'
 import { type AppointmentOrderLink } from '@/features/agenda/core/checkout-state'
 import type { CustomerPlanSummary } from '@/features/agenda/core/customer-plan'
+import type { OfflineAgenda } from '@/features/agenda/core/offline-agenda'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +39,7 @@ import { AgendaBlockActions } from './AgendaBlockActions'
 import { appointmentCheckout, ToChargeChip, useNowMs, useToChargeIds } from './AgendaCheckout'
 import { AgendaGrid, type AgendaBlockPick, type AgendaRange, type AgendaSlot } from './AgendaGrid'
 import { AppointmentDialog } from './AppointmentDialog'
+import { OfflineAgendaSaver } from './OfflineAgendaSaver'
 import { useAgendaLiveUpdates } from './use-agenda-live-updates'
 import { useMoveAppointment } from './use-move-appointment'
 import { useSettledStatuses } from './use-settled-statuses'
@@ -90,6 +92,7 @@ export type AgendaViewProps = {
   memberOperationMissing: boolean
   orderLinks: Record<string, AppointmentOrderLink>
   canCharge: boolean
+  offlineAgenda?: OfflineAgenda | null
 }
 
 export function AgendaView({
@@ -118,6 +121,7 @@ export function AgendaView({
   memberOperationMissing,
   orderLinks,
   canCharge,
+  offlineAgenda = null,
 }: AgendaViewProps) {
   const router = useRouter()
   const today = getTodayInOrgTz(timezone)
@@ -240,6 +244,7 @@ export function AgendaView({
 
   return (
     <div className="flex flex-col gap-4 max-md:flex-1">
+      <OfflineAgendaSaver agenda={offlineAgenda} />
       <PageHeader
         title="Agenda"
         primaryAction={{

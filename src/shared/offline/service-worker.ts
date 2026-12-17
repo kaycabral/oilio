@@ -1,3 +1,5 @@
+import { forgetOfflineAgenda } from './offline-agenda-storage'
+
 export const SERVICE_WORKER_URL = '/sw.js'
 
 export function offlineEnabled(value: string | undefined): boolean {
@@ -15,6 +17,7 @@ function deleteDatabase(name: string): Promise<void> {
 
 export async function forgetOfflinePages(): Promise<void> {
   if (typeof window === 'undefined') return
+  forgetOfflineAgenda()
   if ('indexedDB' in window) await deleteDatabase('oilio-pos')
   if ('caches' in window) await window.caches.delete('oilio-pages-v1').catch(() => false)
 }

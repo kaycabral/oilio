@@ -6,6 +6,7 @@ import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import { searchUnits, UNIT_MENU_INLINE_LIMIT } from '@/features/units/core/unit-switcher'
 import { UnitBillingTag } from '@/features/units/ui/UnitBillingTag'
 import { useRecentUnits } from '@/features/units/ui/use-recent-units'
+import { forgetOfflineAgenda } from '@/shared/offline/offline-agenda-storage'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { GroupedList, GroupedListItem, SearchInput } from '@cbrl/design'
 import { Plus, Store } from 'lucide-react'
@@ -51,6 +52,7 @@ export function OrgUnitSettings({ onSwitched }: { onSwitched: () => void }) {
     if (orgId === org.id) return
     onSwitched()
     startTransition(() => {
+      forgetOfflineAgenda()
       void setActiveOrg(orgId)
     })
   }

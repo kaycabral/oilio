@@ -16,6 +16,7 @@ import {
 } from '@/features/units/core/unit-switcher'
 import { UnitCreateDialog } from '@/features/units/ui/UnitCreateDialog'
 import { useRecentUnits } from '@/features/units/ui/use-recent-units'
+import { forgetOfflineAgenda } from '@/shared/offline/offline-agenda-storage'
 import { useCapability, useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
@@ -156,6 +157,7 @@ export function OrgUnitMenuItems() {
   function onSelectOrg(orgId: string) {
     if (orgId === org.id) return
     startTransition(() => {
+      forgetOfflineAgenda()
       void setActiveOrg(orgId)
     })
   }

@@ -23,6 +23,8 @@ Toda tela do Oilio é renderizada no servidor e toda escrita é server action: s
 10. **Venda offline grava o que aconteceu no balcão**: produto desativado entra e o preço é o cobrado (`soldOffline`), em vez de o menor entre exibido e atual.
 11. **NFC-e**: a venda offline é registrada ao reconectar e a nota sai pelo fluxo normal, com a contingência de servidor (SEFAZ fora) quando preciso. Contingência offline no aparelho exigiria o certificado A1 no navegador: rejeitada.
 
+12. **Agenda só leitura sem rede (#171)**: online, `/agenda` grava no `localStorage` um retrato mínimo da unidade ativa (hoje e os 2 dias seguintes: primeiro nome do cliente, serviço, horário em UTC, profissional e status; sem telefone, CPF nem id de cliente), que expira em 3 dias e é apagado no logout e na troca de empresa. O service worker guarda uma casca sem dado pessoal (`/agenda/offline`, cache `oilio-shells-v1`) e a serve quando a navegação de `/agenda` falha; a casca lê o retrato, mostra "Sem internet: mostrando a agenda salva às HH:MM" no fuso da unidade e não tem ação de escrita. Online, `/agenda` passa direto pela rede.
+
 ## Alternativas
 
 - **Serwist / next-pwa**: geram precache de todas as rotas e acoplam o build; um SW de ~80 linhas com escopo explícito é mais fácil de auditar e de desligar.
