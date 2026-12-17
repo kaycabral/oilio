@@ -1,4 +1,4 @@
--- Commission per professional within a service (20261231900000_member_service_commission.sql):
+-- Commission per professional within a service (20261231950000_member_service_commission.sql):
 -- the professional's rule wins over the service's at close, only for that
 -- professional and that service; without a rule the close is unchanged, and
 -- closed sales keep their commissions when a rule changes later.
