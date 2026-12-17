@@ -28,7 +28,12 @@ test.describe('Cargos e permissões', () => {
     await expect(roles.getByRole('listitem').filter({ hasText: roleName })).toBeVisible()
 
     const settings = authedPage.getByRole('dialog', { name: 'Configurações' })
-    await settings.getByRole('button', { name: 'Equipe', exact: true }).click()
+    await expect(authedPage).toHaveURL(/#settings\/team$/)
+    await authedPage.reload()
+    await expect(settings.getByRole('tab', { name: 'Membros' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
     await openMember(authedPage, memberName)
     const dialog = authedPage.getByRole('dialog', { name: memberName, exact: true })
     await dialog.getByRole('radio', { name: new RegExp(`^${roleName}`) }).click()
@@ -46,7 +51,7 @@ test.describe('Cargos e permissões', () => {
       })
       .toBe(true)
 
-    await settings.getByRole('button', { name: 'Cargos e permissões', exact: true }).click()
+    await settings.getByRole('tab', { name: 'Cargos e permissões' }).click()
     const row = settings
       .getByRole('list', { name: 'Cargos' })
       .getByRole('listitem')

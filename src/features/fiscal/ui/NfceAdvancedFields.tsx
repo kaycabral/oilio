@@ -3,13 +3,17 @@
 import { NFCE_CSOSN, NFCE_ICMS_CST } from '@/domain'
 import type { ChecklistItem, TaxDefaults } from '@/features/fiscal/core/fiscal-setup'
 import {
+  Field as DsField,
+  FieldDescription,
+  FieldLabel,
   Input,
-  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SettingsGroup,
+  SettingsItem,
   Switch,
 } from '@cbrl/design'
 import { Check, Circle } from 'lucide-react'
@@ -191,9 +195,12 @@ export function NfceAdvancedFields({
         </Field>
       </div>
       <div className="flex items-center justify-between gap-3">
-        <Label htmlFor="nfce-simples-ibs-cbs">
+        <FieldLabel
+          htmlFor="nfce-simples-ibs-cbs"
+          info="Envia o grupo IBS/CBS da reforma tributária nas notas de empresas do Simples Nacional e do MEI. Ligue se a SEFAZ recusar a nota por falta dele (rejeição 1115); a partir de janeiro de 2027 ele passa a ser exigido dessas empresas. Empresas do regime normal sempre enviam o grupo, com a chave ligada ou não."
+        >
           Informar IBS e CBS no Simples Nacional e no MEI
-        </Label>
+        </FieldLabel>
         <Switch
           id="nfce-simples-ibs-cbs"
           name="simplesIbsCbs"
@@ -201,12 +208,6 @@ export function NfceAdvancedFields({
           defaultChecked={simplesChecked}
         />
       </div>
-      <p className="text-ui text-muted-foreground">
-        Envia o grupo IBS/CBS da reforma tributária nas notas de empresas do Simples Nacional e do
-        MEI. Ligue se a SEFAZ recusar a nota por falta dele (rejeição 1115); a partir de janeiro de
-        2027 ele passa a ser exigido dessas empresas. Empresas do regime normal sempre enviam o
-        grupo, com a chave ligada ou não.
-      </p>{' '}
     </>
   )
 }
@@ -215,46 +216,51 @@ export function Field({
   label,
   htmlFor,
   hint,
+  note,
   children,
 }: {
   label: string
   htmlFor: string
   hint?: string
+  note?: string
   children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={htmlFor}>{label}</Label>
+    <DsField className="gap-1.5">
+      <FieldLabel htmlFor={htmlFor} info={hint}>
+        {label}
+      </FieldLabel>
       {children}
-      {hint ? <p className="text-caption text-muted-foreground">{hint}</p> : null}
-    </div>
+      {note ? <FieldDescription>{note}</FieldDescription> : null}
+    </DsField>
   )
 }
 
 export function ReadyChecklist({ items }: { items: ChecklistItem[] }) {
   const pending = items.filter((item) => !item.done)
+  const done = items.filter((item) => item.done)
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-3">
-      <p className="text-ui font-medium">
-        {pending.length === 0 ? 'Pronto para emitir' : 'Para emitir, falta:'}
-      </p>
-      <ul className="flex flex-col gap-1.5">
-        {items.map((item) => (
-          <li key={item.key} className="text-ui flex items-start gap-2">
-            {item.done ? (
-              <Check className="text-success mt-0.5 size-4 shrink-0" aria-label="Feito" />
-            ) : (
-              <Circle className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-label="Falta" />
-            )}
-            <span>
-              {item.label}
-              {item.done ? null : (
-                <span className="text-caption text-muted-foreground block">{item.hint}</span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <SettingsGroup
+      title={pending.length === 0 ? 'Pronto para emitir' : 'Para emitir, falta'}
+      listLabel="Passos para emitir"
+    >
+      {pending.map((item) => (
+        <SettingsItem
+          as="li"
+          key={item.key}
+          leading={<Circle className="text-muted-foreground size-4" aria-label="Falta" />}
+          label={item.label}
+          description={item.hint}
+        />
+      ))}
+      {done.map((item) => (
+        <SettingsItem
+          as="li"
+          key={item.key}
+          leading={<Check className="text-success size-4" aria-label="Feito" />}
+          label={item.label}
+        />
+      ))}
+    </SettingsGroup>
   )
 }

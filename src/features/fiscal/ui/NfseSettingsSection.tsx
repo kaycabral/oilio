@@ -2,21 +2,20 @@
 
 import type { NfseSettings } from '@/domain'
 import { type NfseActionResult, saveNfseSettings } from '@/features/fiscal/adapters/nfse.actions'
+import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  Field as DsField,
   FieldError,
+  FieldLabel,
   Input,
-  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SettingsGroup,
   Switch,
 } from '@cbrl/design'
 import { useActionState, useEffect } from 'react'
@@ -53,28 +52,32 @@ export function NfseSettingsSection({
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
   }, [state])
+  useNotifyOnSuccess(state)
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-        <CardTitle className="text-body">Nota fiscal de serviço (NFS-e)</CardTitle>
-        {settings?.enabled ? (
+    <SettingsGroup
+      title="NFS-e (nota de serviço)"
+      action={
+        settings?.enabled ? (
           <Badge variant={settings.environment === 'production' ? 'success' : 'secondary'}>
             {settings.environment === 'production' ? 'Emitindo' : 'Produção restrita'}
           </Badge>
         ) : (
           <Badge variant="secondary">Desativada</Badge>
-        )}
-      </CardHeader>
-      <CardContent>
+        )
+      }
+    >
+      <div className="p-4">
         <form action={action} className="flex flex-col gap-3">
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || pending} className="contents">
-            <p className="text-ui text-muted-foreground">
-              Emitida pelo Padrão Nacional, com o mesmo certificado A1 da NFC-e.
-            </p>
             <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="nfse-enabled">Emitir NFS-e nesta unidade</Label>
+              <FieldLabel
+                htmlFor="nfse-enabled"
+                info="Emitida pelo Padrão Nacional, com o mesmo certificado A1 da NFC-e."
+              >
+                Emitir NFS-e nesta unidade
+              </FieldLabel>
               <Switch
                 id="nfse-enabled"
                 name="enabled"
@@ -195,7 +198,9 @@ export function NfseSettingsSection({
               </Field>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="nfse-ibs-cbs">Informar IBS e CBS (reforma tributária)</Label>
+              <FieldLabel htmlFor="nfse-ibs-cbs">
+                Informar IBS e CBS (reforma tributária)
+              </FieldLabel>
               <Switch
                 id="nfse-ibs-cbs"
                 name="ibsCbs"
@@ -246,8 +251,8 @@ export function NfseSettingsSection({
             </div>
           </fieldset>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsGroup>
   )
 }
 
@@ -263,10 +268,11 @@ function Field({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={htmlFor}>{label}</Label>
+    <DsField className="gap-1.5">
+      <FieldLabel htmlFor={htmlFor} info={hint}>
+        {label}
+      </FieldLabel>
       {children}
-      {hint ? <p className="text-caption text-muted-foreground">{hint}</p> : null}
-    </div>
+    </DsField>
   )
 }

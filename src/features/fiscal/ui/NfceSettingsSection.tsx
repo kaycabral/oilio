@@ -9,9 +9,10 @@ import {
   voidNfceNumbers,
   type NfceActionResult,
 } from '@/features/fiscal/adapters/nfce.actions'
-import { nfceChecklist, nfceFormDefaults } from '@/features/fiscal/core/fiscal-setup'
+import { nfceFormDefaults } from '@/features/fiscal/core/fiscal-setup'
 import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
-import { Field, NfceAdvancedFields, ReadyChecklist } from '@/features/fiscal/ui/NfceAdvancedFields'
+import { Field, NfceAdvancedFields } from '@/features/fiscal/ui/NfceAdvancedFields'
+import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
 import { formatCnpj } from '@cbrl/br/tax-id'
 import {
   Badge,
@@ -19,16 +20,15 @@ import {
   BannerDescription,
   BannerTitle,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
   FieldError,
+  FieldInfo,
+  FieldLabel,
   Input,
-  Label,
+  PasswordInput,
+  SettingsGroup,
   Switch,
 } from '@cbrl/design'
 import { useActionState, useEffect, useState } from 'react'
@@ -43,6 +43,7 @@ type SettingsSubmission = {
 }
 
 function useResultToast(state: NfceActionResult) {
+  useNotifyOnSuccess(state)
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
   }, [state])
@@ -97,72 +98,69 @@ export function NfceSettingsSection({
   const daysLeft = certificateDaysLeft(settings?.certificateNotAfter ?? null, new Date())
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-        <CardTitle className="text-body">Nota fiscal (NFC-e)</CardTitle>
-        {settings?.enabled ? (
-          <Badge variant={settings.environment === 'production' ? 'success' : 'secondary'}>
-            {settings.environment === 'production' ? 'Emitindo' : 'Homologação'}
-          </Badge>
-        ) : (
-          <Badge variant="secondary">Desativada</Badge>
-        )}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <ReadyChecklist items={nfceChecklist(settings, new Date(), hints.regime)} />
-        <RegistryCheckForm unitId={unitId} canManage={canManage} hasCertificate={hasCertificate} />
-        <form action={certificateAction} className="flex flex-col gap-3">
-          <input type="hidden" name="unitId" value={unitId} />
-          <fieldset disabled={!canManage || certificatePending} className="contents">
-            <p className="text-ui font-medium">Certificado digital A1</p>
-            {hasCertificate ? (
-              <p className="text-ui text-muted-foreground">
-                CNPJ {formatCnpj(settings.certificateCnpj ?? '')}, válido até{' '}
-                {new Date(settings.certificateNotAfter ?? '').toLocaleDateString('pt-BR')}.
-              </p>
-            ) : null}
-            <CertificateExpiryBanner daysLeft={daysLeft} />
-            {hasCertificate ? null : (
-              <p className="text-ui text-muted-foreground">
-                Envie o arquivo .pfx e a senha uma única vez. Ele fica guardado criptografado.
-              </p>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="nfce-certificate">Arquivo (.pfx)</Label>
-                <Input
-                  id="nfce-certificate"
-                  name="certificate"
-                  type="file"
-                  accept=".pfx,.p12"
-                  required
-                />
+    <>
+      <SettingsGroup title="Certificado digital A1">
+        <div className="flex flex-col gap-4 p-4">
+          <form action={certificateAction} className="flex flex-col gap-3">
+            <input type="hidden" name="unitId" value={unitId} />
+            <fieldset disabled={!canManage || certificatePending} className="contents">
+              {hasCertificate ? (
+                <p className="text-ui">
+                  CNPJ {formatCnpj(settings.certificateCnpj ?? '')}, válido até{' '}
+                  {new Date(settings.certificateNotAfter ?? '').toLocaleDateString('pt-BR')}.
+                </p>
+              ) : null}
+              <CertificateExpiryBanner daysLeft={daysLeft} />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field
+                  label="Arquivo (.pfx)"
+                  htmlFor="nfce-certificate"
+                  hint="O arquivo que a contabilidade ou a certificadora entregou. Envie uma única vez: ele fica guardado criptografado."
+                >
+                  <Input
+                    id="nfce-certificate"
+                    name="certificate"
+                    type="file"
+                    accept=".pfx,.p12"
+                    required
+                  />
+                </Field>
+                <Field label="Senha do certificado" htmlFor="nfce-certificate-password">
+                  <PasswordInput
+                    id="nfce-certificate-password"
+                    name="password"
+                    autoComplete="off"
+                    required
+                  />
+                </Field>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="nfce-certificate-password">Senha do certificado</Label>
-                <Input
-                  id="nfce-certificate-password"
-                  name="password"
-                  type="password"
-                  autoComplete="off"
-                  required
-                />
+              {!certificateState.ok ? <FieldError>{certificateState.error}</FieldError> : null}
+              <div>
+                <Button type="submit" variant="outline" pending={certificatePending}>
+                  {hasCertificate ? 'Trocar certificado' : 'Enviar certificado'}
+                </Button>
               </div>
-            </div>
-            {!certificateState.ok ? <FieldError>{certificateState.error}</FieldError> : null}
-            <div>
-              <Button type="submit" variant="outline" pending={certificatePending}>
-                {hasCertificate ? 'Trocar certificado' : 'Enviar certificado'}
-              </Button>
-            </div>
-          </fieldset>
-        </form>
+            </fieldset>
+          </form>
+          <RegistryCheckForm
+            unitId={unitId}
+            canManage={canManage}
+            hasCertificate={hasCertificate}
+          />
+        </div>
+      </SettingsGroup>
 
-        <form action={settingsAction} className="flex flex-col gap-3">
+      <SettingsGroup title="NFC-e (cupom fiscal)" action={<NfceStatusBadge settings={settings} />}>
+        <form action={settingsAction} className="flex flex-col gap-4 p-4">
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || settingsPending} className="contents">
             <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="nfce-enabled">Emitir NFC-e nesta unidade</Label>
+              <FieldLabel
+                htmlFor="nfce-enabled"
+                info="Você só informa o que é da empresa: Inscrição Estadual, CSC e, se vier de outro sistema, o próximo número. O resto já vem preenchido."
+              >
+                Emitir NFC-e nesta unidade
+              </FieldLabel>
               <Switch
                 id="nfce-enabled"
                 name="enabled"
@@ -170,10 +168,6 @@ export function NfceSettingsSection({
                 defaultChecked={switches.enabled}
               />
             </div>
-            <p className="text-ui text-muted-foreground">
-              Você só informa o que é da empresa: Inscrição Estadual, CSC e, se vier de outro
-              sistema, o próximo número. O resto já vem preenchido.
-            </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field
                 label="Inscrição Estadual"
@@ -220,9 +214,15 @@ export function NfceSettingsSection({
               <Field
                 label="CSC"
                 htmlFor="nfce-csc"
-                hint={settings?.cscId ? 'Deixe em branco para manter o atual.' : undefined}
+                note={settings?.cscId ? 'Deixe em branco para manter o atual.' : undefined}
               >
-                <Input id="nfce-csc" name="cscSecret" type="password" autoComplete="off" />
+                <PasswordInput
+                  id="nfce-csc"
+                  name="cscSecret"
+                  autoComplete="off"
+                  showLabel="Mostrar CSC"
+                  hideLabel="Ocultar CSC"
+                />
               </Field>
             </div>
             <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
@@ -250,12 +250,13 @@ export function NfceSettingsSection({
             </div>
           </fieldset>
         </form>
+      </SettingsGroup>
 
-        {hasCertificate ? (
-          <form action={voidAction} className="flex flex-col gap-3">
+      {hasCertificate ? (
+        <SettingsGroup title="Inutilizar numeração da NFC-e">
+          <form action={voidAction} className="flex flex-col gap-3 p-4">
             <input type="hidden" name="unitId" value={unitId} />
             <fieldset disabled={!canManage || voidPending} className="contents">
-              <p className="text-ui font-medium">Inutilizar numeração</p>
               <p className="text-ui text-muted-foreground">
                 Números pulados sem nota emitida precisam ser inutilizados na SEFAZ até o dia 10 do
                 mês seguinte.
@@ -312,9 +313,18 @@ export function NfceSettingsSection({
               </div>
             </fieldset>
           </form>
-        ) : null}
-      </CardContent>
-    </Card>
+        </SettingsGroup>
+      ) : null}
+    </>
+  )
+}
+
+function NfceStatusBadge({ settings }: { settings: NfceSettings | null }) {
+  if (!settings?.enabled) return <Badge variant="secondary">Desativada</Badge>
+  return (
+    <Badge variant={settings.environment === 'production' ? 'success' : 'secondary'}>
+      {settings.environment === 'production' ? 'Emitindo' : 'Homologação'}
+    </Badge>
   )
 }
 
@@ -337,16 +347,16 @@ function RegistryCheckForm({
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="unitId" value={unitId} />
       <fieldset disabled={!canManage || pending} className="contents">
-        <p className="text-ui text-muted-foreground">
-          Busca a Inscrição Estadual, a situação e o regime da empresa no cadastro da SEFAZ do
-          estado, com o certificado.
-        </p>
-        {!state.ok ? <FieldError>{state.error}</FieldError> : null}
-        <div>
+        <div className="flex items-center gap-1">
           <Button type="submit" variant="outline" pending={pending}>
             Conferir na SEFAZ
           </Button>
+          <FieldInfo label="Sobre Conferir na SEFAZ">
+            Busca a Inscrição Estadual, a situação e o regime da empresa no cadastro da SEFAZ do
+            estado, com o certificado.
+          </FieldInfo>
         </div>
+        {!state.ok ? <FieldError>{state.error}</FieldError> : null}
       </fieldset>
     </form>
   )

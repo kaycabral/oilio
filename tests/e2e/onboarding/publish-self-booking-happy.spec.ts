@@ -35,20 +35,19 @@ test.describe('Publish self-booking — happy path (#988)', { tag: '@critical' }
 
     await stubPaulistaPostalCode(authedPage)
 
-    await authedPage.goto(`/units/${unitId}`)
+    const units = new UnitsPage(authedPage)
+    await units.gotoActive()
+    await expect(units.bookingGroup().getByText('Fora do ar', { exact: true })).toBeVisible()
 
-    await expect(authedPage.getByText('Agendamento público desta unidade')).toBeVisible()
-    await expect(authedPage.getByText(/fica visível automaticamente/i)).toBeVisible()
-
-    await new UnitsPage(authedPage).openEdit(unitId)
+    await units.openEdit()
     await fillStable(authedPage.locator('input[name="postalCode"]'), '01310100')
     await fillStable(authedPage.locator('input[name="number"]'), '123')
 
     await checkStable(authedPage.getByRole('switch', { name: 'Segunda', exact: true }))
     await new UnitsPage(authedPage).saveEdit()
 
-    await authedPage.goto(`/units/${unitId}`)
-    await expect(authedPage.getByText(/no ar — clientes já podem agendar/i)).toBeVisible()
+    await units.gotoActive()
+    await expect(units.bookingGroup().getByText('No ar', { exact: true })).toBeVisible()
 
     const booking = new PublicBookingPage(page, slug)
     const after = await page.goto(`/${slug}/unidade-1`)

@@ -8,10 +8,14 @@ import {
   type OrganizationsData,
 } from '@/features/company/adapters/load-organizations'
 import {
-  type AppliedImport,
   listAppliedImports,
+  type AppliedImport,
 } from '@/features/data-import/adapters/list-applied-imports'
 import { loadOpenImport, type OpenImport } from '@/features/data-import/adapters/open-import'
+import {
+  loadFiscalSettings,
+  type FiscalSettingsData,
+} from '@/features/fiscal/adapters/load-fiscal-settings'
 import { listMessageTemplates } from '@/features/notifications/adapters/message-templates'
 import { loadRolesSnapshot, type RolesSnapshot } from '@/features/roles/adapters/load-roles'
 import { loadTeamSnapshot, type TeamSnapshot } from '@/features/team/adapters/load-team'
@@ -44,7 +48,7 @@ export async function loadOrganizationsSection(): Promise<
   return data ? { ok: true, data } : { ok: false, redirectTo: '/onboarding' }
 }
 
-export type TeamSectionData = TeamSnapshot
+export type TeamSectionData = { team: TeamSnapshot; roles: RolesSnapshot }
 
 export async function loadTeamSection(): Promise<SettingsLoadResult<TeamSectionData>> {
   const auth = await requireMemberContext()
@@ -58,26 +62,30 @@ export async function loadTeamSection(): Promise<SettingsLoadResult<TeamSectionD
     section: 'team',
   })
 
+  const { orgId } = auth.ctx.membership
   const { activeUnitId } = await resolveActiveUnit(auth.ctx.membership)
-  const data = await loadTeamSnapshot(auth.ctx.membership.orgId, auth.session.uid, activeUnitId)
-  return { ok: true, data }
+  const [team, roles] = await Promise.all([
+    loadTeamSnapshot(orgId, auth.session.uid, activeUnitId),
+    loadRolesSnapshot(orgId, auth.session.uid),
+  ])
+  return { ok: true, data: { team, roles } }
 }
 
-export type RolesSectionData = RolesSnapshot
+export type FiscalSectionData = FiscalSettingsData
 
-export async function loadRolesSection(): Promise<SettingsLoadResult<RolesSectionData>> {
+export async function loadFiscalSection(): Promise<SettingsLoadResult<FiscalSectionData>> {
   const auth = await requireMemberContext()
   if (!auth.ok) return auth
-  if (!auth.ctx.membership.permissions.canManageOperators)
-    return { ok: false, redirectTo: '/agenda' }
+  if (!operatesCrossUnit(auth.ctx.membership)) return { ok: false, redirectTo: '/agenda' }
 
   track('settings_section_viewed', {
     org_id: auth.ctx.membership.orgId,
     user_id: auth.session.uid,
-    section: 'roles',
+    section: 'fiscal',
   })
 
-  const data = await loadRolesSnapshot(auth.ctx.membership.orgId, auth.session.uid)
+  const { activeUnitId } = await resolveActiveUnit(auth.ctx.membership)
+  const data = await loadFiscalSettings(auth.ctx.membership, activeUnitId)
   return { ok: true, data }
 }
 

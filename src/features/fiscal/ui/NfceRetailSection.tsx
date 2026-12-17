@@ -5,20 +5,18 @@ import {
   type NfceActionResult,
   saveNfceRetailSettings,
 } from '@/features/fiscal/adapters/nfce.actions'
+import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
 import {
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   FieldError,
+  FieldLabel,
   Input,
-  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SettingsGroup,
   Switch,
 } from '@cbrl/design'
 import { useActionState, useEffect, useState } from 'react'
@@ -47,21 +45,24 @@ export function NfceRetailSection({
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
   }, [state])
+  useNotifyOnSuccess(state)
 
   if (!settings) return null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-body">NFC-e no varejo</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <SettingsGroup title="NFC-e no varejo">
+      <div className="p-4">
         <form action={action} className="flex flex-col gap-3">
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || pending} className="contents">
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="nfce-buyer-threshold">Exigir CPF a partir de (R$)</Label>
+                <FieldLabel
+                  htmlFor="nfce-buyer-threshold"
+                  info="Acima deste valor a nota pede o CPF do cliente. Confira o limite do seu estado."
+                >
+                  Exigir CPF a partir de (R$)
+                </FieldLabel>
                 <Input
                   autoComplete="off"
                   id="nfce-buyer-threshold"
@@ -70,12 +71,9 @@ export function NfceRetailSection({
                   defaultValue={threshold(settings.buyerIdThresholdCents)}
                   required
                 />
-                <p className="text-caption text-muted-foreground">
-                  Confira o limite do seu estado.
-                </p>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="nfce-scale-code">Código na etiqueta da balança</Label>
+                <FieldLabel htmlFor="nfce-scale-code">Código na etiqueta da balança</FieldLabel>
                 <Select name="scaleCodeLength" defaultValue={String(settings.scaleCodeLength)}>
                   <SelectTrigger id="nfce-scale-code">
                     <SelectValue />
@@ -88,7 +86,7 @@ export function NfceRetailSection({
                 </Select>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="nfce-scale-value">A etiqueta traz</Label>
+                <FieldLabel htmlFor="nfce-scale-value">A etiqueta traz</FieldLabel>
                 <Select name="scaleValue" defaultValue={settings.scaleValue}>
                   <SelectTrigger id="nfce-scale-value">
                     <SelectValue />
@@ -101,9 +99,12 @@ export function NfceRetailSection({
               </div>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="nfce-offline">
-                Emitir em contingência offline quando a SEFAZ não responder (exige o CSC)
-              </Label>
+              <FieldLabel
+                htmlFor="nfce-offline"
+                info="Quando a SEFAZ não responder, a nota sai em contingência offline e é enviada depois. Exige o CSC."
+              >
+                Emitir offline quando a SEFAZ não responder
+              </FieldLabel>
               <Switch
                 id="nfce-offline"
                 name="offlineContingency"
@@ -119,7 +120,7 @@ export function NfceRetailSection({
             </div>
           </fieldset>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsGroup>
   )
 }

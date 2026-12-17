@@ -11,7 +11,7 @@ import {
 } from '@/domain'
 import {
   Field,
-  FieldDescription,
+  FieldInfo,
   FieldLabel,
   FieldLegend,
   FieldSet,
@@ -44,11 +44,20 @@ export function UnitAgendaConfigFields({
 
   return (
     <FieldSet className="gap-4">
-      <FieldLegend>Configurações de agenda</FieldLegend>
-      <FieldDescription>Estas opções valem só para o modo por agendamento.</FieldDescription>
+      <FieldLegend className="flex items-center gap-1">
+        Configurações de agenda
+        <FieldInfo label="Sobre as configurações de agenda">
+          Estas opções valem só para o modo por agendamento.
+        </FieldInfo>
+      </FieldLegend>
 
       <Field>
-        <FieldLabel htmlFor={`${uid}-slotMinutes`}>Granularidade dos horários</FieldLabel>
+        <FieldLabel
+          htmlFor={`${uid}-slotMinutes`}
+          info="Intervalo entre os horários oferecidos ao cliente."
+        >
+          Granularidade dos horários
+        </FieldLabel>
         <Select name="slotMinutes" defaultValue={String(slotMinutes ?? DEFAULT_SLOT_MINUTES)}>
           <SelectTrigger id={`${uid}-slotMinutes`} className="w-full">
             <SelectValue />
@@ -61,18 +70,16 @@ export function UnitAgendaConfigFields({
             ))}
           </SelectContent>
         </Select>
-        <FieldDescription>Intervalo entre os horários oferecidos ao cliente.</FieldDescription>
       </Field>
 
       <Field orientation="horizontal" className="items-center justify-between">
         <div className="flex flex-col gap-1">
-          <FieldLabel htmlFor={`${uid}-allowRetroactiveAppointments`}>
+          <FieldLabel
+            htmlFor={`${uid}-allowRetroactiveAppointments`}
+            info="Permite que a equipe registre atendimentos em horários que já passaram. A comanda abre em seguida para registrar o pagamento."
+          >
             Lançar agendamentos retroativos
           </FieldLabel>
-          <FieldDescription>
-            Permite que a equipe registre atendimentos em horários que já passaram. A comanda abre
-            em seguida para registrar o pagamento.
-          </FieldDescription>
         </div>
         <Switch
           id={`${uid}-allowRetroactiveAppointments`}
@@ -83,8 +90,12 @@ export function UnitAgendaConfigFields({
 
       <Field orientation="horizontal" className="items-center justify-between">
         <div className="flex flex-col gap-1">
-          <FieldLabel htmlFor={`${uid}-cancellationEnabled`}>Cancelamento pelo cliente</FieldLabel>
-          <FieldDescription>Permite que o cliente cancele pela página pública.</FieldDescription>
+          <FieldLabel
+            htmlFor={`${uid}-cancellationEnabled`}
+            info="Permite que o cliente cancele pela página pública."
+          >
+            Cancelamento pelo cliente
+          </FieldLabel>
         </div>
         <Switch
           id={`${uid}-cancellationEnabled`}
@@ -96,7 +107,10 @@ export function UnitAgendaConfigFields({
 
       {cancellationEnabled ? (
         <Field>
-          <FieldLabel htmlFor={`${uid}-cancellationMinNotice`}>
+          <FieldLabel
+            htmlFor={`${uid}-cancellationMinNotice`}
+            info="O cliente só pode cancelar com pelo menos essa antecedência."
+          >
             Antecedência mínima (minutos)
           </FieldLabel>
           <Input
@@ -109,9 +123,6 @@ export function UnitAgendaConfigFields({
             step={5}
             defaultValue={policy.minNoticeMinutes}
           />
-          <FieldDescription>
-            O cliente só pode cancelar com pelo menos essa antecedência.
-          </FieldDescription>
         </Field>
       ) : null}
 

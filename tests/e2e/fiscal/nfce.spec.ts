@@ -11,6 +11,7 @@ import {
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
 import type { SeededOrg } from '../helpers/session'
+import { FiscalSettingsPage } from '../pages'
 
 const FISCAL_ORG = {
   unitCount: 1,
@@ -125,17 +126,17 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
       panel.getByText(`2 · série ${FAKE_SEFAZ_SERIES.numberOneAlreadyTaken} · homologação`),
     ).toBeVisible()
 
-    await authedPage.goto(`/units/${unitId}`)
-    const settings = authedPage.locator('[data-slot="card"]').filter({
-      has: authedPage.getByText('Nota fiscal (NFC-e)', { exact: true }),
-    })
+    const fiscal = new FiscalSettingsPage(authedPage)
+    await fiscal.goto()
+    const settings = fiscal.group('NFC-e (cupom fiscal)')
     await settings.getByLabel('Próximo número').fill('8')
     await settings.getByRole('button', { name: 'Salvar' }).click()
     await expect(authedPage.getByText('Configuração salva')).toBeVisible()
-    await settings.getByLabel('Do número').fill('3')
-    await settings.getByLabel('Até o número').fill('7')
-    await settings.getByLabel('Motivo').fill('Numeros pulados por falha no caixa')
-    await settings.getByRole('button', { name: 'Inutilizar' }).click()
+    const voiding = fiscal.group('Inutilizar numeração da NFC-e')
+    await voiding.getByLabel('Do número').fill('3')
+    await voiding.getByLabel('Até o número').fill('7')
+    await voiding.getByLabel('Motivo').fill('Numeros pulados por falha no caixa')
+    await voiding.getByRole('button', { name: 'Inutilizar' }).click()
     await expect(authedPage.getByText('Numeração inutilizada')).toBeVisible(SEFAZ_ROUNDTRIP)
   })
 

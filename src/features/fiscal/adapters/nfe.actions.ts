@@ -74,7 +74,6 @@ export async function saveNfeSettings(formData: FormData): Promise<NfeActionResu
     p_next_number: parsed.nextNumber,
   })
   if (error) return rpcFailure(error.message)
-  revalidatePath(`/units/${parsed.unitId}`)
   return { ok: true, message: 'Configuração da NF-e salva' }
 }
 
@@ -92,7 +91,6 @@ export async function setNfeContingency(formData: FormData): Promise<NfeActionRe
     p_reason: parsed.reason ?? '',
   })
   if (error) return rpcFailure(error.message)
-  revalidatePath(`/units/${parsed.unitId}`)
   return {
     ok: true,
     message: parsed.type ? 'Contingência SVC ativada' : 'Contingência desligada',
@@ -110,7 +108,6 @@ export async function voidNfeNumbers(formData: FormData): Promise<NfeActionResul
     orgId: r.ctx.membership.orgId,
     ...parsed,
   })
-  revalidatePath(`/units/${parsed.unitId}`)
   return outcome.ok ? { ok: true, message: 'Numeração da NF-e inutilizada' } : failure(outcome)
 }
 
@@ -198,7 +195,6 @@ export async function saveDifalRate(formData: FormData): Promise<NfeActionResult
           p_fcp_rate: parsed.fcpRate,
         })
   if (error) return rpcFailure(error.message)
-  revalidatePath('/fiscal')
   return {
     ok: true,
     message: parsed.internalRate === null ? 'Alíquota padrão restaurada' : 'Alíquota salva',

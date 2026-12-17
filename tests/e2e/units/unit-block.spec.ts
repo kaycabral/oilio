@@ -20,11 +20,8 @@ test.describe(
       },
     })
 
-    test('render — editor de horário aparece (sem seção de bloqueios)', async ({
-      org,
-      authedPage,
-    }) => {
-      await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
+    test('render — editor de horário aparece (sem seção de bloqueios)', async ({ authedPage }) => {
+      await new UnitsPage(authedPage).openEdit()
       await expect(
         authedPage.getByRole('group', { name: 'Como esta unidade atende?', exact: true }),
       ).toBeVisible()
@@ -32,16 +29,13 @@ test.describe(
       await expect(authedPage.getByRole('switch', { name: 'Segunda' })).toBeChecked()
     })
 
-    test('fechar a segunda → agenda mostra "Fechado" → reabrir → some', async ({
-      org,
-      authedPage,
-    }) => {
+    test('fechar a segunda → agenda mostra "Fechado" → reabrir → some', async ({ authedPage }) => {
       const agenda = new AgendaPage(authedPage)
 
       await agenda.goto(MONDAY)
       await expect(authedPage.getByText('Fechado', { exact: true })).toHaveCount(0)
 
-      await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
+      await new UnitsPage(authedPage).openEdit()
       const monday = authedPage.getByRole('switch', { name: 'Segunda' })
       await expect(monday).toBeChecked()
       await uncheckStable(monday)
@@ -50,7 +44,7 @@ test.describe(
       await agenda.goto(MONDAY)
       await expect(authedPage.getByText('Fechado', { exact: true }).first()).toBeVisible()
 
-      await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
+      await new UnitsPage(authedPage).openEdit()
       const mondayAgain = authedPage.getByRole('switch', { name: 'Segunda' })
       await expect(mondayAgain).not.toBeChecked()
       await checkStable(mondayAgain)
@@ -61,11 +55,8 @@ test.describe(
       await expect(authedPage.getByText('Fechado', { exact: true })).toHaveCount(0)
     })
 
-    test('intervalo partido (almoço) → agenda reflete a janela editada', async ({
-      org,
-      authedPage,
-    }) => {
-      await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
+    test('intervalo partido (almoço) → agenda reflete a janela editada', async ({ authedPage }) => {
+      await new UnitsPage(authedPage).openEdit()
 
       const closeInput = authedPage.locator('input[name="bh_monday_0_close"]')
       await expect(closeInput).toHaveValue('18:00')
@@ -74,7 +65,7 @@ test.describe(
 
       await new UnitsPage(authedPage).saveEdit()
 
-      await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
+      await new UnitsPage(authedPage).openEdit()
       await expect(authedPage.locator('input[name="bh_monday_0_close"]')).toHaveValue('12:00')
     })
   },

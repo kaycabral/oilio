@@ -58,11 +58,10 @@ test.describe('Feature 0008 — Definition of Done (onboarding just-in-time)', (
       authedPage,
       page,
     }) => {
-      await authedPage.goto(`/units/${org.unitIds[0]}`)
-
-      await expect(authedPage.getByText('Agendamento público desta unidade')).toBeVisible()
-      await expect(authedPage.getByText(/fica visível automaticamente/i)).toBeVisible()
-      const checklist = authedPage.locator('[data-slot="unit-agenda-readiness"]')
+      const units = new UnitsPage(authedPage)
+      await units.gotoActive()
+      await expect(units.bookingGroup().getByText('Fora do ar', { exact: true })).toBeVisible()
+      const checklist = units.bookingGroup()
       await expect(
         checklist.getByText('Endereço e horário de funcionamento preenchidos'),
       ).toBeVisible()
@@ -104,14 +103,15 @@ test.describe('Feature 0008 — Definition of Done (onboarding just-in-time)', (
 
       await stubPaulistaPostalCode(authedPage)
 
-      await new UnitsPage(authedPage).openEdit(unitId)
+      await new UnitsPage(authedPage).openEdit()
       await fillStable(authedPage.locator('input[name="postalCode"]'), '01310100')
       await authedPage.locator('input[name="number"]').fill('123')
       await checkStable(authedPage.getByRole('switch', { name: 'Segunda', exact: true }))
       await new UnitsPage(authedPage).saveEdit()
 
-      await authedPage.goto(`/units/${unitId}`)
-      await expect(authedPage.getByText(/no ar — clientes já podem agendar/i)).toBeVisible()
+      const units = new UnitsPage(authedPage)
+      await units.gotoActive()
+      await expect(units.bookingGroup().getByText('No ar', { exact: true })).toBeVisible()
 
       const booking = new PublicBookingPage(page, slug)
       const after = await page.goto(`/${slug}/unidade-1`)

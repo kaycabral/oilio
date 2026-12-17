@@ -64,7 +64,6 @@ export async function saveNfseSettings(formData: FormData): Promise<NfseActionRe
     p_default_ibs_cbs_classification: parsed.defaultIbsCbsClassification,
   })
   if (error) return { ok: false, error: nfseErrorMessage(error.message.split(/\s/)[0] ?? '') }
-  revalidatePath(`/units/${parsed.unitId}`)
   return { ok: true, message: 'Configuração da NFS-e salva' }
 }
 

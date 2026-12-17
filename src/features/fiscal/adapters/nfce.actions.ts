@@ -92,7 +92,6 @@ export async function saveNfceSettings(formData: FormData): Promise<NfceActionRe
     }
     return { ok: false, error: nfceErrorMessage(rpcCode(error.message)) }
   }
-  revalidatePath(`/units/${parsed.unitId}`)
   return { ok: true, message: 'Configuração salva' }
 }
 
@@ -118,7 +117,6 @@ export async function uploadNfceCertificate(formData: FormData): Promise<NfceAct
     password,
   })
   if (!outcome.ok) return { ok: false, error: nfceErrorMessage(outcome.error ?? '') }
-  revalidatePath(`/units/${unitId}`)
   const registry = registryMessage(outcome.registry)
   return { ok: true, message: registry ? `Certificado salvo. ${registry}` : 'Certificado salvo' }
 }
@@ -130,7 +128,6 @@ export async function checkNfceRegistry(formData: FormData): Promise<NfceActionR
   if (!unitId) return { ok: false, error: 'Unidade não informada' }
   const outcome = await invokeNfce({ action: 'registry', orgId: r.ctx.membership.orgId, unitId })
   if (!outcome.ok) return { ok: false, error: nfceErrorMessage(outcome.error ?? '') }
-  revalidatePath(`/units/${unitId}`)
   return { ok: true, message: registryMessage(outcome.registry) ?? 'Cadastro consultado' }
 }
 
@@ -178,7 +175,6 @@ export async function saveNfceRetailSettings(formData: FormData): Promise<NfceAc
     p_offline_contingency: parsed.offlineContingency,
   })
   if (error) return { ok: false, error: nfceErrorMessage(rpcCode(error.message)) }
-  revalidatePath(`/units/${parsed.unitId}`)
   return { ok: true, message: 'Configuração de varejo salva' }
 }
 
@@ -237,7 +233,6 @@ export async function voidNfceNumbers(formData: FormData): Promise<NfceActionRes
     orgId: r.ctx.membership.orgId,
     ...parsed,
   })
-  revalidatePath(`/units/${parsed.unitId}`)
   if (!outcome.ok) {
     return { ok: false, error: nfceErrorMessage(outcome.error ?? '', outcome.message) }
   }

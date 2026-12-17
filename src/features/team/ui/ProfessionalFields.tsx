@@ -17,6 +17,7 @@ import {
   Button,
   Field,
   FieldDescription,
+  FieldInfo,
   FieldLabel,
   FieldLegend,
   FieldSeparator,
@@ -57,7 +58,9 @@ export function ServicesField({
   }
   return (
     <Field>
-      <FieldLabel htmlFor={id}>Serviços</FieldLabel>
+      <FieldLabel htmlFor={id} info="Sem serviços, ele não aparece no agendamento online.">
+        Serviços
+      </FieldLabel>
       <MultiSelect
         id={id}
         options={services.map((s) => ({ value: s.id, label: s.name }))}
@@ -71,7 +74,6 @@ export function ServicesField({
           n === services.length ? `Todos os serviços (${n})` : `${n} de ${services.length} serviços`
         }
       />
-      <FieldDescription>Sem serviços, ele não aparece no agendamento online.</FieldDescription>
     </Field>
   )
 }
@@ -133,11 +135,13 @@ export function ServiceCommissionsField({
   if (chosen.length === 0) return null
   return (
     <FieldSet>
-      <FieldLegend variant="label">Comissão por serviço</FieldLegend>
-      <FieldDescription>
-        Em branco, vale a comissão do serviço. Preencha só onde este profissional ganha diferente,
-        como o líder. Vendas já fechadas não mudam.
-      </FieldDescription>
+      <FieldLegend variant="label" className="flex items-center gap-1">
+        Comissão por serviço
+        <FieldInfo label="Sobre a comissão por serviço">
+          Em branco, vale a comissão do serviço. Preencha só onde este profissional ganha diferente,
+          como o líder. Vendas já fechadas não mudam.
+        </FieldInfo>
+      </FieldLegend>
       {chosen.map((service) => (
         <ServiceCommissionRow
           key={service.id}
@@ -161,7 +165,13 @@ export function CommissionField({
   const id = useId()
   return (
     <FieldSet>
-      <FieldLegend variant="label">Comissão padrão</FieldLegend>
+      <FieldLegend variant="label" className="flex items-center gap-1">
+        Comissão padrão
+        <FieldInfo label="Sobre a comissão padrão">
+          Não entra no cálculo: o fechamento da venda usa a comissão por serviço ou a do próprio
+          serviço.
+        </FieldInfo>
+      </FieldLegend>
       <input type="hidden" name="commissionKind" value={kind} />
       <SegmentedControl
         value={kind}
@@ -188,10 +198,6 @@ export function CommissionField({
           />
         </Field>
       )}
-      <FieldDescription>
-        Não entra no cálculo: o fechamento da venda usa a comissão por serviço ou a do próprio
-        serviço.
-      </FieldDescription>
     </FieldSet>
   )
 }

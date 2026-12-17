@@ -28,26 +28,20 @@ export class UnitsPage {
     await this.page.getByRole('dialog').waitFor()
   }
 
-  async gotoById(unitId: string): Promise<void> {
-    await this.page.goto(`/units/${unitId}`)
-  }
-
-  editDialog(): Locator {
-    return this.page.getByRole('dialog', { name: 'Editar unidade' })
-  }
-
-  async openEdit(unitId: string): Promise<Locator> {
-    await this.gotoById(unitId)
-    await this.page.getByRole('button', { name: 'Editar', exact: true }).click()
-    const dialog = this.editDialog()
-    await dialog.waitFor()
-    return dialog
+  async openEdit(): Promise<Locator> {
+    await this.gotoActive()
+    return this.section()
   }
 
   async saveEdit(): Promise<void> {
-    const dialog = this.editDialog()
-    await dialog.getByRole('button', { name: 'Salvar', exact: true }).click()
-    await dialog.waitFor({ state: 'hidden', timeout: 10_000 })
+    await this.field(/^Nome\*?$/).press('Enter')
+    await expect(this.page.getByText('Unidade atualizada').first()).toBeVisible({ timeout: 10_000 })
+  }
+
+  bookingGroup(): Locator {
+    return this.section()
+      .locator('[data-slot="settings-group"]')
+      .filter({ has: this.page.getByRole('heading', { name: /^Agendamento online/ }) })
   }
 
   nameField(): Locator {

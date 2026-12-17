@@ -1,4 +1,5 @@
 export { AgendaPage } from './AgendaPage'
+export { FiscalSettingsPage } from './FiscalSettingsPage'
 export { MeAppointmentsPage } from './MeAppointmentsPage'
 export { MemberOperationsPage } from './MemberOperationsPage'
 export { PublicBookingPage, orgSlug } from './PublicBookingPage'

@@ -168,7 +168,7 @@ export function RoleEditorDialog({
               <SettingsItem
                 key={toggle.id}
                 label={toggle.label}
-                description={toggle.description}
+                info={toggle.description}
                 htmlFor={id}
               >
                 <Switch
