@@ -28,7 +28,8 @@ test.describe('Cargos e permissões', () => {
     await expect(roles.getByRole('listitem').filter({ hasText: roleName })).toBeVisible()
 
     const settings = authedPage.getByRole('dialog', { name: 'Configurações' })
-    await authedPage.goto('/agenda#settings/team')
+    await expect(authedPage).toHaveURL(/#settings\/team$/)
+    await authedPage.reload()
     await expect(settings.getByRole('tab', { name: 'Membros' })).toHaveAttribute(
       'aria-selected',
       'true',
