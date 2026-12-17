@@ -1,9 +1,9 @@
-import { FiscalDocument, NfceSettings } from '@/domain/types/fiscal'
+import { FiscalDocument, NfceRegistryCheck, NfceSettings } from '@/domain/types/fiscal'
 import type { Tables } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
 
 export const NFCE_SETTINGS_COLUMNS =
-  'unit_id, enabled, environment, state_registration, city_ibge_code, series, next_number, csc_id, certificate_cnpj, certificate_not_after, default_cfop, default_csosn, default_pis_cofins_cst, default_icms_cst, default_icms_rate, default_pis_rate, default_cofins_rate, default_ibs_cbs_cst, default_ibs_cbs_classification, simples_ibs_cbs, buyer_id_threshold_cents, scale_code_length, scale_value, offline_contingency' as const
+  'unit_id, enabled, environment, state_registration, city_ibge_code, series, next_number, csc_id, certificate_cnpj, certificate_not_after, default_cfop, default_csosn, default_pis_cofins_cst, default_icms_cst, default_icms_rate, default_pis_rate, default_cofins_rate, default_ibs_cbs_cst, default_ibs_cbs_classification, simples_ibs_cbs, buyer_id_threshold_cents, scale_code_length, scale_value, offline_contingency, registry_check' as const
 
 type NfceSettingsRow = Pick<
   Tables<'unit_nfce_settings'>,
@@ -31,6 +31,7 @@ type NfceSettingsRow = Pick<
   | 'scale_code_length'
   | 'scale_value'
   | 'offline_contingency'
+  | 'registry_check'
 >
 
 export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
@@ -59,6 +60,7 @@ export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
     scaleCodeLength: row.scale_code_length,
     scaleValue: row.scale_value,
     offlineContingency: row.offline_contingency,
+    registryCheck: NfceRegistryCheck.nullable().catch(null).parse(row.registry_check),
   })
 }
 

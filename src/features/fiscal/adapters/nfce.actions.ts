@@ -1,5 +1,6 @@
 'use server'
 
+import { registryMessage } from '@/features/fiscal/core/fiscal-setup'
 import {
   CANCEL_REASON_MAX,
   CANCEL_REASON_MIN,
@@ -25,6 +26,7 @@ type FunctionOutcome = {
   protocol?: string
   contingency?: boolean
   skippedNumbers?: number[]
+  registry?: string
 }
 
 const MAX_CERTIFICATE_BYTES = 50_000
@@ -117,7 +119,19 @@ export async function uploadNfceCertificate(formData: FormData): Promise<NfceAct
   })
   if (!outcome.ok) return { ok: false, error: nfceErrorMessage(outcome.error ?? '') }
   revalidatePath(`/units/${unitId}`)
-  return { ok: true, message: 'Certificado salvo' }
+  const registry = registryMessage(outcome.registry)
+  return { ok: true, message: registry ? `Certificado salvo. ${registry}` : 'Certificado salvo' }
+}
+
+export async function checkNfceRegistry(formData: FormData): Promise<NfceActionResult> {
+  const r = await requireCan('canManageOperators')
+  if (!r.ok) return r
+  const unitId = formString(formData, 'unitId').trim()
+  if (!unitId) return { ok: false, error: 'Unidade não informada' }
+  const outcome = await invokeNfce({ action: 'registry', orgId: r.ctx.membership.orgId, unitId })
+  if (!outcome.ok) return { ok: false, error: nfceErrorMessage(outcome.error ?? '') }
+  revalidatePath(`/units/${unitId}`)
+  return { ok: true, message: registryMessage(outcome.registry) ?? 'Cadastro consultado' }
 }
 
 export async function issueNfce(formData: FormData): Promise<NfceActionResult> {

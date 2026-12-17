@@ -21,6 +21,7 @@ export {
   NfceCsosn,
   NfceEnvironment,
   NfceIcmsCst,
+  NfceRegistryCheck,
   NfceSettings,
   NfseDocument,
   NfseDocumentStatus,
