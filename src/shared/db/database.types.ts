@@ -1393,6 +1393,9 @@ isOneToOne: false
 "assign_member_role":
 { Args: { "p_membership_id": string,"p_org_id": string,"p_role_id": string }; Returns: string
                            },
+"cancel_own_appointment":
+{ Args: { "p_appointment_id": string,"p_cancelled_by"?: string,"p_org_id": string }; Returns: boolean
+                           },
 "cancel_own_subscription":
 { Args: { "p_org_id": string,"p_subscription_id": string }; Returns: boolean
                            },
@@ -1615,6 +1618,9 @@ isOneToOne: false
                            },
 "reset_org_difal_rate":
 { Args: { "p_org_id": string,"p_state": string }; Returns: undefined
+                           },
+"reschedule_own_appointment":
+{ Args: { "p_appointment_id": string,"p_org_id": string,"p_start_at": string }; Returns: boolean
                            },
 "restore_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: undefined

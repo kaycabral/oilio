@@ -54,7 +54,7 @@ SELECT ok(position('''scheduled''' IN (SELECT prosrc FROM pg_proc WHERE proname 
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user('client-s');
-UPDATE public.appointments SET status = 'cancelled' WHERE id = 'appt-in';
+SELECT public.cancel_own_appointment('org-s', 'appt-in');
 RESET ROLE;
 SELECT is((SELECT status FROM public.appointments WHERE id = 'appt-in'), 'in_service',
   'a customer cannot cancel an appointment already in service');
@@ -62,7 +62,7 @@ SELECT is((SELECT status FROM public.appointments WHERE id = 'appt-in'), 'in_ser
 UPDATE public.appointments SET status = 'scheduled' WHERE id = 'appt-in';
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user('client-s');
-UPDATE public.appointments SET status = 'cancelled' WHERE id = 'appt-in';
+SELECT public.cancel_own_appointment('org-s', 'appt-in');
 RESET ROLE;
 SELECT is((SELECT status FROM public.appointments WHERE id = 'appt-in'), 'cancelled',
   'a customer still cancels a scheduled appointment');
