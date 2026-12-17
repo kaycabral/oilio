@@ -28,6 +28,7 @@ import {
 } from '@/shared/fixtures/seed-domain-builders'
 import { ensureAuthIdentity } from './auth'
 import { seedDb } from './db'
+import { seedFiscalSecrets } from './fiscal-secrets'
 import {
   seedCatalogItem,
   seedCustomer,
@@ -354,4 +355,14 @@ export async function seedCbrl(): Promise<void> {
     }
     await seedFixedCost(fixedCost, OWNER.uid)
   }
+
+  // NFS-e pilot: the A1 certificate comes from .env.local (SEED_CBRL_PFX_*);
+  // the NFS-e settings themselves are filled on the unit screen.
+  await seedFiscalSecrets({
+    label: 'cbrl',
+    orgId: ORG_ID,
+    unitId: UNIT_MATRIZ,
+    envPrefix: 'SEED_CBRL',
+    ownerEmail: OWNER.email,
+  })
 }

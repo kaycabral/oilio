@@ -16,7 +16,8 @@ export interface FiscalSecretsInput {
   orgId: string
   unitId: string
   envPrefix: string
-  settings: {
+  ownerEmail?: string
+  settings?: {
     stateRegistration: string
     cityIbgeCode: string
     series: number
@@ -42,7 +43,7 @@ export async function seedFiscalSecrets(input: FiscalSecretsInput): Promise<void
     auth: { autoRefreshToken: false, persistSession: false },
   })
   const signIn = await db.auth.signInWithPassword({
-    email: DEV_USER.email,
+    email: input.ownerEmail ?? DEV_USER.email,
     password: DEV_USER.password,
   })
   if (signIn.error) throw signIn.error
@@ -64,7 +65,7 @@ export async function seedFiscalSecrets(input: FiscalSecretsInput): Promise<void
     )
   }
 
-  if (csc) {
+  if (csc && input.settings) {
     const { error } = await db.rpc('save_unit_nfce_settings', {
       p_org_id: input.orgId,
       p_unit_id: input.unitId,
