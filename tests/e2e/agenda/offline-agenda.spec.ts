@@ -59,7 +59,7 @@ test.describe('agenda without internet', () => {
     await expect(page.getByRole('button', { name: 'Novo agendamento' })).toHaveCount(0)
 
     await page.context().setOffline(false)
-    await page.goto('/agenda')
+    await expect(page.getByRole('button', { name: 'Novo agendamento' }).first()).toBeVisible()
     await page.getByRole('button', { name: 'Conta' }).click()
     await page.getByRole('menuitem', { name: 'Sair' }).click()
     await page.waitForURL(/\/login/)
