@@ -23,7 +23,6 @@ import { CatalogCreateMenu } from '@/features/catalog/ui/CatalogCreateMenu'
 import { CatalogItemDialog } from '@/features/catalog/ui/CatalogItemDialog'
 import { CategoryDialog } from '@/features/catalog/ui/CategoryDialog'
 import { CategoryManager } from '@/features/catalog/ui/CategoryManager'
-import { ListWithTabs } from '@/features/catalog/ui/ListWithTabs'
 import { catalogPriceLabel } from '@/shared/catalog-price'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useClientPagination } from '@/shared/list/use-client-pagination'
@@ -101,10 +100,6 @@ function catalogFilters({
       ],
     },
   ]
-}
-
-function isEmptyCatalog(count: number, isFiltered: boolean): boolean {
-  return count === 0 && !isFiltered
 }
 
 function CatalogSearch({
@@ -270,7 +265,6 @@ export function CatalogList({
     resetKey: `${searchQuery}|${kindFilter}|${categoryFilter}|${statusFilter}`,
   })
 
-  const emptyCatalog = isEmptyCatalog(items.length, isFiltered)
   const newItem = createForm ? guardCreate(openCreateDialog) : undefined
   const newCategory = canManage ? guardCategory(openCategoryDialog) : undefined
 
@@ -363,80 +357,79 @@ export function CatalogList({
           onNewCategory={newCategory}
         />
       ) : (
-        <ListWithTabs header={header} keepHeader={emptyCatalog}>
-          <List
-            items={pageItems}
-            getKey={(it) => it.id}
-            isFiltered={isFiltered}
-            header={emptyCatalog ? undefined : header}
-            pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
-            empty={{
-              icon: <PackageOpen />,
-              title: 'Nenhum item no catálogo',
-              description:
-                'Cadastre serviços e produtos em um único lugar. Use o filtro para alternar entre os tipos.',
-              ...(createForm
-                ? { action: { label: 'Novo item', onClick: newItem ?? openCreateDialog } }
-                : {}),
-              ...(canManage
-                ? {
-                    suggestionsLabel: 'Outras formas de começar',
-                    suggestions: [
-                      {
-                        icon: <ScanBarcode />,
-                        title: 'Escanear produtos',
-                        description:
-                          'Com um leitor de código de barras: cada leitura cadastra o produto e soma ao estoque.',
-                        onSelect: () => router.push(toRoute('/catalog/scan')),
-                      },
-                    ],
-                  }
-                : {}),
-            }}
-            filteredEmpty={{
-              title: 'Nenhum item corresponde a esses filtros.',
-              action: {
-                label: 'Limpar filtros',
-                onClick: () => setParams({ q: null, kind: null, categoryId: null, status: null }),
-              },
-            }}
-            renderItem={(it) => {
-              const isService = isCatalogService(it)
-              const categoryLabel = it.categoryId
-                ? (categoryLabelById.get(it.categoryId) ?? 'Sem categoria')
-                : '—'
-              const detail = isCatalogService(it)
-                ? `${it.durationMinutes} min`
-                : stockDetail(stockAt(it, activeUnitId), measureUnitOf(it))
+        <List
+          items={pageItems}
+          getKey={(it) => it.id}
+          isFiltered={isFiltered}
+          header={header}
+          keepHeaderWhenEmpty
+          pagination={{ page, pageCount, onPageChange, labels: PAGINATION_LABELS_PTBR }}
+          empty={{
+            icon: <PackageOpen />,
+            title: 'Nenhum item no catálogo',
+            description:
+              'Cadastre serviços e produtos em um único lugar. Use o filtro para alternar entre os tipos.',
+            ...(createForm
+              ? { action: { label: 'Novo item', onClick: newItem ?? openCreateDialog } }
+              : {}),
+            ...(canManage
+              ? {
+                  suggestionsLabel: 'Outras formas de começar',
+                  suggestions: [
+                    {
+                      icon: <ScanBarcode />,
+                      title: 'Escanear produtos',
+                      description:
+                        'Com um leitor de código de barras: cada leitura cadastra o produto e soma ao estoque.',
+                      onSelect: () => router.push(toRoute('/catalog/scan')),
+                    },
+                  ],
+                }
+              : {}),
+          }}
+          filteredEmpty={{
+            title: 'Nenhum item corresponde a esses filtros.',
+            action: {
+              label: 'Limpar filtros',
+              onClick: () => setParams({ q: null, kind: null, categoryId: null, status: null }),
+            },
+          }}
+          renderItem={(it) => {
+            const isService = isCatalogService(it)
+            const categoryLabel = it.categoryId
+              ? (categoryLabelById.get(it.categoryId) ?? 'Sem categoria')
+              : '—'
+            const detail = isCatalogService(it)
+              ? `${it.durationMinutes} min`
+              : stockDetail(stockAt(it, activeUnitId), measureUnitOf(it))
 
-              const actions: RowAction[] = []
-              if (canManage)
-                actions.push({ kind: 'button', label: 'Editar', onClick: () => setEditing(it) })
-              if (canDelete) {
-                actions.push({
-                  kind: 'delete',
-                  action: () => deleteCatalogItem(it.id),
-                  title: `Excluir "${it.name}"?`,
-                  description: catalogItemDeleteDescription(it.canDelete),
-                })
-              }
+            const actions: RowAction[] = []
+            if (canManage)
+              actions.push({ kind: 'button', label: 'Editar', onClick: () => setEditing(it) })
+            if (canDelete) {
+              actions.push({
+                kind: 'delete',
+                action: () => deleteCatalogItem(it.id),
+                title: `Excluir "${it.name}"?`,
+                description: catalogItemDeleteDescription(it.canDelete),
+              })
+            }
 
-              return {
-                icon: isService ? <Handshake /> : <Package />,
-                title: it.name,
-                badge: it.active ? undefined : <Badge variant="secondary">Inativo</Badge>,
-                description: categoryLabel === '—' ? detail : `${categoryLabel} · ${detail}`,
-                trailing:
-                  !isService && it.priceCents === 0 ? (
-                    <Badge variant="outline">Sem preço</Badge>
-                  ) : (
-                    catalogPriceLabel(it.priceCents, hasStartingPrice(it))
-                  ),
-                actions: <RowActions actions={actions} label={`Ações de ${it.name}`} />,
-              }
-            }}
-          />
-        </ListWithTabs>
+            return {
+              icon: isService ? <Handshake /> : <Package />,
+              title: it.name,
+              badge: it.active ? undefined : <Badge variant="secondary">Inativo</Badge>,
+              description: categoryLabel === '—' ? detail : `${categoryLabel} · ${detail}`,
+              trailing:
+                !isService && it.priceCents === 0 ? (
+                  <Badge variant="outline">Sem preço</Badge>
+                ) : (
+                  catalogPriceLabel(it.priceCents, hasStartingPrice(it))
+                ),
+              actions: <RowActions actions={actions} label={`Ações de ${it.name}`} />,
+            }
+          }}
+        />
       )}
     </>
   )
