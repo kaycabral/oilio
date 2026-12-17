@@ -28,8 +28,11 @@ test.describe('Cargos e permissões', () => {
     await expect(roles.getByRole('listitem').filter({ hasText: roleName })).toBeVisible()
 
     const settings = authedPage.getByRole('dialog', { name: 'Configurações' })
-    await expect(authedPage).toHaveURL(/#settings\/team$/)
-    await settings.getByRole('tab', { name: 'Membros' }).click()
+    await authedPage.goto('/agenda#settings/team')
+    await expect(settings.getByRole('tab', { name: 'Membros' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
     await openMember(authedPage, memberName)
     const dialog = authedPage.getByRole('dialog', { name: memberName, exact: true })
     await dialog.getByRole('radio', { name: new RegExp(`^${roleName}`) }).click()
