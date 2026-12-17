@@ -1,6 +1,5 @@
 import {
   nfeErrorMessage,
-  parseFiscalRecipientForm,
   parseNfeCancelForm,
   parseNfeContingencyForm,
   parseNfeCorrectionForm,
@@ -67,69 +66,11 @@ describe('parseNfeContingencyForm', () => {
   })
 })
 
-describe('parseFiscalRecipientForm', () => {
-  const valid = {
-    taxId: '11.444.777/0001-61',
-    name: 'Cliente Ltda',
-    ieIndicator: '1',
-    stateRegistration: '110.042.490.114',
-    email: 'compras@cliente.com',
-    street: 'Rua B',
-    number: '',
-    district: 'Centro',
-    cityIbgeCode: '3550308',
-    cityName: 'São Paulo',
-    state: 'sp',
-    postalCode: '01001-000',
-  }
-
-  it('reads a company recipient', () => {
-    expect(parseFiscalRecipientForm(form(valid))).toEqual({
-      id: null,
-      taxId: '11444777000161',
-      name: 'Cliente Ltda',
-      stateRegistration: '110042490114',
-      ieIndicator: 1,
-      email: 'compras@cliente.com',
-      street: 'Rua B',
-      number: 'S/N',
-      complement: null,
-      district: 'Centro',
-      cityIbgeCode: '3550308',
-      cityName: 'São Paulo',
-      state: 'SP',
-      postalCode: '01001000',
-    })
-  })
-
-  it('drops the state registration of a non-contributor', () => {
-    const parsed = parseFiscalRecipientForm(
-      form({ ...valid, taxId: '529.982.247-25', ieIndicator: '9' }),
-    )
-    expect(typeof parsed === 'object' && parsed.stateRegistration).toBeNull()
-  })
-
-  it.each([
-    ['taxId', '11444777000100', 'CPF ou CNPJ inválido'],
-    ['name', 'A', 'Informe o nome ou a razão social'],
-    ['ieIndicator', '3', 'Indicador de IE inválido'],
-    ['street', '', 'Informe rua e bairro'],
-    ['cityIbgeCode', '355030', 'O código IBGE do município tem 7 dígitos'],
-    ['cityName', '', 'Informe o município'],
-    ['state', 'S', 'UF inválida'],
-    ['postalCode', '0100', 'O CEP tem 8 dígitos'],
-    ['stateRegistration', '123456789', 'Inscrição Estadual inválida para a UF do destinatário'],
-    ['email', 'sem-arroba', 'E-mail inválido'],
-  ])('refuses an invalid %s', (name, value, message) => {
-    expect(parseFiscalRecipientForm(form({ ...valid, [name]: value }))).toBe(message)
-  })
-})
-
 describe('parseNfeIssueForm', () => {
-  it('reads the recipient and no DIFAL', () => {
-    expect(parseNfeIssueForm(form({ orderId: 'o', recipientId: 'r' }))).toEqual({
+  it('reads the customer and no DIFAL', () => {
+    expect(parseNfeIssueForm(form({ orderId: 'o', customerId: 'c' }))).toEqual({
       orderId: 'o',
-      recipientId: 'r',
+      customerId: 'c',
       difal: null,
     })
   })
@@ -137,15 +78,15 @@ describe('parseNfeIssueForm', () => {
   it('reads the DIFAL rates', () => {
     expect(
       parseNfeIssueForm(
-        form({ orderId: 'o', recipientId: 'r', difalInternalRate: '18', difalFcpRate: '2' }),
+        form({ orderId: 'o', customerId: 'c', difalInternalRate: '18', difalFcpRate: '2' }),
       ),
-    ).toEqual({ orderId: 'o', recipientId: 'r', difal: { internalRate: 18, fcpRate: 2 } })
+    ).toEqual({ orderId: 'o', customerId: 'c', difal: { internalRate: 18, fcpRate: 2 } })
   })
 
   it.each([
-    [{ recipientId: 'r' }, 'Comanda não informada'],
-    [{ orderId: 'o' }, 'Escolha o destinatário'],
-    [{ orderId: 'o', recipientId: 'r', difalInternalRate: '120' }, 'Alíquotas vão de 0 a 100%'],
+    [{ customerId: 'c' }, 'Comanda não informada'],
+    [{ orderId: 'o' }, 'Escolha o cliente da nota'],
+    [{ orderId: 'o', customerId: 'c', difalInternalRate: '120' }, 'Alíquotas vão de 0 a 100%'],
   ])('refuses %o', (values, message) => {
     expect(parseNfeIssueForm(form(values))).toBe(message)
   })

@@ -1,11 +1,4 @@
-import {
-  IE_INDICATORS,
-  isValidStateRegistration,
-  NFE_CONTINGENCIES,
-  type IeIndicator,
-  type NfeContingency,
-} from '@/domain'
-import { isValidCnpj, isValidCpf } from '@cbrl/br/tax-id'
+import { NFE_CONTINGENCIES, type NfeContingency } from '@/domain'
 
 export type NfeSettingsInput = {
   unitId: string
@@ -20,26 +13,9 @@ export type NfeContingencyInput = {
   reason: string | null
 }
 
-export type FiscalRecipientInput = {
-  id: string | null
-  taxId: string
-  name: string
-  stateRegistration: string | null
-  ieIndicator: IeIndicator
-  email: string | null
-  street: string
-  number: string
-  complement: string | null
-  district: string
-  cityIbgeCode: string
-  cityName: string
-  state: string
-  postalCode: string
-}
-
 export type NfeIssueInput = {
   orderId: string
-  recipientId: string
+  customerId: string
   difal: { internalRate: number; fcpRate?: number } | null
 }
 
@@ -55,20 +31,8 @@ function field(formData: FormData, name: string): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function digits(formData: FormData, name: string): string {
-  return field(formData, name).replace(/\D/g, '')
-}
-
 function isContingency(value: string): value is NfeContingency {
   return (NFE_CONTINGENCIES as readonly string[]).includes(value)
-}
-
-function ieIndicatorOf(value: string): IeIndicator | null {
-  return IE_INDICATORS.find((indicator) => String(indicator) === value) ?? null
-}
-
-function isTaxId(value: string): boolean {
-  return value.length === 11 ? isValidCpf(value) : value.length === 14 && isValidCnpj(value)
 }
 
 function between(value: string, min: number, max: number): boolean {
@@ -100,64 +64,6 @@ export function parseNfeContingencyForm(formData: FormData): NfeContingencyInput
   return { unitId, type, reason }
 }
 
-type RecipientAddress = Pick<
-  FiscalRecipientInput,
-  | 'street'
-  | 'number'
-  | 'complement'
-  | 'district'
-  | 'cityIbgeCode'
-  | 'cityName'
-  | 'state'
-  | 'postalCode'
->
-
-function parseAddress(formData: FormData): RecipientAddress | string {
-  const street = field(formData, 'street')
-  const number = field(formData, 'number') || 'S/N'
-  const district = field(formData, 'district')
-  if (!between(street, 1, 60) || !between(district, 1, 60)) return 'Informe rua e bairro'
-  const cityIbgeCode = digits(formData, 'cityIbgeCode')
-  if (cityIbgeCode.length !== 7) return 'O código IBGE do município tem 7 dígitos'
-  const cityName = field(formData, 'cityName')
-  if (!between(cityName, 2, 60)) return 'Informe o município'
-  const state = field(formData, 'state').toUpperCase()
-  if (!/^[A-Z]{2}$/.test(state)) return 'UF inválida'
-  const postalCode = digits(formData, 'postalCode')
-  if (postalCode.length !== 8) return 'O CEP tem 8 dígitos'
-  const complement = field(formData, 'complement') || null
-  return { street, number, complement, district, cityIbgeCode, cityName, state, postalCode }
-}
-
-export function parseFiscalRecipientForm(formData: FormData): FiscalRecipientInput | string {
-  const taxId = digits(formData, 'taxId')
-  if (!isTaxId(taxId)) return 'CPF ou CNPJ inválido'
-  const name = field(formData, 'name')
-  if (!between(name, 2, 60)) return 'Informe o nome ou a razão social'
-  const ieIndicator = ieIndicatorOf(field(formData, 'ieIndicator'))
-  if (ieIndicator === null) return 'Indicador de IE inválido'
-  const address = parseAddress(formData)
-  if (typeof address === 'string') return address
-  const stateRegistration = ieIndicator === 1 ? digits(formData, 'stateRegistration') : null
-  if (
-    stateRegistration !== null &&
-    !isValidStateRegistration(stateRegistration, address.cityIbgeCode)
-  ) {
-    return 'Inscrição Estadual inválida para a UF do destinatário'
-  }
-  const email = field(formData, 'email') || null
-  if (email !== null && (email.length > 60 || !email.includes('@'))) return 'E-mail inválido'
-  return {
-    id: field(formData, 'id') || null,
-    taxId,
-    name,
-    stateRegistration,
-    ieIndicator,
-    email,
-    ...address,
-  }
-}
-
 function rate(formData: FormData, name: string): number | null | undefined {
   const raw = field(formData, name).replace(',', '.')
   if (raw === '') return undefined
@@ -168,14 +74,14 @@ function rate(formData: FormData, name: string): number | null | undefined {
 export function parseNfeIssueForm(formData: FormData): NfeIssueInput | string {
   const orderId = field(formData, 'orderId')
   if (!orderId) return 'Comanda não informada'
-  const recipientId = field(formData, 'recipientId')
-  if (!recipientId) return 'Escolha o destinatário'
+  const customerId = field(formData, 'customerId')
+  if (!customerId) return 'Escolha o cliente da nota'
   const internalRate = rate(formData, 'difalInternalRate')
   const fcpRate = rate(formData, 'difalFcpRate')
   if (internalRate === null || fcpRate === null) return 'Alíquotas vão de 0 a 100%'
   return {
     orderId,
-    recipientId,
+    customerId,
     difal: internalRate === undefined ? null : { internalRate, fcpRate },
   }
 }
@@ -214,7 +120,8 @@ const MESSAGES: Record<string, string> = {
   plan_required: 'A emissão de nota fiscal faz parte dos planos Pro e Max.',
   unit_not_company: 'Formalize a unidade com o CNPJ antes de emitir notas.',
   unit_without_cnpj: 'A unidade não tem CNPJ.',
-  recipient_not_found: 'Destinatário não encontrado.',
+  recipient_not_found: 'Cliente não encontrado.',
+  recipient_incomplete: 'Faltam dados do cliente para a NF-e. Complete o cadastro dele.',
   no_products: 'A NF-e lista produtos; esta comanda não tem nenhum.',
   product_without_ncm: 'Há produto sem NCM. Complete o cadastro do produto.',
   already_issued: 'Esta comanda já tem NF-e emitida.',

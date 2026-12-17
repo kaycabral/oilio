@@ -21,24 +21,6 @@ export const IE_INDICATORS = [1, 2, 9] as const
 export const IeIndicator = z.union([z.literal(1), z.literal(2), z.literal(9)])
 export type IeIndicator = z.infer<typeof IeIndicator>
 
-export const FiscalRecipient = z.object({
-  id: z.string(),
-  taxId: z.string(),
-  name: z.string(),
-  stateRegistration: z.string().nullable(),
-  ieIndicator: IeIndicator,
-  email: z.string().nullable(),
-  street: z.string(),
-  number: z.string(),
-  complement: z.string().nullable(),
-  district: z.string(),
-  cityIbgeCode: z.string(),
-  cityName: z.string(),
-  state: z.string(),
-  postalCode: z.string(),
-})
-export type FiscalRecipient = z.infer<typeof FiscalRecipient>
-
 export const NFE_DOCUMENT_STATUSES = [
   'pending',
   'authorized',

@@ -2,6 +2,7 @@
 
 import { Address, isUnitPubliclyLive, parseBirthDate, TaxIdentity } from '@/domain'
 import {
+  customerProfileFrom,
   parseCustomerProfile,
   type CustomerProfile,
   type CustomerProfileInput,
@@ -47,14 +48,23 @@ export type CustomerFormInput = {
 export type RegisterWalkInCustomerResult =
   { ok: true; customerId: string } | { ok: false; error: string }
 
-type ParsedCustomerForm = { name: string; mobile: string; birthDate: string | null }
+type ParsedCustomerForm = { name: string; mobile: string | null; birthDate: string | null }
 
-function parseCustomerForm(input: CustomerFormInput): ParsedCustomerForm | { error: string } {
+function parseCustomerForm(
+  input: CustomerFormInput,
+  mobileOptional = false,
+): ParsedCustomerForm | { error: string } {
   const name = input.name.trim().replace(/\s+/g, ' ')
   if (name.length < 2) return { error: 'Informe o nome do cliente' }
   if (name.length > 120) return { error: 'Nome muito longo' }
-  const mobile = normalizeBrazilMobile(input.mobile)
-  if (!mobile) return { error: 'Informe um WhatsApp com DDD e 9 dígitos (ex.: 11 91234-5678)' }
+  const mobile =
+    mobileOptional && input.mobile.trim() === '' ? null : normalizeBrazilMobile(input.mobile)
+  if (!mobile && !mobileOptional) {
+    return { error: 'Informe um WhatsApp com DDD e 9 dígitos (ex.: 11 91234-5678)' }
+  }
+  if (mobile === null && input.mobile.trim() !== '') {
+    return { error: 'Informe um WhatsApp com DDD e 9 dígitos (ex.: 11 91234-5678)' }
+  }
   const birth = parseBirthDate(input.birthDate)
   if (!birth.ok) return { error: birth.error }
   return { name, mobile, birthDate: birth.value }
@@ -88,7 +98,7 @@ export async function registerWalkInCustomer(
   const result = await upsertCustomerWithUser({
     orgId: r.ctx.membership.orgId,
     name: parsed.name,
-    mobileRaw: parsed.mobile,
+    mobileRaw: parsed.mobile ?? '',
     email: null,
     birthDate: parsed.birthDate,
   })
@@ -111,7 +121,7 @@ export async function updateCustomer(
   if (!r.ok) return r
   if (!customerId) return { ok: false, error: 'Cliente inválido' }
 
-  const parsed = parseCustomerForm(input)
+  const parsed = parseCustomerForm(input, true)
   if ('error' in parsed) return { ok: false, error: parsed.error }
 
   const db = await sessionDb()
@@ -119,7 +129,7 @@ export async function updateCustomer(
     p_org_id: r.ctx.membership.orgId,
     p_customer_id: customerId,
     p_name: parsed.name,
-    p_mobile: parsed.mobile,
+    p_mobile: parsed.mobile ?? '',
     p_birth_date: parsed.birthDate ?? undefined,
   })
   if (error) {
@@ -172,7 +182,7 @@ export async function issueCustomerInvite(input: {
     p_org_id: orgId,
     p_unit_id: unit.id,
     p_name: parsed.name ?? undefined,
-    p_mobile: parsed.mobile,
+    p_mobile: parsed.mobile ?? '',
     p_token_hash: hash,
     p_birth_date: parsed.birthDate ?? undefined,
   })
@@ -282,12 +292,15 @@ export async function updateCustomerProfile(
     p_email: parsed.profile.email ?? '',
     p_tax_id: parsed.profile.taxId ?? '',
     p_address: toJsonOrNull(parsed.profile.address),
+    p_legal_name: parsed.profile.legalName ?? '',
+    p_ie_indicator: parsed.profile.ieIndicator,
+    p_state_registration: parsed.profile.stateRegistration ?? '',
   })
   if (error) {
     if (isUniqueViolation(error, CUSTOMERS_ORG_TAX_ID_UNIQUE)) {
       return {
         ok: false,
-        error: 'Esse CPF já está cadastrado em outro cliente deste estabelecimento.',
+        error: 'Esse CPF/CNPJ já está cadastrado em outro cliente deste estabelecimento.',
       }
     }
     if (isInsufficientPrivilege(error)) {
@@ -319,10 +332,10 @@ export async function getCustomerProfile(
   const address = Address.safeParse(data?.address ?? null)
   return {
     ok: true,
-    profile: {
+    profile: customerProfileFrom({
       email: data?.email ?? null,
-      taxId: tax.success && tax.data.kind === 'individual' ? tax.data.taxId : null,
+      taxIdentity: tax.success ? tax.data : null,
       address: address.success ? address.data : null,
-    },
+    }),
   }
 }

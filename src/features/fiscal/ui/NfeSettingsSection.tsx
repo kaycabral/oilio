@@ -65,7 +65,8 @@ export function NfeSettingsSection({
       <CardContent className="flex flex-col gap-6">
         <p className="text-ui text-muted-foreground">
           Para vender a empresas ou para fora do estado. Usa o certificado, a Inscrição Estadual e
-          os padrões de tributação da NFC-e. Destinatários e alíquotas do DIFAL ficam em{' '}
+          os padrões de tributação da NFC-e. A nota vai para um cliente: os dados fiscais dele (CPF
+          ou CNPJ, endereço) ficam no cadastro de Clientes. As alíquotas do DIFAL ficam em{' '}
           <Link href="/fiscal" className="underline">
             Cadastros fiscais
           </Link>

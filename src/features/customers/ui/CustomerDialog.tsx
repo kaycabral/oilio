@@ -1,8 +1,7 @@
 'use client'
 
-import { AddressFields } from '@/components/address-fields'
 import { PhoneInput } from '@/components/PhoneInput'
-import { EMPTY_ADDRESS, isUnitPubliclyLive, type Customer } from '@/domain'
+import { isUnitPubliclyLive, type Customer } from '@/domain'
 import {
   issueCustomerInvite,
   registerWalkInCustomer,
@@ -10,7 +9,13 @@ import {
   updateCustomerProfile,
 } from '@/features/customers/adapters/customers.actions'
 import { birthDateToIso, isoToBirthDate, maskBirthDate } from '@/features/customers/core/birth-date'
-import { formatCustomerCpf, type CustomerProfile } from '@/features/customers/core/customer-profile'
+import {
+  EMPTY_CUSTOMER_PROFILE,
+  hasProfileInput,
+  readCustomerProfileForm,
+  type CustomerProfile,
+} from '@/features/customers/core/customer-profile'
+import { CustomerFiscalFields } from '@/features/customers/ui/CustomerFiscalFields'
 import { buildClientInviteWhatsapp } from '@/shared/invite/client-invite'
 import { useOrg } from '@/shared/org/org-context'
 import { resolveBaseUrlClient } from '@/shared/site-url-client'
@@ -50,15 +55,15 @@ export function CustomerDialog({
   const nameId = useId()
   const mobileId = useId()
   const birthId = useId()
-  const emailId = useId()
-  const taxId = useId()
 
   const { org, user, units, activeUnitId } = useOrg()
   const activeUnit = units.find((u) => u.id === activeUnitId) ?? null
   const canInvite = activeUnit !== null && isUnitPubliclyLive(activeUnit)
 
   const mobileValid = normalizeBrazilMobile(mobile) !== null
-  const canSubmit = name.trim().length >= 2 && mobileValid
+  const mobileOptional = isEdit && !customer.mobile
+  const canSubmit =
+    name.trim().length >= 2 && (mobileValid || (mobileOptional && mobile.trim() === ''))
 
   function reset(): void {
     setName(customer?.name ?? '')
@@ -84,28 +89,8 @@ export function CustomerDialog({
         setError(res.error)
         return
       }
-      const text = (key: string) => {
-        const value = data.get(key)
-        return typeof value === 'string' ? value.trim() : ''
-      }
-      const profileInput = {
-        email: text('email'),
-        taxId: text('taxId'),
-        address: {
-          postalCode: text('postalCode'),
-          state: text('state'),
-          city: text('city'),
-          neighborhood: text('neighborhood'),
-          street: text('street'),
-          number: text('number'),
-          complement: text('complement'),
-        },
-      }
-      const hasProfile =
-        profileInput.email !== '' ||
-        profileInput.taxId !== '' ||
-        Object.values(profileInput.address).some((v) => v !== '')
-      if (isEdit ? profile !== undefined : hasProfile) {
+      const profileInput = readCustomerProfileForm(data)
+      if (isEdit ? profile !== undefined : hasProfileInput(profileInput)) {
         const customerId =
           'customerId' in res && typeof res.customerId === 'string'
             ? res.customerId
@@ -202,7 +187,7 @@ export function CustomerDialog({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field>
-          <FieldLabel htmlFor={mobileId} required>
+          <FieldLabel htmlFor={mobileId} required={!mobileOptional}>
             WhatsApp
           </FieldLabel>
           <PhoneInput
@@ -210,7 +195,7 @@ export function CustomerDialog({
             id={mobileId}
             name="whatsapp"
             autoComplete="off"
-            required
+            required={!mobileOptional}
             defaultValue={mobile}
             onValueChange={setMobile}
           />
@@ -252,35 +237,7 @@ export function CustomerDialog({
         </Field>
       </div>
 
-      <>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor={taxId}>CPF</FieldLabel>
-            <Input
-              id={taxId}
-              name="taxId"
-              autoComplete="off"
-              inputMode="numeric"
-              placeholder="000.000.000-00"
-              maxLength={14}
-              defaultValue={profile ? (formatCustomerCpf(profile.taxId) ?? '') : ''}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={emailId}>E-mail</FieldLabel>
-            <Input
-              id={emailId}
-              name="email"
-              type="email"
-              autoComplete="off"
-              inputMode="email"
-              placeholder="nome@email.com"
-              defaultValue={profile?.email ?? ''}
-            />
-          </Field>
-        </div>
-        <AddressFields defaults={profile?.address ?? EMPTY_ADDRESS} optional compact />
-      </>
+      <CustomerFiscalFields key={formKey} profile={profile ?? EMPTY_CUSTOMER_PROFILE} />
 
       {error ? <FieldError>{error}</FieldError> : null}
     </CreateDialog>

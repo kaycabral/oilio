@@ -1,12 +1,14 @@
-import type { DifalRate, FiscalRecipient, NfeDocument, NfeSettings } from '@/domain'
+import { Address, TaxIdentity, type DifalRate, type NfeDocument, type NfeSettings } from '@/domain'
+import {
+  customerProfileFrom,
+  type CustomerProfile,
+} from '@/features/customers/core/customer-profile'
 import type { SoldItem } from '@/features/fiscal/core/nfe-return'
 import { sessionDb } from '@/shared/db/client'
 import type { Json } from '@/shared/db/database.types'
 import {
   DIFAL_STATE_COLUMNS,
   difalRatesFrom,
-  FISCAL_RECIPIENT_COLUMNS,
-  fiscalRecipientFromRow,
   NFE_DOCUMENT_COLUMNS,
   NFE_EVENT_COLUMNS,
   NFE_SETTINGS_COLUMNS,
@@ -35,10 +37,18 @@ export async function loadNfeSettings(orgId: string, unitId: string): Promise<Nf
   return row ? nfeSettingsFromRow(row) : null
 }
 
+export type NfeCustomer = {
+  id: string
+  name: string
+  hasAccount: boolean
+  profile: CustomerProfile
+}
+
 export type OrderNfe = {
   enabled: boolean
   documents: NfeDocument[]
-  recipients: FiscalRecipient[]
+  customers: NfeCustomer[]
+  orderCustomerId: string | null
   unitState: string | null
   difalRates: DifalRate[]
   soldItems: SoldItem[]
@@ -65,17 +75,58 @@ export async function loadDifalRates(orgId: string): Promise<DifalRate[]> {
   return difalRatesFrom(must(defaults), must(custom))
 }
 
-export async function loadFiscalRecipients(orgId: string): Promise<FiscalRecipient[]> {
+const NFE_CUSTOMER_COLUMNS =
+  'id, users!inner(display_name, email, tax_identity, address, claimed_at)' as const
+
+type NfeCustomerRow = {
+  id: string
+  users: {
+    display_name: string | null
+    email: string | null
+    tax_identity: Json | null
+    address: Json | null
+    claimed_at: string | null
+  }
+}
+
+function nfeCustomerFromRow(row: NfeCustomerRow): NfeCustomer {
+  const tax = TaxIdentity.safeParse(row.users.tax_identity)
+  const address = Address.safeParse(row.users.address)
+  return {
+    id: row.id,
+    name: row.users.display_name ?? 'Cliente',
+    hasAccount: row.users.claimed_at !== null,
+    profile: customerProfileFrom({
+      email: row.users.email,
+      taxIdentity: tax.success ? tax.data : null,
+      address: address.success ? address.data : null,
+    }),
+  }
+}
+
+function rank(customer: NfeCustomer, orderCustomerId: string | null): number {
+  return customer.id === orderCustomerId ? 0 : 1
+}
+
+export async function loadNfeCustomers(
+  orgId: string,
+  orderCustomerId: string | null,
+): Promise<NfeCustomer[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db
-      .from('fiscal_recipients')
-      .select(FISCAL_RECIPIENT_COLUMNS)
-      .eq('org_id', orgId)
-      .is('anonymized_at', null)
-      .order('name'),
-  )
-  return rows.map(fiscalRecipientFromRow)
+  const active = () =>
+    db.from('customers').select(NFE_CUSTOMER_COLUMNS).eq('org_id', orgId).is('deactivated_at', null)
+  const [withTaxId, ofOrder] = await Promise.all([
+    active().not('users.tax_identity', 'is', null).is('archived_at', null),
+    orderCustomerId ? active().eq('id', orderCustomerId) : Promise.resolve(null),
+  ])
+  const rows = [...(ofOrder ? must(ofOrder) : []), ...must(withTaxId)]
+  const seen = new Set<string>()
+  return rows
+    .filter((row) => !seen.has(row.id) && seen.add(row.id))
+    .map(nfeCustomerFromRow)
+    .sort(
+      (a, b) => rank(a, orderCustomerId) - rank(b, orderCustomerId) || a.name.localeCompare(b.name),
+    )
 }
 
 export async function loadOrderNfe(
@@ -88,7 +139,8 @@ export async function loadOrderNfe(
     return {
       enabled: false,
       documents: [],
-      recipients: [],
+      customers: [],
+      orderCustomerId: null,
       unitState: null,
       difalRates: [],
       soldItems: [],
@@ -96,7 +148,16 @@ export async function loadOrderNfe(
   }
 
   const db = await sessionDb()
-  const [documents, events, recipients, unit, order, difalRates] = await Promise.all([
+  const orderRow = must(
+    await db
+      .from('orders')
+      .select('items, customer_id')
+      .eq('org_id', orgId)
+      .eq('id', orderId)
+      .maybeSingle(),
+  )
+  const orderCustomerId = orderRow?.customer_id ?? null
+  const [documents, events, customers, unit, difalRates] = await Promise.all([
     db
       .from('nfe_documents')
       .select(NFE_DOCUMENT_COLUMNS)
@@ -108,18 +169,18 @@ export async function loadOrderNfe(
       .select(`${NFE_EVENT_COLUMNS}, nfe_documents!inner(order_id)`)
       .eq('org_id', orgId)
       .eq('nfe_documents.order_id', orderId),
-    loadFiscalRecipients(orgId),
+    loadNfeCustomers(orgId, orderCustomerId),
     db.from('units').select('address').eq('org_id', orgId).eq('id', unitId).maybeSingle(),
-    db.from('orders').select('items').eq('org_id', orgId).eq('id', orderId).maybeSingle(),
     loadDifalRates(orgId),
   ])
   const eventRows = must(events)
   return {
     enabled: true,
     documents: must(documents).map((row) => nfeDocumentFromRow(row, eventRows)),
-    recipients,
+    customers,
+    orderCustomerId,
     unitState: stateOf(must(unit)?.address ?? null),
     difalRates,
-    soldItems: soldItemsOf(must(order)?.items ?? null),
+    soldItems: soldItemsOf(orderRow?.items ?? null),
   }
 }

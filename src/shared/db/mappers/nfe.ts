@@ -1,6 +1,5 @@
 import {
   DifalRate,
-  FiscalRecipient,
   NfeDocument,
   NfeSettings,
   ReturnedLine,
@@ -35,46 +34,6 @@ export function nfeSettingsFromRow(row: NfeSettingsRow): NfeSettings {
     contingency: row.contingency,
     contingencyReason: row.contingency_reason,
     contingencySince: isoOrNull(row.contingency_since),
-  })
-}
-
-export const FISCAL_RECIPIENT_COLUMNS =
-  'id, tax_id, name, state_registration, ie_indicator, email, street, number, complement, district, city_ibge_code, city_name, state, postal_code' as const
-
-type FiscalRecipientRow = Pick<
-  Tables<'fiscal_recipients'>,
-  | 'id'
-  | 'tax_id'
-  | 'name'
-  | 'state_registration'
-  | 'ie_indicator'
-  | 'email'
-  | 'street'
-  | 'number'
-  | 'complement'
-  | 'district'
-  | 'city_ibge_code'
-  | 'city_name'
-  | 'state'
-  | 'postal_code'
->
-
-export function fiscalRecipientFromRow(row: FiscalRecipientRow): FiscalRecipient {
-  return FiscalRecipient.parse({
-    id: row.id,
-    taxId: row.tax_id,
-    name: row.name,
-    stateRegistration: row.state_registration,
-    ieIndicator: row.ie_indicator,
-    email: row.email,
-    street: row.street,
-    number: row.number,
-    complement: row.complement,
-    district: row.district,
-    cityIbgeCode: row.city_ibge_code,
-    cityName: row.city_name,
-    state: row.state,
-    postalCode: row.postal_code,
   })
 }
 

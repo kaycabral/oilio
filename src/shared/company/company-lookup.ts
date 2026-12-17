@@ -35,6 +35,7 @@ export const BrasilApiCnpjResponse = z.object({
   logradouro: z.string().nullable().optional(),
   numero: z.union([z.number(), z.string()]).nullable().optional(),
   complemento: z.string().nullable().optional(),
+  codigo_municipio_ibge: z.union([z.number(), z.string()]).nullable().optional(),
 })
 export type BrasilApiCnpjResponse = z.infer<typeof BrasilApiCnpjResponse>
 
@@ -88,6 +89,9 @@ export function companyLookupAddress(raw: BrasilApiCnpjResponse): Address | null
     street: streetOf(raw),
     number: number && number.toUpperCase() !== 'S/N' ? number : null,
     complement: nonEmptyOrNull(raw.complemento),
+    cityIbgeCode: /^[0-9]{7}$/.test(text(raw.codigo_municipio_ibge))
+      ? text(raw.codigo_municipio_ibge)
+      : null,
   }
 }
 

@@ -1,12 +1,11 @@
-import type { DifalRate, FiscalRecipient } from '@/domain'
-import { loadDifalRates, loadFiscalRecipients } from '@/features/fiscal/adapters/load-nfe'
+import type { DifalRate } from '@/domain'
+import { loadDifalRates } from '@/features/fiscal/adapters/load-nfe'
 import { getSessionUser } from '@/shared/auth/session'
 import { getActiveOrgContext } from '@/shared/org/membership'
 import { redirect } from 'next/navigation'
 import 'server-only'
 
 export type FiscalRegistry = {
-  recipients: FiscalRecipient[]
   difalRates: DifalRate[]
   canManage: boolean
 }
@@ -19,9 +18,6 @@ export async function loadFiscalRegistry(): Promise<FiscalRegistry> {
   if (!ctx.membership.permissions.canCharge) redirect('/agenda')
 
   const orgId = ctx.membership.orgId
-  const [recipients, difalRates] = await Promise.all([
-    loadFiscalRecipients(orgId),
-    loadDifalRates(orgId),
-  ])
-  return { recipients, difalRates, canManage: ctx.membership.permissions.canManageOperators }
+  const difalRates = await loadDifalRates(orgId)
+  return { difalRates, canManage: ctx.membership.permissions.canManageOperators }
 }
