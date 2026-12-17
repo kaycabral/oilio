@@ -61,6 +61,20 @@ describe('NewOrgDialog — smooth context switch on create (Fix 1)', () => {
     await waitFor(() => expect(screen.queryByText('Novo negócio')).not.toBeInTheDocument())
   })
 
+  it('hands the landing to onCreated before switching, so the switch revalidates the landing page', async () => {
+    const calls: string[] = []
+    createOrg.mockResolvedValue({ ok: true, orgId: 'org-new' })
+    setActiveOrg.mockImplementation(() => {
+      calls.push('setActiveOrg')
+      return Promise.resolve()
+    })
+    render(<NewOrgDialog open onOpenChange={() => {}} onCreated={() => calls.push('onCreated')} />)
+
+    submitForm()
+
+    await waitFor(() => expect(calls).toEqual(['onCreated', 'setActiveOrg']))
+  })
+
   it('on failure shows the error and never switches org', async () => {
     createOrg.mockResolvedValue({ ok: false, error: 'Boom' })
     openDialog()

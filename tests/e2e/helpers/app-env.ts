@@ -22,3 +22,7 @@ export function e2eSupabase(): { apiUrl: string; secretKey: string } {
     secretKey: required('SUPABASE_SECRET_KEY'),
   }
 }
+
+export function e2ePublishableKey(): string {
+  return required('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY')
+}

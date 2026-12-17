@@ -6,6 +6,7 @@ import { operatesCrossUnit } from '@/domain'
 import type { UnitBillingBadge } from '@/domain/billing/unit-plan'
 import { useUpgradeCheckout } from '@/features/billing/ui/use-upgrade-checkout'
 import { NewOrgDialog } from '@/features/company/ui/NewOrgDialog'
+import { SETTINGS_HOST_ROUTE, settingsUrl } from '@/features/settings/core/settings-sections'
 import { openSettings } from '@/features/settings/ui/open-settings'
 import {
   recentUnits,
@@ -16,6 +17,7 @@ import {
 import { UnitCreateDialog } from '@/features/units/ui/UnitCreateDialog'
 import { useRecentUnits } from '@/features/units/ui/use-recent-units'
 import { useCapability, useOrg } from '@/shared/org/org-context'
+import { toRoute } from '@/shared/routes'
 import {
   Avatar,
   AvatarFallback,
@@ -31,13 +33,17 @@ import {
   SearchInput,
 } from '@cbrl/design'
 import { Plus, Store } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useContext, useState, useTransition, type ReactNode } from 'react'
 
 type OrgMenuActions = { openNewOrg: () => void; openNewUnit: () => void }
 
 const OrgMenuContext = createContext<OrgMenuActions | null>(null)
 
+/** @remarks A new business has no unit yet, so the current page may redirect once it becomes active; Negócios opens on the settings host first, and the switch then revalidates that page. */
 export function OrgMenuProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
+  const pathname = usePathname()
   const [creatingOrg, setCreatingOrg] = useState(false)
   const [creatingUnit, setCreatingUnit] = useState(false)
   return (
@@ -49,7 +55,8 @@ export function OrgMenuProvider({ children }: { children: ReactNode }) {
         open={creatingOrg}
         onOpenChange={setCreatingOrg}
         onCreated={() => {
-          openSettings('organizations')
+          if (pathname === SETTINGS_HOST_ROUTE) openSettings('organizations')
+          else router.push(toRoute(settingsUrl('organizations')))
         }}
       />
       {creatingUnit ? <UnitCreateDialog open onOpenChange={setCreatingUnit} /> : null}

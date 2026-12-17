@@ -39,10 +39,12 @@ export async function openSefaz(
   cnpj: () => Promise<string>,
 ): Promise<SefazSession> {
   if (FAKE_SEFAZ) {
-    if (environment === 'production') throw new CertificateError('fake_sefaz_in_production')
+    if (environment === 'production') {
+      throw new CertificateError('fake_sefaz_in_production')
+    }
     return {
       certificate: await createTestCertificate({ cnpj: await cnpj() }),
-      fetch: FAKE_OUTAGE ? withoutAuthorization(createFakeSefaz()) : createFakeSefaz(),
+      fetch: FAKE_OUTAGE ? withoutAuthorization(createFakeSefaz()) : createScenarioSefaz(),
       close: () => {},
     }
   }
@@ -101,12 +103,54 @@ function decodeBase64(value: string): Uint8Array {
   return Uint8Array.from(atob(value), (char) => char.charCodeAt(0))
 }
 
+/** Fake SEFAZ series whose normal emission finds SEFAZ out of reach; contingency (tpEmis 9) goes through. */
+export const FAKE_OUTAGE_SERIES = 990
+/** Fake SEFAZ series whose number 1 is already taken at SEFAZ (cStat 539). */
+export const FAKE_TAKEN_NUMBER_SERIES = 991
+
+const TAKEN_NUMBER = {
+  code: 539,
+  message: 'Rejeicao: Duplicidade de NF-e, com diferenca na Chave de Acesso',
+}
+
+function seriesOf(accessKey: string): number {
+  return Number(accessKey.slice(22, 25))
+}
+
+function numberOf(accessKey: string): number {
+  return Number(accessKey.slice(25, 34))
+}
+
+/**
+ * The fake SEFAZ with scenarios picked by the series of the invoice, so the
+ * E2E drives each one per unit on a single served function: series 990 is an
+ * outage for normal emission, series 991 finds number 1 already taken. Any
+ * other series is authorized.
+ */
+export function createScenarioSefaz(): Fetch {
+  const sefaz = createFakeSefaz({
+    reject: (accessKey) =>
+      seriesOf(accessKey) === FAKE_TAKEN_NUMBER_SERIES && numberOf(accessKey) === 1
+        ? TAKEN_NUMBER
+        : undefined,
+  })
+  const outage = withoutAuthorization(sefaz)
+  return (url, init) => {
+    const accessKey = /Id="NFe(\d{44})"/.exec(String(init.body ?? ''))?.[1]
+    const normalEmission = accessKey !== undefined && accessKey[34] === '1'
+    return normalEmission && seriesOf(accessKey) === FAKE_OUTAGE_SERIES
+      ? outage(url, init)
+      : sefaz(url, init)
+  }
+}
+
 /** The fake SEFAZ with authorization out of reach, to try offline contingency locally. */
 export function withoutAuthorization(fetch: Fetch): Fetch {
   return (url, init) => {
     const action = new Headers(init.headers).get('content-type') ?? ''
-    if (action.includes('NFeAutorizacao4'))
+    if (action.includes('NFeAutorizacao4')) {
       return Promise.reject(new TypeError('error sending request: fake outage'))
+    }
     return fetch(url, init)
   }
 }

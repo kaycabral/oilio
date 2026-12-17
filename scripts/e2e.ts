@@ -16,9 +16,15 @@ import { readLocalSupabase } from './local-supabase'
  * The app's Stripe client talks to stripe-mock (`STRIPE_API_BASE`). A billing
  * call that fails server-side logs an error and degrades the UI, which a spec
  * may not notice, so any such log line fails the run.
+ * The fiscal specs need the Edge Functions: unless the stack already serves
+ * them, the runner serves them for the run with the fake SEFAZ and Sefin
+ * (`supabase/functions/local.env`) and stops them at the end.
  * Extra args go straight to `playwright test`.
  */
 const STRIPE_COMPOSE = path.resolve(import.meta.dirname, '../docker/stripe-mock.compose.yaml')
+const REPO_ROOT = path.resolve(import.meta.dirname, '..')
+const FUNCTIONS_ENV = path.join(REPO_ROOT, 'supabase/functions/local.env')
+const FUNCTIONS_BOOT_MS = 180_000
 
 const BILLING_ERROR_SCOPES = [
   'billing-details',
@@ -61,6 +67,48 @@ async function waitForStripeMock(apiBase: string): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
   throw new Error(`stripe-mock did not answer on ${apiBase} within 60s`)
+}
+
+async function functionsServed(apiUrl: string): Promise<boolean> {
+  const res = await fetch(`${apiUrl}/functions/v1/nfce`, { method: 'POST' }).catch(() => null)
+  if (!res) return false
+  const body: unknown = await res.json().catch(() => null)
+  return typeof body === 'object' && body !== null && 'ok' in body
+}
+
+function prefixed(sink: NodeJS.WriteStream) {
+  return (chunk: Buffer) => {
+    for (const line of chunk.toString('utf8').split('\n')) {
+      if (line.trim()) sink.write(`[functions] ${line}\n`)
+    }
+  }
+}
+
+async function serveFunctions(apiUrl: string): Promise<() => Promise<void>> {
+  if (await functionsServed(apiUrl)) {
+    console.log('▸ Edge Functions already served by the stack: reusing them')
+    return async () => {}
+  }
+  const child = spawn(
+    'pnpm',
+    ['exec', 'supabase', 'functions', 'serve', '--workdir', '.', '--env-file', FUNCTIONS_ENV],
+    { cwd: REPO_ROOT, stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+  child.stdout.on('data', prefixed(process.stdout))
+  child.stderr.on('data', prefixed(process.stderr))
+  const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()))
+  const stop = async () => {
+    if (child.exitCode === null) child.kill('SIGINT')
+    await exited
+  }
+  const deadline = Date.now() + FUNCTIONS_BOOT_MS
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error('supabase functions serve exited early')
+    if (await functionsServed(apiUrl)) return stop
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
+  await stop()
+  throw new Error(`Edge Functions did not answer on ${apiUrl} within ${FUNCTIONS_BOOT_MS / 1000}s`)
 }
 
 function isBillingError(line: string): boolean {
@@ -111,8 +159,10 @@ async function main(): Promise<number> {
     })
   }
 
+  let stopFunctions = async () => {}
   try {
     await waitForStripeMock(stripeApiBase)
+    stopFunctions = await serveFunctions(local.apiUrl)
     console.log(
       `▸ E2E on the local Supabase stack, Next on :${port}, stripe-mock on :${stripePort}`,
     )
@@ -133,6 +183,7 @@ async function main(): Promise<number> {
     }
     return status
   } finally {
+    await stopFunctions()
     stopStripeMock()
   }
 }

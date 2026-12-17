@@ -145,24 +145,32 @@ test.describe('Seletor de contexto (unidade + org)', () => {
     test('cria o negócio, troca para ele e abre Negócios para criar a 1ª unidade', async ({
       authedPage,
     }) => {
+      const name = `Estúdio ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
       await authedPage.goto('/agenda')
       await accountMenuTrigger(authedPage).click()
       await authedPage.getByRole('menuitem', { name: 'Novo negócio' }).click()
 
       const dialog = authedPage.getByRole('dialog', { name: 'Novo negócio' })
-      await dialog.getByLabel('Nome do negócio').fill('Estúdio Recém-Criado')
+      await dialog.getByLabel('Nome do negócio').fill(name)
       await dialog.getByRole('combobox', { name: 'Segmento' }).click()
       await authedPage.getByRole('option', { name: 'Barbearia' }).click()
       await dialog.getByRole('button', { name: 'Criar negócio' }).click()
 
-      await expect(authedPage).toHaveURL(/#settings\/organizations$/)
+      await expect(authedPage).toHaveURL(/\/orders#settings\/organizations$/)
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Negócio' }),
       ).toBeVisible()
-      await expect(authedPage.getByText('Agora em Estúdio Recém-Criado')).toBeVisible()
+      await expect(authedPage.getByText(`Agora em ${name}`)).toBeVisible()
+      await expect(
+        authedPage
+          .getByRole('dialog')
+          .getByRole('region', { name: 'Negócio' })
+          .getByLabel('Nome', { exact: true }),
+      ).toHaveValue(name)
+      expect(new URL(authedPage.url()).hash).toBe('#settings/organizations')
       await authedPage.keyboard.press('Escape')
       await expect(authedPage.getByRole('dialog')).toHaveCount(0)
-      await expect(accountMenuTrigger(authedPage)).toContainText('Estúdio Recém-Criado')
+      await expect(accountMenuTrigger(authedPage)).toContainText(name)
     })
   })
 })
