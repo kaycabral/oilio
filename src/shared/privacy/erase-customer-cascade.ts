@@ -1,4 +1,5 @@
 import type { SubscriptionStatus } from '@/domain'
+import { getSessionUser } from '@/shared/auth/session'
 import { sessionDb } from '@/shared/db/client'
 import { appointmentFromRow, appointmentToRow } from '@/shared/db/mappers/appointment'
 import { chargeFromRow, chargeToRow } from '@/shared/db/mappers/charge'
@@ -152,12 +153,25 @@ async function cancelFutureAppointments(orgId: string, userId: string): Promise<
       .in('status', ['scheduled', 'in_service']),
   )
 
+  const session = await getSessionUser()
+  const selfErasure = session?.uid === userId
   const nowMs = Date.now()
   let cancelled = 0
   for (const row of rows) {
     const appt = appointmentFromRow(row)
     const startMs = new Date(appt.startAt).getTime()
     if (startMs <= nowMs) continue
+    if (selfErasure) {
+      const done = must(
+        await db.rpc('cancel_own_appointment', {
+          p_org_id: orgId,
+          p_appointment_id: row.id,
+          p_cancelled_by: 'system',
+        }),
+      )
+      if (done) cancelled += 1
+      continue
+    }
     const now = new Date().toISOString()
     must(
       await db

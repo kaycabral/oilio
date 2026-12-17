@@ -2,10 +2,8 @@
 
 import {
   type Appointment,
-  type AppointmentActorRole,
   type AppointmentForOverlap,
   canCustomerCancelAppointment,
-  computeNoticeMinutes,
   fromOrgTime,
   getOrgDayBoundsUtc,
   normalizeCancellationPolicy,
@@ -19,7 +17,7 @@ import { formatNoticeWindow } from '@/features/me/core/cancel-notice'
 import { listPublicBusy } from '@/features/self-book/adapters/public-booking'
 import { getSessionUser } from '@/shared/auth/session'
 import { sessionDb } from '@/shared/db/client'
-import { appointmentFromRow, appointmentToRow } from '@/shared/db/mappers/appointment'
+import { appointmentFromRow } from '@/shared/db/mappers/appointment'
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
@@ -41,24 +39,29 @@ async function loadAppointmentById(
   return row ? appointmentFromRow(row) : null
 }
 
-/** @remarks Persists the new state of the customer's own appointment (status, times, tracking). */
+type OwnAppointmentChange =
+  | { kind: 'cancel'; orgId: string; appointmentId: string }
+  | { kind: 'reschedule'; orgId: string; appointmentId: string; startAt: string }
+
+/** @remarks The customer changes their own appointment only through these RPCs (#426). */
 async function saveOwnAppointment(
-  next: Appointment,
-  expectedStatus: Appointment['status'],
+  change: OwnAppointmentChange,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { start_at, end_at, status, tracking } = appointmentToRow(next, '')
   try {
     const db = await sessionDb()
-    const rows = must(
-      await db
-        .from('appointments')
-        .update({ start_at, end_at, status, tracking })
-        .eq('org_id', next.orgId)
-        .eq('id', next.id)
-        .eq('status', expectedStatus)
-        .select('id'),
+    const changed = must(
+      change.kind === 'cancel'
+        ? await db.rpc('cancel_own_appointment', {
+            p_org_id: change.orgId,
+            p_appointment_id: change.appointmentId,
+          })
+        : await db.rpc('reschedule_own_appointment', {
+            p_org_id: change.orgId,
+            p_appointment_id: change.appointmentId,
+            p_start_at: change.startAt,
+          }),
     )
-    if (rows.length === 0) {
+    if (!changed) {
       return { ok: false, error: 'Este agendamento acabou de mudar. Atualize a página.' }
     }
     return { ok: true }
@@ -116,21 +119,11 @@ export async function cancelOwnAppointment(input: {
     }
   }
 
-  const now = new Date().toISOString()
-  const cancelledBy: AppointmentActorRole = 'customer'
-  const cancelledNoticeMinutes = computeNoticeMinutes(appointment.startAt, now)
-
-  const cancelled = await saveOwnAppointment(
-    {
-      ...appointment,
-      status: 'cancelled',
-      cancelledAt: now,
-      cancelledBy,
-      cancelledNoticeMinutes,
-      updatedAt: now,
-    },
-    appointment.status,
-  )
+  const cancelled = await saveOwnAppointment({
+    kind: 'cancel',
+    orgId: input.orgId,
+    appointmentId: appointment.id,
+  })
   if (!cancelled.ok) return { ok: false, error: cancelled.error }
 
   return { ok: true }
@@ -260,20 +253,12 @@ export async function rescheduleOwnAppointment(input: {
   })
   if (!validation.ok) return { ok: false, error: validation.error }
 
-  const now = new Date().toISOString()
-  const rescheduledBy: AppointmentActorRole = 'customer'
-  const moved = await saveOwnAppointment(
-    {
-      ...appointment,
-      startAt: newStartAt,
-      endAt: newEndAt,
-      rescheduledAt: now,
-      rescheduledBy,
-      rescheduledNoticeMinutes: computeNoticeMinutes(appointment.startAt, now),
-      updatedAt: now,
-    },
-    appointment.status,
-  )
+  const moved = await saveOwnAppointment({
+    kind: 'reschedule',
+    orgId: input.orgId,
+    appointmentId: appointment.id,
+    startAt: newStartAt,
+  })
   if (!moved.ok) return { ok: false, error: moved.error }
 
   track('appointment_rescheduled_self_service', {
