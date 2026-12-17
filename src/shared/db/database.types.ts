@@ -1428,6 +1428,11 @@ isOneToOne: false
 "duplicate_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: string
                            },
+"end_own_subscriptions":
+{ Args: { "p_org_id": string }; Returns: {
+              "cancelled_charges": number,"cancelled_subscriptions": number,"had_active": boolean
+            }[]
+                           },
 "erase_owned_org":
 { Args: { "p_org_id": string }; Returns: Json
                            },

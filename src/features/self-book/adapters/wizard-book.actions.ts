@@ -170,6 +170,7 @@ function bookingFailure(error: PostgrestError, onSlotTaken: () => void): WizardB
   if (error.message === 'self_booking_quota_reached') {
     return { ok: false, error: SELF_BOOKING_CLOSED }
   }
+  if (error.message === 'slot_unavailable') return { ok: false, error: SLOT_GONE }
   if (!isSlotTaken(error)) throw error
   onSlotTaken()
   return { ok: false, error: SLOT_GONE }
