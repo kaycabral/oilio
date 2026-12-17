@@ -91,7 +91,7 @@ function webServerEnv(): Record<string, string> {
 }
 
 function webServerCommand(): string {
-  if (USE_DEV_SERVER) return 'pnpm run dev'
+  if (USE_DEV_SERVER) return `pnpm exec next dev -p ${PORT}`
   // REUSE_BUILD: a CI shard `next start`s the .next the build stage already
   // produced (passed as artifact) instead of rebuilding.
   if (REUSE_BUILD) return `pnpm exec next start -p ${PORT}`
