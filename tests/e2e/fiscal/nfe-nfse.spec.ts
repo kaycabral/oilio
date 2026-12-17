@@ -1,13 +1,13 @@
 import { expect, test } from '../fixtures'
 import {
+  SEFAZ_ROUNDTRIP,
   readFiscalStatuses,
   readUnitStock,
+  seedFiscalCustomer,
   seedFiscalProduct,
-  seedFiscalRecipient,
   seedFiscalSale,
   seedFiscalUnit,
 } from '../helpers/fiscal'
-import { chooseOption } from '../helpers/select'
 import { seedService } from '../helpers/session'
 
 const FISCAL_ORG = {
@@ -19,6 +19,7 @@ const FISCAL_ORG = {
 } as const
 
 test.describe('NF-e e NFS-e pela tela contra a SEFAZ e a Sefin fakes (#407)', () => {
+  test.describe.configure({ timeout: 120_000 })
   test.use({ orgInput: FISCAL_ORG })
 
   test('NF-e autorizada recebe carta de correção e devolução parcial que volta ao estoque', async ({
@@ -33,7 +34,12 @@ test.describe('NF-e e NFS-e pela tela contra a SEFAZ e a Sefin fakes (#407)', ()
       ownerPassword: org.password,
       nfe: true,
     })
-    await seedFiscalRecipient(org.orgId)
+    const customerId = await seedFiscalCustomer({
+      orgId: org.orgId,
+      ownerEmail: org.email,
+      ownerPassword: org.password,
+      legalName: 'Construtora Cliente E2E',
+    })
     const productId = await seedFiscalProduct(org.orgId, unitId, {
       name: 'Cano PVC 25mm',
       priceCents: 2500,
@@ -43,6 +49,7 @@ test.describe('NF-e e NFS-e pela tela contra a SEFAZ e a Sefin fakes (#407)', ()
       orgId: org.orgId,
       unitId,
       attributedUserId: org.uid,
+      customerId,
       lines: [
         {
           kind: 'product',
@@ -56,12 +63,11 @@ test.describe('NF-e e NFS-e pela tela contra a SEFAZ e a Sefin fakes (#407)', ()
 
     await authedPage.goto(`/orders/${orderId}`)
     const nfe = authedPage.getByRole('region', { name: 'NF-e', exact: true })
-    await chooseOption(nfe, 'Destinatário', /Construtora Cliente E2E/)
     await expect(nfe.getByRole('button', { name: 'Emitir NF-e' })).toBeEnabled()
     await nfe.getByRole('button', { name: 'Emitir NF-e' }).click()
-    await expect(authedPage.getByText('NF-e autorizada')).toBeVisible()
+    await expect(authedPage.getByText('NF-e autorizada')).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(nfe.getByText('Venda · Construtora Cliente E2E')).toBeVisible()
-    await expect(nfe.getByText('Autorizada', { exact: true })).toBeVisible()
+    await expect(nfe.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(nfe.getByText('1 · série 1 · homologação')).toBeVisible()
     await expect(authedPage.getByRole('region', { name: 'Nota fiscal', exact: true })).toHaveCount(
       0,
@@ -71,15 +77,17 @@ test.describe('NF-e e NFS-e pela tela contra a SEFAZ e a Sefin fakes (#407)', ()
     const correction = authedPage.getByRole('alertdialog', { name: 'Enviar carta de correção?' })
     await correction.getByLabel('Correção').fill('Referencia de entrega: portao lateral')
     await correction.getByRole('button', { name: 'Enviar CC-e' }).click()
-    await expect(authedPage.getByText('Carta de correção registrada')).toBeVisible()
-    await expect(nfe.getByText('1. Referencia de entrega: portao lateral')).toBeVisible()
+    await expect(authedPage.getByText('Carta de correção registrada')).toBeVisible(SEFAZ_ROUNDTRIP)
+    await expect(nfe.getByText('1. Referencia de entrega: portao lateral')).toBeVisible(
+      SEFAZ_ROUNDTRIP,
+    )
 
     await nfe.getByRole('button', { name: 'Devolução' }).click()
     const devolution = authedPage.getByRole('alertdialog', { name: 'Emitir NF-e de devolução?' })
     await devolution.getByLabel(/Cano PVC 25mm/).fill('1')
     await devolution.getByRole('button', { name: 'Emitir devolução' }).click()
-    await expect(authedPage.getByText('NF-e de devolução autorizada')).toBeVisible()
-    await expect(nfe.getByText('Devolução · Construtora Cliente E2E')).toBeVisible()
+    await expect(authedPage.getByText('NF-e de devolução autorizada')).toBeVisible(SEFAZ_ROUNDTRIP)
+    await expect(nfe.getByText('Devolução · Construtora Cliente E2E')).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(nfe.getByText('Venda · Construtora Cliente E2E')).toBeVisible()
 
     await expect.poll(() => readUnitStock(org.orgId, productId, unitId)).toBe(9)
@@ -133,8 +141,8 @@ test.describe('NF-e e NFS-e pela tela contra a SEFAZ e a Sefin fakes (#407)', ()
 
     const nfce = authedPage.getByRole('region', { name: 'Nota fiscal', exact: true })
     const nfse = authedPage.getByRole('region', { name: 'Nota fiscal de serviço' })
-    await expect(nfce.getByText('Autorizada', { exact: true })).toBeVisible()
-    await expect(nfse.getByText('Emitida', { exact: true })).toBeVisible()
+    await expect(nfce.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
+    await expect(nfse.getByText('Emitida', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(nfse.getByText('1 · série 1 · produção restrita')).toBeVisible()
     await expect(both).toHaveCount(0)
     expect(await readFiscalStatuses('fiscal_documents', org.orgId, orderId)).toEqual(['authorized'])

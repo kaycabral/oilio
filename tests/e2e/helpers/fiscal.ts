@@ -9,13 +9,15 @@ import { createClient } from '@supabase/supabase-js'
 import { randomInt } from 'node:crypto'
 import { adminDb } from './admin-db'
 import { e2ePublishableKey, e2eSupabase } from './app-env'
-import { readCatalogItem, seedProduct } from './session'
+import { readCatalogItem, seedCustomer, seedProduct, uniqueWhatsapp } from './session'
 
 export const FAKE_SEFAZ_SERIES = {
   authorizes: 1,
   outageOnNormalEmission: 990,
   numberOneAlreadyTaken: 991,
 } as const
+
+export const SEFAZ_ROUNDTRIP = { timeout: 30_000 }
 
 const MANAUS_IBGE = '1302603'
 const AM_STATE_REGISTRATION = '053123450'
@@ -197,6 +199,7 @@ export async function seedFiscalSale(input: {
   unitId: string
   attributedUserId: string
   lines: FiscalSaleLine[]
+  customerId?: string
 }): Promise<string> {
   const id = `e2e-order-${Date.now()}-${randomInt(1_000_000)}`
   const now = new Date().toISOString()
@@ -215,7 +218,7 @@ export async function seedFiscalSale(input: {
     id,
     orgId: input.orgId,
     unitId: input.unitId,
-    customerId: null,
+    customerId: input.customerId ?? null,
     appointmentId: null,
     status: 'closed',
     items,
@@ -231,27 +234,40 @@ export async function seedFiscalSale(input: {
   return id
 }
 
-export async function seedFiscalRecipient(orgId: string): Promise<string> {
-  const row = must(
-    await adminDb()
-      .from('fiscal_recipients')
-      .insert({
-        org_id: orgId,
-        tax_id: uniqueCnpj(),
-        name: 'Construtora Cliente E2E',
-        ie_indicator: 9,
-        street: 'Avenida Djalma Batista',
-        number: '1200',
-        district: 'Chapada',
-        city_ibge_code: MANAUS_IBGE,
-        city_name: 'Manaus',
-        state: 'AM',
-        postal_code: '69050010',
-      })
-      .select('id')
-      .single(),
+export async function seedFiscalCustomer(input: {
+  orgId: string
+  ownerEmail: string
+  ownerPassword: string
+  legalName: string
+}): Promise<string> {
+  const customerId = await seedCustomer(input.orgId, {
+    name: input.legalName,
+    mobile: uniqueWhatsapp(),
+  })
+  const owner = await ownerDb(input.ownerEmail, input.ownerPassword)
+  must(
+    await owner.rpc('update_customer_profile', {
+      p_org_id: input.orgId,
+      p_customer_id: customerId,
+      p_email: '',
+      p_tax_id: uniqueCnpj(),
+      p_address: toJsonValue(
+        buildAddress({
+          postalCode: '69050-010',
+          state: 'AM',
+          city: 'Manaus',
+          neighborhood: 'Chapada',
+          street: 'Avenida Djalma Batista',
+          number: '1200',
+          cityIbgeCode: MANAUS_IBGE,
+        }),
+      ),
+      p_legal_name: input.legalName,
+      p_ie_indicator: 9,
+      p_state_registration: '',
+    }),
   )
-  return row.id
+  return customerId
 }
 
 export async function readFiscalStatuses(

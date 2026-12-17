@@ -1,7 +1,12 @@
 import { must } from '@/shared/db/query'
 import { expect, test } from '../fixtures'
 import { adminDb } from '../helpers/admin-db'
-import { seedFiscalProduct, seedFiscalSale, seedFiscalUnit } from '../helpers/fiscal'
+import {
+  SEFAZ_ROUNDTRIP,
+  seedFiscalProduct,
+  seedFiscalSale,
+  seedFiscalUnit,
+} from '../helpers/fiscal'
 import {
   assignCustomRole,
   seedAuthUser,
@@ -18,6 +23,7 @@ const FISCAL_ORG = {
 } as const
 
 test.describe('Configuração fiscal da unidade e permissões (#407)', () => {
+  test.describe.configure({ timeout: 120_000 })
   test.use({ orgInput: FISCAL_ORG })
 
   test('o dono configura a NFC-e da unidade pela tela', async ({ org, authedPage }) => {
@@ -99,7 +105,7 @@ test.describe('Configuração fiscal da unidade e permissões (#407)', () => {
     })
     await page.reload()
     await panel.getByRole('button', { name: 'Emitir NFC-e' }).click()
-    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
 
     await page.goto(`/units/${unitId}`)
     await expect(page).not.toHaveURL(new RegExp(`/units/${unitId}$`))

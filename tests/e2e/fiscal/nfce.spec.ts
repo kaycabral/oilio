@@ -6,6 +6,7 @@ import {
   seedFiscalProduct,
   seedFiscalSale,
   seedFiscalUnit,
+  SEFAZ_ROUNDTRIP,
 } from '../helpers/fiscal'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
@@ -45,6 +46,7 @@ async function issueNfce(page: Page): Promise<void> {
 }
 
 test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
+  test.describe.configure({ timeout: 120_000 })
   test.use({ orgInput: FISCAL_ORG })
 
   test('fecha a venda, emite a NFC-e autorizada, bloqueia a NF-e e cancela', async ({
@@ -77,9 +79,9 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     const orderId = new URL(authedPage.url()).pathname.split('/')[2]!
 
     await issueNfce(authedPage)
-    await expect(authedPage.getByText('NFC-e autorizada')).toBeVisible()
+    await expect(authedPage.getByText('NFC-e autorizada')).toBeVisible(SEFAZ_ROUNDTRIP)
     const panel = nfcePanel(authedPage)
-    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(panel.getByText('1 · série 1 · homologação')).toBeVisible()
     await expect(panel.getByText(/^9\d{14}$/)).toBeVisible()
     await expect(panel.getByRole('link', { name: 'Imprimir DANFE' })).toBeVisible()
@@ -89,9 +91,9 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     const cancelDialog = authedPage.getByRole('alertdialog', { name: 'Cancelar esta NFC-e?' })
     await cancelDialog.getByLabel('Motivo').fill('Cliente desistiu da compra no caixa')
     await cancelDialog.getByRole('button', { name: 'Cancelar NFC-e' }).click()
-    await expect(cancelDialog).toBeHidden()
-    await expect(panel.getByText('Cancelada', { exact: true })).toBeVisible()
-    await expect(panel.getByText(/^Protocolo 9\d{14}$/)).toBeVisible()
+    await expect(cancelDialog).toBeHidden(SEFAZ_ROUNDTRIP)
+    await expect(panel.getByText('Cancelada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
+    await expect(panel.getByText(/^Protocolo 9\d{14}$/)).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
     expect(await readFiscalStatuses('fiscal_documents', org.orgId, orderId)).toEqual(['cancelled'])
   })
@@ -116,9 +118,9 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
       authedPage.getByText(
         'NFC-e autorizada. O número 1 já estava inutilizado ou usado na SEFAZ e foi pulado.',
       ),
-    ).toBeVisible()
+    ).toBeVisible(SEFAZ_ROUNDTRIP)
     const panel = nfcePanel(authedPage)
-    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(
       panel.getByText(`2 · série ${FAKE_SEFAZ_SERIES.numberOneAlreadyTaken} · homologação`),
     ).toBeVisible()
@@ -134,7 +136,7 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     await settings.getByLabel('Até o número').fill('7')
     await settings.getByLabel('Motivo').fill('Numeros pulados por falha no caixa')
     await settings.getByRole('button', { name: 'Inutilizar' }).click()
-    await expect(authedPage.getByText('Numeração inutilizada')).toBeVisible()
+    await expect(authedPage.getByText('Numeração inutilizada')).toBeVisible(SEFAZ_ROUNDTRIP)
   })
 
   test('sem resposta da SEFAZ emite em contingência e o caixa retransmite', async ({
@@ -158,11 +160,11 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
       authedPage.getByText('NFC-e emitida em contingência; será transmitida em seguida'),
     ).toBeVisible()
     const panel = nfcePanel(authedPage)
-    await expect(panel.getByText('Em contingência', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Em contingência', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(panel.getByText(/o DANFE já vale para o cliente/)).toBeVisible()
 
     await panel.getByRole('button', { name: 'Transmitir agora' }).click()
-    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(panel.getByText(/^9\d{14}$/)).toBeVisible()
     expect(await readFiscalStatuses('fiscal_documents', org.orgId, orderId)).toEqual(['authorized'])
   })
@@ -186,7 +188,7 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     await authedPage.goto(`/orders/${orderId}`)
     await issueNfce(authedPage)
     const panel = nfcePanel(authedPage)
-    await expect(panel.getByText('Em contingência', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Em contingência', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
 
     await expect
       .poll(() => readFiscalStatuses('fiscal_documents', org.orgId, orderId), {
@@ -195,6 +197,6 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
       })
       .toEqual(['authorized'])
     await authedPage.reload()
-    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
   })
 })
