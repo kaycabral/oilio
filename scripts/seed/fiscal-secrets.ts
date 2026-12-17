@@ -22,6 +22,7 @@ export interface FiscalSecretsInput {
     series: number
     nextNumber: number
     cscId: string
+    simplesIbsCbs: boolean
   }
 }
 
@@ -83,7 +84,7 @@ export async function seedFiscalSecrets(input: FiscalSecretsInput): Promise<void
       p_default_cofins_rate: 0,
       p_default_ibs_cbs_cst: '000',
       p_default_ibs_cbs_classification: '000001',
-      p_simples_ibs_cbs: false,
+      p_simples_ibs_cbs: input.settings.simplesIbsCbs,
     })
     if (error) throw error
     console.log(`  · ${input.label}: homologation CSC loaded`)

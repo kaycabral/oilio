@@ -39,6 +39,7 @@ const NFCE_SETTINGS = {
   series: 1,
   nextNumber: 1,
   cscId: '000001',
+  simplesIbsCbs: true,
 }
 
 interface SeedCatalogProduct {
@@ -121,7 +122,7 @@ const PRODUCTS: SeedCatalogProduct[] = [
     priceCents: 990,
     stock: 150,
     measureUnit: 'un',
-    ncm: '85395000',
+    ncm: '85395200',
   },
   {
     id: 'tj-tinta',
@@ -325,6 +326,7 @@ export async function seedTjFerragens(): Promise<void> {
         series: NFCE_SETTINGS.series,
         next_number: NFCE_SETTINGS.nextNumber,
         csc_id: NFCE_SETTINGS.cscId,
+        simples_ibs_cbs: NFCE_SETTINGS.simplesIbsCbs,
       },
       { onConflict: 'org_id,unit_id' },
     ),
