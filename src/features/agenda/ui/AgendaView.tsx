@@ -16,6 +16,8 @@ import { createQuickBlock } from '@/features/agenda/adapters/quick-block.actions
 import { type AppointmentOrderLink } from '@/features/agenda/core/checkout-state'
 import type { CustomerPlanSummary } from '@/features/agenda/core/customer-plan'
 import type { OfflineAgenda } from '@/features/agenda/core/offline-agenda'
+import { settingsUrl } from '@/features/settings/core/settings-sections'
+import { toRoute } from '@/shared/routes'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -306,7 +308,7 @@ export function AgendaView({
           </span>
           {canManage ? (
             <Link
-              href={`/units/${activeUnitId}`}
+              href={toRoute(settingsUrl('units'))}
               className="font-medium underline underline-offset-2 hover:opacity-80"
             >
               Configurar horários

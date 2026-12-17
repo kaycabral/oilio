@@ -103,7 +103,7 @@ describe('AgendaView — off-hours banner (#749)', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /configurar horários/i })).toHaveAttribute(
       'href',
-      '/units/u1',
+      '/orders#settings/units',
     )
   })
 

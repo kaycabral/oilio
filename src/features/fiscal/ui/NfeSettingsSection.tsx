@@ -9,30 +9,30 @@ import {
 } from '@/features/fiscal/adapters/nfe.actions'
 import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
 import { NFE_CONTINGENCY_REASON_MAX, NFE_REASON_MIN } from '@/features/fiscal/core/nfe-form'
+import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  Field as DsField,
   FieldError,
+  FieldInfo,
+  FieldLabel,
   Input,
-  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SettingsGroup,
   Switch,
 } from '@cbrl/design'
-import Link from 'next/link'
 import { useActionState, useEffect } from 'react'
 import { toast } from 'sonner'
 
 const IDLE: NfeActionResult = { ok: true }
 
 function useResultToast(state: NfeActionResult) {
+  useNotifyOnSuccess(state)
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
   }, [state])
@@ -57,30 +57,21 @@ export function NfeSettingsSection({
   canManage: boolean
 }) {
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-        <CardTitle className="text-body">Nota fiscal de produto (NF-e)</CardTitle>
-        <StatusBadge settings={settings} />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <p className="text-ui text-muted-foreground">
-          Para vender a empresas ou para fora do estado. Usa o certificado, a Inscrição Estadual e
-          os padrões de tributação da NFC-e. A nota vai para um cliente: os dados fiscais dele (CPF
-          ou CNPJ, endereço) ficam no cadastro de Clientes. As alíquotas do DIFAL ficam em{' '}
-          <Link href="/fiscal" className="underline">
-            Cadastros fiscais
-          </Link>
-          .
-        </p>
-        <SettingsForm unitId={unitId} settings={settings} canManage={canManage} />
-        {settings ? (
-          <>
+    <>
+      <SettingsGroup title="NF-e (nota de produto)" action={<StatusBadge settings={settings} />}>
+        <div className="p-4">
+          <SettingsForm unitId={unitId} settings={settings} canManage={canManage} />
+        </div>
+      </SettingsGroup>
+      {settings ? (
+        <SettingsGroup title="NF-e: contingência e numeração">
+          <div className="flex flex-col gap-6 p-4">
             <ContingencyForm unitId={unitId} settings={settings} canManage={canManage} />
             <VoidForm unitId={unitId} settings={settings} canManage={canManage} />
-          </>
-        ) : null}
-      </CardContent>
-    </Card>
+          </div>
+        </SettingsGroup>
+      ) : null}
+    </>
   )
 }
 
@@ -103,7 +94,12 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
       <input type="hidden" name="unitId" value={unitId} />
       <fieldset disabled={!canManage || pending} className="contents">
         <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="nfe-enabled">Emitir NF-e nesta unidade</Label>
+          <FieldLabel
+            htmlFor="nfe-enabled"
+            info="Para vender a empresas ou para fora do estado. Usa o certificado, a Inscrição Estadual e os padrões de tributação da NFC-e. Os dados fiscais do cliente (CPF ou CNPJ, endereço) ficam no cadastro de Clientes; as alíquotas do DIFAL, na aba Do negócio."
+          >
+            Emitir NF-e nesta unidade
+          </FieldLabel>
           <Switch
             id="nfe-enabled"
             name="enabled"
@@ -154,12 +150,18 @@ function ContingencyForm({ unitId, settings, canManage }: FormProps & { settings
     <form action={run} className="flex flex-col gap-3">
       <input type="hidden" name="unitId" value={unitId} />
       <fieldset disabled={!canManage || pending} className="contents">
-        <p className="text-ui font-medium">Contingência (SVC)</p>
-        <p className="text-ui text-muted-foreground">
-          {active
-            ? `Ativa desde ${new Date(settings.contingencySince ?? '').toLocaleString('pt-BR')}: ${settings.contingencyReason ?? ''}`
-            : 'Quando a SEFAZ do estado estiver fora do ar, as NF-e saem pelo ambiente de contingência nacional.'}
-        </p>
+        <div className="flex items-center gap-1">
+          <p className="text-ui font-medium">Contingência (SVC)</p>
+          <FieldInfo label="Sobre a contingência">
+            Quando a SEFAZ do estado estiver fora do ar, as NF-e saem pelo ambiente de contingência
+            nacional.
+          </FieldInfo>
+        </div>
+        {active ? (
+          <p className="text-ui text-muted-foreground">
+            {`Ativa desde ${new Date(settings.contingencySince ?? '').toLocaleString('pt-BR')}: ${settings.contingencyReason ?? ''}`}
+          </p>
+        ) : null}
         {active ? (
           <input type="hidden" name="type" value="off" />
         ) : (
@@ -270,9 +272,9 @@ function Field({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={htmlFor}>{label}</Label>
+    <DsField className="gap-1.5">
+      <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
       {children}
-    </div>
+    </DsField>
   )
 }

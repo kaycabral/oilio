@@ -20,8 +20,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1
       '@cbrl/design':
-        specifier: ^0.60.1
-        version: 0.60.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: ^0.61.0
+        version: 0.61.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@cbrl/env':
         specifier: ^0.1.1
         version: 0.1.1
@@ -30,7 +30,7 @@ importers:
         version: 0.1.0
       '@cbrl/next':
         specifier: ^0.6.1
-        version: 0.6.1(@cbrl/design@0.60.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@vercel/analytics@2.0.1(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 0.6.1(@cbrl/design@0.61.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@vercel/analytics@2.0.1(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@cbrl/supabase':
         specifier: ^0.5.0
         version: 0.5.0(@supabase/ssr@0.12.7(@supabase/supabase-js@2.120.0(@opentelemetry/api@1.10.0)))(@supabase/supabase-js@2.120.0(@opentelemetry/api@1.10.0))(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -542,8 +542,8 @@ packages:
     peerDependencies:
       '@commitlint/cli': '>=20'
 
-  '@cbrl/design@0.60.1':
-    resolution: {integrity: sha512-xEQGGbNEQ0W6Z5am42cF2FaDUk3qtZUn1EPLjqC60IjJ8w3WhnDypyr/l+6AGhe0OH1qO8g6dOGTyN7MRepAsw==}
+  '@cbrl/design@0.61.0':
+    resolution: {integrity: sha512-Lih0ItnJCqWqLT+pI6x6I/5+dTKmAOIV9TX80Tz5DxO02SOh3EFKhVbJ8jyXZQPB9/RACxCoY322IaxvmCNSuw==}
     peerDependencies:
       next-themes: ^0.4.0
       react: ^19.0.0
@@ -6825,7 +6825,7 @@ snapshots:
       '@commitlint/cli': 21.3.0(conventional-commits-parser@7.1.4)(typescript@6.0.3)
       '@commitlint/config-conventional': 21.2.4
 
-  '@cbrl/design@0.60.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@cbrl/design@0.61.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       class-variance-authority: 0.7.1
       clsx: 2.1.1
@@ -6868,12 +6868,12 @@ snapshots:
 
   '@cbrl/log@0.1.0': {}
 
-  '@cbrl/next@0.6.1(@cbrl/design@0.60.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@vercel/analytics@2.0.1(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@cbrl/next@0.6.1(@cbrl/design@0.61.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@vercel/analytics@2.0.1(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1))(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@cbrl/log': 0.1.0
       next: 16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     optionalDependencies:
-      '@cbrl/design': 0.60.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+      '@cbrl/design': 0.61.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@vercel/analytics': 2.0.1(next@16.5.1(@babel/core@7.29.17)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       lucide-react: 1.89.0(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
@@ -10229,7 +10229,7 @@ snapshots:
       eslint: 9.39.5(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
       eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@9.39.5(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
       eslint-plugin-jsx-a11y: 6.10.2(eslint@9.39.5(jiti@2.7.0))
       eslint-plugin-react: 7.37.5(eslint@9.39.5(jiti@2.7.0))
       eslint-plugin-react-hooks: 7.1.1(eslint@9.39.5(jiti@2.7.0))
@@ -10271,7 +10271,7 @@ snapshots:
       tinyglobby: 0.2.17
       unrs-resolver: 1.13.0
     optionalDependencies:
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@9.39.5(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
@@ -10317,7 +10317,7 @@ snapshots:
       is-glob: 4.0.3
       micromatch: 4.0.8
 
-  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@9.39.5(jiti@2.7.0)):
+  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)):
     dependencies:
       '@rtsao/scc': 1.1.0
       array-includes: 3.2.1

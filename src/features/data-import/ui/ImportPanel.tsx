@@ -17,6 +17,7 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
+  PasswordInput,
   RadioCard,
   RadioCardGroup,
   SettingsEmpty,
@@ -396,7 +397,7 @@ function CashBarberDialog({
         </Field>
         <Field>
           <FieldLabel htmlFor="cb-password">Senha</FieldLabel>
-          <Input id="cb-password" name="password" type="password" autoComplete="off" required />
+          <PasswordInput id="cb-password" name="password" autoComplete="off" required />
         </Field>
       </FieldGroup>
       {start.status === 'error' ? <p className="text-destructive text-ui">{start.error}</p> : null}

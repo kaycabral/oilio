@@ -50,7 +50,9 @@ export function ServiceProfessionalsField({
         .map((p) => (
           <input key={p.id} type="hidden" name="memberOperationIds" value={p.id} />
         ))}
-      <FieldLabel htmlFor={id}>Profissionais que executam</FieldLabel>
+      <FieldLabel htmlFor={id} info="Quem pode ser agendado para este serviço.">
+        Profissionais que executam
+      </FieldLabel>
       <MultiSelect
         id={id}
         options={eligible.map((p) => ({ value: p.id, label: p.name }))}
@@ -66,7 +68,6 @@ export function ServiceProfessionalsField({
             : `${n} de ${eligible.length} profissionais`
         }
       />
-      <FieldDescription>Quem pode ser agendado para este serviço.</FieldDescription>
     </Field>
   )
 }

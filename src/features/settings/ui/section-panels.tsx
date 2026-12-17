@@ -3,23 +3,25 @@
 import { BillingPanel } from '@/features/billing/ui/BillingPanel'
 import { CompanyForm } from '@/features/company/ui/CompanyForm'
 import { ImportPanel as DataImportPanel } from '@/features/data-import/ui/ImportPanel'
+import { FiscalSettingsPanel } from '@/features/fiscal/ui/FiscalSettingsPanel'
 import { RolesSettings } from '@/features/roles/ui/RolesSettings'
 import type {
   BillingSectionData,
+  FiscalSectionData,
   ImportSectionData,
   NotificationsSectionData,
   OrganizationsSectionData,
   PrivacySectionData,
-  RolesSectionData,
   TeamSectionData,
 } from '@/features/settings/adapters/settings-loaders'
+import type { FiscalTab, TeamTab } from '@/features/settings/core/settings-sections'
 import { DeleteMyDataForm } from '@/features/settings/ui/DeleteMyDataForm'
 import { EstablishmentErasureList } from '@/features/settings/ui/EstablishmentErasureList'
 import { NotificationTemplatesForm } from '@/features/settings/ui/NotificationTemplatesForm'
 import { useSettingsReload } from '@/features/settings/ui/settings-modal-context'
 import { InviteDialog } from '@/features/team/ui/InviteDialog'
 import { TeamMembers } from '@/features/team/ui/TeamMembers'
-import { SettingsGroup } from '@cbrl/design'
+import { SettingsGroup, Tabs, TabsContent, TabsList, TabsTrigger } from '@cbrl/design'
 
 export function PrivacyPanel({ data }: { data: PrivacySectionData }) {
   return (
@@ -37,30 +39,72 @@ export function OrganizationsPanel({ data }: { data: OrganizationsSectionData })
   return <CompanyForm org={data.org} canManage={data.canManage} />
 }
 
-export function TeamPanel({ data }: { data: TeamSectionData }) {
+export function TeamPanel({
+  data,
+  tab,
+  onTabChange,
+}: {
+  data: TeamSectionData
+  tab: TeamTab
+  onTabChange: (tab: TeamTab) => void
+}) {
+  const reload = useSettingsReload()
+  const { team } = data
   return (
-    <TeamMembers
-      action={<InviteDialog roles={data.roles} />}
-      entries={data.entries}
-      currentUserId={data.currentUserId}
-      displayNameByUserId={data.displayNameByUserId}
-      birthDateByUserId={data.birthDateByUserId}
-      operationalByUserId={data.operationalByUserId}
-      mobileByUserId={data.mobileByUserId}
-      memberOperationByUserId={data.memberOperationByUserId}
-      memberServiceCommissions={data.memberServiceCommissions}
-      services={data.services}
-      roles={data.roles}
-      roleIdByUserId={data.roleIdByUserId}
-      roleIdByInviteId={data.roleIdByInviteId}
+    <Tabs
+      value={tab}
+      onValueChange={(value) => onTabChange(value === 'roles' ? 'roles' : 'members')}
+      className="gap-6"
+    >
+      <TabsList>
+        <TabsTrigger value="members">Membros</TabsTrigger>
+        <TabsTrigger value="roles">Cargos e permissões</TabsTrigger>
+      </TabsList>
+      <TabsContent value="members" className="flex flex-col gap-6">
+        <TeamMembers
+          action={<InviteDialog roles={team.roles} />}
+          entries={team.entries}
+          currentUserId={team.currentUserId}
+          displayNameByUserId={team.displayNameByUserId}
+          birthDateByUserId={team.birthDateByUserId}
+          operationalByUserId={team.operationalByUserId}
+          mobileByUserId={team.mobileByUserId}
+          memberOperationByUserId={team.memberOperationByUserId}
+          memberServiceCommissions={team.memberServiceCommissions}
+          services={team.services}
+          roles={team.roles}
+          roleIdByUserId={team.roleIdByUserId}
+          roleIdByInviteId={team.roleIdByInviteId}
+        />
+      </TabsContent>
+      <TabsContent value="roles" className="flex flex-col gap-6">
+        <RolesSettings data={data.roles} onChanged={reload ?? undefined} />
+      </TabsContent>
+    </Tabs>
+  )
+}
+
+export function FiscalPanel({
+  data,
+  tab,
+  onTabChange,
+}: {
+  data: FiscalSectionData
+  tab: FiscalTab
+  onTabChange: (tab: FiscalTab) => void
+}) {
+  const reload = useSettingsReload()
+  return (
+    <FiscalSettingsPanel
+      data={data}
+      tab={tab}
+      onTabChange={onTabChange}
+      onChanged={reload ?? noop}
     />
   )
 }
 
-export function RolesPanel({ data }: { data: RolesSectionData }) {
-  const reload = useSettingsReload()
-  return <RolesSettings data={data} onChanged={reload ?? undefined} />
-}
+function noop() {}
 
 export function NotificationsPanel({ data }: { data: NotificationsSectionData }) {
   return <NotificationTemplatesForm templates={data.templates} canManage={data.canManage} />

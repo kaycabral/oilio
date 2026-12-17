@@ -15,13 +15,12 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
   })
 
   test('Cenário 1 — fechar a unidade num dia (horário) → a agenda reflete → reabrir', async ({
-    org,
     authedPage,
   }) => {
     const monday = '2026-08-10'
     const agenda = new AgendaPage(authedPage)
 
-    await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
+    await new UnitsPage(authedPage).openEdit()
     await expect(
       authedPage.getByRole('group', { name: 'Como esta unidade atende?', exact: true }),
     ).toBeVisible()
@@ -30,7 +29,7 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
     await agenda.goto(monday)
     await expect(authedPage.getByText('Fechado', { exact: true })).toHaveCount(0)
 
-    await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
+    await new UnitsPage(authedPage).openEdit()
     const toggle = authedPage.getByRole('switch', { name: 'Segunda' })
     await expect(toggle).toBeChecked()
     await uncheckStable(toggle)
@@ -39,7 +38,7 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
     await agenda.goto(monday)
     await expect(authedPage.getByText('Fechado', { exact: true }).first()).toBeVisible()
 
-    await new UnitsPage(authedPage).openEdit(org.unitIds[0]!)
+    await new UnitsPage(authedPage).openEdit()
     const toggleAgain = authedPage.getByRole('switch', { name: 'Segunda' })
     await expect(toggleAgain).not.toBeChecked()
     await checkStable(toggleAgain)

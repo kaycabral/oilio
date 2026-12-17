@@ -13,6 +13,7 @@ import {
   seedMembershipFor,
   signInAndAttachSession,
 } from '../helpers/session'
+import { FiscalSettingsPage } from '../pages'
 
 const FISCAL_ORG = {
   unitCount: 1,
@@ -42,10 +43,9 @@ test.describe('Configuração fiscal da unidade e permissões (#407)', () => {
         .eq('unit_id', unitId),
     )
 
-    await authedPage.goto(`/units/${unitId}`)
-    const card = authedPage.locator('[data-slot="card"]').filter({
-      has: authedPage.getByText('Nota fiscal (NFC-e)', { exact: true }),
-    })
+    const fiscal = new FiscalSettingsPage(authedPage)
+    await fiscal.goto()
+    const card = fiscal.group('NFC-e (cupom fiscal)')
     await expect(card.getByText('Desativada', { exact: true })).toBeVisible()
     await card.getByLabel('Inscrição Estadual').fill('053123450')
     await card.getByLabel('Código IBGE do município').fill('1302603')
@@ -107,8 +107,8 @@ test.describe('Configuração fiscal da unidade e permissões (#407)', () => {
     await panel.getByRole('button', { name: 'Emitir NFC-e' }).click()
     await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
 
-    await page.goto(`/units/${unitId}`)
-    await expect(page).not.toHaveURL(new RegExp(`/units/${unitId}$`))
+    await page.goto('/orders#settings/fiscal')
+    await expect(page.getByRole('region', { name: 'Notas fiscais' })).toHaveCount(0)
     await context.close()
   })
 })

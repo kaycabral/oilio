@@ -3,16 +3,7 @@
 import type { DifalRate } from '@/domain'
 import { saveDifalRate } from '@/features/fiscal/adapters/nfe.actions'
 import { useNfeAction } from '@/features/fiscal/ui/use-nfe-action'
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  FieldError,
-  Input,
-} from '@cbrl/design'
+import { Badge, Button, FieldError, FieldInfo, Input, SettingsGroup } from '@cbrl/design'
 
 function formatRate(rate: number): string {
   return rate.toLocaleString('pt-BR', { maximumFractionDigits: 4 })
@@ -26,21 +17,29 @@ export function DifalRatesSection({
   canManage: boolean
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-body">Alíquotas do DIFAL por estado</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2">
-        <p className="text-caption text-muted-foreground">
-          Usadas na venda para consumidor final de outro estado. Os valores padrão são a alíquota
-          modal de cada estado; confira com a contabilidade e ajuste se preciso. Um produto pode ter
-          alíquota própria no cadastro.
-        </p>
+    <SettingsGroup
+      title={
+        <span className="inline-flex items-center gap-1">
+          Alíquotas do DIFAL por estado
+          <FieldInfo label="Sobre as alíquotas do DIFAL">
+            Usadas na venda para consumidor final de outro estado. Os valores padrão são a alíquota
+            modal de cada estado; confira com a contabilidade e ajuste se preciso. Um produto pode
+            ter alíquota própria no cadastro.
+          </FieldInfo>
+        </span>
+      }
+    >
+      <div className="flex flex-col gap-2 p-4">
+        <div className="text-caption text-muted-foreground flex gap-2" aria-hidden>
+          <span className="w-8">UF</span>
+          <span className="w-24">Interna (%)</span>
+          <span className="w-24">FCP (%)</span>
+        </div>
         {rates.map((rate) => (
           <DifalRateRow key={rate.state} rate={rate} canManage={canManage} />
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsGroup>
   )
 }
 

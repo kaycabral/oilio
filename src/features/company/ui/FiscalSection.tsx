@@ -6,7 +6,7 @@ import {
   type Unit,
 } from '@/domain'
 import { formatCnpj } from '@cbrl/br/tax-id'
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@cbrl/design'
+import { Badge, SettingsGroup, SettingsItem } from '@cbrl/design'
 
 const REGIME_LABELS: Record<TaxRegime, string> = {
   mei: 'MEI',
@@ -33,35 +33,28 @@ export function FiscalSection({
   const legalName = taxIdentity?.kind === 'company' ? taxIdentity.legalName : null
   const tradeName = taxIdentity?.kind === 'company' ? (taxIdentity.tradeName ?? null) : null
 
+  const rows: { label: string; value: string }[] = [
+    { label: 'CNPJ', value: formatCnpj(fiscal.taxId) },
+    { label: 'Razão social', value: legalName ?? '—' },
+    { label: 'Nome fantasia', value: tradeName ?? '—' },
+    { label: 'Regime tributário', value: REGIME_LABELS[companyProfile.taxRegime] },
+    {
+      label: 'CNAE principal',
+      value: companyProfile.primaryActivity.description
+        ? `${companyProfile.primaryActivity.code} — ${companyProfile.primaryActivity.description}`
+        : companyProfile.primaryActivity.code,
+    },
+    { label: 'Porte', value: SIZE_LABELS[companyProfile.companySize] },
+    { label: 'Situação cadastral', value: companyProfile.registrationStatus },
+  ]
+
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-        <CardTitle className="text-body">Identidade fiscal</CardTitle>
-        <Badge>Unidade formalizada</Badge>
-      </CardHeader>
-      <CardContent>
-        <dl className="text-ui grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr]">
-          <dt className="text-muted-foreground">CNPJ</dt>
-          <dd>{formatCnpj(fiscal.taxId)}</dd>
-          <dt className="text-muted-foreground">Razão social</dt>
-          <dd className="font-medium">{legalName ?? '—'}</dd>
-          <dt className="text-muted-foreground">Nome fantasia</dt>
-          <dd>{tradeName ?? '—'}</dd>
-          <dt className="text-muted-foreground">Regime tributário</dt>
-          <dd>{REGIME_LABELS[companyProfile.taxRegime]}</dd>
-          <dt className="text-muted-foreground">CNAE principal</dt>
-          <dd>
-            {companyProfile.primaryActivity.code}
-            {companyProfile.primaryActivity.description
-              ? ` — ${companyProfile.primaryActivity.description}`
-              : ''}
-          </dd>
-          <dt className="text-muted-foreground">Porte</dt>
-          <dd>{SIZE_LABELS[companyProfile.companySize]}</dd>
-          <dt className="text-muted-foreground">Situação cadastral</dt>
-          <dd>{companyProfile.registrationStatus}</dd>
-        </dl>
-      </CardContent>
-    </Card>
+    <SettingsGroup title="Identidade fiscal" action={<Badge>Unidade formalizada</Badge>}>
+      {rows.map((row) => (
+        <SettingsItem key={row.label} label={row.label}>
+          <span className="text-muted-foreground text-sm">{row.value}</span>
+        </SettingsItem>
+      ))}
+    </SettingsGroup>
   )
 }

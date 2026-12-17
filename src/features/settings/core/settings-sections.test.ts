@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   SETTINGS_SECTIONS,
+  settingsHashAlias,
   settingsSectionMeta,
   settingsUrl,
   toSettingsSectionKey,
@@ -32,8 +33,8 @@ describe('visibleSettingsSections', () => {
     const keys = visibleSettingsSections(membership('owner'), FLAG_ON).map((s) => s.key)
     expect(keys).toEqual([
       'organizations',
+      'fiscal',
       'team',
-      'roles',
       'billing',
       'notifications',
       'import',
@@ -43,12 +44,13 @@ describe('visibleSettingsSections', () => {
 
   it('keeps Importar for the owner only', () => {
     const keys = visibleSettingsSections(membership('manager'), FLAG_ON).map((s) => s.key)
-    expect(keys).toEqual(['organizations', 'team', 'roles', 'billing', 'notifications', 'privacy'])
+    expect(keys).toEqual(['organizations', 'fiscal', 'team', 'billing', 'notifications', 'privacy'])
   })
 
   it('hides Negócios from a manager locked to one unit, keeping Equipe', () => {
     const keys = visibleSettingsSections(membership('manager', 'unit-1'), FLAG_ON).map((s) => s.key)
     expect(keys).not.toContain('organizations')
+    expect(keys).not.toContain('fiscal')
     expect(keys).toContain('team')
   })
 
@@ -75,6 +77,23 @@ describe('settingsUrl', () => {
   it('points the old full-page routes at the modal section', () => {
     expect(settingsUrl('team')).toBe('/orders#settings/team')
     expect(settingsUrl('organizations')).toBe('/orders#settings/organizations')
+  })
+})
+
+describe('settingsHashAlias', () => {
+  it('maps the old Cargos e permissões section to the roles tab of Equipe', () => {
+    expect(settingsHashAlias('#settings/roles')).toEqual({ section: 'team', tab: 'roles' })
+  })
+
+  it('ignores current sections, other hashes and inherited keys', () => {
+    expect(settingsHashAlias('#settings/team')).toBeNull()
+    expect(settingsHashAlias('#other/roles')).toBeNull()
+    expect(settingsHashAlias('#settings/toString')).toBeNull()
+    expect(settingsHashAlias('')).toBeNull()
+  })
+
+  it('builds alias URLs on the settings host', () => {
+    expect(settingsUrl('roles')).toBe('/orders#settings/roles')
   })
 })
 

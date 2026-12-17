@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures'
 import { expectHttpNotFound } from '../helpers/not-found'
-import { orgSlug } from '../pages'
+import { orgSlug, UnitsPage } from '../pages'
 
 test.describe(
   'Publish self-booking — not bookable without the minimum (#988)',
@@ -13,17 +13,12 @@ test.describe(
       },
     })
 
-    test('AC-06: the per-unit readiness card lists the missing items', async ({
-      org,
-      authedPage,
-    }) => {
-      await authedPage.goto(`/units/${org.unitIds[0]!}`)
+    test('AC-06: the per-unit readiness card lists the missing items', async ({ authedPage }) => {
+      const units = new UnitsPage(authedPage)
+      await units.gotoActive()
+      await expect(units.bookingGroup().getByText('Fora do ar', { exact: true })).toBeVisible()
 
-      await expect(authedPage.getByText('Agendamento público desta unidade')).toBeVisible()
-
-      await expect(authedPage.getByText(/fica visível automaticamente/i)).toBeVisible()
-
-      const checklist = authedPage.locator('[data-slot="unit-agenda-readiness"]')
+      const checklist = units.bookingGroup()
       await expect(
         checklist.getByText('Endereço e horário de funcionamento preenchidos'),
       ).toBeVisible()

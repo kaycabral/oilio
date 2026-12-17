@@ -106,7 +106,12 @@ export function CustomerFiscalFields({
           </Field>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor={`${uid}-icms`}>ICMS</FieldLabel>
+              <FieldLabel
+                htmlFor={`${uid}-icms`}
+                info="Na dúvida, pergunte ao cliente se a empresa tem Inscrição Estadual."
+              >
+                ICMS
+              </FieldLabel>
               <input type="hidden" name="ieIndicator" value={indicator} />
               <Select value={indicator} onValueChange={setIndicator}>
                 <SelectTrigger id={`${uid}-icms`}>
@@ -120,9 +125,6 @@ export function CustomerFiscalFields({
                   ))}
                 </SelectContent>
               </Select>
-              <FieldDescription>
-                Na dúvida, pergunte ao cliente se a empresa tem Inscrição Estadual.
-              </FieldDescription>
             </Field>
             {indicator === '1' ? (
               <Field>

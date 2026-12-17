@@ -2,7 +2,7 @@ import type { Membership } from '@/domain'
 import { operatesCrossUnit } from '@/domain'
 
 export type SettingsSectionKey =
-  'organizations' | 'team' | 'roles' | 'privacy' | 'billing' | 'notifications' | 'import'
+  'organizations' | 'fiscal' | 'team' | 'privacy' | 'billing' | 'notifications' | 'import'
 
 export type SettingsModalKey = 'account' | 'appearance' | 'units' | 'context' | SettingsSectionKey
 
@@ -37,19 +37,44 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     access: 'crossUnit',
   },
   {
+    key: 'fiscal',
+    href: '/orders',
+    label: 'Notas fiscais',
+    description: 'Certificado, NFC-e, NF-e e NFS-e da unidade e os cadastros fiscais do negócio.',
+    keywords: [
+      'nota fiscal',
+      'nfc-e',
+      'nf-e',
+      'nfs-e',
+      'certificado',
+      'a1',
+      'sefaz',
+      'csc',
+      'inscrição estadual',
+      'cnpj',
+      'formalizar',
+      'difal',
+      'cadastros fiscais',
+    ],
+    access: 'crossUnit',
+  },
+  {
     key: 'team',
     href: '/team',
     label: 'Equipe',
-    description: 'Membros, papéis e convites.',
-    keywords: ['membros', 'convites', 'profissionais', 'funcionários', 'papéis'],
-    access: 'canManageOperators',
-  },
-  {
-    key: 'roles',
-    href: '/team',
-    label: 'Cargos e permissões',
-    description: 'O que cada cargo da equipe pode fazer.',
-    keywords: ['cargos', 'papéis', 'permissões', 'acesso', 'gerente', 'recepção', 'profissional'],
+    description: 'Membros, convites, cargos e permissões.',
+    keywords: [
+      'membros',
+      'convites',
+      'profissionais',
+      'funcionários',
+      'papéis',
+      'cargos',
+      'permissões',
+      'acesso',
+      'gerente',
+      'recepção',
+    ],
     access: 'canManageOperators',
   },
   {
@@ -98,13 +123,32 @@ export function toSettingsSectionKey(value: string | null): SettingsSectionKey |
 
 export const SETTINGS_HASH_PREFIX = '#settings/'
 
-export function settingsHash(section: SettingsModalKey): string {
+export type TeamTab = 'members' | 'roles'
+
+export type FiscalTab = 'unit' | 'registry'
+
+export type SettingsHashAlias =
+  { section: 'team'; tab: TeamTab } | { section: 'fiscal'; tab: FiscalTab }
+
+const SETTINGS_HASH_ALIASES: Readonly<Record<string, SettingsHashAlias>> = {
+  roles: { section: 'team', tab: 'roles' },
+}
+
+export type SettingsHashAliasKey = 'roles'
+
+export function settingsHashAlias(hash: string): SettingsHashAlias | null {
+  if (!hash.startsWith(SETTINGS_HASH_PREFIX)) return null
+  const key = decodeURIComponent(hash.slice(SETTINGS_HASH_PREFIX.length))
+  return Object.hasOwn(SETTINGS_HASH_ALIASES, key) ? (SETTINGS_HASH_ALIASES[key] ?? null) : null
+}
+
+export function settingsHash(section: SettingsModalKey | SettingsHashAliasKey): string {
   return `${SETTINGS_HASH_PREFIX}${section}`
 }
 
 export const SETTINGS_HOST_ROUTE = '/orders'
 
-export function settingsUrl(section: SettingsModalKey): string {
+export function settingsUrl(section: SettingsModalKey | SettingsHashAliasKey): string {
   return `${SETTINGS_HOST_ROUTE}${settingsHash(section)}`
 }
 

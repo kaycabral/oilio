@@ -5,35 +5,38 @@ import { OrgUnitSettings } from '@/components/org-unit-settings'
 import { operatesCrossUnit } from '@/domain'
 import {
   loadBillingSection,
+  loadFiscalSection,
   loadImportSection,
   loadNotificationsSection,
   loadOrganizationsSection,
   loadPrivacySection,
-  loadRolesSection,
   loadTeamSection,
   type BillingSectionData,
+  type FiscalSectionData,
   type ImportSectionData,
   type NotificationsSectionData,
   type OrganizationsSectionData,
   type PrivacySectionData,
-  type RolesSectionData,
   type TeamSectionData,
 } from '@/features/settings/adapters/settings-loaders'
 import {
   SETTINGS_HASH_PREFIX,
   settingsHash,
+  settingsHashAlias,
   visibleSettingsSections,
+  type FiscalTab,
   type SettingsModalKey,
   type SettingsSectionKey,
+  type TeamTab,
 } from '@/features/settings/core/settings-sections'
 import { AccountProfile } from '@/features/settings/ui/AccountProfile'
 import {
   BillingPanelSection,
+  FiscalPanel,
   ImportPanel,
   NotificationsPanel,
   OrganizationsPanel,
   PrivacyPanel,
-  RolesPanel,
   TeamPanel,
 } from '@/features/settings/ui/section-panels'
 import { SettingsModalProvider } from '@/features/settings/ui/settings-modal-context'
@@ -59,8 +62,8 @@ import {
   CircleUser,
   CreditCard,
   Import,
-  KeyRound,
   Palette,
+  ReceiptText,
   ShieldCheck,
   Store,
   Users,
@@ -69,6 +72,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 const HASH_SECTION_PREFIX = SETTINGS_HASH_PREFIX.slice(1, -1)
+
+const HASH_RESYNC_EVENT = 'cbrl:hash-section'
 
 export { settingsHash }
 
@@ -104,7 +109,7 @@ const SECTION_ICONS: Record<SettingsSectionKey, SettingsDialogSection['icon']> =
   privacy: ShieldCheck,
   organizations: Building2,
   team: Users,
-  roles: KeyRound,
+  fiscal: ReceiptText,
   import: Import,
 }
 
@@ -114,7 +119,7 @@ type LoadedSection =
   | { section: 'notifications'; data: NotificationsSectionData }
   | { section: 'organizations'; data: OrganizationsSectionData }
   | { section: 'team'; data: TeamSectionData }
-  | { section: 'roles'; data: RolesSectionData }
+  | { section: 'fiscal'; data: FiscalSectionData }
   | { section: 'import'; data: ImportSectionData }
 
 type LoadOutcome = { ok: true; loaded: LoadedSection } | { ok: false; redirectTo: string }
@@ -141,9 +146,9 @@ async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
       const r = await loadTeamSection()
       return r.ok ? { ok: true, loaded: { section: 'team', data: r.data } } : r
     }
-    case 'roles': {
-      const r = await loadRolesSection()
-      return r.ok ? { ok: true, loaded: { section: 'roles', data: r.data } } : r
+    case 'fiscal': {
+      const r = await loadFiscalSection()
+      return r.ok ? { ok: true, loaded: { section: 'fiscal', data: r.data } } : r
     }
     case 'notifications': {
       const r = await loadNotificationsSection()
@@ -156,7 +161,14 @@ async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
   }
 }
 
-function SectionPanel({ loaded }: { loaded: LoadedSection }) {
+type SectionTabs = {
+  team: TeamTab
+  fiscal: FiscalTab
+  setTeam: (tab: TeamTab) => void
+  setFiscal: (tab: FiscalTab) => void
+}
+
+function SectionPanel({ loaded, tabs }: { loaded: LoadedSection; tabs: SectionTabs }) {
   switch (loaded.section) {
     case 'privacy':
       return <PrivacyPanel data={loaded.data} />
@@ -167,9 +179,9 @@ function SectionPanel({ loaded }: { loaded: LoadedSection }) {
     case 'organizations':
       return <OrganizationsPanel data={loaded.data} />
     case 'team':
-      return <TeamPanel data={loaded.data} />
-    case 'roles':
-      return <RolesPanel data={loaded.data} />
+      return <TeamPanel data={loaded.data} tab={tabs.team} onTabChange={tabs.setTeam} />
+    case 'fiscal':
+      return <FiscalPanel data={loaded.data} tab={tabs.fiscal} onTabChange={tabs.setFiscal} />
     case 'import':
       return <ImportPanel data={loaded.data} />
   }
@@ -208,6 +220,29 @@ export function SettingsModal() {
     visibleKeys,
   )
 
+  const [teamTab, setTeamTab] = useState<TeamTab>('members')
+  const [fiscalTab, setFiscalTab] = useState<FiscalTab>('unit')
+  useEffect(() => {
+    const followAlias = () => {
+      const alias = settingsHashAlias(window.location.hash)
+      if (!alias) return
+      if (alias.section === 'team') setTeamTab(alias.tab)
+      else setFiscalTab(alias.tab)
+      if (visibleKeys.includes(alias.section)) open(alias.section)
+    }
+    followAlias()
+    window.addEventListener('hashchange', followAlias)
+    window.addEventListener(HASH_RESYNC_EVENT, followAlias)
+    return () => {
+      window.removeEventListener('hashchange', followAlias)
+      window.removeEventListener(HASH_RESYNC_EVENT, followAlias)
+    }
+  }, [open, visibleKeys])
+  const tabs = useMemo<SectionTabs>(
+    () => ({ team: teamTab, fiscal: fiscalTab, setTeam: setTeamTab, setFiscal: setFiscalTab }),
+    [teamTab, fiscalTab],
+  )
+
   const pathname = usePathname()
   const lastPathname = useRef(pathname)
   useEffect(() => {
@@ -215,7 +250,11 @@ export function SettingsModal() {
     lastPathname.current = pathname
     const timer = setTimeout(() => {
       const { hash } = window.location
-      const target = visibleKeys.find((key) => hash === `${SETTINGS_HASH_PREFIX}${key}`)
+      const alias = settingsHashAlias(hash)
+      const target =
+        alias && visibleKeys.includes(alias.section)
+          ? alias.section
+          : visibleKeys.find((key) => hash === `${SETTINGS_HASH_PREFIX}${key}`)
       if (target) open(target)
       else close()
     }, 0)
@@ -312,7 +351,7 @@ export function SettingsModal() {
       {section === 'context' ? <OrgUnitSettings onSwitched={close} /> : null}
       {section === 'units' ? <UnitSettings unit={units.active} manage={units.manage} /> : null}
       {isLoadedSection(section) ? (
-        <AppSection section={section} loaded={loaded} reload={reload} />
+        <AppSection section={section} loaded={loaded} reload={reload} tabs={tabs} />
       ) : null}
     </SettingsDialog>
   )
@@ -361,16 +400,18 @@ function AppSection({
   section,
   loaded,
   reload,
+  tabs,
 }: {
   section: SettingsSectionKey
   loaded: LoadedSection | null
   reload: () => Promise<void>
+  tabs: SectionTabs
 }) {
   if (loaded === null || loaded.section !== section) return <SectionSkeleton />
   return (
     <SettingsModalProvider value={{ reload }}>
       <PullToRefresh onRefresh={reload}>
-        <SectionPanel loaded={loaded} />
+        <SectionPanel loaded={loaded} tabs={tabs} />
       </PullToRefresh>
     </SettingsModalProvider>
   )

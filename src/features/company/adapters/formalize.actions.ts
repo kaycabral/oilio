@@ -63,6 +63,5 @@ export async function formalizeUnit(formData: FormData): Promise<FormalizeResult
   }
 
   revalidatePath('/company')
-  revalidatePath(`/units/${unitId}`)
   return { ok: true }
 }

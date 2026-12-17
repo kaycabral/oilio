@@ -18,7 +18,6 @@ const ANALYTICS_REDACTED_ROUTES = [
   '/plans/[id]',
   '/subscriptions/[id]',
   '/team/[userId]',
-  '/units/[id]',
 ]
 
 export const metadata: Metadata = {

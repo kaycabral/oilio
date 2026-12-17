@@ -6,16 +6,7 @@ import { sameStateAndCity } from '@/features/company/core/formalize'
 import type { CompanyLookup } from '@/shared/company/company-lookup'
 import { lookupCompany } from '@/shared/lookup/lookup'
 import { formatCnpj, isValidCnpj, maskCnpj } from '@cbrl/br/tax-id'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Switch,
-} from '@cbrl/design'
+import { Button, FieldLabel, Input, SettingsGroup, Switch } from '@cbrl/design'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -71,24 +62,31 @@ function ReceitaAddressOffer({
         </p>
       ) : null}
       <div className="flex items-center justify-between gap-3">
-        <Label htmlFor="formalize-use-receita-address">
+        <FieldLabel
+          htmlFor="formalize-use-receita-address"
+          info="Deixe desligado se esta unidade fica em outro endereço (filial ou ponto de venda diferente da sede)."
+        >
           Usar o endereço da Receita nesta unidade
-        </Label>
+        </FieldLabel>
         <Switch
           id="formalize-use-receita-address"
           checked={checked}
           onCheckedChange={onCheckedChange}
         />
       </div>
-      <p className="text-ui text-muted-foreground">
-        Deixe desligado se esta unidade fica em outro endereço (filial ou ponto de venda diferente
-        da sede).
-      </p>
     </div>
   )
 }
 
-export function FormalizeFlow({ unitId, unitAddress }: { unitId: string; unitAddress: Address }) {
+export function FormalizeFlow({
+  unitId,
+  unitAddress,
+  onFormalized,
+}: {
+  unitId: string
+  unitAddress: Address
+  onFormalized?: () => void
+}) {
   const [step, setStep] = useState<Step>('input')
   const [cnpj, setCnpj] = useState('')
   const [lookup, setLookup] = useState<CompanyLookup | null>(null)
@@ -123,18 +121,18 @@ export function FormalizeFlow({ unitId, unitAddress }: { unitId: string; unitAdd
     startConfirm(async () => {
       const res = await formalizeUnit(formData)
       if (!res.ok) setError(res.error)
-      else toast.success('Unidade formalizada')
+      else {
+        toast.success('Unidade formalizada')
+        onFormalized?.()
+      }
     })
   }
 
   if (step === 'review' && lookup) {
     const { profile, legalName, tradeName, address } = lookup
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-body">Confira os dados da Receita</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+      <SettingsGroup title="Confira os dados da Receita">
+        <div className="flex flex-col gap-4 p-4">
           <p className="text-muted-foreground text-ui">
             Confirme que estes são os dados da sua empresa antes de formalizar. A formalização é um
             upgrade — nada do que você já cadastrou é perdido.
@@ -194,23 +192,24 @@ export function FormalizeFlow({ unitId, unitAddress }: { unitId: string; unitAdd
               {confirming ? 'Formalizando…' : 'Confirmar e formalizar'}
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsGroup>
     )
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-body">Formalizar unidade</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <SettingsGroup title="Formalizar unidade">
+      <div className="flex flex-col gap-3 p-4">
         <p className="text-muted-foreground text-ui">
-          Tem CNPJ? Informe-o para anexar a identidade fiscal a esta unidade. Buscamos os dados na
-          Receita e você confirma antes de formalizar.
+          Para emitir notas fiscais, a unidade precisa de um CNPJ.
         </p>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="formalize-cnpj">CNPJ</Label>
+          <FieldLabel
+            htmlFor="formalize-cnpj"
+            info="Anexa a identidade fiscal a esta unidade. Buscamos os dados na Receita e você confirma antes de formalizar."
+          >
+            CNPJ
+          </FieldLabel>
           <Input
             autoComplete="off"
             id="formalize-cnpj"
@@ -233,7 +232,7 @@ export function FormalizeFlow({ unitId, unitAddress }: { unitId: string; unitAdd
             {looking ? 'Consultando…' : 'Consultar CNPJ'}
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsGroup>
   )
 }

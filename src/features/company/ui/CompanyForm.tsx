@@ -62,7 +62,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
           <SettingsItem
             htmlFor="company-website"
             label="Site"
-            description="Site ou domínio da marca (opcional)."
+            info="Site ou domínio da marca (opcional)."
           >
             <Input
               autoComplete="off"
@@ -80,7 +80,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
           <SettingsItem
             htmlFor="company-brandingLogoUrl"
             label="URL do logo"
-            description={`Aparece na página pública app/${org.slug || 'sua-empresa'}.`}
+            info={`Aparece na página pública app/${org.slug || 'sua-empresa'}.`}
           >
             <Input
               autoComplete="off"
@@ -106,7 +106,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
           <SettingsItem
             htmlFor="company-brandingDescription"
             label="Descrição curta"
-            description={`Até ${ORG_DESCRIPTION_MAX} caracteres.`}
+            info={`Até ${ORG_DESCRIPTION_MAX} caracteres.`}
           >
             <Textarea
               autoComplete="off"

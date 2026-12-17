@@ -55,7 +55,7 @@ test.describe('Unidades — @/nome de usuário', () => {
   test.describe('CRUD com 2 unidades (colisão)', () => {
     test.use({ orgInput: { unitCount: 2 } })
 
-    test('/units/[id] mostra erro de colisão quando o @ é de outra unidade', async ({
+    test('Configurações → Unidade mostra erro de colisão quando o @ é de outra unidade', async ({
       context,
       org,
       authedPage,
@@ -64,11 +64,10 @@ test.describe('Unidades — @/nome de usuário', () => {
       const firstUnitId = org.unitIds[0]!
       await setActiveUnitCookie(context, firstUnitId, baseURL ?? undefined)
       const units = new UnitsPage(authedPage)
-      const dialog = await units.openEdit(firstUnitId)
+      const dialog = await units.openEdit()
       const usernameInput = dialog.getByRole('textbox', { name: 'Nome de usuário' })
       await fillStable(usernameInput, 'unidade-2')
       await expect(dialog.getByText(/já está em uso por outra unidade/i)).toBeVisible()
-      await expect(dialog.getByRole('button', { name: 'Salvar', exact: true })).toBeDisabled()
 
       await fillStable(usernameInput, 'unidade-renomeada')
       await expect(dialog.getByText(/disponível/i)).toBeVisible()

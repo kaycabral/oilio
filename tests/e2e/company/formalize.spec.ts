@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures'
 import { adminDb } from '../helpers/admin-db'
 import { stubCompany } from '../helpers/lookup'
-import { UnitsPage } from '../pages'
+import { FiscalSettingsPage } from '../pages'
 
 const CNPJ_DIGITS = '40148980000199'
 const CNPJ_MASKED = '40.148.980/0001-99'
@@ -24,12 +24,11 @@ const LOOKUP_BODY = {
 
 test.describe('Formalização fiscal (brief 0048)', () => {
   test('@critical informal → CNPJ ATIVA → review → confirma → seção fiscal read-only', async ({
-    org,
     authedPage,
   }) => {
     await stubCompany(authedPage, LOOKUP_BODY)
 
-    await new UnitsPage(authedPage).gotoById(org.unitIds[0]!)
+    await new FiscalSettingsPage(authedPage).goto()
 
     await expect(authedPage.getByText('Formalizar unidade')).toBeVisible()
 
@@ -47,24 +46,23 @@ test.describe('Formalização fiscal (brief 0048)', () => {
     await authedPage.getByRole('button', { name: 'Confirmar e formalizar' }).click()
 
     await expect(authedPage.getByText('Identidade fiscal')).toBeVisible()
-    await expect(authedPage.getByRole('main').getByText('Unidade formalizada')).toBeVisible()
+    await expect(authedPage.getByRole('dialog').getByText('Unidade formalizada')).toBeVisible()
     await expect(authedPage.getByText(CNPJ_MASKED)).toBeVisible()
     await expect(authedPage.getByText('CABRAL TECNOLOGIA LTDA')).toBeVisible()
     await expect(authedPage.getByText('Formalizar unidade')).toHaveCount(0)
   })
 
   test('NFC-e já vem preenchida pelo regime e pelo endereço, com o checklist do que falta (#409)', async ({
-    org,
     authedPage,
   }) => {
     await stubCompany(authedPage, LOOKUP_BODY)
-    await new UnitsPage(authedPage).gotoById(org.unitIds[0]!)
+    await new FiscalSettingsPage(authedPage).goto()
     await authedPage.getByLabel('CNPJ', { exact: true }).fill(CNPJ_DIGITS)
     await authedPage.getByRole('button', { name: 'Consultar CNPJ' }).click()
     await authedPage.getByRole('button', { name: 'Confirmar e formalizar' }).click()
     await expect(authedPage.getByText('Identidade fiscal')).toBeVisible()
 
-    await expect(authedPage.getByText('Para emitir, falta:')).toBeVisible()
+    await expect(authedPage.getByText('Para emitir, falta', { exact: true })).toBeVisible()
     await expect(
       authedPage.getByRole('listitem').filter({ hasText: 'Certificado digital A1' }),
     ).toBeVisible()
@@ -86,7 +84,7 @@ test.describe('Formalização fiscal (brief 0048)', () => {
   }) => {
     await stubCompany(authedPage, LOOKUP_BODY)
     const unitId = org.unitIds[0]!
-    await new UnitsPage(authedPage).gotoById(unitId)
+    await new FiscalSettingsPage(authedPage).goto()
     await authedPage.getByLabel('CNPJ', { exact: true }).fill(CNPJ_DIGITS)
     await authedPage.getByRole('button', { name: 'Consultar CNPJ' }).click()
     await authedPage.getByRole('button', { name: 'Confirmar e formalizar' }).click()
@@ -118,12 +116,11 @@ test.describe('Formalização fiscal (brief 0048)', () => {
   })
 
   test('@critical gate ATIVA: CNPJ não-ATIVA é recusado e a Unidade segue informal', async ({
-    org,
     authedPage,
   }) => {
     await stubCompany(authedPage, { ...LOOKUP_BODY, descricao_situacao_cadastral: 'BAIXADA' })
 
-    await new UnitsPage(authedPage).gotoById(org.unitIds[0]!)
+    await new FiscalSettingsPage(authedPage).goto()
     await authedPage.getByLabel('CNPJ', { exact: true }).fill(CNPJ_DIGITS)
     await authedPage.getByRole('button', { name: 'Consultar CNPJ' }).click()
     await authedPage.getByRole('button', { name: 'Confirmar e formalizar' }).click()
