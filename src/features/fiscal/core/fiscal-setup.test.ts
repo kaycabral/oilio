@@ -1,4 +1,4 @@
-import type { NfceSettings } from '@/domain'
+import type { NfceSettings, TaxRegime } from '@/domain'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -7,6 +7,7 @@ import {
   isSimplesRegime,
   nfceChecklist,
   nfceFormDefaults,
+  registryMessage,
   taxDefaultsFor,
 } from './fiscal-setup'
 
@@ -37,6 +38,7 @@ const SETTINGS: NfceSettings = {
   scaleCodeLength: 5,
   scaleValue: 'price',
   offlineContingency: false,
+  registryCheck: null,
 }
 
 describe('taxDefaultsFor', () => {
@@ -115,6 +117,76 @@ describe('nfceChecklist', () => {
   })
 })
 
+describe('registry check in the checklist', () => {
+  const FOUND = {
+    status: 'found',
+    checkedAt: '2026-12-16T12:00:00Z',
+    stateRegistration: '041000013',
+    enabled: true,
+    taxRegime: 'SIMPLES NACIONAL',
+    name: 'ACME',
+  } as const
+
+  function registry(
+    settings: Partial<NfceSettings>,
+    regime: TaxRegime | null = 'simples_nacional',
+  ) {
+    return nfceChecklist({ ...SETTINGS, ...settings }, NOW, regime).find(
+      (item) => item.key === 'registry',
+    )
+  }
+
+  it('confirms the IE and regime the SEFAZ holds', () => {
+    expect(registry({ registryCheck: FOUND })).toMatchObject({ done: true, hint: '' })
+    expect(registry({ registryCheck: FOUND }, 'mei')?.done).toBe(true)
+    expect(registry({ registryCheck: { ...FOUND, taxRegime: null } }, 'other')?.done).toBe(true)
+  })
+
+  it('flags an IE different from the one typed', () => {
+    expect(registry({ registryCheck: { ...FOUND, stateRegistration: '049999990' } })).toMatchObject(
+      {
+        done: false,
+        hint: 'A SEFAZ tem a Inscrição Estadual 049999990, diferente da que está aqui. Confira com a contabilidade.',
+      },
+    )
+  })
+
+  it('flags a registration that is not active', () => {
+    expect(registry({ registryCheck: { ...FOUND, enabled: false } })?.hint).toBe(
+      'A Inscrição Estadual 041000013 não está ativa na SEFAZ. Fale com a contabilidade antes de emitir.',
+    )
+  })
+
+  it('flags a regime different from the Receita', () => {
+    expect(registry({ registryCheck: FOUND }, 'other')).toMatchObject({
+      done: false,
+      hint: 'Na SEFAZ o regime é "SIMPLES NACIONAL", mas na Receita é regime normal. Confira com a contabilidade.',
+    })
+    expect(
+      registry({ registryCheck: { ...FOUND, taxRegime: 'NORMAL - REGIME PERIÓDICO' } })?.done,
+    ).toBe(false)
+  })
+
+  it('says when the CNPJ has no IE in the state', () => {
+    expect(
+      registry({ registryCheck: { status: 'not_found', checkedAt: '2026-12-16T12:00:00Z' } }),
+    ).toMatchObject({ done: false, label: 'Cadastro na SEFAZ' })
+  })
+
+  it('keeps the IE manual when the SEFAZ could not be asked', () => {
+    for (const status of ['unsupported', 'unavailable'] as const) {
+      const items = nfceChecklist(
+        { ...SETTINGS, stateRegistration: null, registryCheck: { status, checkedAt: 'x' } },
+        NOW,
+      )
+      expect(items.find((item) => item.key === 'registry')).toBeUndefined()
+      expect(items.find((item) => item.key === 'stateRegistration')?.hint).toContain(
+        'Não deu para buscar na SEFAZ',
+      )
+    }
+  })
+})
+
 describe('nfceFormDefaults', () => {
   it('keeps what was saved', () => {
     expect(nfceFormDefaults(SETTINGS, 'other', 20).tax).toBe(SETTINGS)
@@ -125,5 +197,15 @@ describe('nfceFormDefaults', () => {
     expect(fresh.tax.defaultIcmsRate).toBe(20)
     expect(fresh.intro).toContain('regime normal')
     expect(nfceFormDefaults(null, null, null).intro).toContain('Simples Nacional')
+  })
+})
+
+describe('registryMessage', () => {
+  it('tells what the SEFAZ lookup did, in plain words', () => {
+    expect(registryMessage('found')).toBe('Conferimos o cadastro da empresa na SEFAZ.')
+    expect(registryMessage('not_found')).toContain('não achou')
+    expect(registryMessage('unsupported')).toContain('à mão')
+    expect(registryMessage('unavailable')).toContain('à mão')
+    expect(registryMessage(undefined)).toBeNull()
   })
 })

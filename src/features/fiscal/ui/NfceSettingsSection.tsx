@@ -3,6 +3,7 @@
 import { CERTIFICATE_RENEWAL_NOTICE_DAYS, certificateDaysLeft, type NfceSettings } from '@/domain'
 import type { FiscalSetupHints } from '@/features/fiscal/adapters/load-fiscal-setup'
 import {
+  checkNfceRegistry,
   saveNfceSettings,
   uploadNfceCertificate,
   voidNfceNumbers,
@@ -108,7 +109,8 @@ export function NfceSettingsSection({
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <ReadyChecklist items={nfceChecklist(settings, new Date())} />
+        <ReadyChecklist items={nfceChecklist(settings, new Date(), hints.regime)} />
+        <RegistryCheckForm unitId={unitId} canManage={canManage} hasCertificate={hasCertificate} />
         <form action={certificateAction} className="flex flex-col gap-3">
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || certificatePending} className="contents">
@@ -183,6 +185,7 @@ export function NfceSettingsSection({
                   id="nfce-ie"
                   name="stateRegistration"
                   inputMode="numeric"
+                  key={settings?.stateRegistration ?? ''}
                   defaultValue={settings?.stateRegistration ?? ''}
                   required
                 />
@@ -312,6 +315,40 @@ export function NfceSettingsSection({
         ) : null}
       </CardContent>
     </Card>
+  )
+}
+
+function RegistryCheckForm({
+  unitId,
+  canManage,
+  hasCertificate,
+}: {
+  unitId: string
+  canManage: boolean
+  hasCertificate: boolean
+}) {
+  const [state, action, pending] = useActionState(
+    (_: NfceActionResult, formData: FormData) => checkNfceRegistry(formData),
+    IDLE,
+  )
+  useResultToast(state)
+  if (!hasCertificate) return null
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="unitId" value={unitId} />
+      <fieldset disabled={!canManage || pending} className="contents">
+        <p className="text-ui text-muted-foreground">
+          Busca a Inscrição Estadual, a situação e o regime da empresa no cadastro da SEFAZ do
+          estado, com o certificado.
+        </p>
+        {!state.ok ? <FieldError>{state.error}</FieldError> : null}
+        <div>
+          <Button type="submit" variant="outline" pending={pending}>
+            Conferir na SEFAZ
+          </Button>
+        </div>
+      </fieldset>
+    </form>
   )
 }
 

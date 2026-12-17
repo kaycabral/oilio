@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures'
+import { adminDb } from '../helpers/admin-db'
 import { stubCompany } from '../helpers/lookup'
 import { UnitsPage } from '../pages'
 
@@ -77,6 +78,43 @@ test.describe('Formalização fiscal (brief 0048)', () => {
     await expect(authedPage.locator('#nfce-cfop')).toHaveValue('5102')
     await expect(authedPage.locator('#nfce-cst')).toHaveValue('49')
     await expect(authedPage.locator('#nfse-city')).toHaveValue('3550308')
+  })
+
+  test('o checklist aponta a IE e o regime que a SEFAZ tem, quando divergem', async ({
+    org,
+    authedPage,
+  }) => {
+    await stubCompany(authedPage, LOOKUP_BODY)
+    const unitId = org.unitIds[0]!
+    await new UnitsPage(authedPage).gotoById(unitId)
+    await authedPage.getByLabel('CNPJ', { exact: true }).fill(CNPJ_DIGITS)
+    await authedPage.getByRole('button', { name: 'Consultar CNPJ' }).click()
+    await authedPage.getByRole('button', { name: 'Confirmar e formalizar' }).click()
+    await expect(authedPage.getByText('Identidade fiscal')).toBeVisible()
+
+    const { error } = await adminDb()
+      .from('unit_nfce_settings')
+      .insert({
+        org_id: org.orgId,
+        unit_id: unitId,
+        state_registration: '041000013',
+        registry_check: {
+          status: 'found',
+          checkedAt: new Date().toISOString(),
+          stateRegistration: '049999990',
+          enabled: true,
+          taxRegime: 'NORMAL - REGIME PERIODICO DE APURACAO',
+          name: 'CABRAL TECNOLOGIA LTDA',
+        },
+      })
+    expect(error).toBeNull()
+    await authedPage.reload()
+
+    const item = authedPage.getByRole('listitem').filter({ hasText: 'Cadastro na SEFAZ' })
+    await expect(item).toContainText(
+      'A SEFAZ tem a Inscrição Estadual 049999990, diferente da que está aqui.',
+    )
+    await expect(item).toContainText('mas na Receita é Simples Nacional')
   })
 
   test('@critical gate ATIVA: CNPJ não-ATIVA é recusado e a Unidade segue informal', async ({

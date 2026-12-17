@@ -24,6 +24,7 @@ import {
 import { InvoiceInputError, type Reservation } from './invoice.ts'
 import { nfeAction, type NfeBody } from './nfe.ts'
 import { skippingBurnedNumbers } from './numbering.ts'
+import { recordRegistry } from './registry.ts'
 import {
   openSefaz,
   type Outcome,
@@ -43,7 +44,8 @@ import {
  *
  * Actions: `certificate` (store the unit's A1), `issue` (invoice a closed
  * order), `cancel` (cancel an authorized invoice) and `void` (inutilizar a
- * range of skipped numbers), `retransmit` (send a contingency invoice now).
+ * range of skipped numbers), `retransmit` (send a contingency invoice now),
+ * `registry` (look the unit's IE up at the SEFAZ again, see registry.ts).
  * The `nfe_*` actions handle NF-e (model 55), see nfe.ts. A request with the
  * dispatch token (pg_cron through pg_net) drains the retry queue, see
  * contingency.ts.
@@ -80,6 +82,11 @@ type Body =
       readonly firstNumber: number
       readonly lastNumber: number
       readonly reason: string
+    }
+  | {
+      readonly action: 'registry'
+      readonly orgId: string
+      readonly unitId: string
     }
   | {
       readonly action: 'retransmit'
@@ -123,6 +130,8 @@ Deno.serve(async (request) => {
         return json(await voidNumbers(user, service, body))
       case 'retransmit':
         return json(await retransmit(user, service, body))
+      case 'registry':
+        return json(await registry(user, service, body))
       case 'nfe_issue':
       case 'nfe_correct':
       case 'nfe_cancel':
@@ -176,7 +185,33 @@ async function storeCertificate(
     p_cnpj: certificate.cnpj,
     p_not_after: certificate.notAfter.toISOString(),
   })
-  return { ok: true, cnpj: certificate.cnpj, notAfter: certificate.notAfter.toISOString() }
+  const registry = await recordRegistry(service, body.orgId, body.unitId).then(
+    (check) => check.status,
+    (error: unknown) => {
+      console.warn('nfce registry record failed', describeError(error))
+      return 'unavailable'
+    },
+  )
+  return {
+    ok: true,
+    cnpj: certificate.cnpj,
+    notAfter: certificate.notAfter.toISOString(),
+    registry,
+  }
+}
+
+async function registry(
+  user: SupabaseClient,
+  service: SupabaseClient,
+  body: Extract<Body, { action: 'registry' }>,
+): Promise<Outcome> {
+  const allowed = await rpc<boolean>(user, 'nfce_can_configure', {
+    p_org_id: body.orgId,
+    p_unit_id: body.unitId,
+  })
+  if (!allowed) return { ok: false, error: 'not_allowed' }
+  const check = await recordRegistry(service, body.orgId, body.unitId)
+  return { ok: true, registry: check.status }
 }
 
 async function issue(

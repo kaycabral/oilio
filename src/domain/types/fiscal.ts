@@ -92,6 +92,22 @@ export const ScaleCodeLength = z.union([z.literal(4), z.literal(5), z.literal(6)
 export const SCALE_VALUES = ['price', 'weight'] as const
 export const ScaleValue = z.enum(SCALE_VALUES)
 
+export const NfceRegistryCheck = z.union([
+  z.object({
+    status: z.literal('found'),
+    checkedAt: z.string(),
+    stateRegistration: z.string(),
+    enabled: z.boolean(),
+    taxRegime: z.string().nullable().catch(null),
+    name: z.string().catch(''),
+  }),
+  z.object({
+    status: z.enum(['not_found', 'unsupported', 'unavailable']),
+    checkedAt: z.string(),
+  }),
+])
+export type NfceRegistryCheck = z.infer<typeof NfceRegistryCheck>
+
 export const NfceSettings = z.object({
   unitId: z.string(),
   enabled: z.boolean(),
@@ -117,6 +133,7 @@ export const NfceSettings = z.object({
   scaleCodeLength: ScaleCodeLength,
   scaleValue: ScaleValue,
   offlineContingency: z.boolean(),
+  registryCheck: NfceRegistryCheck.nullable(),
 })
 export type NfceSettings = z.infer<typeof NfceSettings>
 

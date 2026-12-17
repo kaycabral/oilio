@@ -1,4 +1,9 @@
-import { certificateDaysLeft, type NfceSettings, type TaxRegime } from '@/domain'
+import {
+  certificateDaysLeft,
+  type NfceRegistryCheck,
+  type NfceSettings,
+  type TaxRegime,
+} from '@/domain'
 
 export type TaxDefaults = Pick<
   NfceSettings,
@@ -71,8 +76,67 @@ export function ibgeCodeFor(
 
 export type ChecklistItem = { key: string; label: string; done: boolean; hint: string }
 
-export function nfceChecklist(settings: NfceSettings | null, now: Date): ChecklistItem[] {
+const REGISTRY_LABEL = 'Cadastro na SEFAZ'
+
+function registryRegime(taxRegime: string): 'simples' | 'normal' {
+  return /SIMPLES|SIMEI|MEI/i.test(taxRegime) ? 'simples' : 'normal'
+}
+
+export function registryItem(
+  check: NfceRegistryCheck | null,
+  stateRegistration: string | null,
+  regime: TaxRegime | null,
+): ChecklistItem | null {
+  if (!check) return null
+  if (check.status !== 'found') {
+    if (check.status !== 'not_found') return null
+    return {
+      key: 'registry',
+      label: REGISTRY_LABEL,
+      done: false,
+      hint: 'A SEFAZ do estado não achou Inscrição Estadual para este CNPJ. Sem ela não dá para emitir. Fale com a contabilidade.',
+    }
+  }
+  const problems: string[] = []
+  if (!check.enabled) {
+    problems.push(
+      `A Inscrição Estadual ${check.stateRegistration} não está ativa na SEFAZ. Fale com a contabilidade antes de emitir.`,
+    )
+  } else if (stateRegistration && stateRegistration !== check.stateRegistration) {
+    problems.push(
+      `A SEFAZ tem a Inscrição Estadual ${check.stateRegistration}, diferente da que está aqui. Confira com a contabilidade.`,
+    )
+  }
+  if (check.taxRegime && regime) {
+    const receita = isSimplesRegime(regime) ? 'simples' : 'normal'
+    if (registryRegime(check.taxRegime) !== receita) {
+      problems.push(
+        `Na SEFAZ o regime é "${check.taxRegime}", mas na Receita é ${REGIME_LABEL[regime]}. Confira com a contabilidade.`,
+      )
+    }
+  }
+  return {
+    key: 'registry',
+    label: REGISTRY_LABEL,
+    done: problems.length === 0,
+    hint: problems.join(' '),
+  }
+}
+
+export function nfceChecklist(
+  settings: NfceSettings | null,
+  now: Date,
+  regime: TaxRegime | null = null,
+): ChecklistItem[] {
   const daysLeft = certificateDaysLeft(settings?.certificateNotAfter ?? null, now)
+  const registry = registryItem(
+    settings?.registryCheck ?? null,
+    settings?.stateRegistration ?? null,
+    regime,
+  )
+  const unchecked =
+    settings?.registryCheck?.status === 'unsupported' ||
+    settings?.registryCheck?.status === 'unavailable'
   return [
     {
       key: 'certificate',
@@ -87,8 +151,11 @@ export function nfceChecklist(settings: NfceSettings | null, now: Date): Checkli
       key: 'stateRegistration',
       label: 'Inscrição Estadual',
       done: Boolean(settings?.stateRegistration),
-      hint: 'Está no cadastro da empresa na SEFAZ do estado; a contabilidade sabe o número.',
+      hint: unchecked
+        ? 'Não deu para buscar na SEFAZ deste estado. Preencha à mão: a contabilidade sabe o número.'
+        : 'Está no cadastro da empresa na SEFAZ do estado; a contabilidade sabe o número.',
     },
+    ...(registry ? [registry] : []),
     {
       key: 'csc',
       label: 'CSC (código do QR Code da NFC-e)',
@@ -117,4 +184,21 @@ export function nfceFormDefaults(
     tax: taxDefaultsFor(known, internalIcmsRate),
     intro: `Preenchidos pelo regime da empresa na Receita (${REGIME_LABEL[known]}) e pelo endereço da unidade. Só mude se a contabilidade pedir.`,
   }
+}
+
+const REGISTRY_MESSAGES: Record<NfceRegistryCheck['status'], string> = {
+  found: 'Conferimos o cadastro da empresa na SEFAZ.',
+  not_found: 'A SEFAZ não achou Inscrição Estadual para este CNPJ.',
+  unsupported:
+    'A SEFAZ deste estado não deixa consultar o cadastro; preencha a Inscrição Estadual à mão.',
+  unavailable: 'Não deu para consultar a SEFAZ agora; preencha a Inscrição Estadual à mão.',
+}
+
+export function registryMessage(status: unknown): string | null {
+  return status === 'found' ||
+    status === 'not_found' ||
+    status === 'unsupported' ||
+    status === 'unavailable'
+    ? REGISTRY_MESSAGES[status]
+    : null
 }
