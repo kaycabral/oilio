@@ -196,6 +196,8 @@ const MESSAGES: Record<string, string> = {
   nfse_not_enabled: 'A emissão de NFS-e não está ativada nesta unidade.',
   certificate_missing: 'Envie o certificado digital A1 da unidade (na seção da NFC-e).',
   certificate_invalid: 'Não foi possível abrir o certificado da unidade.',
+  fiscal_environment_mismatch:
+    'A emissão de notas está temporariamente indisponível. Fale com o suporte.',
   unit_not_company: 'Formalize a unidade com o CNPJ antes de emitir notas.',
   unit_tax_id_missing: 'A unidade não tem CNPJ.',
   no_services: 'A NFS-e lista serviços; esta comanda não tem nenhum.',

@@ -74,6 +74,28 @@ O PR prova as funções no job `Edge Functions (Deno)` do `checks.yml` (`deno ch
 
 Rollback de função: reverter o commit por PR; o `main.yml` publica de novo a versão anterior.
 
+### Ambiente fiscal (homologação × produção)
+
+O ambiente da SEFAZ/Sefin é do **deploy**, não da unidade, e só vale quando **dois controles independentes concordam**:
+
+1. **Banco**: `private.fiscal_config.environment` (linha única, padrão `homologation`). Nenhum papel do app escreve nela; um trigger fixa o ambiente em toda linha de `unit_nfce_settings`, `unit_nfe_settings` e `unit_nfse_settings`, e cada nota guarda o ambiente em que foi emitida (cancelamento e eventos seguem a nota). Cada troca registra `updated_at` e `updated_by`.
+2. **Deploy das funções**: secret `FISCAL_ENVIRONMENT` do projeto Supabase. Ausente ou diferente de `production` vale `homologation`.
+
+Se os dois divergem, `nfce`/`nfse` recusam falar com a SEFAZ/Sefin (`fiscal_environment_mismatch`, falha fechada). O modo fake (`NFCE_SEFAZ_MODE`/`NFSE_SEFIN_MODE=fake`) é recusado em produção.
+
+- **Local/CI**: nada a fazer (`homologation` nos dois; `supabase/functions/local.env`).
+- **Projeto de produção** (uma vez por projeto, incluindo um projeto recriado):
+
+  ```bash
+  supabase secrets set --project-ref <ref> FISCAL_ENVIRONMENT=production
+  ```
+
+  ```sql
+  UPDATE private.fiscal_config SET environment = 'production';
+  ```
+
+- **Conferir**: `SELECT environment, updated_at, updated_by FROM private.fiscal_config;` e Supabase → Edge Functions → Secrets.
+
 ## Rollback
 
 - **App**: Vercel → Deployments → deploy anterior → _Instant Rollback_. Seguro por causa do expand → contract.

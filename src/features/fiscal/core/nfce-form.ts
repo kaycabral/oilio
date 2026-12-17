@@ -229,6 +229,8 @@ const MESSAGES: Record<string, string> = {
   certificate_missing: 'Envie o certificado digital A1 da unidade.',
   certificate_expired: 'O certificado digital está vencido.',
   certificate_cnpj_mismatch: 'O certificado não pertence ao CNPJ desta unidade.',
+  fiscal_environment_mismatch:
+    'A emissão de notas está temporariamente indisponível. Fale com o suporte.',
   'Invalid certificate password': 'Senha do certificado incorreta.',
   'Unreadable PKCS#12 certificate': 'Arquivo de certificado inválido. Envie o .pfx do A1.',
   document_not_found: 'Nota não encontrada.',
