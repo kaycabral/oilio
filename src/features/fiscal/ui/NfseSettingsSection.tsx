@@ -38,10 +38,12 @@ const IDLE: NfseActionResult = { ok: true }
 export function NfseSettingsSection({
   unitId,
   settings,
+  suggestedCityIbgeCode,
   canManage,
 }: {
   unitId: string
   settings: NfseSettings | null
+  suggestedCityIbgeCode: string | null
   canManage: boolean
 }) {
   const [state, action, pending] = useActionState(
@@ -89,14 +91,18 @@ export function NfseSettingsSection({
                   defaultValue={settings?.municipalRegistration ?? ''}
                 />
               </Field>
-              <Field label="Código IBGE do município" htmlFor="nfse-city" hint="Manaus: 1302603">
+              <Field
+                label="Código IBGE do município"
+                htmlFor="nfse-city"
+                hint="Preenchido pelo endereço da unidade."
+              >
                 <Input
                   autoComplete="off"
                   id="nfse-city"
                   name="cityIbgeCode"
                   inputMode="numeric"
                   maxLength={7}
-                  defaultValue={settings?.cityIbgeCode ?? ''}
+                  defaultValue={settings?.cityIbgeCode ?? suggestedCityIbgeCode ?? ''}
                   required
                 />
               </Field>

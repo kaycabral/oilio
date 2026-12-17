@@ -1,19 +1,16 @@
 'use client'
 
+import { CERTIFICATE_RENEWAL_NOTICE_DAYS, certificateDaysLeft, type NfceSettings } from '@/domain'
+import type { FiscalSetupHints } from '@/features/fiscal/adapters/load-fiscal-setup'
 import {
-  CERTIFICATE_RENEWAL_NOTICE_DAYS,
-  certificateDaysLeft,
-  NFCE_CSOSN,
-  NFCE_ICMS_CST,
-  type NfceSettings,
-} from '@/domain'
-import {
-  type NfceActionResult,
   saveNfceSettings,
   uploadNfceCertificate,
   voidNfceNumbers,
+  type NfceActionResult,
 } from '@/features/fiscal/adapters/nfce.actions'
+import { nfceChecklist, nfceFormDefaults } from '@/features/fiscal/core/fiscal-setup'
 import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
+import { Field, NfceAdvancedFields, ReadyChecklist } from '@/features/fiscal/ui/NfceAdvancedFields'
 import { formatCnpj } from '@cbrl/br/tax-id'
 import {
   Badge,
@@ -25,38 +22,16 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   FieldError,
   Input,
   Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Switch,
 } from '@cbrl/design'
-import { useActionState, useEffect } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-
-const CSOSN_LABELS: Record<(typeof NFCE_CSOSN)[number], string> = {
-  '101': '101 — Tributada com permissão de crédito',
-  '102': '102 — Tributada sem permissão de crédito',
-  '103': '103 — Isenção do ICMS por faixa de receita',
-  '300': '300 — Imune',
-  '400': '400 — Não tributada',
-  '500': '500 — ICMS cobrado antes por substituição tributária',
-  '900': '900 — Outros',
-}
-
-const ICMS_CST_LABELS: Record<(typeof NFCE_ICMS_CST)[number], string> = {
-  '00': '00 — Tributada integralmente',
-  '20': '20 — Com redução de base de cálculo',
-  '40': '40 — Isenta',
-  '41': '41 — Não tributada',
-  '50': '50 — Suspensão',
-  '60': '60 — ICMS cobrado antes por substituição tributária',
-  '90': '90 — Outros',
-}
 
 const IDLE: NfceActionResult = { ok: true }
 
@@ -75,12 +50,20 @@ function useResultToast(state: NfceActionResult) {
 export function NfceSettingsSection({
   unitId,
   settings,
+  hints,
   canManage,
 }: {
   unitId: string
   settings: NfceSettings | null
+  hints: FiscalSetupHints
   canManage: boolean
 }) {
+  const [advancedOpen, setAdvancedOpen] = useState(!(settings?.cityIbgeCode ?? hints.cityIbgeCode))
+  const { tax, intro: advancedIntro } = nfceFormDefaults(
+    settings,
+    hints.regime,
+    hints.internalIcmsRate,
+  )
   const [certificateState, certificateAction, certificatePending] = useActionState(
     (_: NfceActionResult, formData: FormData) => uploadNfceCertificate(formData),
     IDLE,
@@ -99,7 +82,7 @@ export function NfceSettingsSection({
   const settingsState = settingsSubmission.result
   const switches = settingsSubmission.submitted ?? {
     enabled: settings?.enabled ?? false,
-    simplesIbsCbs: settings?.simplesIbsCbs ?? false,
+    simplesIbsCbs: settings?.simplesIbsCbs ?? tax.simplesIbsCbs,
   }
   const [voidState, voidAction, voidPending] = useActionState(
     (_: NfceActionResult, formData: FormData) => voidNfceNumbers(formData),
@@ -125,6 +108,7 @@ export function NfceSettingsSection({
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
+        <ReadyChecklist items={nfceChecklist(settings, new Date())} />
         <form action={certificateAction} className="flex flex-col gap-3">
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || certificatePending} className="contents">
@@ -184,8 +168,16 @@ export function NfceSettingsSection({
                 defaultChecked={switches.enabled}
               />
             </div>
+            <p className="text-ui text-muted-foreground">
+              Você só informa o que é da empresa: Inscrição Estadual, CSC e, se vier de outro
+              sistema, o próximo número. O resto já vem preenchido.
+            </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Inscrição Estadual" htmlFor="nfce-ie">
+              <Field
+                label="Inscrição Estadual"
+                htmlFor="nfce-ie"
+                hint="Está no cadastro da empresa na SEFAZ; a contabilidade sabe o número."
+              >
                 <Input
                   autoComplete="off"
                   id="nfce-ie"
@@ -195,33 +187,10 @@ export function NfceSettingsSection({
                   required
                 />
               </Field>
-              <Field label="Código IBGE do município" htmlFor="nfce-city" hint="Manaus: 1302603">
-                <Input
-                  autoComplete="off"
-                  id="nfce-city"
-                  name="cityIbgeCode"
-                  inputMode="numeric"
-                  maxLength={7}
-                  defaultValue={settings?.cityIbgeCode ?? ''}
-                  required
-                />
-              </Field>
-              <Field label="Série" htmlFor="nfce-series">
-                <Input
-                  autoComplete="off"
-                  id="nfce-series"
-                  name="series"
-                  type="number"
-                  min={0}
-                  max={999}
-                  defaultValue={settings?.series ?? 1}
-                  required
-                />
-              </Field>
               <Field
                 label="Próximo número"
                 htmlFor="nfce-number"
-                hint="Continue de onde o sistema anterior parou."
+                hint="Nunca emitiu NFC-e? Deixe 1. Vindo de outro sistema, continue de onde ele parou."
               >
                 <Input
                   autoComplete="off"
@@ -236,7 +205,7 @@ export function NfceSettingsSection({
               <Field
                 label="ID do CSC (token)"
                 htmlFor="nfce-csc-id"
-                hint="Gerado no portal da SEFAZ."
+                hint="Gerado no portal da SEFAZ do estado, com o certificado. Vem com o código abaixo."
               >
                 <Input
                   autoComplete="off"
@@ -252,137 +221,24 @@ export function NfceSettingsSection({
               >
                 <Input id="nfce-csc" name="cscSecret" type="password" autoComplete="off" />
               </Field>
-              <Field label="CFOP padrão" htmlFor="nfce-cfop">
-                <Input
-                  autoComplete="off"
-                  id="nfce-cfop"
-                  name="defaultCfop"
-                  inputMode="numeric"
-                  maxLength={4}
-                  defaultValue={settings?.defaultCfop ?? '5102'}
-                  required
-                />
-              </Field>
-              <Field label="CSOSN padrão" htmlFor="nfce-csosn">
-                <Select name="defaultCsosn" defaultValue={settings?.defaultCsosn ?? '102'}>
-                  <SelectTrigger id="nfce-csosn">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {NFCE_CSOSN.map((code) => (
-                      <SelectItem key={code} value={code}>
-                        {CSOSN_LABELS[code]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="CST de PIS/COFINS" htmlFor="nfce-cst">
-                <Input
-                  autoComplete="off"
-                  id="nfce-cst"
-                  name="defaultPisCofinsCst"
-                  inputMode="numeric"
-                  maxLength={2}
-                  defaultValue={settings?.defaultPisCofinsCst ?? '49'}
-                  required
-                />
-              </Field>
             </div>
-            <p className="text-ui font-medium">Regime normal (Lucro Presumido ou Real)</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="CST do ICMS padrão" htmlFor="nfce-icms-cst">
-                <Select name="defaultIcmsCst" defaultValue={settings?.defaultIcmsCst ?? '00'}>
-                  <SelectTrigger id="nfce-icms-cst">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {NFCE_ICMS_CST.map((code) => (
-                      <SelectItem key={code} value={code}>
-                        {ICMS_CST_LABELS[code]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Alíquota do ICMS (%)" htmlFor="nfce-icms-rate">
-                <Input
-                  autoComplete="off"
-                  id="nfce-icms-rate"
-                  name="defaultIcmsRate"
-                  inputMode="decimal"
-                  defaultValue={settings?.defaultIcmsRate ?? 0}
+            <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+              <CollapsibleTrigger asChild>
+                <Button type="button" variant="ghost">
+                  {advancedOpen ? 'Ocultar avançado' : 'Avançado: tributação e códigos'}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent forceMount className="flex flex-col gap-3 pt-3">
+                <NfceAdvancedFields
+                  intro={advancedIntro}
+                  tax={tax}
+                  series={settings?.series ?? 1}
+                  cityIbgeCode={settings?.cityIbgeCode ?? hints.cityIbgeCode ?? ''}
+                  simplesKey={`${settingsSubmission.count}-${String(switches.simplesIbsCbs)}`}
+                  simplesChecked={switches.simplesIbsCbs}
                 />
-              </Field>
-              <Field label="Alíquota do PIS (%)" htmlFor="nfce-pis-rate" hint="Presumido: 0,65">
-                <Input
-                  autoComplete="off"
-                  id="nfce-pis-rate"
-                  name="defaultPisRate"
-                  inputMode="decimal"
-                  defaultValue={settings?.defaultPisRate ?? 0}
-                />
-              </Field>
-              <Field label="Alíquota da COFINS (%)" htmlFor="nfce-cofins-rate" hint="Presumido: 3">
-                <Input
-                  autoComplete="off"
-                  id="nfce-cofins-rate"
-                  name="defaultCofinsRate"
-                  inputMode="decimal"
-                  defaultValue={settings?.defaultCofinsRate ?? 0}
-                />
-              </Field>
-            </div>
-            <p className="text-ui font-medium">Reforma tributária (IBS e CBS)</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field
-                label="CST do IBS/CBS padrão"
-                htmlFor="nfce-ibs-cst"
-                hint="000: tributação integral"
-              >
-                <Input
-                  autoComplete="off"
-                  id="nfce-ibs-cst"
-                  name="defaultIbsCbsCst"
-                  inputMode="numeric"
-                  maxLength={3}
-                  defaultValue={settings?.defaultIbsCbsCst ?? '000'}
-                  required
-                />
-              </Field>
-              <Field
-                label="Classificação tributária padrão"
-                htmlFor="nfce-ibs-class"
-                hint="cClassTrib, 6 dígitos"
-              >
-                <Input
-                  autoComplete="off"
-                  id="nfce-ibs-class"
-                  name="defaultIbsCbsClassification"
-                  inputMode="numeric"
-                  maxLength={6}
-                  defaultValue={settings?.defaultIbsCbsClassification ?? '000001'}
-                  required
-                />
-              </Field>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="nfce-simples-ibs-cbs">
-                Informar IBS e CBS no Simples Nacional e no MEI
-              </Label>
-              <Switch
-                id="nfce-simples-ibs-cbs"
-                name="simplesIbsCbs"
-                key={`${settingsSubmission.count}-${String(switches.simplesIbsCbs)}`}
-                defaultChecked={switches.simplesIbsCbs}
-              />
-            </div>
-            <p className="text-ui text-muted-foreground">
-              Envia o grupo IBS/CBS da reforma tributária nas notas de empresas do Simples Nacional
-              e do MEI. Ligue se a SEFAZ recusar a nota por falta dele (rejeição 1115); a partir de
-              janeiro de 2027 ele passa a ser exigido dessas empresas. Empresas do regime normal
-              sempre enviam o grupo, com a chave ligada ou não.
-            </p>{' '}
+              </CollapsibleContent>
+            </Collapsible>
             {!settingsState.ok ? <FieldError>{settingsState.error}</FieldError> : null}
             <div>
               <Button type="submit" pending={settingsPending}>
@@ -483,25 +339,5 @@ function CertificateExpiryBanner({ daysLeft }: { daysLeft: number | null }) {
         vencimento, para não parar a emissão de notas.
       </BannerDescription>
     </Banner>
-  )
-}
-
-function Field({
-  label,
-  htmlFor,
-  hint,
-  children,
-}: {
-  label: string
-  htmlFor: string
-  hint?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
-      {hint ? <p className="text-caption text-muted-foreground">{hint}</p> : null}
-    </div>
   )
 }

@@ -2,6 +2,7 @@ import { Breadcrumbs } from '@/components/breadcrumbs'
 import { isCompanyUnitFiscal, isUnitBookable } from '@/domain'
 import { FiscalSection } from '@/features/company/ui/FiscalSection'
 import { FormalizeFlow } from '@/features/company/ui/FormalizeFlow'
+import { loadFiscalSetupHints } from '@/features/fiscal/adapters/load-fiscal-setup'
 import { loadNfceSettings } from '@/features/fiscal/adapters/load-nfce'
 import { loadNfeSettings } from '@/features/fiscal/adapters/load-nfe'
 import { loadNfseSettings } from '@/features/fiscal/adapters/load-nfse'
@@ -22,23 +23,34 @@ export default async function EditUnitPage({ params }: { params: Promise<{ id: s
   await connection()
   const { id } = await params
   const { orgId, unit, org, unitTaxIdentity, canFormalize } = await loadUnitForEdit(id)
-  const [nfceSettings, nfseSettings, nfeSettings] = isCompanyUnitFiscal(unit.fiscal)
+  const [nfceSettings, nfseSettings, nfeSettings, setupHints] = isCompanyUnitFiscal(unit.fiscal)
     ? await Promise.all([
         loadNfceSettings(orgId, unit.id),
         loadNfseSettings(orgId, unit.id),
         loadNfeSettings(orgId, unit.id),
+        loadFiscalSetupHints(unit),
       ])
-    : [null, null, null]
+    : [null, null, null, null]
 
   function fiscalBlock() {
     if (isCompanyUnitFiscal(unit.fiscal)) {
       return (
         <>
           <FiscalSection unit={unit} taxIdentity={unitTaxIdentity} />
-          <NfceSettingsSection unitId={unit.id} settings={nfceSettings} canManage={canFormalize} />
+          <NfceSettingsSection
+            unitId={unit.id}
+            settings={nfceSettings}
+            hints={setupHints ?? { regime: null, cityIbgeCode: null, internalIcmsRate: null }}
+            canManage={canFormalize}
+          />
           <NfceRetailSection unitId={unit.id} settings={nfceSettings} canManage={canFormalize} />
           <NfeSettingsSection unitId={unit.id} settings={nfeSettings} canManage={canFormalize} />
-          <NfseSettingsSection unitId={unit.id} settings={nfseSettings} canManage={canFormalize} />
+          <NfseSettingsSection
+            unitId={unit.id}
+            settings={nfseSettings}
+            suggestedCityIbgeCode={setupHints?.cityIbgeCode ?? null}
+            canManage={canFormalize}
+          />
         </>
       )
     }
