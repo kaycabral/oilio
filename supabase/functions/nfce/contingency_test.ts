@@ -74,6 +74,10 @@ async function offlineJob(): Promise<{ job: RetryJob; danfe: string }> {
 
 Deno.test('only an unreachable SEFAZ triggers contingency', () => {
   assert(isSefazUnavailable(new TypeError('network')))
+  assert(isSefazUnavailable(new TypeError('error sending request for url (https://hom.svc)')))
+  assertFalse(
+    isSefazUnavailable(new TypeError("Cannot read properties of undefined (reading 'x')")),
+  )
   assert(isSefazUnavailable(new SefazHttpError(503, '')))
   assertFalse(isSefazUnavailable(new SefazHttpError(403, '')))
   assertFalse(isSefazUnavailable(new InvoiceInputError('no_products')))

@@ -2,6 +2,7 @@ import {
   attachProtocol,
   CertificateError,
   isAuthorizedCode,
+  isTransportFailure,
   type NfceClient,
   renderDanfe,
   SefazHttpError,
@@ -47,7 +48,7 @@ export function isSefazUnavailable(error: unknown): boolean {
     return false
   }
   if (error instanceof SefazHttpError) return error.status >= 500
-  return error instanceof Error
+  return isTransportFailure(error)
 }
 
 /** `cStat` 108/109: the authorizer is paralyzed. */

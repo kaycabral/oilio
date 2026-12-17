@@ -3,6 +3,7 @@ import {
   parseNfceRetailForm,
   parseNfceSettingsForm,
   parseVoidNumbersForm,
+  skippedNumbersNotice,
   unitStateRegistrationError,
 } from '@/features/fiscal/core/nfce-form'
 import { describe, expect, it } from 'vitest'
@@ -150,7 +151,24 @@ describe('nfceErrorMessage', () => {
 
   it('translates known codes and falls back for unknown ones', () => {
     expect(nfceErrorMessage('product_without_ncm')).toMatch(/NCM/)
+    expect(nfceErrorMessage('internal_error')).toMatch(/inesperado/)
     expect(nfceErrorMessage('???')).toBe('Não foi possível concluir. Tente de novo.')
+  })
+})
+
+describe('skippedNumbersNotice', () => {
+  it('tells which numbers SEFAZ refused for good', () => {
+    expect(skippedNumbersNotice([3])).toBe(
+      'O número 3 já estava inutilizado ou usado na SEFAZ e foi pulado.',
+    )
+    expect(skippedNumbersNotice([3, 4])).toBe(
+      'Os números 3, 4 já estavam inutilizados ou usados na SEFAZ e foram pulados.',
+    )
+  })
+
+  it('says nothing when no number was skipped', () => {
+    expect(skippedNumbersNotice(undefined)).toBeNull()
+    expect(skippedNumbersNotice([])).toBeNull()
   })
 })
 

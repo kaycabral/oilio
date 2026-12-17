@@ -178,6 +178,9 @@ describe('nfeErrorMessage', () => {
 
   it('maps known codes and falls back', () => {
     expect(nfeErrorMessage('already_issued')).toBe('Esta comanda já tem NF-e emitida.')
+    expect(nfeErrorMessage('sefaz_unavailable')).toMatch(/ative a contingência SVC/)
+    expect(nfeErrorMessage('contingency_unavailable')).not.toMatch(/ative/)
+    expect(nfeErrorMessage('internal_error')).not.toMatch(/SEFAZ/)
     expect(nfeErrorMessage('something_else')).toBe('Não foi possível concluir. Tente de novo.')
   })
 })

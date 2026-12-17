@@ -204,10 +204,11 @@ export type FiscalDocument = z.infer<typeof FiscalDocument>
 
 export const CERTIFICATE_RENEWAL_NOTICE_DAYS = 30
 
-export function certificateExpiresSoon(notAfter: string | null, now: Date): boolean {
-  if (!notAfter) return false
-  const remaining = new Date(notAfter).getTime() - now.getTime()
-  return remaining < CERTIFICATE_RENEWAL_NOTICE_DAYS * 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export function certificateDaysLeft(notAfter: string | null, now: Date): number | null {
+  if (!notAfter) return null
+  return Math.floor((new Date(notAfter).getTime() - now.getTime()) / DAY_MS)
 }
 
 export function isValidStateRegistration(registration: string, cityIbgeCode: string): boolean {
