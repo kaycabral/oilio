@@ -7,6 +7,7 @@ import {
   seedFiscalSale,
   seedFiscalUnit,
 } from '../helpers/fiscal'
+import { chooseOption } from '../helpers/select'
 import { seedService } from '../helpers/session'
 
 const FISCAL_ORG = {
@@ -55,6 +56,8 @@ test.describe('NF-e e NFS-e pela tela contra a SEFAZ e a Sefin fakes (#407)', ()
 
     await authedPage.goto(`/orders/${orderId}`)
     const nfe = authedPage.getByRole('region', { name: 'NF-e', exact: true })
+    await chooseOption(nfe, 'Destinatário', /Construtora Cliente E2E/)
+    await expect(nfe.getByRole('button', { name: 'Emitir NF-e' })).toBeEnabled()
     await nfe.getByRole('button', { name: 'Emitir NF-e' }).click()
     await expect(authedPage.getByText('NF-e autorizada')).toBeVisible()
     await expect(nfe.getByText('Venda · Construtora Cliente E2E')).toBeVisible()
