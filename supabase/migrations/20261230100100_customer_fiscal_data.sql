@@ -442,7 +442,7 @@ BEGIN
     SELECT * INTO v_document FROM public.nfe_documents
     WHERE org_id = p_org_id AND order_id = p_order_id AND status = 'rejected'
       AND purpose = v_purpose AND returns_id IS NOT DISTINCT FROM v_returned.id
-      AND environment = v_nfe.environment
+      AND environment = v_nfe.environment AND number_burned_at IS NULL
     ORDER BY created_at DESC LIMIT 1;
     IF v_document.id IS NOT NULL THEN
       UPDATE public.nfe_documents SET status = 'pending', recipient_id = v_recipient_id,
