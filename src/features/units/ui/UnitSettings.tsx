@@ -13,9 +13,7 @@ import { UnitAgendaConfigFields } from '@/features/units/ui/UnitAgendaConfigFiel
 import { UnitBookingSettings } from '@/features/units/ui/UnitBookingSettings'
 import { UnitIdentityFields } from '@/features/units/ui/UnitIdentityFields'
 import { useAutosaveForm } from '@/hooks/use-autosave-form'
-import { toRoute } from '@/shared/routes'
 import {
-  Button,
   FieldGroup,
   FieldSeparator,
   SettingsEmpty,
@@ -23,7 +21,6 @@ import {
   SettingsItem,
   Skeleton,
 } from '@cbrl/design'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -68,7 +65,6 @@ export function UnitSettings({ unit, manage }: { unit: Unit | null; manage: bool
   const removable = full?.canDelete ?? false
   return (
     <>
-      {canManage ? <UnitFiscal unit={unit} /> : null}
       <UnitForm key={unit.id} unit={full ?? unit} canManage={canManage} />
       {manage ? <UnitBookingSettings unit={full ?? unit} /> : null}
       {canDelete ? <DeleteUnit unit={unit} removable={removable} /> : null}
@@ -132,21 +128,6 @@ function UnitForm({ unit, canManage }: { unit: Unit; canManage: boolean }) {
         </SettingsGroup>
       </fieldset>
     </form>
-  )
-}
-
-function UnitFiscal({ unit }: { unit: Unit }) {
-  return (
-    <SettingsGroup title="Notas fiscais">
-      <SettingsItem
-        label="CNPJ e emissão de notas"
-        description="Certificado digital, Inscrição Estadual e emissão de NFC-e, NF-e e NFS-e desta unidade."
-      >
-        <Button asChild variant="outline" size="sm">
-          <Link href={toRoute(`/units/${unit.id}`)}>Configurar</Link>
-        </Button>
-      </SettingsItem>
-    </SettingsGroup>
   )
 }
 
