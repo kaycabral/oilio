@@ -1616,11 +1616,11 @@ isOneToOne: false
 "request_product_enrichment":
 { Args: { "p_gtin14": string,"p_org_id": string }; Returns: boolean
                            },
-"reset_org_difal_rate":
-{ Args: { "p_org_id": string,"p_state": string }; Returns: undefined
-                           },
 "reschedule_own_appointment":
 { Args: { "p_appointment_id": string,"p_org_id": string,"p_start_at": string }; Returns: boolean
+                           },
+"reset_org_difal_rate":
+{ Args: { "p_org_id": string,"p_state": string }; Returns: undefined
                            },
 "restore_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: undefined
