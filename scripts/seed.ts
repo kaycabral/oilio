@@ -26,6 +26,7 @@
 import { seedBarbearia } from './seed/barbearia'
 import { seedCbrl } from './seed/cbrl'
 import { seedDeposito } from './seed/deposito'
+import { rememberFiscalNumbering } from './seed/fiscal-numbering'
 import { seedFormalizacao } from './seed/formalizacao'
 import { mercadinhoSampleCodes, seedMercadinho } from './seed/mercadinho'
 import { seedComercio, seedPizzaria } from './seed/pizzaria-comercio'
@@ -36,6 +37,7 @@ import { seedZeSegundoNegocio } from './seed/ze-segundo-negocio'
 
 async function main(): Promise<void> {
   console.log('▸ resetting local oilio database…')
+  await rememberFiscalNumbering(['seed-unit-tj', 'seed-cbrl-unit-matriz'])
   await resetDatabase()
 
   console.log('▸ seeding Barbearia do Zé (rich org)…')

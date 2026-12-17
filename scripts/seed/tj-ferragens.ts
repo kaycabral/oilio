@@ -21,6 +21,7 @@ import {
 } from '@/shared/fixtures/seed-domain-builders'
 import { seedClosedSale } from './closed-sale'
 import { seedDb } from './db'
+import { nextFiscalNumber } from './fiscal-numbering'
 import { seedFiscalSecrets } from './fiscal-secrets'
 import { seedCatalogItem, seedCustomer, seedOrgWithOwner, seedUnit } from './org-base'
 import { daysFromNow, now } from './runtime'
@@ -316,6 +317,24 @@ export async function seedTjFerragens(): Promise<void> {
     })
   }
 
+  const nfceSettings = {
+    ...NFCE_SETTINGS,
+    nextNumber: nextFiscalNumber('unit_nfce_settings', UNIT_ID, NFCE_SETTINGS.nextNumber),
+  }
+  must(
+    await seedDb()
+      .from('unit_nfe_settings')
+      .upsert(
+        {
+          org_id: ORG_ID,
+          unit_id: UNIT_ID,
+          enabled: true,
+          series: 1,
+          next_number: nextFiscalNumber('unit_nfe_settings', UNIT_ID, 1),
+        },
+        { onConflict: 'org_id,unit_id' },
+      ),
+  )
   must(
     await seedDb().from('unit_nfce_settings').upsert(
       {
@@ -324,7 +343,7 @@ export async function seedTjFerragens(): Promise<void> {
         state_registration: NFCE_SETTINGS.stateRegistration,
         city_ibge_code: NFCE_SETTINGS.cityIbgeCode,
         series: NFCE_SETTINGS.series,
-        next_number: NFCE_SETTINGS.nextNumber,
+        next_number: nfceSettings.nextNumber,
         csc_id: NFCE_SETTINGS.cscId,
         simples_ibs_cbs: NFCE_SETTINGS.simplesIbsCbs,
       },
@@ -336,6 +355,6 @@ export async function seedTjFerragens(): Promise<void> {
     orgId: ORG_ID,
     unitId: UNIT_ID,
     envPrefix: 'SEED_TJ',
-    settings: NFCE_SETTINGS,
+    settings: nfceSettings,
   })
 }
