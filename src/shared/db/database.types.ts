@@ -1439,6 +1439,9 @@ isOneToOne: false
 "extend_appointment":
 { Args: { "p_appointment_id": string,"p_minutes": number,"p_org_id": string }; Returns: string
                            },
+"fiscal_environment":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "import_job_attach":
 { Args: { "p_addresses": Json,"p_import_id": string,"p_org_id": string }; Returns: undefined
                            },
