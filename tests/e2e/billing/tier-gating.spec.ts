@@ -33,7 +33,9 @@ test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () =
       authedPage,
     }) => {
       await authedPage.goto('/orders#settings/billing')
-      await expect(authedPage.getByRole('heading', { name: 'Cobrança' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Cobrança' }),
+      ).toBeVisible()
       await expect(authedPage.getByText('Plano Grátis')).toBeVisible()
       await expect(authedPage.getByRole('button', { name: /Assinar o Pro/ })).toBeVisible()
     })

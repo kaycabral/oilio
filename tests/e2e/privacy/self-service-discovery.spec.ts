@@ -20,7 +20,9 @@ test.describe('CUSTOMER self-service discovery + erasure', () => {
     const page = await context.newPage()
 
     await page.goto('/orders#settings/privacy')
-    await expect(page.getByRole('heading', { name: 'Privacidade' })).toBeVisible()
+    await expect(
+      page.getByRole('dialog').getByRole('region', { name: 'Privacidade' }),
+    ).toBeVisible()
     await expect(
       page.getByText('Você não é cliente de nenhum estabelecimento no momento.'),
     ).toBeVisible()
