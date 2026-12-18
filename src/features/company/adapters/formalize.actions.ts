@@ -62,6 +62,6 @@ export async function formalizeUnit(formData: FormData): Promise<FormalizeResult
     return { ok: false, error: messageForCategory(classifyError(err)) }
   }
 
-  revalidatePath('/company')
+  revalidatePath('/', 'layout')
   return { ok: true }
 }

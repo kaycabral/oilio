@@ -301,7 +301,6 @@ export async function setMemberStatus(
   if (failed) return failed
 
   revalidatePath('/', 'layout')
-  revalidatePath(`/team/${targetUserId}`)
   return { ok: true }
 }
 
@@ -323,7 +322,6 @@ export async function removeMemberFromTeam(targetUserId: string): Promise<Remove
 
   if (result.warnings.length === 0) {
     revalidatePath('/', 'layout')
-    revalidatePath(`/team/${targetUserId}`)
   }
   return { ok: true, warnings: result.warnings }
 }

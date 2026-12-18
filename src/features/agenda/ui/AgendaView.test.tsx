@@ -175,7 +175,7 @@ describe('AgendaView — no-professional empty-state gating (#1326)', () => {
     expect(screen.getByText(/nenhum profissional nesta unidade/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /convidar profissional/i })).toHaveAttribute(
       'href',
-      '/team',
+      '/orders#settings/team',
     )
   })
 

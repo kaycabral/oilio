@@ -11,12 +11,13 @@ export class MemberOperationsPage {
     else await this.page.goto(url)
   }
 
-  async gotoByUserId(userId: string): Promise<void> {
-    await this.page.goto(`/team/${userId}`)
-  }
-
-  async gotoById(memberOperationId: string): Promise<void> {
-    await this.gotoByUserId(`e2e-prof-user-${memberOperationId}`)
+  async openBlocks(name: string): Promise<Locator> {
+    const member = await this.openMember(name)
+    await member.getByRole('button', { name: 'Folgas e bloqueios', exact: true }).click()
+    this.openName = null
+    const blocks = this.page.getByRole('dialog', { name: 'Folgas e bloqueios', exact: true })
+    await blocks.waitFor()
+    return blocks
   }
 
   memberRow(name: string): Locator {

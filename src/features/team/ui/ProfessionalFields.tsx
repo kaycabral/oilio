@@ -12,7 +12,6 @@ import {
   serviceCommissionKindField,
   serviceCommissionValueField,
 } from '@/features/team/core/member-operation-form'
-import { toRoute } from '@/shared/routes'
 import {
   Button,
   Field,
@@ -27,7 +26,6 @@ import {
   SegmentedControlItem,
 } from '@cbrl/design'
 import { CalendarOff } from 'lucide-react'
-import Link from 'next/link'
 import { useId, useState } from 'react'
 
 function isCommissionKind(v: string): v is CommissionKind {
@@ -266,7 +264,7 @@ export function ProfessionalFields({
   onTaxKindChange,
   memberOperation,
   serviceCommissions,
-  blocksHref,
+  onOpenBlocks,
 }: {
   services: CatalogServiceItem[]
   serviceCommissions: MemberServiceCommission[]
@@ -277,7 +275,7 @@ export function ProfessionalFields({
   taxKind: TaxKind
   onTaxKindChange: (kind: TaxKind) => void
   memberOperation: MemberOperation | null
-  blocksHref: string | null
+  onOpenBlocks: (() => void) | null
 }) {
   return (
     <>
@@ -296,13 +294,11 @@ export function ProfessionalFields({
       />
       <FieldSeparator />
       <TaxField kind={taxKind} onKindChange={onTaxKindChange} memberOperation={memberOperation} />
-      {blocksHref ? (
+      {onOpenBlocks ? (
         <div>
-          <Button asChild variant="outline" size="sm">
-            <Link href={toRoute(blocksHref)}>
-              <CalendarOff aria-hidden="true" />
-              Folgas e bloqueios
-            </Link>
+          <Button type="button" variant="outline" size="sm" onClick={onOpenBlocks}>
+            <CalendarOff aria-hidden="true" />
+            Folgas e bloqueios
           </Button>
         </div>
       ) : null}

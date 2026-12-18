@@ -28,6 +28,6 @@ export async function updateMessageTemplate(formData: FormData): Promise<UpdateT
     lastActorUid: r.ctx.session.uid,
   })
 
-  revalidatePath('/settings/notifications')
+  revalidatePath('/', 'layout')
   return { ok: true }
 }

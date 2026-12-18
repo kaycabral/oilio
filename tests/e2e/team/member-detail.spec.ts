@@ -8,12 +8,9 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 1 } })
 
     test('lista abre o diálogo do membro; profissional mostra campos operacionais; identidade read-only no topo', async ({
-      org,
       authedPage,
     }) => {
-      const proUid = `e2e-prof-user-${org.memberOperationIds[0]!}`
-
-      await authedPage.goto('/team')
+      await authedPage.goto('/orders#settings/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
@@ -26,10 +23,7 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       await expect(pros.roleRadio('Profissional')).toBeChecked()
       await expect(dialog.getByRole('group', { name: 'Comissão padrão' })).toBeVisible()
       await expect(pros.multiSelect('Atende em')).toBeVisible()
-      await expect(dialog.getByRole('link', { name: 'Folgas e bloqueios' })).toHaveAttribute(
-        'href',
-        `/team/${proUid}`,
-      )
+      await expect(dialog.getByRole('button', { name: 'Folgas e bloqueios' })).toBeVisible()
 
       await expect(pros.dialogTitle()).toHaveText('Profissional 1')
       await expect(pros.dialogWhatsapp()).toHaveText(/^\(\d{2}\) \d{5}-\d{4}$/)
@@ -73,10 +67,7 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
   })
 
   test.describe('membro não-profissional (AC-03)', () => {
-    test('diálogo mostra papel + Salvar, sem campos operacionais; detalhe redireciona', async ({
-      org,
-      authedPage,
-    }) => {
+    test('diálogo mostra papel + Salvar, sem campos operacionais', async ({ org, authedPage }) => {
       const member = await seedAuthUser()
       await seedMembershipFor(org.orgId, member.uid, { role: 'receptionist' })
 
@@ -87,17 +78,14 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
       await expect(pros.multiSelect('Acesso às unidades')).toBeVisible()
       await expect(dialog.getByRole('group', { name: 'Comissão padrão' })).toHaveCount(0)
       await expect(pros.saveButton()).toBeVisible()
-
-      await pros.gotoByUserId(member.uid)
-      await expect(authedPage).toHaveURL(/#settings\/team$/)
     })
   })
 
   test.describe('owner não-editável (refino A)', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 1 } })
 
-    test('owner não tem ações na lista e seu detalhe redireciona', async ({ org, authedPage }) => {
-      await authedPage.goto('/team')
+    test('owner não tem ações na lista', async ({ authedPage }) => {
+      await authedPage.goto('/orders#settings/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
@@ -110,26 +98,18 @@ test.describe('Equipe — detalhe do membro (#1085)', { tag: '@critical' }, () =
           name: 'Ações de Profissional 1',
         }),
       ).toBeVisible()
-
-      const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(org.uid)
-      await expect(authedPage).toHaveURL(/#settings\/team$/)
     })
   })
 
   test.describe('baseline — só o owner (#17)', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
 
-    test('render + owner sem Editar; detalhe do owner redireciona', async ({ org, authedPage }) => {
-      await authedPage.goto('/team')
+    test('render + owner sem Editar', async ({ authedPage }) => {
+      await authedPage.goto('/orders#settings/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
       await expect(authedPage.getByRole('button', { name: /^Editar/ })).toHaveCount(0)
-
-      const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(org.uid)
-      await expect(authedPage).toHaveURL(/#settings\/team$/)
     })
   })
 })

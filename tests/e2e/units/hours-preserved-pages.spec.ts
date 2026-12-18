@@ -8,7 +8,7 @@ test.describe('Unidade — horários com páginas mantidas (#85)', () => {
   test('clicar no rótulo "Segunda" da unidade B alterna o interruptor visível', async ({
     authedPage,
   }) => {
-    await authedPage.goto('/organizations')
+    await authedPage.goto('/agenda')
     await expect(authedPage).toHaveURL(/\/select-unit$/)
     await authedPage.getByRole('button', { name: 'Unidade 1' }).click()
     await expect(authedPage).toHaveURL(/\/agenda$/)

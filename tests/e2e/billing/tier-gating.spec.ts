@@ -32,8 +32,10 @@ test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () =
     test('billing surface segue acessível (não é gated) e oferece o upgrade', async ({
       authedPage,
     }) => {
-      await authedPage.goto('/settings/billing')
-      await expect(authedPage.getByRole('heading', { name: 'Cobrança' })).toBeVisible()
+      await authedPage.goto('/orders#settings/billing')
+      await expect(
+        authedPage.getByRole('dialog').getByRole('region', { name: 'Cobrança' }),
+      ).toBeVisible()
       await expect(authedPage.getByText('Plano Grátis')).toBeVisible()
       await expect(authedPage.getByRole('button', { name: /Assinar o Pro/ })).toBeVisible()
     })
@@ -50,10 +52,7 @@ test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () =
 
       const plansRes = await authedPage.goto('/plans')
       expect(plansRes?.status()).toBe(200)
-      await expect(authedPage.getByRole('link', { name: /Novo plano/ })).toHaveAttribute(
-        'href',
-        '/plans/new',
-      )
+      await expect(authedPage.getByRole('button', { name: /Novo plano/ })).toBeVisible()
       await expect(authedPage.getByRole('button', { name: /Fazer upgrade/ })).toHaveCount(0)
 
       await authedPage.goto('/reports')
@@ -61,7 +60,7 @@ test.describe('Billing — tier gating (brief 0088)', { tag: '@critical' }, () =
     })
 
     test('billing surface mostra o plano Pro ativo', async ({ authedPage }) => {
-      await authedPage.goto('/settings/billing')
+      await authedPage.goto('/orders#settings/billing')
       await expect(authedPage.getByText('Plano Pro')).toBeVisible()
       await expect(authedPage.getByRole('button', { name: /Ajustar plano/ })).toBeVisible()
       await expect(authedPage.getByRole('button', { name: /Assinar o Pro/ })).toBeHidden()

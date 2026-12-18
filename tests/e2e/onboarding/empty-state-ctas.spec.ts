@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures'
 
 const AREAS = [
-  { path: '/plans', cta: 'Novo plano', newPath: '/plans/new', title: /nenhum plano/i },
+  { path: '/plans', cta: 'Novo plano', dialog: 'Novo plano', title: /nenhum plano/i },
 ] as const
 
 const CATALOG_KINDS = [
@@ -21,11 +21,11 @@ test.describe('Empty-state CTAs — core areas (#987)', () => {
       await authedPage.goto(area.path)
 
       await expect(authedPage.getByText(area.title)).toBeVisible()
-      const cta = authedPage.getByRole('link', { name: area.cta })
+      const cta = authedPage.getByRole('button', { name: area.cta }).first()
       await expect(cta).toBeVisible()
 
       await cta.click()
-      await expect(authedPage).toHaveURL(new RegExp(`${area.newPath}$`))
+      await expect(authedPage.getByRole('dialog', { name: area.dialog })).toBeVisible()
     })
   }
 

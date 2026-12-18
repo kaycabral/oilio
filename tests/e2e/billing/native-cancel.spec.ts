@@ -8,7 +8,7 @@ test.describe('Cobrança — cancelamento nativo (brief 0090)', { tag: '@critica
     test('vê a zona de cancelamento e o dialog destrutivo com a copy de retenção', async ({
       authedPage,
     }) => {
-      await authedPage.goto('/settings/billing')
+      await authedPage.goto('/orders#settings/billing')
 
       await expect(authedPage.getByText('Cancelamento', { exact: true })).toBeVisible()
       await authedPage.getByRole('button', { name: 'Cancelar plano' }).click()
@@ -31,7 +31,7 @@ test.describe('Cobrança — cancelamento nativo (brief 0090)', { tag: '@critica
     test('gerente também vê a zona de cancelamento', async ({ authedPage, org }) => {
       await setMembershipRole(`${org.orgId}_${org.uid}`, 'manager')
 
-      await authedPage.goto('/settings/billing')
+      await authedPage.goto('/orders#settings/billing')
       await expect(authedPage.getByText('Cancelamento', { exact: true })).toBeVisible()
       await expect(authedPage.getByRole('button', { name: 'Cancelar plano' })).toBeVisible()
     })

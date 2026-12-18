@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures'
 import { rowAction } from '../helpers/list'
+import { openNewPlanDialog } from '../helpers/plan-dialog'
 
 test.describe('Plans — preserved page state (#71)', () => {
   test('voltar para "Novo plano" depois de criar abre o formulário vazio, sem IDs repetidos na edição', async ({
@@ -8,11 +9,11 @@ test.describe('Plans — preserved page state (#71)', () => {
     const ts = Date.now().toString()
     const name = `Plano Reset ${ts}`
 
-    await authedPage.goto('/plans/new')
+    await openNewPlanDialog(authedPage)
     await authedPage.getByRole('textbox', { name: 'Nome' }).fill(name)
     await authedPage.locator('input[name="priceCents"]').filter({ visible: true }).fill('49,90')
     await authedPage.locator('input[name="limitQuantity"]').filter({ visible: true }).fill('2')
-    await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
+    await authedPage.getByRole('dialog').getByRole('button', { name: 'Criar' }).click()
     await expect(authedPage).toHaveURL(/\/plans$/)
     await expect(authedPage.getByText(name, { exact: true })).toBeVisible()
 
@@ -30,8 +31,7 @@ test.describe('Plans — preserved page state (#71)', () => {
 
     await authedPage.goBack()
     await expect(authedPage).toHaveURL(/\/plans$/)
-    await authedPage.getByRole('link', { name: 'Novo plano' }).click()
-    await expect(authedPage).toHaveURL(/\/plans\/new$/)
+    await authedPage.getByRole('button', { name: 'Novo plano' }).first().click()
     await expect(authedPage.getByRole('textbox', { name: 'Nome' })).toHaveValue('')
   })
 })

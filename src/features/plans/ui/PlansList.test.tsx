@@ -51,7 +51,7 @@ describe('PlansList — tier gate (brief 0088)', () => {
     render(<PlansList plans={[buildPlan({ name: 'Plano Ouro' })]} {...baseProps} />)
 
     expect(screen.getByText('Plano Ouro')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Novo plano' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Novo plano' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Fazer upgrade' })).not.toBeInTheDocument()
   })
 
@@ -60,7 +60,7 @@ describe('PlansList — tier gate (brief 0088)', () => {
     render(<PlansList plans={[buildPlan({ name: 'Plano Ouro' })]} {...baseProps} />)
 
     expect(screen.getByText('Plano Ouro')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Novo plano' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Novo plano' })).not.toBeInTheDocument()
     useCapability.mockReturnValue(true)
   })
 })

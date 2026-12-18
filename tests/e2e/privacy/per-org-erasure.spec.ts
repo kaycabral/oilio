@@ -81,7 +81,7 @@ test.describe('per-org CUSTOMER erasure via blocking', () => {
     await signInAndAttachSession(context, owner.email, owner.password)
     const page = await context.newPage()
 
-    await page.goto('/team')
+    await page.goto('/orders#settings/team')
     await expect(page.getByText(proName).first()).toBeVisible()
     const neutralProLabel = `Profissional ${anonymizedSubjectCode(proUserId)}`
     await expect(page.getByText(neutralProLabel, { exact: true })).toHaveCount(0)

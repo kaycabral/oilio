@@ -11,7 +11,6 @@ export type SettingsSectionAccess =
 
 export type SettingsSection = {
   key: SettingsSectionKey
-  href: string
   label: string
   description: string
   keywords: readonly string[]
@@ -21,7 +20,6 @@ export type SettingsSection = {
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     key: 'organizations',
-    href: '/organizations',
     label: 'Negócio',
     description: 'O negócio selecionado e as unidades dele.',
     keywords: [
@@ -38,7 +36,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     key: 'fiscal',
-    href: '/orders',
     label: 'Notas fiscais',
     description: 'Certificado, NFC-e, NF-e e NFS-e da unidade e os cadastros fiscais do negócio.',
     keywords: [
@@ -60,7 +57,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     key: 'team',
-    href: '/team',
     label: 'Equipe',
     description: 'Membros, convites, cargos e permissões.',
     keywords: [
@@ -79,7 +75,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     key: 'billing',
-    href: '/settings/billing',
     label: 'Cobrança',
     description: 'Seu plano, unidades cobradas e assinatura do Oilio.',
     keywords: ['plano', 'assinatura', 'pagamento', 'fatura', 'unidades'],
@@ -87,7 +82,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     key: 'notifications',
-    href: '/settings/notifications',
     label: 'Notificações',
     description: 'As mensagens automáticas enviadas por WhatsApp.',
     keywords: ['whatsapp', 'mensagens', 'lembretes', 'modelos'],
@@ -95,7 +89,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     key: 'import',
-    href: '/orders',
     label: 'Importar',
     description: 'Traga clientes de outro sistema.',
     keywords: ['importar', 'migrar', 'cash barber', 'trazer clientes', 'outro sistema'],
@@ -103,7 +96,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     key: 'privacy',
-    href: '/settings/privacy',
     label: 'Privacidade',
     description: 'Seus direitos de dados (LGPD): exportar e excluir.',
     keywords: ['lgpd', 'dados', 'exportar', 'excluir'],

@@ -17,11 +17,8 @@ const SURFACES = [
   '/catalog',
   '/customers',
   '/reports',
-  '/team',
   '/plans',
   '/subscriptions',
-  '/organizations',
-  '/units',
 ]
 
 test.describe('Org sem unidades — app navegável (regressão)', { tag: '@critical' }, () => {

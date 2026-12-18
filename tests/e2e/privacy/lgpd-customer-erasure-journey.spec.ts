@@ -71,7 +71,7 @@ test.describe(
 
       await signInAndAttachSession(context, subject.email, subject.password)
       const page = await context.newPage()
-      await page.goto('/settings/privacy')
+      await page.goto('/orders#settings/privacy')
       await expect(page.getByRole('heading', { name: 'Excluir minha conta inteira' })).toBeVisible()
       await page.getByLabel(/Digite/).fill('EXCLUIR')
       await page.getByRole('button', { name: 'Excluir meus dados', exact: true }).click()
@@ -123,17 +123,17 @@ test.describe(
       await signInAndAttachSession(context, owner.email, owner.password)
       const page = await context.newPage()
 
-      await page.goto('/team')
+      await page.goto('/orders#settings/team')
       await expect(teamRow(page, 'E2E Owner')).toBeVisible()
 
       const newName = `Retificado C3 ${Date.now()}`
-      await page.goto('/settings/profile')
+      await page.goto('/orders#settings/account')
       await expect(page.getByRole('heading', { name: 'Perfil' })).toBeVisible()
       await page.getByRole('textbox', { name: 'Nome completo' }).fill(newName)
       await page.getByRole('textbox', { name: 'Nome completo' }).blur()
       await expect(page.getByText('Perfil atualizado.')).toBeVisible()
 
-      await page.goto('/team')
+      await page.goto('/orders#settings/team')
       await expect(teamRow(page, newName)).toBeVisible()
       await expect(teamRow(page, 'E2E Owner')).toHaveCount(0)
       const updated = (await rowsWhere('users', 'uid', owner.uid))[0] ?? null
@@ -149,7 +149,7 @@ test.describe(
       await signInAndAttachSession(context, subject.email, subject.password)
       const page = await context.newPage()
 
-      await page.goto('/settings/privacy')
+      await page.goto('/orders#settings/privacy')
       await page.getByLabel(/Digite/).fill('EXCLUIR')
       await page.getByRole('button', { name: 'Excluir meus dados', exact: true }).click()
       await page.waitForURL(/\/login/, { timeout: 15_000 })
@@ -216,7 +216,7 @@ test.describe(
 
       await signInAndAttachSession(context, subject.email, subject.password)
       const page = await context.newPage()
-      await page.goto('/settings/privacy')
+      await page.goto('/orders#settings/privacy')
 
       const establishments = page.getByRole('list', { name: 'Estabelecimentos' })
       const itemA = establishments.getByRole('listitem').filter({ hasText: `E2E ${subject.orgId}` })
@@ -271,7 +271,7 @@ test.describe(
 
       await signInAndAttachSession(context, subject.email, subject.password)
       const page = await context.newPage()
-      await page.goto('/settings/privacy')
+      await page.goto('/orders#settings/privacy')
 
       const item = page
         .getByRole('list', { name: 'Estabelecimentos' })
@@ -311,7 +311,7 @@ test.describe(
       await signInAndAttachSession(context, owner.email, owner.password)
       const page = await context.newPage()
 
-      await page.goto('/team')
+      await page.goto('/orders#settings/team')
       await expect(page.getByText(proName).first()).toBeVisible()
       const neutralProLabel = `Profissional ${anonymizedSubjectCode(proUserId)}`
       await expect(page.getByText(neutralProLabel, { exact: true })).toHaveCount(0)

@@ -3,7 +3,7 @@ import { expectNotFound } from './helpers/not-found'
 
 const FLAGS_OFF = process.env.E2E_FLAGS_OFF === '1'
 
-const GATED_ROUTES = ['/finance', '/copilot', '/notifications', '/settings/notifications'] as const
+const GATED_ROUTES = ['/finance', '/copilot', '/notifications'] as const
 
 const GATED_API = ['/api/notifications?unitId=x&limit=10'] as const
 

@@ -260,7 +260,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
   })
 
   test.describe('Cenário 4 — comissão pro vendedor não-profissional', () => {
-    test('produto comissionável da recepção fecha → comissão por membro pendente em /reports/commissions; produto sem regra não comissiona; cancelar re-renderiza', async ({
+    test('produto comissionável da recepção fecha → comissão por membro pendente em /reports; produto sem regra não comissiona; cancelar re-renderiza', async ({
       org,
       authedPage,
     }) => {
@@ -312,7 +312,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
 
       await closeWithCash(authedPage)
 
-      await authedPage.goto('/reports/commissions')
+      await authedPage.goto('/reports')
       await expect(
         authedPage.getByRole('heading', { name: 'Relatório de comissões' }),
       ).toBeVisible()

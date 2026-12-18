@@ -1,12 +1,13 @@
 import { expect, test } from '../fixtures'
 import { listItem, rowAction } from '../helpers/list'
+import { openNewPlanDialog } from '../helpers/plan-dialog'
 import { seedCatalogItem, seedCategory } from '../helpers/session'
 
 test.describe('Plans — coverage by granular items (#1008)', { tag: '@critical' }, () => {
   test('render + empty: plan form opens with no coverage selected', async ({ org, authedPage }) => {
     await seedCatalogItem(org.orgId, { kind: 'service', name: `Corte ${Date.now()}` })
 
-    await authedPage.goto('/plans/new')
+    await openNewPlanDialog(authedPage)
     await expect(authedPage.getByRole('heading', { name: 'Novo plano' })).toBeVisible()
     const itemsFieldset = authedPage.getByRole('group', { name: 'Itens inclusos', exact: true })
     await expect(itemsFieldset).toBeVisible()
@@ -29,13 +30,13 @@ test.describe('Plans — coverage by granular items (#1008)', { tag: '@critical'
     const serviceItem = authedPage.getByRole('checkbox', { name: new RegExp(serviceName) })
     const productItem = authedPage.getByRole('checkbox', { name: new RegExp(productName) })
 
-    await authedPage.goto('/plans/new')
+    await openNewPlanDialog(authedPage)
     await authedPage.locator('input[name="name"]').fill(name)
     await authedPage.locator('input[name="priceCents"]').fill('120,00')
     await authedPage.locator('input[name="limitQuantity"]').fill('4')
     await serviceItem.check()
     await productItem.check()
-    await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
+    await authedPage.getByRole('dialog').getByRole('button', { name: 'Criar' }).click()
 
     await expect(authedPage).toHaveURL(/\/plans$/)
     await expect(authedPage.getByText(name, { exact: true })).toBeVisible()
@@ -70,12 +71,12 @@ test.describe('Plans — coverage by granular items (#1008)', { tag: '@critical'
     const name = `Plano Conveniência ${ts}`
     const categoryItem = authedPage.getByRole('checkbox', { name: categoryName })
 
-    await authedPage.goto('/plans/new')
+    await openNewPlanDialog(authedPage)
     await authedPage.locator('input[name="name"]').fill(name)
     await authedPage.locator('input[name="priceCents"]').fill('80,00')
     await authedPage.locator('input[name="limitQuantity"]').fill('2')
     await categoryItem.check()
-    await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
+    await authedPage.getByRole('dialog').getByRole('button', { name: 'Criar' }).click()
 
     await expect(authedPage).toHaveURL(/\/plans$/)
     await expect(authedPage.getByText(name, { exact: true })).toBeVisible()

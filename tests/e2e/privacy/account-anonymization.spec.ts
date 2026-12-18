@@ -78,7 +78,7 @@ async function seedRecordFor(orgId: string, unitId: string, userId: string): Pro
 }
 
 async function anonymizeSelfViaUi(page: Page): Promise<void> {
-  await page.goto('/settings/privacy')
+  await page.goto('/orders#settings/privacy')
   await expect(page.getByRole('heading', { name: 'Excluir minha conta inteira' })).toBeVisible()
   await page.getByRole('textbox').fill('EXCLUIR')
   await page.getByRole('button', { name: 'Excluir meus dados', exact: true }).click()

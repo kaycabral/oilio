@@ -56,18 +56,6 @@ test.describe('Configurações modal (brief 0090)', { tag: '@critical' }, () => 
     await expect(authedPage).toHaveURL(/\/agenda#settings\/account$/)
   })
 
-  test('deep-link e refresh de /settings/* renderizam a página cheia (cenário 3)', async ({
-    authedPage,
-  }) => {
-    await authedPage.goto('/settings/privacy')
-    await expect(authedPage.getByRole('dialog')).toHaveCount(0)
-    await expect(authedPage.getByRole('heading', { name: 'Privacidade' })).toBeVisible()
-
-    await authedPage.reload()
-    await expect(authedPage.getByRole('dialog')).toHaveCount(0)
-    await expect(authedPage.getByRole('heading', { name: 'Privacidade' })).toBeVisible()
-  })
-
   test('o retorno do checkout reabre a modal na aba Cobrança (#1376)', async ({ authedPage }) => {
     await authedPage.goto('/agenda#settings/billing')
 

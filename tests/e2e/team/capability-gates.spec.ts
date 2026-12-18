@@ -17,9 +17,6 @@ test.describe('Cada permissão abre as próprias telas', () => {
     await expect(authedPage).toHaveURL(/\/finance$/)
     await expect(nav(authedPage).getByRole('link', { name: 'Financeiro' })).toBeVisible()
     await expect(nav(authedPage).getByRole('link', { name: 'Catálogo' })).toHaveCount(0)
-
-    await authedPage.goto('/team')
-    await expect(authedPage).toHaveURL(/\/agenda/)
   })
 
   test('cargo só com catálogo exclui um item e não vê Financeiro', async ({ org, authedPage }) => {

@@ -25,7 +25,7 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
     test.use({ orgInput: { tier: 'pro' } })
 
     test('mostra o cartão e as faturas lidos do Stripe', async ({ authedPage }) => {
-      await authedPage.goto('/settings/billing')
+      await authedPage.goto('/orders#settings/billing')
 
       await expect(authedPage.getByText('Visa •••• 4242')).toBeVisible()
       await expect(authedPage.getByText('Expira 08/2030')).toBeVisible()
@@ -44,7 +44,7 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
       authedPage,
     }) => {
       await stubStripeHostedPage(authedPage, /\.stripe\.me\//)
-      await authedPage.goto('/settings/billing')
+      await authedPage.goto('/orders#settings/billing')
 
       await authedPage.getByRole('button', { name: 'Ajustar plano' }).click()
       await expect(authedPage).toHaveURL(/^https:\/\/[^/]+\.stripe\.me\/session\//)
@@ -53,7 +53,7 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
     test('confirmar o cancelamento agenda o fim da assinatura no Stripe', async ({
       authedPage,
     }) => {
-      await authedPage.goto('/settings/billing')
+      await authedPage.goto('/orders#settings/billing')
 
       await authedPage.getByRole('button', { name: 'Cancelar plano' }).click()
       const dialog = authedPage.getByRole('alertdialog')
@@ -79,7 +79,7 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
       await releaseStripeCustomer(String(customerId))
       await stubStripeHostedPage(authedPage, /^https:\/\/checkout\.stripe\.com\//)
 
-      await authedPage.goto('/settings/billing')
+      await authedPage.goto('/orders#settings/billing')
       await authedPage.getByRole('button', { name: 'Assinar o Pro' }).click()
 
       await expect(authedPage).toHaveURL(/^https:\/\/checkout\.stripe\.com\/pay\/.*cs_test_/)
@@ -125,7 +125,7 @@ test.describe('Cobrança — integração Stripe (stripe-mock)', { tag: '@critic
         status: 'active',
         stripeSubscriptionId: `sub_e2e_${org.orgId}`,
       })
-      await authedPage.goto('/settings/billing')
+      await authedPage.goto('/orders#settings/billing')
       await expect(authedPage.getByText('Plano Pro')).toBeVisible()
       await expect(authedPage.getByText('Cancela no fim do ciclo')).toBeVisible()
     })

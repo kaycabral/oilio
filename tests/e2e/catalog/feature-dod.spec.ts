@@ -39,7 +39,7 @@ test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () =>
     const svc = `Serviço DoD ${ts}`
     const prod = `Produto DoD ${ts}`
 
-    await authedPage.goto('/catalog/new')
+    await authedPage.goto('/catalog?new=service')
     await expect(authedPage.getByRole('heading', { name: 'Novo item' })).toBeVisible()
     const kindGroup = authedPage.getByRole('radiogroup', { name: 'Tipo do item' })
     await kindGroup.getByRole('radio', { name: 'Serviço' }).click()
@@ -51,7 +51,7 @@ test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () =>
     await criarSvc.click()
     await expect(authedPage).toHaveURL(/\/catalog$/)
 
-    await authedPage.goto('/catalog/new')
+    await authedPage.goto('/catalog?new=service')
     await authedPage
       .getByRole('radiogroup', { name: 'Tipo do item' })
       .getByRole('radio', { name: 'Produto' })
@@ -82,7 +82,7 @@ test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () =>
     const categoryId = await seedCategory(org.orgId, { name: categoryName })
     const itemName = `Corte Cat ${ts}`
 
-    await authedPage.goto('/catalog/new')
+    await authedPage.goto('/catalog?new=service')
     await authedPage
       .getByRole('radiogroup', { name: 'Tipo do item' })
       .getByRole('radio', {

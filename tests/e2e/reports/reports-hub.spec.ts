@@ -69,22 +69,6 @@ test.describe('Hub /reports (#1062 · 0031 AC-05/06)', () => {
       await expect(authedPage.getByText('Nenhum atendimento coberto no período.')).toBeVisible()
     })
 
-    test('rota antiga de comissões redireciona pro hub', async ({ authedPage }) => {
-      await authedPage.goto('/reports/commissions')
-      await expect(authedPage).toHaveURL(/\/reports$/)
-      await expect(
-        authedPage.getByRole('heading', { name: 'Relatório de comissões' }),
-      ).toBeVisible()
-    })
-
-    test('rotas /cash colapsam → redirecionam pro hub /reports', async ({ authedPage }) => {
-      for (const route of ['/cash', '/cash/report']) {
-        await authedPage.goto(route)
-        await expect(authedPage).toHaveURL(/\/reports$/)
-      }
-      await expect(authedPage.getByRole('heading', { name: 'Relatórios' })).toBeVisible()
-    })
-
     test('nav: "Relatórios" presente; "Caixa"/"Comissões" ausentes', async ({ authedPage }) => {
       await authedPage.goto('/agenda')
       const nav = sidebar(authedPage)

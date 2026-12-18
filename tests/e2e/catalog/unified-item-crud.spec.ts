@@ -27,7 +27,7 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
     const categoryName = `Cabelo ${ts}`
     const categoryId = await seedCategory(org.orgId, { name: categoryName })
 
-    await authedPage.goto('/catalog/new')
+    await authedPage.goto('/catalog?new=service')
     await expect(authedPage.getByRole('heading', { name: 'Novo item' })).toBeVisible()
     const kindGroup = authedPage.getByRole('radiogroup', { name: 'Tipo do item' })
     await expect(kindGroup).toBeVisible()
@@ -43,7 +43,7 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
     await authedPage.waitForURL(/\/catalog$/)
     await expect(authedPage.getByText(svcName, { exact: true })).toBeVisible()
 
-    await authedPage.goto('/catalog/new')
+    await authedPage.goto('/catalog?new=service')
     await expect(authedPage.getByRole('heading', { name: 'Novo item' })).toBeVisible()
     await authedPage
       .getByRole('radiogroup', { name: 'Tipo do item' })
@@ -105,8 +105,7 @@ test.describe('Catálogo unificado — UI (#1005)', () => {
       commission: null,
     })
 
-    await authedPage.goto(`/catalog/${id}`)
-    await authedPage.waitForURL(new RegExp(`/catalog\\?edit=${id}$`))
+    await authedPage.goto(`/catalog?edit=${id}`)
     const dialog = authedPage.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: 'Editar item' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Excluir' })).toHaveCount(0)

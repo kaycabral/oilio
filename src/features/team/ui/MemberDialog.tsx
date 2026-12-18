@@ -19,6 +19,7 @@ import { CreateDialog, FieldDescription, FieldError, FieldLegend, FieldSet } fro
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
+import { MemberBlocksDialog } from './MemberBlocksDialog'
 import { ProfessionalFields } from './ProfessionalFields'
 import { RolePicker } from './RolePicker'
 import { UnitAccessField } from './UnitAccessField'
@@ -69,6 +70,7 @@ export function MemberDialog({
   )
   const [taxKind, setTaxKind] = useState<TaxKind>(memberOperation?.taxIdentity?.kind ?? 'none')
   const [error, setError] = useState<string | null>(null)
+  const [blocksOpen, setBlocksOpen] = useState(false)
   const [pending, startTransition] = useTransition()
 
   const grantsAll = allUnits || lockedAllUnits
@@ -108,51 +110,61 @@ export function MemberDialog({
   }
 
   return (
-    <CreateDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={member.displayName}
-      description={member.mobile ? formatBrazilPhone(member.mobile) : 'Sem WhatsApp cadastrado'}
-      onSubmit={onSubmit}
-      canSubmit={selectedRole !== null && (grantsAll || unitIds.size > 0)}
-      pending={pending}
-      submitLabel="Salvar"
-    >
-      <RolePicker roles={roles} value={roleId} onValueChange={setRoleId} />
+    <>
+      <CreateDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title={member.displayName}
+        description={member.mobile ? formatBrazilPhone(member.mobile) : 'Sem WhatsApp cadastrado'}
+        onSubmit={onSubmit}
+        canSubmit={selectedRole !== null && (grantsAll || unitIds.size > 0)}
+        pending={pending}
+        submitLabel="Salvar"
+      >
+        <RolePicker roles={roles} value={roleId} onValueChange={setRoleId} />
 
-      {lockedAllUnits ? (
-        <FieldSet>
-          <FieldLegend variant="label">Unidades</FieldLegend>
-          <FieldDescription>Acessa todas as unidades.</FieldDescription>
-        </FieldSet>
-      ) : (
-        <UnitAccessField
-          role={role}
-          units={units}
-          allUnits={allUnits}
-          onAllUnitsChange={setAllUnits}
-          canGrantAll={canGrantAll}
-          selected={unitIds}
-          onSelectedChange={setUnitIds}
-        />
-      )}
+        {lockedAllUnits ? (
+          <FieldSet>
+            <FieldLegend variant="label">Unidades</FieldLegend>
+            <FieldDescription>Acessa todas as unidades.</FieldDescription>
+          </FieldSet>
+        ) : (
+          <UnitAccessField
+            role={role}
+            units={units}
+            allUnits={allUnits}
+            onAllUnitsChange={setAllUnits}
+            canGrantAll={canGrantAll}
+            selected={unitIds}
+            onSelectedChange={setUnitIds}
+          />
+        )}
 
-      {hasAgenda ? (
-        <ProfessionalFields
-          services={eligibleServices}
-          selectedServices={catalogServiceIds}
-          onServicesChange={setCatalogServiceIds}
-          commissionKind={commissionKind}
-          onCommissionKindChange={setCommissionKind}
-          taxKind={taxKind}
-          onTaxKindChange={setTaxKind}
-          memberOperation={memberOperation}
-          serviceCommissions={member.serviceCommissions}
-          blocksHref={memberOperation ? `/team/${membership.userId}` : null}
+        {hasAgenda ? (
+          <ProfessionalFields
+            services={eligibleServices}
+            selectedServices={catalogServiceIds}
+            onServicesChange={setCatalogServiceIds}
+            commissionKind={commissionKind}
+            onCommissionKindChange={setCommissionKind}
+            taxKind={taxKind}
+            onTaxKindChange={setTaxKind}
+            memberOperation={memberOperation}
+            serviceCommissions={member.serviceCommissions}
+            onOpenBlocks={memberOperation ? () => setBlocksOpen(true) : null}
+          />
+        ) : null}
+
+        {error ? <FieldError>{error}</FieldError> : null}
+      </CreateDialog>
+      {blocksOpen ? (
+        <MemberBlocksDialog
+          userId={membership.userId}
+          displayName={member.displayName}
+          open
+          onOpenChange={setBlocksOpen}
         />
       ) : null}
-
-      {error ? <FieldError>{error}</FieldError> : null}
-    </CreateDialog>
+    </>
   )
 }

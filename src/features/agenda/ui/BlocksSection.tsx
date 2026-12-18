@@ -6,7 +6,6 @@ import { oneOffToLocal } from '@/features/agenda/core/block-time'
 import { type BlockOwner, BlockForm } from '@/features/agenda/ui/BlockForm'
 import { Button, List, Typography } from '@cbrl/design'
 import { CalendarOff } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 
 const WEEKDAY_LABEL: Record<string, string> = {
@@ -34,6 +33,7 @@ export function BlocksSection({
   canManage,
   title,
   description,
+  onChanged,
 }: {
   owner: BlockOwner
   blocks: AgendaBlock[]
@@ -41,8 +41,8 @@ export function BlocksSection({
   canManage: boolean
   title: string
   description: string
+  onChanged: () => void
 }) {
-  const router = useRouter()
   const titleId = useId()
   const [pending, startTransition] = useTransition()
   const [editing, setEditing] = useState<string | null>(null)
@@ -58,7 +58,7 @@ export function BlocksSection({
 
   function done() {
     setEditing(null)
-    router.refresh()
+    onChanged()
   }
 
   return (
@@ -123,7 +123,7 @@ export function BlocksSection({
                       if (!confirm(`Excluir bloqueio "${b.reason}"?`)) return
                       startTransition(async () => {
                         await deleteBlock(b.id)
-                        router.refresh()
+                        onChanged()
                       })
                     }}
                   >

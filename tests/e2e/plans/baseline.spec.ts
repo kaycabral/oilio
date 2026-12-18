@@ -1,12 +1,13 @@
 import { expect, test } from '../fixtures'
 import { listItem, rowAction } from '../helpers/list'
+import { openNewPlanDialog } from '../helpers/plan-dialog'
 import { seedCustomer, seedSubscription, seedSubscriptionPlan } from '../helpers/session'
 
 test.describe('Plans — baseline (#17)', { tag: '@critical' }, () => {
   test('render + empty state', async ({ authedPage }) => {
     await authedPage.goto('/plans')
     await expect(authedPage.getByText('Nenhum plano cadastrado')).toBeVisible()
-    await expect(authedPage.getByRole('link', { name: 'Novo plano' })).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Novo plano' }).first()).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Planos de assinatura' })).toBeHidden()
   })
 
@@ -15,11 +16,11 @@ test.describe('Plans — baseline (#17)', { tag: '@critical' }, () => {
     const name = `Plano Baseline ${ts}`
     const edited = `${name} Editado`
 
-    await authedPage.goto('/plans/new')
+    await openNewPlanDialog(authedPage)
     await authedPage.locator('input[name="name"]').fill(name)
     await authedPage.locator('input[name="priceCents"]').fill('99,90')
     await authedPage.locator('input[name="limitQuantity"]').fill('4')
-    await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
+    await authedPage.getByRole('dialog').getByRole('button', { name: 'Criar' }).click()
     await expect(authedPage).toHaveURL(/\/plans$/)
     await expect(authedPage.getByText(name, { exact: true })).toBeVisible()
 

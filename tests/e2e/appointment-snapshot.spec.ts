@@ -116,7 +116,7 @@ test.describe('Snapshot do agendamento', () => {
     await expect(authedPage.getByText('R$ 99,90')).toHaveCount(0)
     await expect(authedPage.getByText('R$ 999,00')).toHaveCount(0)
 
-    await authedPage.goto('/reports/commissions')
+    await authedPage.goto('/reports')
     const commissionRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte Sem Drift' })
     await expect(commissionRow).toBeVisible()
     await expect(commissionRow.getByText('R$ 25,00')).toBeVisible()

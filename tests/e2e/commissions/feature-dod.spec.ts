@@ -80,7 +80,7 @@ test.describe('Comissão 0022 — Definition of Done', () => {
     await expect(section.getByText('R$ 25,00').first()).toBeVisible()
     await expect(section.getByText('Pomada Sem Comissao')).toBeHidden()
 
-    await authedPage.goto('/reports/commissions')
+    await authedPage.goto('/reports')
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Corte Comissionado' })
     await expect(row.getByText('Pendente')).toBeVisible()
   })
@@ -92,7 +92,7 @@ test.describe('Comissão 0022 — Definition of Done', () => {
 
     const proId = org.memberOperationIds[0]!
     const proUser = `e2e-prof-user-${proId}`
-    await authedPage.goto(`/reports/commissions?member=${proUser}`)
+    await authedPage.goto(`/reports?member=${proUser}`)
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Corte Comissionado' })
     await expect(row.getByText('Pendente')).toBeVisible()
 
@@ -112,14 +112,14 @@ test.describe('Comissão 0022 — Definition of Done', () => {
     await startOrder(authedPage)
     await closeOrder(authedPage)
 
-    await authedPage.goto('/reports/commissions')
+    await authedPage.goto('/reports')
     await expect(authedPage.getByRole('heading', { name: 'Relatório de comissões' })).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Por membro' })).toBeVisible()
     await expect(authedPage.getByText('R$ 25,00').first()).toBeVisible()
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Corte Comissionado' })
     await expect(row.getByText('Pendente')).toBeVisible()
 
-    await authedPage.goto('/reports/commissions?period=custom&from=2020-01-01&to=2020-01-31')
+    await authedPage.goto('/reports?period=custom&from=2020-01-01&to=2020-01-31')
     await expect(authedPage.getByText('Nenhuma comissão no período.')).toBeVisible()
   })
 })

@@ -4,7 +4,7 @@ export class ServicesPage {
   constructor(private readonly page: Page) {}
 
   async gotoNew(): Promise<void> {
-    await this.page.goto('/catalog/new?kind=service')
+    await this.page.goto('/catalog?new=service')
   }
 
   async gotoById(serviceId: string): Promise<void> {

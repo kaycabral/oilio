@@ -97,7 +97,7 @@ em [`docs/e2e-conventions.md`](e2e-conventions.md) § Setup. A env
 ## Smoke do fluxo completo
 
 1. Suba o dev server na 3005 e o `stripe listen` (acima).
-2. Em um Negócio Free, abra **Plano e cobrança** (`/settings/billing`) e assine o
+2. Em um Negócio Free, abra **Plano e cobrança** (Configurações → Cobrança, `#settings/billing`) e assine o
    Pro. No checkout, use o cartão de teste `4242 4242 4242 4242`.
 3. Confirme que o webhook ativou a assinatura: o painel passa a mostrar Pro,
    ciclo e próxima cobrança, e as features gated (comissões, copiloto,

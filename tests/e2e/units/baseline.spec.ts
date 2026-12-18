@@ -14,8 +14,8 @@ test.describe('Units — baseline (#17)', () => {
   test.describe('empty org', () => {
     test.use({ orgInput: { unitCount: 0 } })
 
-    test('render + empty state (/units → /organizations)', async ({ authedPage }) => {
-      await authedPage.goto('/units')
+    test('render + empty state', async ({ authedPage }) => {
+      await authedPage.goto('/orders#settings/units')
       await expect(authedPage).toHaveURL(/#settings\/units$/)
       await expect(authedPage.getByText('Nenhuma unidade selecionada.')).toBeVisible()
     })
@@ -78,7 +78,7 @@ test.describe('Units — baseline (#17)', () => {
   })
 
   test('em uso: 1 verbo "Excluir" vira soft-delete (some da ativa)', async ({ authedPage }) => {
-    await authedPage.goto('/units')
+    await authedPage.goto('/orders#settings/units')
     const section = authedPage.getByRole('dialog').getByRole('region', { name: 'Unidade' })
     await expect(section.getByRole('textbox', { name: /^Nome\*?$/ })).toHaveValue('Unidade 1')
     await expect(authedPage.getByRole('button', { name: 'Arquivar' })).toHaveCount(0)

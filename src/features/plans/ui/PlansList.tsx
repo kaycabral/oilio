@@ -1,6 +1,7 @@
 'use client'
 
 import { RowActions, type RowAction } from '@/components/RowActions'
+import { useShellCreate } from '@/components/shell-create-host'
 import { type BillingCycle, type SubscriptionPlan } from '@/domain'
 import type { PlanStatusFilter } from '@/features/plans/adapters/load-plans'
 import { deletePlan } from '@/features/plans/adapters/plans.actions'
@@ -13,7 +14,6 @@ import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import { Badge, FilterMenu, List, PageHeader, ToolbarSearch } from '@cbrl/design'
 import { CreditCard, Plus } from 'lucide-react'
-import Link from 'next/link'
 
 const CYCLE_LABELS: Record<BillingCycle, string> = {
   monthly: 'Mensal',
@@ -50,6 +50,7 @@ export function PlansList({
   })
   const canCreatePlans = useCapability('plans.recurring')
   const showCreate = canManage && canCreatePlans
+  const openDialog = useShellCreate()
 
   return (
     <List
@@ -64,7 +65,7 @@ export function PlansList({
               ? {
                   label: 'Novo plano',
                   icon: Plus,
-                  render: (children) => <Link href={toRoute('/plans/new')}>{children}</Link>,
+                  onSelect: () => openDialog('plan'),
                 }
               : undefined
           }
@@ -117,12 +118,7 @@ export function PlansList({
           'Crie seu primeiro plano de assinatura para oferecer cobrança recorrente aos clientes.',
         ...(showCreate
           ? {
-              actionSlot: (
-                <Link href={toRoute('/plans/new')}>
-                  <Plus />
-                  Novo plano
-                </Link>
-              ),
+              action: { label: 'Novo plano', onClick: () => openDialog('plan') },
             }
           : {}),
       }}

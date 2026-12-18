@@ -151,6 +151,7 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
           customers={subscriptionForm.customers}
           plans={subscriptionForm.plans}
           onNewCustomer={show('customer')}
+          onNewPlan={() => openDialog('plan')}
         />
       ) : null}
       {open === 'catalog-item' && itemForm ? (
