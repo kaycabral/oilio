@@ -14,6 +14,7 @@ import {
   voidNfceNumbers,
   type NfceActionResult,
 } from '@/features/fiscal/adapters/nfce.actions'
+import { cscGuideUrl } from '@/features/fiscal/core/csc-guide'
 import { nfceFormDefaults, registryCheckedOn } from '@/features/fiscal/core/fiscal-setup'
 import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
 import { EmissionFields, TechnicalBlock } from '@/features/fiscal/ui/disclosure'
@@ -56,11 +57,13 @@ export function NfceSettingsSection({
   unitId,
   settings,
   hints,
+  state,
   canManage,
 }: {
   unitId: string
   settings: NfceSettings | null
   hints: FiscalSetupHints
+  state: string
   canManage: boolean
 }) {
   const { tax } = nfceFormDefaults(settings, hints.regime, hints.internalIcmsRate)
@@ -220,7 +223,7 @@ export function NfceSettingsSection({
                 <Field
                   label="ID do CSC (token)"
                   htmlFor="nfce-csc-id"
-                  hint="Gerado no portal da SEFAZ do estado, com o certificado. Vem com o código abaixo."
+                  hint={<CscHint state={state} />}
                 >
                   <Input
                     autoComplete="off"
@@ -324,6 +327,24 @@ export function NfceSettingsSection({
             </fieldset>
           </form>
         </SettingsGroup>
+      ) : null}
+    </>
+  )
+}
+
+function CscHint({ state }: { state: string }) {
+  const url = cscGuideUrl(state)
+  return (
+    <>
+      Gerado no portal da SEFAZ do estado, entrando com o certificado digital: procure por
+      &quot;CSC&quot; ou &quot;Código de Segurança do Contribuinte&quot;. Vem com o código abaixo.
+      {url ? (
+        <>
+          {' '}
+          <a href={url} target="_blank" rel="noreferrer" className="underline">
+            Abrir o portal da SEFAZ
+          </a>
+        </>
       ) : null}
     </>
   )
