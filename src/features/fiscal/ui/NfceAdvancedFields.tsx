@@ -1,7 +1,11 @@
 'use client'
 
-import { NFCE_CSOSN, NFCE_ICMS_CST } from '@/domain'
-import type { ChecklistItem, TaxDefaults } from '@/features/fiscal/core/fiscal-setup'
+import { NFCE_CSOSN, NFCE_ICMS_CST, type TaxRegime } from '@/domain'
+import {
+  isSimplesRegime,
+  type ChecklistItem,
+  type TaxDefaults,
+} from '@/features/fiscal/core/fiscal-setup'
 import {
   Field as DsField,
   FieldDescription,
@@ -41,6 +45,8 @@ const ICMS_CST_LABELS: Record<(typeof NFCE_ICMS_CST)[number], string> = {
 export function NfceAdvancedFields({
   intro,
   tax,
+  regime,
+  required,
   series,
   cityIbgeCode,
   simplesKey,
@@ -48,11 +54,15 @@ export function NfceAdvancedFields({
 }: {
   intro: string
   tax: TaxDefaults
+  regime: TaxRegime | null
+  required: boolean
   series: number
   cityIbgeCode: string
   simplesKey: string
   simplesChecked: boolean
 }) {
+  const showSimples = regime === null || isSimplesRegime(regime)
+  const showNormal = regime === null || !isSimplesRegime(regime)
   return (
     <>
       <p className="text-ui text-muted-foreground">{intro}</p>
@@ -69,7 +79,7 @@ export function NfceAdvancedFields({
             inputMode="numeric"
             maxLength={7}
             defaultValue={cityIbgeCode}
-            required
+            required={required}
           />
         </Field>
         <Field label="Série" htmlFor="nfce-series">
@@ -81,7 +91,7 @@ export function NfceAdvancedFields({
             min={0}
             max={999}
             defaultValue={series}
-            required
+            required={required}
           />
         </Field>
         <Field label="CFOP padrão" htmlFor="nfce-cfop">
@@ -92,22 +102,8 @@ export function NfceAdvancedFields({
             inputMode="numeric"
             maxLength={4}
             defaultValue={tax.defaultCfop}
-            required
+            required={required}
           />
-        </Field>
-        <Field label="CSOSN padrão" htmlFor="nfce-csosn">
-          <Select name="defaultCsosn" defaultValue={tax.defaultCsosn}>
-            <SelectTrigger id="nfce-csosn">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {NFCE_CSOSN.map((code) => (
-                <SelectItem key={code} value={code}>
-                  {CSOSN_LABELS[code]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </Field>
         <Field label="CST de PIS/COFINS" htmlFor="nfce-cst">
           <Input
@@ -117,54 +113,88 @@ export function NfceAdvancedFields({
             inputMode="numeric"
             maxLength={2}
             defaultValue={tax.defaultPisCofinsCst}
-            required
+            required={required}
           />
         </Field>
       </div>
-      <p className="text-ui font-medium">Regime normal (Lucro Presumido ou Real)</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="CST do ICMS padrão" htmlFor="nfce-icms-cst">
-          <Select name="defaultIcmsCst" defaultValue={tax.defaultIcmsCst}>
-            <SelectTrigger id="nfce-icms-cst">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {NFCE_ICMS_CST.map((code) => (
-                <SelectItem key={code} value={code}>
-                  {ICMS_CST_LABELS[code]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label="Alíquota do ICMS (%)" htmlFor="nfce-icms-rate">
-          <Input
-            autoComplete="off"
-            id="nfce-icms-rate"
-            name="defaultIcmsRate"
-            inputMode="decimal"
-            defaultValue={tax.defaultIcmsRate}
-          />
-        </Field>
-        <Field label="Alíquota do PIS (%)" htmlFor="nfce-pis-rate" hint="Presumido: 0,65">
-          <Input
-            autoComplete="off"
-            id="nfce-pis-rate"
-            name="defaultPisRate"
-            inputMode="decimal"
-            defaultValue={tax.defaultPisRate}
-          />
-        </Field>
-        <Field label="Alíquota da COFINS (%)" htmlFor="nfce-cofins-rate" hint="Presumido: 3">
-          <Input
-            autoComplete="off"
-            id="nfce-cofins-rate"
-            name="defaultCofinsRate"
-            inputMode="decimal"
-            defaultValue={tax.defaultCofinsRate}
-          />
-        </Field>
-      </div>
+      {showSimples ? (
+        <>
+          <p className="text-ui font-medium">Simples Nacional e MEI</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="CSOSN padrão" htmlFor="nfce-csosn">
+              <Select name="defaultCsosn" defaultValue={tax.defaultCsosn}>
+                <SelectTrigger id="nfce-csosn">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {NFCE_CSOSN.map((code) => (
+                    <SelectItem key={code} value={code}>
+                      {CSOSN_LABELS[code]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+        </>
+      ) : (
+        <input type="hidden" name="defaultCsosn" value={tax.defaultCsosn} />
+      )}
+      {showNormal ? (
+        <>
+          <p className="text-ui font-medium">Regime normal (Lucro Presumido ou Real)</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="CST do ICMS padrão" htmlFor="nfce-icms-cst">
+              <Select name="defaultIcmsCst" defaultValue={tax.defaultIcmsCst}>
+                <SelectTrigger id="nfce-icms-cst">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {NFCE_ICMS_CST.map((code) => (
+                    <SelectItem key={code} value={code}>
+                      {ICMS_CST_LABELS[code]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Alíquota do ICMS (%)" htmlFor="nfce-icms-rate">
+              <Input
+                autoComplete="off"
+                id="nfce-icms-rate"
+                name="defaultIcmsRate"
+                inputMode="decimal"
+                defaultValue={tax.defaultIcmsRate}
+              />
+            </Field>
+            <Field label="Alíquota do PIS (%)" htmlFor="nfce-pis-rate" hint="Presumido: 0,65">
+              <Input
+                autoComplete="off"
+                id="nfce-pis-rate"
+                name="defaultPisRate"
+                inputMode="decimal"
+                defaultValue={tax.defaultPisRate}
+              />
+            </Field>
+            <Field label="Alíquota da COFINS (%)" htmlFor="nfce-cofins-rate" hint="Presumido: 3">
+              <Input
+                autoComplete="off"
+                id="nfce-cofins-rate"
+                name="defaultCofinsRate"
+                inputMode="decimal"
+                defaultValue={tax.defaultCofinsRate}
+              />
+            </Field>
+          </div>
+        </>
+      ) : (
+        <>
+          <input type="hidden" name="defaultIcmsCst" value={tax.defaultIcmsCst} />
+          <input type="hidden" name="defaultIcmsRate" value={tax.defaultIcmsRate} />
+          <input type="hidden" name="defaultPisRate" value={tax.defaultPisRate} />
+          <input type="hidden" name="defaultCofinsRate" value={tax.defaultCofinsRate} />
+        </>
+      )}
       <p className="text-ui font-medium">Reforma tributária (IBS e CBS)</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="CST do IBS/CBS padrão" htmlFor="nfce-ibs-cst" hint="000: tributação integral">
@@ -175,7 +205,7 @@ export function NfceAdvancedFields({
             inputMode="numeric"
             maxLength={3}
             defaultValue={tax.defaultIbsCbsCst}
-            required
+            required={required}
           />
         </Field>
         <Field
@@ -190,7 +220,7 @@ export function NfceAdvancedFields({
             inputMode="numeric"
             maxLength={6}
             defaultValue={tax.defaultIbsCbsClassification}
-            required
+            required={required}
           />
         </Field>
       </div>

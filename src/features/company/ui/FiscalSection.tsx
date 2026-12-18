@@ -38,12 +38,6 @@ export function FiscalSection({
     { label: 'Razão social', value: legalName ?? '—' },
     { label: 'Nome fantasia', value: tradeName ?? '—' },
     { label: 'Regime tributário', value: REGIME_LABELS[companyProfile.taxRegime] },
-    {
-      label: 'CNAE principal',
-      value: companyProfile.primaryActivity.description
-        ? `${companyProfile.primaryActivity.code} — ${companyProfile.primaryActivity.description}`
-        : companyProfile.primaryActivity.code,
-    },
     { label: 'Porte', value: SIZE_LABELS[companyProfile.companySize] },
     { label: 'Situação cadastral', value: companyProfile.registrationStatus },
   ]
@@ -55,6 +49,14 @@ export function FiscalSection({
           <span className="text-muted-foreground text-sm">{row.value}</span>
         </SettingsItem>
       ))}
+      <SettingsItem
+        label="CNAE principal"
+        description={
+          companyProfile.primaryActivity.description
+            ? `${companyProfile.primaryActivity.code} — ${companyProfile.primaryActivity.description}`
+            : companyProfile.primaryActivity.code
+        }
+      />
     </SettingsGroup>
   )
 }
