@@ -28,9 +28,4 @@ export class FiscalSettingsPage {
     })
     await expect(this.section()).toBeVisible()
   }
-
-  async gotoRegistry(): Promise<void> {
-    await this.goto()
-    await this.section().getByRole('tab', { name: 'Do negócio' }).click()
-  }
 }

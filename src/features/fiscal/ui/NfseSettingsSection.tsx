@@ -55,6 +55,7 @@ export function NfseSettingsSection({
   }, [state])
   useNotifyOnSuccess(state)
   const [enabled, setEnabled] = useState(settings?.enabled ?? false)
+  const cityIbgeCode = settings?.cityIbgeCode ?? suggestedCityIbgeCode ?? ''
 
   return (
     <SettingsGroup
@@ -101,33 +102,25 @@ export function NfseSettingsSection({
                     defaultValue={settings?.municipalRegistration ?? ''}
                   />
                 </Field>
-                <Field
-                  label="Código IBGE do município"
-                  htmlFor="nfse-city"
-                  hint="Preenchido pelo endereço da unidade."
-                >
-                  <Input
-                    autoComplete="off"
-                    id="nfse-city"
-                    name="cityIbgeCode"
-                    inputMode="numeric"
-                    maxLength={7}
-                    defaultValue={settings?.cityIbgeCode ?? suggestedCityIbgeCode ?? ''}
-                    required={enabled}
-                  />
-                </Field>
-                <Field label="Série da DPS" htmlFor="nfse-series">
-                  <Input
-                    autoComplete="off"
-                    id="nfse-series"
-                    name="series"
-                    type="number"
-                    min={1}
-                    max={99999}
-                    defaultValue={settings?.series ?? 1}
-                    required
-                  />
-                </Field>
+                {cityIbgeCode ? (
+                  <input type="hidden" name="cityIbgeCode" value={cityIbgeCode} />
+                ) : (
+                  <Field
+                    label="Código IBGE do município"
+                    htmlFor="nfse-city"
+                    hint="Não achamos o município pelo endereço da unidade. São 7 dígitos."
+                  >
+                    <Input
+                      autoComplete="off"
+                      id="nfse-city"
+                      name="cityIbgeCode"
+                      inputMode="numeric"
+                      maxLength={7}
+                      required={enabled}
+                    />
+                  </Field>
+                )}
+                <input type="hidden" name="series" value={settings?.series ?? 1} />
                 <Field
                   label="Próximo número da DPS"
                   htmlFor="nfse-number"
@@ -210,52 +203,22 @@ export function NfseSettingsSection({
                     </Select>
                   </Field>
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <FieldLabel htmlFor="nfse-ibs-cbs">
-                    Informar IBS e CBS (reforma tributária)
-                  </FieldLabel>
-                  <Switch
-                    id="nfse-ibs-cbs"
-                    name="ibsCbs"
-                    key={String(settings?.ibsCbs ?? false)}
-                    defaultChecked={settings?.ibsCbs ?? false}
-                  />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <Field label="Indicador da operação" htmlFor="nfse-op" hint="cIndOp">
-                    <Input
-                      autoComplete="off"
-                      id="nfse-op"
-                      name="operationCode"
-                      inputMode="numeric"
-                      maxLength={6}
-                      defaultValue={settings?.operationCode ?? '100301'}
-                      required
-                    />
-                  </Field>
-                  <Field label="CST do IBS/CBS" htmlFor="nfse-ibs-cst">
-                    <Input
-                      autoComplete="off"
-                      id="nfse-ibs-cst"
-                      name="defaultIbsCbsCst"
-                      inputMode="numeric"
-                      maxLength={3}
-                      defaultValue={settings?.defaultIbsCbsCst ?? '000'}
-                      required
-                    />
-                  </Field>
-                  <Field label="Classificação tributária" htmlFor="nfse-ibs-class">
-                    <Input
-                      autoComplete="off"
-                      id="nfse-ibs-class"
-                      name="defaultIbsCbsClassification"
-                      inputMode="numeric"
-                      maxLength={6}
-                      defaultValue={settings?.defaultIbsCbsClassification ?? '000001'}
-                      required
-                    />
-                  </Field>
-                </div>
+                {settings?.ibsCbs ? <input type="hidden" name="ibsCbs" value="on" /> : null}
+                <input
+                  type="hidden"
+                  name="operationCode"
+                  value={settings?.operationCode ?? '100301'}
+                />
+                <input
+                  type="hidden"
+                  name="defaultIbsCbsCst"
+                  value={settings?.defaultIbsCbsCst ?? '000'}
+                />
+                <input
+                  type="hidden"
+                  name="defaultIbsCbsClassification"
+                  value={settings?.defaultIbsCbsClassification ?? '000001'}
+                />
               </TechnicalBlock>
             </EmissionFields>
             {!state.ok ? <FieldError>{state.error}</FieldError> : null}

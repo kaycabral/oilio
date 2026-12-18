@@ -16,9 +16,9 @@ import {
 } from '@/features/fiscal/adapters/nfce.actions'
 import { nfceFormDefaults, registryCheckedOn } from '@/features/fiscal/core/fiscal-setup'
 import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
-import { Field, NfceAdvancedFields } from '@/features/fiscal/ui/NfceAdvancedFields'
 import { EmissionFields, TechnicalBlock } from '@/features/fiscal/ui/disclosure'
 import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
+import { DerivedNfceFields, Field } from '@/features/fiscal/ui/nfce-fields'
 import { formatCnpj } from '@cbrl/br/tax-id'
 import {
   Badge,
@@ -41,7 +41,7 @@ const IDLE: NfceActionResult = { ok: true }
 
 type SettingsSubmission = {
   result: NfceActionResult
-  submitted: { enabled: boolean; simplesIbsCbs: boolean } | null
+  submitted: { enabled: boolean } | null
   count: number
 }
 
@@ -63,11 +63,7 @@ export function NfceSettingsSection({
   hints: FiscalSetupHints
   canManage: boolean
 }) {
-  const { tax, intro: advancedIntro } = nfceFormDefaults(
-    settings,
-    hints.regime,
-    hints.internalIcmsRate,
-  )
+  const { tax } = nfceFormDefaults(settings, hints.regime, hints.internalIcmsRate)
   const [certificateState, certificateAction, certificatePending] = useActionState(
     (_: NfceActionResult, formData: FormData) => uploadNfceCertificate(formData),
     IDLE,
@@ -75,19 +71,13 @@ export function NfceSettingsSection({
   const [settingsSubmission, settingsAction, settingsPending] = useActionState(
     async (previous: SettingsSubmission, formData: FormData): Promise<SettingsSubmission> => ({
       result: await saveNfceSettings(formData),
-      submitted: {
-        enabled: formData.get('enabled') === 'on',
-        simplesIbsCbs: formData.get('simplesIbsCbs') === 'on',
-      },
+      submitted: { enabled: formData.get('enabled') === 'on' },
       count: previous.count + 1,
     }),
     { result: IDLE, submitted: null, count: 0 },
   )
   const settingsState = settingsSubmission.result
-  const switches = settingsSubmission.submitted ?? {
-    enabled: settings?.enabled ?? false,
-    simplesIbsCbs: settings?.simplesIbsCbs ?? tax.simplesIbsCbs,
-  }
+  const switches = settingsSubmission.submitted ?? { enabled: settings?.enabled ?? false }
   const [voidState, voidAction, voidPending] = useActionState(
     (_: NfceActionResult, formData: FormData) => voidNfceNumbers(formData),
     IDLE,
@@ -178,7 +168,7 @@ export function NfceSettingsSection({
             <div className="flex items-center justify-between gap-3">
               <FieldLabel
                 htmlFor="nfce-enabled"
-                info="Você só informa o que é da empresa: Inscrição Estadual, CSC e, se vier de outro sistema, o próximo número. O resto já vem preenchido."
+                info="Você só informa o que é da empresa: CSC e, se vier de outro sistema, o próximo número. A Inscrição Estadual vem da SEFAZ e a tributação, do regime da empresa."
               >
                 Emitir NFC-e nesta unidade
               </FieldLabel>
@@ -253,21 +243,12 @@ export function NfceSettingsSection({
                   />
                 </Field>
               </div>
-              <TechnicalBlock
-                title="Tributação e códigos da nota"
-                defaultOpen={!(settings?.cityIbgeCode ?? hints.cityIbgeCode)}
-              >
-                <NfceAdvancedFields
-                  intro={advancedIntro}
-                  tax={tax}
-                  regime={hints.regime}
-                  required={enabled}
-                  series={settings?.series ?? 1}
-                  cityIbgeCode={settings?.cityIbgeCode ?? hints.cityIbgeCode ?? ''}
-                  simplesKey={`${settingsSubmission.count}-${String(switches.simplesIbsCbs)}`}
-                  simplesChecked={switches.simplesIbsCbs}
-                />
-              </TechnicalBlock>
+              <DerivedNfceFields
+                tax={tax}
+                series={settings?.series ?? 1}
+                cityIbgeCode={settings?.cityIbgeCode ?? hints.cityIbgeCode ?? ''}
+                required={enabled}
+              />
             </EmissionFields>
             {!settingsState.ok ? <FieldError>{settingsState.error}</FieldError> : null}
             <div>

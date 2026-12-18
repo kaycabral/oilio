@@ -70,14 +70,14 @@ test.describe('Formalização fiscal (brief 0048)', () => {
     await expect(authedPage.getByText('CSC (código do QR Code da NFC-e)')).toBeVisible()
 
     await authedPage.getByRole('switch', { name: 'Emitir NFC-e nesta unidade' }).click()
-    await fiscal.expand(fiscal.group('NFC-e (cupom fiscal)'), 'Tributação e códigos da nota')
+    const nfce = fiscal.group('NFC-e (cupom fiscal)')
+    await expect(nfce.getByLabel('Código IBGE do município')).toHaveCount(0)
+    await expect(nfce.locator('input[name="cityIbgeCode"]')).toHaveValue('3550308')
+    await expect(nfce.locator('input[name="defaultCfop"]')).toHaveValue('5102')
+    await expect(nfce.locator('input[name="defaultPisCofinsCst"]')).toHaveValue('49')
     await expect(
-      authedPage.getByText(/regime da empresa na Receita \(Simples Nacional\)/),
-    ).toBeVisible()
-    await expect(authedPage.locator('#nfce-city')).toHaveValue('3550308')
-    await expect(authedPage.locator('#nfce-cfop')).toHaveValue('5102')
-    await expect(authedPage.locator('#nfce-cst')).toHaveValue('49')
-    await expect(authedPage.locator('#nfse-city')).toHaveValue('3550308')
+      fiscal.group('NFS-e (nota de serviço)').locator('input[name="cityIbgeCode"]'),
+    ).toHaveValue('3550308')
   })
 
   test('o checklist aponta a IE e o regime que a SEFAZ tem, quando divergem', async ({

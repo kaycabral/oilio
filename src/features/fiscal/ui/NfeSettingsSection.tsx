@@ -122,18 +122,7 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
           summary="Desligada. Ligue para emitir nota de produto para empresas ou para fora do estado."
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Série" htmlFor="nfe-series">
-              <Input
-                autoComplete="off"
-                id="nfe-series"
-                name="series"
-                type="number"
-                min={0}
-                max={889}
-                defaultValue={settings?.series ?? 1}
-                required
-              />
-            </Field>
+            <input type="hidden" name="series" value={settings?.series ?? 1} />
             <Field label="Próximo número" htmlFor="nfe-number">
               <Input
                 autoComplete="off"
