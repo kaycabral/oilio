@@ -1,5 +1,7 @@
 'use server'
 
+import { invokeFiscalFunction } from '@/features/fiscal/adapters/invoke-fiscal-function'
+import { type FiscalFunctionOutcome } from '@/features/fiscal/core/fiscal-function'
 import { registryMessage } from '@/features/fiscal/core/fiscal-setup'
 import {
   CANCEL_REASON_MAX,
@@ -19,34 +21,12 @@ import { revalidatePath } from 'next/cache'
 
 export type NfceActionResult = { ok: true; message?: string } | { ok: false; error: string }
 
-type FunctionOutcome = {
-  ok: boolean
-  error?: string
-  message?: string | null
-  protocol?: string
-  contingency?: boolean
-  skippedNumbers?: number[]
-  registry?: string
-}
+type FunctionOutcome = FiscalFunctionOutcome
 
 const MAX_CERTIFICATE_BYTES = 50_000
 
-function isOutcome(value: unknown): value is FunctionOutcome {
-  return typeof value === 'object' && value !== null && 'ok' in value
-}
-
-async function outcomeOf(response: unknown): Promise<FunctionOutcome | null> {
-  if (!(response instanceof Response)) return null
-  const body: unknown = await response.json().catch(() => null)
-  return isOutcome(body) ? body : null
-}
-
-async function invokeNfce(body: Record<string, unknown>): Promise<FunctionOutcome> {
-  const db = await sessionDb()
-  const result = await db.functions.invoke<unknown>('nfce', { body })
-  if (isOutcome(result.data)) return result.data
-  const context: unknown = result.error === null ? null : Reflect.get(result.error, 'context')
-  return (await outcomeOf(context)) ?? { ok: false, error: 'service_unavailable' }
+function invokeNfce(body: Record<string, unknown>): Promise<FunctionOutcome> {
+  return invokeFiscalFunction('nfce', body)
 }
 
 function rpcCode(message: string): string {

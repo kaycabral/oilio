@@ -10,6 +10,7 @@ import {
   STATE_REGISTRATION_STATES,
   stateOfIbgeCity,
 } from '@/domain/utils/state-registration'
+import { FISCAL_FUNCTION_TIMEOUT_MESSAGE } from '@/features/fiscal/core/fiscal-function'
 
 export type NfceSettingsInput = {
   unitId: string
@@ -237,7 +238,10 @@ const MESSAGES: Record<string, string> = {
   document_not_authorized: 'Só uma nota autorizada pode ser cancelada.',
   pending_unresolved: 'A SEFAZ ainda não confirmou a nota anterior. Tente de novo em instantes.',
   sefaz_unavailable: 'A SEFAZ não respondeu. Tente de novo em instantes.',
+  fiscal_environment_unknown:
+    'A emissão de notas está temporariamente indisponível. Fale com o suporte.',
   service_unavailable: 'O emissor de notas está fora do ar. Tente de novo em instantes.',
+  timeout: FISCAL_FUNCTION_TIMEOUT_MESSAGE,
   internal_error:
     'Erro inesperado no emissor de notas. Tente de novo; se continuar, fale com o suporte.',
 }

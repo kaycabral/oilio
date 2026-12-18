@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(7);
+SELECT plan(12);
 
 
 SELECT is(private.fiscal_environment(), 'homologation', 'defaults to homologation');
@@ -18,6 +18,20 @@ SET LOCAL ROLE authenticated;
 SELECT throws_ok($$UPDATE private.fiscal_config SET environment = 'homologation'$$,
   '42501', NULL, 'signed-in users cannot switch the environment');
 RESET ROLE;
+
+SET LOCAL ROLE service_role;
+SELECT is(public.fiscal_environment(), 'production',
+  'the Edge Functions read the environment from the database');
+RESET ROLE;
+SELECT ok(NOT has_function_privilege('authenticated', 'public.fiscal_environment()', 'execute')
+  AND NOT has_function_privilege('anon', 'public.fiscal_environment()', 'execute'),
+  'only the service role reads it through the RPC');
+SELECT ok(has_table_privilege('service_role', 'public.unit_nfce_settings', 'select'),
+  'the service role reads the NFC-e settings');
+SELECT ok(has_table_privilege('service_role', 'public.fiscal_documents', 'select'),
+  'the service role reads the NFC-e documents');
+SELECT ok(has_table_privilege('service_role', 'public.nfe_documents', 'select'),
+  'the service role reads the NF-e documents');
 
 SELECT has_trigger('public', 'unit_nfe_settings', 'pin_fiscal_environment',
   'settings rows are pinned to the deployment environment');
