@@ -53,7 +53,7 @@ A **Data API precisa estar ligada** no projeto (Settings → API, schema `public
 
 ## Regras de migration
 
-- **SQL versionado em `supabase/migrations/`**: `pnpm exec supabase migration new <nome>` (ou `supabase db diff -f <nome>` a partir do banco local), depois `pnpm db:types` e commitar `src/shared/db/database.types.ts` (o CI barra tipo desatualizado). Tabela nova: RLS (`FORCE`), grants explícitos e casos no pgTAP.
+- **SQL versionado em `supabase/migrations/`**: `pnpm exec supabase migration new <nome>` (ou `supabase db diff -f <nome>` a partir do banco local), depois `pnpm db:types` e commitar `src/shared/db/database.types.ts` (o CI barra tipo desatualizado). Tabela nova: RLS (`FORCE`), grants explícitos e casos no pgTAP. O `service_role` não recebe privilégio default em `public` (nem no projeto hospedado, nem no stack local desde `20270101500000`): o que Edge Function, webhook ou cron leem como `service_role` precisa de `GRANT` na migration, e o pgTAP `service_role_grants` barra tabela nova sem decisão.
 - **Imutáveis depois do merge.** Errou? Nova migration corrigindo (fix forward). O CI bloqueia edição/rename/remoção.
 - **Expand → contract.** Durante o deploy, a versão anterior do app roda contra o schema novo:
   - adicionar coluna: nullable ou com default;

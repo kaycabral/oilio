@@ -33,6 +33,15 @@ INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_metho
   ('org', 'ord-prod', 'unit-a', 'closed', now(), 'pix', 0, 100, 100,
    '[{"id":"i1","kind":"product","refId":"x","name":"Pomada","quantity":1,"unitPriceCents":100}]', now(), now());
 
+CREATE FUNCTION pg_temp.nfse_doc(col text, val text) RETURNS public.nfse_documents
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE d public.nfse_documents;
+BEGIN
+  EXECUTE format('SELECT * FROM public.nfse_documents WHERE %I::text = $1', col) INTO d USING val;
+  RETURN d;
+END $$;
+GRANT EXECUTE ON FUNCTION pg_temp.nfse_doc(text, text) TO service_role;
+
 CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated', 'app_metadata', json_build_object('oilio_uid', uid))::text, true);
 $$;
@@ -81,7 +90,7 @@ SELECT is(public.nfse_reserve('org', 'ord-1', NULL, NULL) ->> 'number', '1',
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
-SELECT public.nfse_finish('org', (SELECT id FROM public.nfse_documents WHERE order_id = 'ord-1'),
+SELECT public.nfse_finish('org', (pg_temp.nfse_doc('order_id', 'ord-1')).id,
   'rejected', 'E0001 erro', NULL, NULL, NULL);
 RESET ROLE;
 
@@ -92,7 +101,7 @@ SELECT is(public.nfse_reserve('org', 'ord-1', NULL, NULL) ->> 'number', '1',
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
-SELECT public.nfse_finish('org', (SELECT id FROM public.nfse_documents WHERE order_id = 'ord-1'),
+SELECT public.nfse_finish('org', (pg_temp.nfse_doc('order_id', 'ord-1')).id,
   'issued', NULL, repeat('1', 50), '<NFSe/>', 'https://danfse');
 RESET ROLE;
 
@@ -101,12 +110,12 @@ SELECT pg_temp.act_as('owner');
 SELECT throws_ok($$SELECT public.nfse_reserve('org', 'ord-1', NULL, NULL)$$,
   '23505', 'already_issued', 'an order has one live NFS-e');
 SELECT is(public.nfse_reserve('org', 'ord-1', NULL,
-  (SELECT id FROM public.nfse_documents WHERE order_id = 'ord-1')) ->> 'number', '2',
+  (pg_temp.nfse_doc('order_id', 'ord-1')).id) ->> 'number', '2',
   'a replacement takes the next number');
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
-SELECT public.nfse_finish('org', (SELECT id FROM public.nfse_documents WHERE number = 2),
+SELECT public.nfse_finish('org', (pg_temp.nfse_doc('number', '2')).id,
   'issued', NULL, repeat('2', 50), '<NFSe/>', 'https://danfse');
 RESET ROLE;
 
@@ -114,7 +123,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT is((SELECT status FROM public.nfse_documents WHERE number = 1), 'replaced',
   'the replaced NFS-e is marked when the replacement is issued');
-SELECT is(public.nfse_begin_cancel('org', (SELECT id FROM public.nfse_documents WHERE number = 2)) ->> 'taxId',
+SELECT is(public.nfse_begin_cancel('org', (pg_temp.nfse_doc('number', '2')).id) ->> 'taxId',
   '11222333000181', 'cancelling gets the author CNPJ');
 SELECT throws_ok($$SELECT xml FROM public.nfse_documents$$,
   '42501', NULL, 'the legal XML stays with the service');
@@ -123,9 +132,9 @@ SELECT throws_ok($$SELECT public.nfse_finish_cancel('org', 'x', 'motivo', '<e/>'
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
-SELECT public.nfse_finish_cancel('org', (SELECT id FROM public.nfse_documents WHERE number = 2),
+SELECT public.nfse_finish_cancel('org', (pg_temp.nfse_doc('number', '2')).id,
   'Servico nao prestado', '<evento/>');
-SELECT is((SELECT status FROM public.nfse_documents WHERE number = 2), 'cancelled',
+SELECT is((pg_temp.nfse_doc('number', '2')).status, 'cancelled',
   'the cancellation is recorded');
 RESET ROLE;
 
