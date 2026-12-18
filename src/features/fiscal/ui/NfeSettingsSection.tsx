@@ -24,6 +24,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SettingsBlock,
   SettingsGroup,
   Switch,
 } from '@cbrl/design'
@@ -60,13 +61,13 @@ export function NfeSettingsSection({
   return (
     <>
       <SettingsGroup title="NF-e (nota de produto)" action={<StatusBadge settings={settings} />}>
-        <div className="p-4">
+        <SettingsBlock>
           <SettingsForm unitId={unitId} settings={settings} canManage={canManage} />
-        </div>
+        </SettingsBlock>
       </SettingsGroup>
       {settings ? (
         <SettingsGroup title="NF-e: contingência e numeração">
-          <div className="flex flex-col gap-3 p-4">
+          <SettingsBlock>
             <TechnicalBlock
               title="Contingência (SEFAZ fora do ar)"
               defaultOpen={settings.contingency !== null}
@@ -76,7 +77,7 @@ export function NfeSettingsSection({
             <TechnicalBlock title="Inutilizar números pulados">
               <VoidForm unitId={unitId} settings={settings} canManage={canManage} />
             </TechnicalBlock>
-          </div>
+          </SettingsBlock>
         </SettingsGroup>
       ) : null}
     </>

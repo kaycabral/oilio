@@ -16,6 +16,7 @@ import { useAutosaveForm } from '@/hooks/use-autosave-form'
 import {
   FieldGroup,
   FieldSeparator,
+  SettingsBlock,
   SettingsEmpty,
   SettingsGroup,
   SettingsItem,
@@ -92,20 +93,20 @@ function UnitForm({ unit, canManage }: { unit: Unit; canManage: boolean }) {
       {saveAction}
       <fieldset disabled={!canManage} className="contents">
         <SettingsGroup title="Unidade">
-          <div className="p-4">
+          <SettingsBlock>
             <FieldGroup>
               <UnitIdentityFields unit={unit} />
               {error ? <p className="text-destructive text-sm">{error}</p> : null}
             </FieldGroup>
-          </div>
+          </SettingsBlock>
         </SettingsGroup>
         <SettingsGroup>
-          <div className="p-4">
+          <SettingsBlock>
             <AddressFields defaults={unit.address} simplified numberRequired />
-          </div>
+          </SettingsBlock>
         </SettingsGroup>
         <SettingsGroup>
-          <div className="p-4">
+          <SettingsBlock>
             <FieldGroup>
               <BusinessHoursFields
                 defaults={unitBusinessHours(unit.agenda)}
@@ -124,7 +125,7 @@ function UnitForm({ unit, canManage }: { unit: Unit; canManage: boolean }) {
                 </>
               ) : null}
             </FieldGroup>
-          </div>
+          </SettingsBlock>
         </SettingsGroup>
       </fieldset>
     </form>

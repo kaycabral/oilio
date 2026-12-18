@@ -21,7 +21,14 @@ import { NotificationTemplatesForm } from '@/features/settings/ui/NotificationTe
 import { useSettingsReload } from '@/features/settings/ui/settings-modal-context'
 import { InviteDialog } from '@/features/team/ui/InviteDialog'
 import { TeamMembers } from '@/features/team/ui/TeamMembers'
-import { SettingsGroup, Tabs, TabsContent, TabsList, TabsTrigger } from '@cbrl/design'
+import {
+  SettingsGroup,
+  SettingsStack,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@cbrl/design'
 
 export function PrivacyPanel({ data }: { data: PrivacySectionData }) {
   return (
@@ -57,28 +64,32 @@ export function TeamPanel({
       className="gap-6"
     >
       <TabsList>
-        <TabsTrigger value="members">Membros</TabsTrigger>
-        <TabsTrigger value="roles">Cargos e permissões</TabsTrigger>
+        <TabsTrigger value="members">Equipe</TabsTrigger>
+        <TabsTrigger value="roles">Cargos</TabsTrigger>
       </TabsList>
-      <TabsContent value="members" className="flex flex-col gap-6">
-        <TeamMembers
-          action={<InviteDialog roles={team.roles} />}
-          entries={team.entries}
-          currentUserId={team.currentUserId}
-          displayNameByUserId={team.displayNameByUserId}
-          birthDateByUserId={team.birthDateByUserId}
-          operationalByUserId={team.operationalByUserId}
-          mobileByUserId={team.mobileByUserId}
-          memberOperationByUserId={team.memberOperationByUserId}
-          memberServiceCommissions={team.memberServiceCommissions}
-          services={team.services}
-          roles={team.roles}
-          roleIdByUserId={team.roleIdByUserId}
-          roleIdByInviteId={team.roleIdByInviteId}
-        />
+      <TabsContent value="members">
+        <SettingsStack>
+          <TeamMembers
+            action={<InviteDialog roles={team.roles} />}
+            entries={team.entries}
+            currentUserId={team.currentUserId}
+            displayNameByUserId={team.displayNameByUserId}
+            birthDateByUserId={team.birthDateByUserId}
+            operationalByUserId={team.operationalByUserId}
+            mobileByUserId={team.mobileByUserId}
+            memberOperationByUserId={team.memberOperationByUserId}
+            memberServiceCommissions={team.memberServiceCommissions}
+            services={team.services}
+            roles={team.roles}
+            roleIdByUserId={team.roleIdByUserId}
+            roleIdByInviteId={team.roleIdByInviteId}
+          />
+        </SettingsStack>
       </TabsContent>
-      <TabsContent value="roles" className="flex flex-col gap-6">
-        <RolesSettings data={data.roles} onChanged={reload ?? undefined} />
+      <TabsContent value="roles">
+        <SettingsStack>
+          <RolesSettings data={data.roles} onChanged={reload ?? undefined} />
+        </SettingsStack>
       </TabsContent>
     </Tabs>
   )

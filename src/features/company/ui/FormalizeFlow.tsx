@@ -6,7 +6,7 @@ import { sameStateAndCity } from '@/features/company/core/formalize'
 import type { CompanyLookup } from '@/shared/company/company-lookup'
 import { lookupCompany } from '@/shared/lookup/lookup'
 import { formatCnpj, isValidCnpj, maskCnpj } from '@cbrl/br/tax-id'
-import { Button, FieldLabel, Input, SettingsGroup, Switch } from '@cbrl/design'
+import { Button, FieldLabel, Input, SettingsBlock, SettingsGroup, Switch } from '@cbrl/design'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -132,7 +132,7 @@ export function FormalizeFlow({
     const { profile, legalName, tradeName, address } = lookup
     return (
       <SettingsGroup title="Confira os dados da Receita">
-        <div className="flex flex-col gap-4 p-4">
+        <SettingsBlock>
           <p className="text-muted-foreground text-ui">
             Confirme que estes são os dados da sua empresa antes de formalizar. A formalização é um
             upgrade — nada do que você já cadastrou é perdido.
@@ -192,14 +192,14 @@ export function FormalizeFlow({
               {confirming ? 'Formalizando…' : 'Confirmar e formalizar'}
             </Button>
           </form>
-        </div>
+        </SettingsBlock>
       </SettingsGroup>
     )
   }
 
   return (
     <SettingsGroup title="Formalizar unidade">
-      <div className="flex flex-col gap-3 p-4">
+      <SettingsBlock>
         <p className="text-muted-foreground text-ui">
           Para emitir notas fiscais, a unidade precisa de um CNPJ.
         </p>
@@ -232,7 +232,7 @@ export function FormalizeFlow({
             {looking ? 'Consultando…' : 'Consultar CNPJ'}
           </Button>
         </div>
-      </div>
+      </SettingsBlock>
     </SettingsGroup>
   )
 }

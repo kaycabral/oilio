@@ -30,7 +30,7 @@ test.describe('Cargos e permissões', () => {
     const settings = authedPage.getByRole('dialog', { name: 'Configurações' })
     await expect(authedPage).toHaveURL(/#settings\/team$/)
     await authedPage.reload()
-    await expect(settings.getByRole('tab', { name: 'Membros' })).toHaveAttribute(
+    await expect(settings.getByRole('tab', { name: 'Equipe' })).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -51,7 +51,7 @@ test.describe('Cargos e permissões', () => {
       })
       .toBe(true)
 
-    await settings.getByRole('tab', { name: 'Cargos e permissões' }).click()
+    await settings.getByRole('tab', { name: 'Cargos' }).click()
     const row = settings
       .getByRole('list', { name: 'Cargos' })
       .getByRole('listitem')

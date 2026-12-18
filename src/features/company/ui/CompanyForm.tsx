@@ -106,6 +106,7 @@ export function CompanyForm({ org, canManage }: { org: Org; canManage: boolean }
           <SettingsItem
             htmlFor="company-brandingDescription"
             label="Descrição curta"
+            layout="stacked"
             info={`Até ${ORG_DESCRIPTION_MAX} caracteres.`}
           >
             <Textarea
