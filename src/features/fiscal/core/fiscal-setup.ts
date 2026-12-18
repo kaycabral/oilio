@@ -202,3 +202,24 @@ export function registryMessage(status: unknown): string | null {
     ? REGISTRY_MESSAGES[status]
     : null
 }
+
+export const REGISTRY_REFRESH_DAYS = 7
+
+const DAY_MS = 86_400_000
+
+export function registryCheckDue(check: NfceRegistryCheck | null, now: Date): boolean {
+  if (!check) return true
+  const checkedAt = Date.parse(check.checkedAt)
+  return Number.isNaN(checkedAt) || now.getTime() - checkedAt >= REGISTRY_REFRESH_DAYS * DAY_MS
+}
+
+export function registryCheckedOn(check: NfceRegistryCheck | null): string | null {
+  if (check?.status !== 'found' && check?.status !== 'not_found') return null
+  const checkedAt = new Date(check.checkedAt)
+  if (Number.isNaN(checkedAt.getTime())) return null
+  return checkedAt.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  })
+}

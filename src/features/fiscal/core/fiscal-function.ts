@@ -6,6 +6,7 @@ export type FiscalFunctionOutcome = {
   contingency?: boolean
   skippedNumbers?: number[]
   registry?: string
+  lookup?: unknown
 }
 
 export const FISCAL_FUNCTION_TIMEOUT_MS = 25_000

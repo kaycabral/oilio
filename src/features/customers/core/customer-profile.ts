@@ -1,4 +1,10 @@
-import { IE_INDICATORS, type Address, type IeIndicator, type TaxIdentity } from '@/domain'
+import {
+  IE_INDICATORS,
+  NfceRegistryCheck,
+  type Address,
+  type IeIndicator,
+  type TaxIdentity,
+} from '@/domain'
 import { isValidStateRegistrationFor } from '@/domain/utils/state-registration'
 import { normalizePostalCode } from '@cbrl/br/postal-code'
 import { formatCnpj, formatCpf, isValidCnpj, isValidCpf } from '@cbrl/br/tax-id'
@@ -210,4 +216,29 @@ export function hasProfileInput(input: CustomerProfileInput): boolean {
     input.taxId !== '' ||
     Object.values(input.address).some((value) => (value ?? '') !== '')
   )
+}
+
+export function registryLookupTarget(
+  profile: CustomerProfile,
+): { cnpj: string; state: string } | null {
+  const cnpj = profile.taxId?.replace(/\D/g, '') ?? ''
+  const state = profile.address?.state.trim().toUpperCase() ?? ''
+  if (cnpj.length !== 14 || !/^[A-Z]{2}$/.test(state)) return null
+  if (profile.ieIndicator !== 9 || profile.stateRegistration) return null
+  return { cnpj, state }
+}
+
+export function prefillFromRegistry(
+  profile: CustomerProfile,
+  lookup: unknown,
+): CustomerProfile | null {
+  if (!registryLookupTarget(profile)) return null
+  const check = NfceRegistryCheck.safeParse(lookup)
+  if (!check.success || check.data.status !== 'found' || !check.data.enabled) return null
+  return {
+    ...profile,
+    ieIndicator: 1,
+    stateRegistration: check.data.stateRegistration,
+    legalName: profile.legalName ?? (check.data.name || null),
+  }
 }

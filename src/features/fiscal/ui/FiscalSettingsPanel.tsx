@@ -8,54 +8,26 @@ import type {
   UnitFiscalSettings,
 } from '@/features/fiscal/adapters/load-fiscal-settings'
 import { nfceChecklist } from '@/features/fiscal/core/fiscal-setup'
-import { DifalRatesSection } from '@/features/fiscal/ui/DifalRatesSection'
 import { FiscalChangedProvider } from '@/features/fiscal/ui/fiscal-changed'
 import { ReadyChecklist } from '@/features/fiscal/ui/NfceAdvancedFields'
 import { NfceRetailSection } from '@/features/fiscal/ui/NfceRetailSection'
 import { NfceSettingsSection } from '@/features/fiscal/ui/NfceSettingsSection'
 import { NfeSettingsSection } from '@/features/fiscal/ui/NfeSettingsSection'
 import { NfseSettingsSection } from '@/features/fiscal/ui/NfseSettingsSection'
-import {
-  SettingsEmpty,
-  SettingsGroup,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@cbrl/design'
-
-export type FiscalPanelTab = 'unit' | 'registry'
+import { SettingsEmpty, SettingsGroup } from '@cbrl/design'
 
 export function FiscalSettingsPanel({
   data,
-  tab,
-  onTabChange,
   onChanged,
 }: {
   data: FiscalSettingsData
-  tab: FiscalPanelTab
-  onTabChange: (tab: FiscalPanelTab) => void
   onChanged: () => void
 }) {
   return (
     <FiscalChangedProvider value={onChanged}>
-      <Tabs
-        value={tab}
-        onValueChange={(value) => onTabChange(value === 'registry' ? 'registry' : 'unit')}
-        className="gap-6"
-      >
-        <TabsList>
-          <TabsTrigger value="unit">Esta unidade</TabsTrigger>
-          <TabsTrigger value="registry">Do negócio</TabsTrigger>
-        </TabsList>
-        <TabsContent value="unit" className="flex flex-col gap-6">
-          <UnitFiscal unit={data.unit} canManage={data.canManage} onChanged={onChanged} />
-        </TabsContent>
-        <TabsContent value="registry" className="flex flex-col gap-6">
-          <p className="text-muted-foreground text-sm">Valem para todas as unidades do negócio.</p>
-          <DifalRatesSection rates={data.difalRates} canManage={data.canManage} />
-        </TabsContent>
-      </Tabs>
+      <div className="flex flex-col gap-6">
+        <UnitFiscal unit={data.unit} canManage={data.canManage} onChanged={onChanged} />
+      </div>
     </FiscalChangedProvider>
   )
 }

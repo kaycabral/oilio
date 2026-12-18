@@ -1,7 +1,6 @@
 'use server'
 
 import { invokeFiscalFunction } from '@/features/fiscal/adapters/invoke-fiscal-function'
-import { parseDifalRateForm } from '@/features/fiscal/core/difal-form'
 import { type FiscalFunctionOutcome } from '@/features/fiscal/core/fiscal-function'
 import { parseVoidNumbersForm, skippedNumbersNotice } from '@/features/fiscal/core/nfce-form'
 import {
@@ -158,28 +157,4 @@ export async function cancelNfe(formData: FormData): Promise<NfeActionResult> {
   })
   revalidatePath(`/orders/${parsed.orderId}`)
   return outcome.ok ? { ok: true, message: 'NF-e cancelada' } : failure(outcome)
-}
-
-export async function saveDifalRate(formData: FormData): Promise<NfeActionResult> {
-  const r = await requireCan('canManageOperators')
-  if (!r.ok) return r
-  const parsed = parseDifalRateForm(formData)
-  if (typeof parsed === 'string') return { ok: false, error: parsed }
-
-  const db = await sessionDb()
-  const orgId = r.ctx.membership.orgId
-  const { error } =
-    parsed.internalRate === null
-      ? await db.rpc('reset_org_difal_rate', { p_org_id: orgId, p_state: parsed.state })
-      : await db.rpc('save_org_difal_rate', {
-          p_org_id: orgId,
-          p_state: parsed.state,
-          p_internal_rate: parsed.internalRate,
-          p_fcp_rate: parsed.fcpRate,
-        })
-  if (error) return rpcFailure(error.message)
-  return {
-    ok: true,
-    message: parsed.internalRate === null ? 'Alíquota padrão restaurada' : 'Alíquota salva',
-  }
 }

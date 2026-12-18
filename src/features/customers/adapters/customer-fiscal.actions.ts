@@ -2,9 +2,12 @@
 
 import {
   parseCustomerProfile,
+  prefillFromRegistry,
   readCustomerProfileForm,
+  registryLookupTarget,
   type CustomerProfile,
 } from '@/features/customers/core/customer-profile'
+import { lookupCompanyRegistry } from '@/features/fiscal/adapters/registry-refresh'
 import { freeQuotaMessage } from '@/shared/billing/free-quota'
 import { sessionDb } from '@/shared/db/client'
 import {
@@ -20,6 +23,7 @@ import { formString } from '@/shared/form-data'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { hasMembershipCapability, requireOrgCtx } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 
 export type CustomerFiscalResult =
   { ok: true; message?: string; id?: string } | { ok: false; error: string }
@@ -64,6 +68,26 @@ function profileArgs(profile: CustomerProfile) {
   }
 }
 
+function prefillInBackground(
+  orgId: string,
+  unitId: string | null,
+  customerId: string,
+  profile: CustomerProfile,
+): void {
+  const target = registryLookupTarget(profile)
+  if (!target || !unitId) return
+  after(async () => {
+    const filled = prefillFromRegistry(profile, await lookupCompanyRegistry(orgId, unitId, target))
+    if (!filled) return
+    const db = await sessionDb()
+    await db.rpc('update_customer_profile', {
+      p_org_id: orgId,
+      p_customer_id: customerId,
+      ...profileArgs(filled),
+    })
+  })
+}
+
 function revalidate(formData: FormData): void {
   const orderId = formString(formData, 'orderId').trim()
   if (orderId) revalidatePath(`/orders/${orderId}`)
@@ -85,6 +109,8 @@ export async function saveCustomerFiscal(formData: FormData): Promise<CustomerFi
     ...profileArgs(parsed.profile),
   })
   if (error) return failure(error)
+  const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
+  prefillInBackground(r.ctx.membership.orgId, activeUnitId, customerId, parsed.profile)
   revalidate(formData)
   return { ok: true, message: 'Dados do cliente salvos', id: customerId }
 }
@@ -110,6 +136,7 @@ export async function registerFiscalCustomer(formData: FormData): Promise<Custom
     if (isFreeQuotaRefusal(error)) return { ok: false, error: await freeQuotaMessage('customers') }
     return failure(error)
   }
+  prefillInBackground(r.ctx.membership.orgId, activeUnitId, data, parsed.profile)
   revalidate(formData)
   return { ok: true, message: 'Cliente cadastrado', id: data }
 }

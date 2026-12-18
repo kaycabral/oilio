@@ -1,6 +1,5 @@
 import {
   isCompanyUnitFiscal,
-  type DifalRate,
   type Membership,
   type NfceSettings,
   type NfeSettings,
@@ -13,8 +12,10 @@ import {
   type FiscalSetupHints,
 } from '@/features/fiscal/adapters/load-fiscal-setup'
 import { loadNfceSettings } from '@/features/fiscal/adapters/load-nfce'
-import { loadDifalRates, loadNfeSettings } from '@/features/fiscal/adapters/load-nfe'
+import { loadNfeSettings } from '@/features/fiscal/adapters/load-nfe'
 import { loadNfseSettings } from '@/features/fiscal/adapters/load-nfse'
+import { refreshRegistryInBackground } from '@/features/fiscal/adapters/registry-refresh'
+import { registryCheckDue } from '@/features/fiscal/core/fiscal-setup'
 import { getUnitById, getUnitTaxIdentity } from '@/shared/org/unit-read'
 import 'server-only'
 
@@ -29,7 +30,6 @@ export type UnitFiscalSettings = {
 
 export type FiscalSettingsData = {
   unit: UnitFiscalSettings | null
-  difalRates: DifalRate[]
   canManage: boolean
 }
 
@@ -57,9 +57,14 @@ export async function loadFiscalSettings(
   membership: Membership,
   activeUnitId: string | null,
 ): Promise<FiscalSettingsData> {
-  const [unit, difalRates] = await Promise.all([
-    activeUnitId ? loadUnitFiscal(membership.orgId, activeUnitId) : Promise.resolve(null),
-    loadDifalRates(membership.orgId),
-  ])
-  return { unit, difalRates, canManage: membership.permissions.canManageOperators }
+  const unit = activeUnitId ? await loadUnitFiscal(membership.orgId, activeUnitId) : null
+  const canManage = membership.permissions.canManageOperators
+  if (
+    canManage &&
+    unit?.nfce?.certificateNotAfter &&
+    registryCheckDue(unit.nfce?.registryCheck ?? null, new Date())
+  ) {
+    refreshRegistryInBackground(membership.orgId, unit.unit.id)
+  }
+  return { unit, canManage }
 }
