@@ -135,29 +135,32 @@ describe('FiscalSettingsPanel disclosure', () => {
     expect(posted.get('defaultIbsCbsCst')).toBe('000')
   })
 
-  it('shows only the Simples Nacional taxation and keeps the normal regime values on submit', async () => {
+  it('derives the Simples Nacional taxation without asking for it', async () => {
     renderPanel(withRegime('simples_nacional'))
-    expect(screen.getByText('Simples Nacional e MEI')).toBeInTheDocument()
-    expect(screen.queryByText('Regime normal (Lucro Presumido ou Real)')).not.toBeInTheDocument()
-    const posted = await submitNfce()
-    expect(posted.get('defaultIcmsCst')).toBe('00')
-    expect(posted.get('defaultPisRate')).toBe('0')
-    expect(posted.get('defaultPisCofinsCst')).toBe('49')
-  })
-
-  it('shows only the normal regime taxation and keeps the CSOSN on submit', async () => {
-    renderPanel(withRegime('other'))
-    expect(screen.queryByText('Simples Nacional e MEI')).not.toBeInTheDocument()
-    expect(screen.getByText('Regime normal (Lucro Presumido ou Real)')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/CFOP/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Código IBGE do município')).not.toBeInTheDocument()
     const posted = await submitNfce()
     expect(posted.get('defaultCsosn')).toBe('102')
-    expect(posted.get('defaultIcmsRate')).toBe('18')
+    expect(posted.get('defaultPisCofinsCst')).toBe('49')
+    expect(posted.get('simplesIbsCbs')).toBe('on')
+    expect(posted.get('cityIbgeCode')).toBe('3550308')
+    expect(posted.get('series')).toBe('1')
   })
 
-  it('shows both regimes when the unit regime is unknown', () => {
-    renderPanel(data(COMPANY))
-    expect(screen.getByText('Simples Nacional e MEI')).toBeInTheDocument()
-    expect(screen.getByText('Regime normal (Lucro Presumido ou Real)')).toBeInTheDocument()
+  it('derives the normal regime taxation from the state rate', async () => {
+    renderPanel(withRegime('other'))
+    const posted = await submitNfce()
+    expect(posted.get('defaultIcmsCst')).toBe('00')
+    expect(posted.get('defaultIcmsRate')).toBe('18')
+    expect(posted.get('defaultPisRate')).toBe('0.65')
+    expect(posted.get('simplesIbsCbs')).toBeNull()
+  })
+
+  it('asks for the IBGE code only when the address does not give it', () => {
+    const value = withRegime('simples_nacional')
+    if (!value.unit) throw new Error('unit missing')
+    renderPanel({ ...value, unit: { ...value.unit, hints: { ...HINTS, cityIbgeCode: null } } })
+    expect(screen.getAllByLabelText('Código IBGE do município').length).toBeGreaterThan(0)
   })
 
   it('picks the A1 certificate in a Portuguese drop zone that submits with the form', async () => {

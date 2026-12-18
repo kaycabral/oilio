@@ -9,7 +9,7 @@ import type {
 } from '@/features/fiscal/adapters/load-fiscal-settings'
 import { nfceChecklist } from '@/features/fiscal/core/fiscal-setup'
 import { FiscalChangedProvider } from '@/features/fiscal/ui/fiscal-changed'
-import { ReadyChecklist } from '@/features/fiscal/ui/NfceAdvancedFields'
+import { ReadyChecklist } from '@/features/fiscal/ui/nfce-fields'
 import { NfceRetailSection } from '@/features/fiscal/ui/NfceRetailSection'
 import { NfceSettingsSection } from '@/features/fiscal/ui/NfceSettingsSection'
 import { NfeSettingsSection } from '@/features/fiscal/ui/NfeSettingsSection'

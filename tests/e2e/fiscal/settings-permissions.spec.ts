@@ -50,8 +50,6 @@ test.describe('Configuração fiscal da unidade e permissões (#407)', () => {
     await expect(card.getByLabel('Inscrição Estadual')).toBeHidden()
     await card.getByRole('switch', { name: 'Emitir NFC-e nesta unidade' }).click()
     await card.getByLabel('Inscrição Estadual').fill('053123450')
-    await fiscal.expand(card, 'Tributação e códigos da nota')
-    await card.getByLabel('Código IBGE do município').fill('1302603')
     await card.getByRole('button', { name: 'Salvar' }).click()
     await expect(authedPage.getByText('Configuração salva')).toBeVisible()
     await expect(card.getByText('Homologação', { exact: true })).toBeVisible()
