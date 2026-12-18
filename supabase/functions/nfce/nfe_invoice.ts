@@ -69,10 +69,19 @@ export function operationCfop(
  * from the NFC-e mapping; the NF-e adds the recipient, the interstate CFOP and
  * rate, DIFAL for non-contributors in another state, and the return of a sale.
  */
+/**
+ * States whose DIFAL rates (internal rate + FCP) were checked against the
+ * state's own legislation. Empty until #450: an NF-e that needs DIFAL is
+ * refused rather than issued with an unverified rate. Releasing a state is a
+ * reviewed code change, never a database edit.
+ */
+export const DIFAL_VERIFIED_STATES: ReadonlySet<string> = new Set()
+
 export function toInvoice(
   reservation: NfeReservation,
   issuedAt: Date,
   difal: DifalInput | null,
+  verifiedStates: ReadonlySet<string> = DIFAL_VERIFIED_STATES,
 ): Invoice {
   const isReturn = reservation.purpose === 'return'
   const consumer = toConsumerInvoice(
@@ -87,6 +96,7 @@ export function toInvoice(
   const interstate = from !== to
   const finalConsumer = reservation.recipient.ieIndicator === 9
   const needsDifal = interstate && finalConsumer && !isReturn
+  if (needsDifal && !verifiedStates.has(to)) throw new InvoiceInputError('difal_unverified')
   const stateDifal = difal ?? reservation.difal ?? null
   const products = reservation.order.items.filter((item) => item.kind === 'product')
 

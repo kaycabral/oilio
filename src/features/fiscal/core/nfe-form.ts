@@ -131,6 +131,8 @@ const MESSAGES: Record<string, string> = {
   invalid_return_items: 'Escolha produtos desta nota para devolver.',
   return_exceeds_sold: 'A devolução passa da quantidade vendida menos o que já foi devolvido.',
   nothing_to_return: 'Todos os produtos desta nota já foram devolvidos.',
+  difal_unverified:
+    'Venda para consumidor final de outro estado ainda não está disponível: estamos validando as alíquotas de DIFAL com a legislação de cada estado.',
   difal_rates_missing:
     'Venda para consumidor de outro estado: informe a alíquota interna do estado de destino (DIFAL).',
   tax_regime_not_supported: 'Informe o regime tributário no cadastro fiscal da unidade.',
