@@ -137,7 +137,7 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     await voiding.getByLabel('Do número').fill('3')
     await voiding.getByLabel('Até o número').fill('7')
     await voiding.getByLabel('Motivo').fill('Numeros pulados por falha no caixa')
-    await voiding.getByRole('button', { name: 'Inutilizar' }).click()
+    await voiding.getByRole('button', { name: 'Inutilizar', exact: true }).click()
     await expect(authedPage.getByText('Numeração inutilizada')).toBeVisible(SEFAZ_ROUNDTRIP)
   })
 
