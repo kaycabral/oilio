@@ -28,6 +28,8 @@ const FILTER_COLUMN: {
   self_booking_blocked: 'id',
   import_links: 'external_id',
   data_imports: 'id',
+  company_registry_cache: 'cnpj',
+  registry_lookup_requests: 'org_id',
   fiscal_documents: 'id',
   fiscal_recipients: 'id',
   nfe_documents: 'id',
