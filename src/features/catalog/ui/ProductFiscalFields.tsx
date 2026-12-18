@@ -12,7 +12,7 @@ export function ProductFiscalFields({ product }: { product: CatalogProductItem |
       name: 'cest',
       label: 'CEST',
       value: product?.cest ?? '',
-      hint: 'Produtos com substituição tributária',
+      hint: 'Em branco: preenchido pelo NCM quando a tabela do CONFAZ é clara',
       max: 9,
     },
     {

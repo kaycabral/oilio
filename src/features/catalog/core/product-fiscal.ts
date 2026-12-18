@@ -1,4 +1,5 @@
 import { FISCAL_ORIGINS, type ProductFiscal } from '@/domain'
+import { cestForNcm } from '@/features/catalog/core/cest'
 
 export type ProductFiscalFields = {
   ncm: string | null
@@ -35,8 +36,9 @@ type Codes = Pick<ProductFiscal, 'origin' | 'cfop'> & { ncm: string | null; cest
 function parseCodes(formData: FormData): Codes | string {
   const ncm = digits(formData, 'ncm') || null
   if (ncm !== null && ncm.length !== 8) return 'O NCM tem 8 dígitos'
-  const cest = digits(formData, 'cest') || null
-  if (cest !== null && cest.length !== 7) return 'O CEST tem 7 dígitos'
+  const typedCest = digits(formData, 'cest') || null
+  if (typedCest !== null && typedCest.length !== 7) return 'O CEST tem 7 dígitos'
+  const cest = typedCest ?? cestForNcm(ncm)
   const origin = text(formData, 'fiscalOrigin')
   if (origin !== '' && !isOrigin(origin)) return 'Origem da mercadoria vai de 0 a 8'
   const cfop = digits(formData, 'fiscalCfop')
