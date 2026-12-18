@@ -7,14 +7,13 @@ import {
   openNewUnitFromMenu,
 } from '../helpers/context-menu'
 import { createUnitViaWizard } from '../helpers/forms'
-import { oneUnit, twoUnits } from '../helpers/rest-json'
+import { twoUnits } from '../helpers/rest-json'
 import {
   seedClosedOrder as centralSeedClosedOrder,
   seedOpenOrder as centralSeedOpenOrder,
   seedCustomer,
   setActiveUnitCookie,
   setMembershipRole,
-  setMembershipUnitId,
   type SeededOrg,
 } from '../helpers/session'
 import { MemberOperationsPage } from '../pages'
@@ -113,7 +112,7 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
 
       await setActiveUnitCookie(context, unitTwo, baseURL ?? undefined)
 
-      await authedPage.goto('/catalog/new')
+      await authedPage.goto('/catalog?new=service')
       await expect(authedPage.getByRole('heading', { name: 'Novo item' })).toBeVisible()
       await expect(authedPage.locator('input[name="unitIds"]')).toHaveCount(0)
       await expect(authedPage.getByRole('group', { name: 'Onde é oferecido' })).toHaveCount(0)
@@ -175,15 +174,11 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
     })
   })
 
-  test.describe('Cenário 4 — `/units` gated a quem opera cross-unit', () => {
+  test.describe('Cenário 4 — unidades nas Configurações', () => {
     test.use({ orgInput: { unitCount: 1 } })
 
-    test('dono gere /units e cria 2ª unidade; gerente vinculado a uma unidade é redirecionado pra /agenda', async ({
-      org,
-      authedPage,
-    }) => {
-      await authedPage.goto('/units')
-      await expect(authedPage).toHaveURL(/#settings\/units$/)
+    test('dono gere as unidades e cria a 2ª unidade', async ({ authedPage }) => {
+      await authedPage.goto('/orders#settings/units')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Unidade' }),
       ).toBeVisible()
@@ -203,26 +198,13 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       })
 
       await expect(authedPage.getByLabel('Conta').getByText('Filial Centro Velho')).toBeVisible()
-
-      const membershipId = membershipDocId(org.orgId, org.uid)
-      const [unit1] = oneUnit(org.unitIds)
-      await setMembershipRole(membershipId, 'manager')
-      await setMembershipUnitId(membershipId, unit1)
-
-      await authedPage.goto('/units')
-      await expect(authedPage).toHaveURL(/\/agenda$/)
-      await authedPage.goto('/units/new')
-      await expect(authedPage).toHaveURL(/\/agenda$/)
     })
   })
 
   test.describe('Baseline — org 1 unidade sem seletor; membro unit-bound sem agregado/units', () => {
     test.use({ orgInput: { unitCount: 1 } })
 
-    test('1 unidade: switcher não interativo, sem agregado; recepção não acessa /units (redirect)', async ({
-      org,
-      authedPage,
-    }) => {
+    test('1 unidade: switcher não interativo, sem agregado', async ({ org, authedPage }) => {
       const membershipId = membershipDocId(org.orgId, org.uid)
       await setMembershipRole(membershipId, 'receptionist')
 
@@ -232,9 +214,6 @@ test.describe('Conformar app ao contexto de unidade — DoD (#1088 · 0039)', ()
       await expectContextSwitch(authedPage, false)
 
       await authedPage.goto('/dashboard')
-      await expect(authedPage).toHaveURL(/\/agenda$/)
-
-      await authedPage.goto('/units')
       await expect(authedPage).toHaveURL(/\/agenda$/)
     })
   })

@@ -17,6 +17,7 @@ import { type AppointmentOrderLink } from '@/features/agenda/core/checkout-state
 import type { CustomerPlanSummary } from '@/features/agenda/core/customer-plan'
 import type { OfflineAgenda } from '@/features/agenda/core/offline-agenda'
 import { settingsUrl } from '@/features/settings/core/settings-sections'
+import { NewUnitButton } from '@/features/units/ui/NewUnitButton'
 import { toRoute } from '@/shared/routes'
 import {
   AlertDialog,
@@ -338,7 +339,7 @@ export function AgendaView({
               icon={<CalendarDays />}
               title="Comece cadastrando uma unidade"
               description="A agenda precisa de uma unidade com horários de funcionamento para exibir os encaixes."
-              actionSlot={<Link href={'/units/new'}>Nova unidade</Link>}
+              actionSlot={<NewUnitButton />}
             />
           )
         }
@@ -348,7 +349,7 @@ export function AgendaView({
               icon={<CalendarDays />}
               title="Nenhum profissional nesta unidade"
               description="Vincule ao menos um profissional a esta unidade para abrir a agenda."
-              actionSlot={<Link href={'/team'}>Convidar profissional</Link>}
+              actionSlot={<Link href={toRoute(settingsUrl('team'))}>Convidar profissional</Link>}
             />
           ) : (
             <EmptyState

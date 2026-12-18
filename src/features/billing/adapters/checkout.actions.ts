@@ -143,7 +143,7 @@ export async function manageBilling(): Promise<CheckoutResult> {
   const stripe = getStripe()
   const portal = await stripe.billingPortal.sessions.create({
     customer: billing.stripeCustomerId,
-    return_url: `${appUrl()}/settings/billing`,
+    return_url: `${appUrl()}/agenda${settingsHash('billing')}`,
   })
   redirect(toRoute(portal.url))
 }

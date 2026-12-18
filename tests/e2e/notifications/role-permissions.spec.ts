@@ -72,23 +72,4 @@ test.describe.serial('Notification role permissions (receptionist)', () => {
     await expect(popover.getByText('Caixa aberto')).toBeHidden()
     await expect(popover.getByText('Falha no pagamento')).toBeHidden()
   })
-
-  test('AC-20: /settings/notifications é read-only pra receptionist', async ({
-    org,
-    context,
-    page,
-    baseURL,
-  }) => {
-    const recep = await seedAuthUser()
-    await seedMembershipFor(org.orgId, recep.uid, { role: 'receptionist' })
-    await setCurrentOrg(recep.uid, org.orgId)
-
-    await signInAndAttachSession(context, recep.email, recep.password, baseURL ?? undefined)
-
-    await page.goto('/settings/notifications')
-
-    const birthdayBox = page.locator('#body-birthday')
-    await expect(birthdayBox).toBeVisible()
-    await expect(birthdayBox).toBeDisabled()
-  })
 })

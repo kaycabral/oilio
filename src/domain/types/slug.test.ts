@@ -12,6 +12,7 @@ const RESERVED = [
   'booking',
   'cash',
   'orders',
+  'organizations',
   'company',
   'customers',
   'dashboard',

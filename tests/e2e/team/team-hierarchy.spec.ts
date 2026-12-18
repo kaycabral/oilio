@@ -21,7 +21,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
         invitedBy: org.uid,
       })
 
-      await authedPage.goto('/team')
+      await authedPage.goto('/orders#settings/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
@@ -34,7 +34,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
     })
 
     test('o convite não afunda abaixo da lista de membros', async ({ authedPage }) => {
-      await authedPage.goto('/team')
+      await authedPage.goto('/orders#settings/team')
 
       const convidar = authedPage.getByRole('button', { name: 'Convidar', exact: true })
       const firstMember = teamRow(authedPage, 'Profissional 1')
@@ -49,7 +49,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
     })
 
     test('criar convite pelo fluxo real (dialog → WhatsApp)', async ({ authedPage }) => {
-      await authedPage.goto('/team')
+      await authedPage.goto('/orders#settings/team')
 
       const dialog = await openInviteDialog(authedPage)
       await expect(sendInviteButton(dialog)).toBeDisabled()
@@ -78,7 +78,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
 
     test('copiar link do convite (canal alternativo)', async ({ authedPage, context }) => {
       await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-      await authedPage.goto('/team')
+      await authedPage.goto('/orders#settings/team')
 
       const dialog = await openInviteDialog(authedPage)
       const copy = dialog.getByRole('button', { name: 'Copiar link do convite' })
@@ -100,7 +100,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
     test('modal de convite mostra a descrição de permissão de cada papel (refino C)', async ({
       authedPage,
     }) => {
-      await authedPage.goto('/team')
+      await authedPage.goto('/orders#settings/team')
       const dialog = await openInviteDialog(authedPage)
 
       for (const [label, role] of [
@@ -122,7 +122,7 @@ test.describe('Equipe — hierarquia (#1087 AC-07)', { tag: '@critical' }, () =>
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
 
     test('render: abre com Convidar no topo e só o owner, sem convites', async ({ authedPage }) => {
-      await authedPage.goto('/team')
+      await authedPage.goto('/orders#settings/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()

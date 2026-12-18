@@ -4,9 +4,7 @@ export const APP_TOP_LEVEL_SEGMENTS: ReadonlySet<string> = new Set([
   'agenda',
   'api',
   'auth',
-  'cash',
   'catalog',
-  'company',
   'copilot',
   'customers',
   'dashboard',
@@ -19,7 +17,6 @@ export const APP_TOP_LEVEL_SEGMENTS: ReadonlySet<string> = new Set([
   'onboarding',
   'opengraph-image',
   'orders',
-  'organizations',
   'plans',
   'pos',
   'pricing',
@@ -27,13 +24,10 @@ export const APP_TOP_LEVEL_SEGMENTS: ReadonlySet<string> = new Set([
   'q',
   'reports',
   'select-unit',
-  'settings',
   'signup',
   'start',
   'subscriptions',
-  'team',
   'terms',
-  'units',
 ])
 
 export type PublicPageTarget = { slug: string; unitSlug: string | null }

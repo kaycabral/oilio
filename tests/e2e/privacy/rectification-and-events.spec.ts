@@ -12,17 +12,17 @@ test.describe('self-service rectification + erasure', () => {
     await signInAndAttachSession(context, owner.email, owner.password)
     const page = await context.newPage()
 
-    await page.goto('/team')
+    await page.goto('/orders#settings/team')
     await expect(teamRow(page, 'E2E Owner')).toBeVisible()
 
     const newName = `Renomeado ${Date.now()}`
-    await page.goto('/settings/profile')
+    await page.goto('/orders#settings/account')
     await expect(page.getByRole('heading', { name: 'Perfil' })).toBeVisible()
     await page.getByRole('textbox', { name: 'Nome completo' }).fill(newName)
     await page.getByRole('textbox', { name: 'Nome completo' }).blur()
     await expect(page.getByText('Perfil atualizado.')).toBeVisible()
 
-    await page.goto('/team')
+    await page.goto('/orders#settings/team')
     await expect(teamRow(page, newName)).toBeVisible()
     await expect(teamRow(page, 'E2E Owner')).toHaveCount(0)
 
@@ -36,7 +36,7 @@ test.describe('self-service rectification + erasure', () => {
     await signInAndAttachSession(context, owner.email, owner.password)
     const page = await context.newPage()
 
-    await page.goto('/settings/privacy')
+    await page.goto('/orders#settings/privacy')
     await expect(page.getByRole('heading', { name: 'Excluir minha conta inteira' })).toBeVisible()
     await page.getByRole('textbox').fill('EXCLUIR')
     await page.getByRole('button', { name: 'Excluir meus dados', exact: true }).click()

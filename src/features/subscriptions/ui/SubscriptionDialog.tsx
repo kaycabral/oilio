@@ -64,12 +64,14 @@ export function SubscriptionDialog({
   customers,
   plans,
   onNewCustomer,
+  onNewPlan,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   customers: CustomerLite[]
   plans: PlanLite[]
   onNewCustomer?: () => void
+  onNewPlan: () => void
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -134,7 +136,7 @@ export function SubscriptionDialog({
                   type="button"
                   onClick={() => {
                     onOpenChange(false)
-                    router.push(toRoute('/plans/new'))
+                    onNewPlan()
                   }}
                 >
                   Novo plano

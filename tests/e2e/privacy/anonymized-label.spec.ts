@@ -89,7 +89,7 @@ test.describe('neutral label for anonymized accounts', () => {
     await signInAndAttachSession(context, owner.email, owner.password)
     const page = await context.newPage()
 
-    await page.goto('/team')
+    await page.goto('/orders#settings/team')
     await expect(page.getByText(label, { exact: true }).first()).toBeVisible()
     await expect(page.getByText('Daniel Profissional')).toHaveCount(0)
     await expect(page.getByText(/removido/i)).toHaveCount(0)

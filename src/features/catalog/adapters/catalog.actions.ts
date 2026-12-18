@@ -253,7 +253,6 @@ export async function updateCatalogItem(
   if (!updated.ok) return { ok: false, error: updated.error }
   const linked = await applyServiceMemberOperationLinks(orgId, links)
   revalidatePath('/catalog')
-  revalidatePath(`/catalog/${catalogItemId}`)
   return linked
 }
 

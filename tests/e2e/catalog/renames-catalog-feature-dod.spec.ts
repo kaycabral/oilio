@@ -122,7 +122,7 @@ test.describe('Feature 0052 — Definition of Done (renames de catálogo, B2)', 
       await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
       await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 
-      await authedPage.goto('/reports/commissions')
+      await authedPage.goto('/reports')
       await expect(authedPage.getByText('R$ 30,00').first()).toBeVisible()
     })
   })

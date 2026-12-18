@@ -25,7 +25,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
     }) => {
       const pros = new MemberOperationsPage(authedPage)
 
-      await authedPage.goto('/team')
+      await authedPage.goto('/orders#settings/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
@@ -175,7 +175,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         invitedBy: org.uid,
       })
 
-      await authedPage.goto('/team')
+      await authedPage.goto('/orders#settings/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
@@ -204,11 +204,8 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
   test.describe('Baseline — render + empty + owner não-editável', () => {
     test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
 
-    test('/team abre só com owner; owner sem ações e seu detalhe redireciona', async ({
-      org,
-      authedPage,
-    }) => {
-      await authedPage.goto('/team')
+    test('Equipe abre só com owner; owner sem ações', async ({ authedPage }) => {
+      await authedPage.goto('/orders#settings/team')
       await expect(
         authedPage.getByRole('dialog').getByRole('region', { name: 'Equipe' }),
       ).toBeVisible()
@@ -217,10 +214,6 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
       const ownerRow = teamRow(authedPage, '(você)')
       await expect(ownerRow).toBeVisible()
       await expect(ownerRow.getByRole('button', { name: /^Editar/ })).toHaveCount(0)
-
-      const pros = new MemberOperationsPage(authedPage)
-      await pros.gotoByUserId(org.uid)
-      await expect(authedPage).toHaveURL(/#settings\/team$/)
     })
   })
 })

@@ -50,7 +50,6 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
   })
 
   test('Cenário 2 — bloqueio do profissional no detalhe do membro → reflete na agenda', async ({
-    org,
     authedPage,
   }) => {
     const ts = Date.now().toString()
@@ -58,7 +57,7 @@ test.describe('Bloqueio no contexto — Feature DoD (brief 0036 · #1080)', () =
     const section = authedPage.getByRole('region', { name: 'Profissional 1' })
     const pros = new MemberOperationsPage(authedPage)
 
-    await pros.gotoById(org.memberOperationIds[0]!)
+    await pros.openBlocks('Profissional 1')
     await expect(
       authedPage.getByRole('heading', { name: 'Folgas e bloqueios', exact: true }),
     ).toBeVisible()

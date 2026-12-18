@@ -4,6 +4,7 @@ import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
 import { rowAction } from '../helpers/list'
 import { addCatalogItemToOrder } from '../helpers/orders'
+import { openNewPlanDialog } from '../helpers/plan-dialog'
 import {
   readRow,
   rowsWhere,
@@ -68,13 +69,13 @@ test.describe('Feature 0024 — Definition of Done (cobertura por itens granular
     const serviceItem = authedPage.getByRole('checkbox', { name: new RegExp(serviceName) })
     const productItem = authedPage.getByRole('checkbox', { name: new RegExp(productName) })
 
-    await authedPage.goto('/plans/new')
+    await openNewPlanDialog(authedPage)
     await authedPage.locator('input[name="name"]').fill(name)
     await authedPage.locator('input[name="priceCents"]').fill('120,00')
     await authedPage.locator('input[name="limitQuantity"]').fill('4')
     await serviceItem.check()
     await productItem.check()
-    await authedPage.locator('form').getByRole('button', { name: 'Criar' }).click()
+    await authedPage.getByRole('dialog').getByRole('button', { name: 'Criar' }).click()
     await expect(authedPage).toHaveURL(/\/plans$/)
     await expect(authedPage.getByText(name, { exact: true })).toBeVisible()
 
@@ -155,7 +156,7 @@ test.describe('Feature 0024 — Definition of Done (cobertura por itens granular
   })
 
   test('Cenário 3: catálogo sem combo opaco (invariante)', async ({ authedPage }) => {
-    await authedPage.goto('/catalog/new')
+    await authedPage.goto('/catalog?new=service')
     const kindGroup = authedPage.getByRole('radiogroup', { name: 'Tipo do item' })
     await expect(kindGroup).toBeVisible()
     await expect(kindGroup.getByRole('radio', { name: 'Serviço' })).toBeVisible()

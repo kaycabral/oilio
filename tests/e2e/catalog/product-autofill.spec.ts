@@ -15,7 +15,7 @@ async function catalogItemGtin14(orgId: string, name: string): Promise<string | 
 }
 
 async function startNewProduct(authedPage: Page): Promise<void> {
-  await authedPage.goto('/catalog/new')
+  await authedPage.goto('/catalog?new=service')
   const product = authedPage
     .getByRole('radiogroup', { name: 'Tipo do item' })
     .getByRole('radio', { name: 'Produto' })

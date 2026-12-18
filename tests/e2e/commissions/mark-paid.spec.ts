@@ -54,7 +54,7 @@ test.describe('Comissão — marcar pago (#999)', { tag: '@critical' }, () => {
       liquidationStatus: 'pendente',
     })
 
-    await authedPage.goto(`/reports/commissions?member=${proUser}`)
+    await authedPage.goto(`/reports?member=${proUser}`)
     await expect(authedPage.getByRole('heading', { name: 'Relatório de comissões' })).toBeVisible()
     await expect(authedPage.getByText('Corte Para Pagar')).toBeVisible()
     await expect(authedPage.getByText('R$ 40,00').first()).toBeVisible()
@@ -84,7 +84,7 @@ test.describe('Comissão — marcar pago (#999)', { tag: '@critical' }, () => {
       liquidationStatus: 'pago',
     })
 
-    await authedPage.goto(`/reports/commissions?member=${proUser}`)
+    await authedPage.goto(`/reports?member=${proUser}`)
     const paidRow = authedPage.getByRole('listitem').filter({ hasText: 'Comissao Ja Paga' })
     await expect(paidRow).toBeVisible()
     await expect(paidRow.getByText('Pago')).toBeVisible()

@@ -159,11 +159,10 @@ test.describe('Financeiro venda + relatório — DoD (#1059 · 0031)', { tag: '@
   })
 
   test.describe('Cenário 2 — financeiro sem gaveta', () => {
-    test('sem sangria/suprimento, sem "Caixa" na nav, sem /cash/categories; /cash → /reports', async ({
+    test('sem sangria/suprimento, sem "Caixa" na nav, sem categorias de despesa', async ({
       authedPage,
     }) => {
-      await authedPage.goto('/cash')
-      await expect(authedPage).toHaveURL(/\/reports$/)
+      await authedPage.goto('/reports')
       await expect(authedPage.getByRole('heading', { name: 'Relatórios' })).toBeVisible()
       await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()
 
@@ -171,9 +170,6 @@ test.describe('Financeiro venda + relatório — DoD (#1059 · 0031)', { tag: '@
       await expect(authedPage.getByRole('combobox', { name: 'Tipo' })).toHaveCount(0)
       await expect(authedPage.getByRole('button', { name: /sangria/i })).toHaveCount(0)
       await expect(authedPage.getByRole('button', { name: /suprimento/i })).toHaveCount(0)
-
-      await authedPage.goto('/cash/categories')
-      await expect(authedPage).toHaveURL(/\/reports$/)
       await expect(authedPage.getByRole('heading', { name: /categorias de despesa/i })).toHaveCount(
         0,
       )
@@ -184,22 +180,12 @@ test.describe('Financeiro venda + relatório — DoD (#1059 · 0031)', { tag: '@
   })
 
   test.describe('Cenário 3 — relatórios num hub', () => {
-    test('/reports mostra Vendas + Comissões; rotas antigas colapsam; nav tem "Relatórios", não "Caixa"/"Comissões"', async ({
+    test('/reports mostra Vendas + Comissões; nav tem "Relatórios", não "Caixa"/"Comissões"', async ({
       authedPage,
     }) => {
       await authedPage.goto('/reports')
       await expect(authedPage.getByRole('heading', { name: 'Relatórios' })).toBeVisible()
       await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()
-      await expect(
-        authedPage.getByRole('heading', { name: 'Relatório de comissões' }),
-      ).toBeVisible()
-
-      await authedPage.goto('/cash/report')
-      await expect(authedPage).toHaveURL(/\/reports$/)
-      await expect(authedPage.getByRole('heading', { name: 'Vendas' })).toBeVisible()
-
-      await authedPage.goto('/reports/commissions')
-      await expect(authedPage).toHaveURL(/\/reports$/)
       await expect(
         authedPage.getByRole('heading', { name: 'Relatório de comissões' }),
       ).toBeVisible()

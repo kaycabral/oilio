@@ -95,14 +95,11 @@ test.describe('Caixa 0031 — só venda automática, gaveta removida', () => {
   })
 
   test('gaveta manual e categorias removidas da UI', async ({ authedPage }) => {
-    await authedPage.goto('/cash')
-    await expect(authedPage).toHaveURL(/\/reports$/)
+    await authedPage.goto('/reports')
     await expect(authedPage.getByRole('heading', { name: 'Relatórios' })).toBeVisible()
 
     await expect(authedPage.getByRole('button', { name: 'Registrar movimento' })).toHaveCount(0)
     await expect(authedPage.getByRole('combobox', { name: 'Tipo' })).toHaveCount(0)
-
-    await authedPage.goto('/cash/categories')
     await expect(authedPage.getByRole('heading', { name: /categorias de despesa/i })).toHaveCount(0)
   })
 })

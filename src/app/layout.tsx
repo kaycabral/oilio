@@ -8,16 +8,10 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 const ANALYTICS_REDACTED_ROUTES = [
-  '/catalog/new',
-  '/plans/new',
-  '/subscriptions/new',
-  '/units/new',
-  '/catalog/[id]',
   '/invites/[orgId]/[inviteId]',
   '/orders/[id]',
   '/plans/[id]',
   '/subscriptions/[id]',
-  '/team/[userId]',
 ]
 
 export const metadata: Metadata = {

@@ -16,6 +16,7 @@ export const RESERVED_SLUGS = new Set<string>([
   'booking',
   'cash',
   'orders',
+  'organizations',
   'company',
   'customers',
   'dashboard',

@@ -12,12 +12,9 @@ test.describe('Equipe — bloqueios do profissional (#1082)', { tag: '@critical'
     },
   })
 
-  test('render + empty state na seção de bloqueios do profissional', async ({
-    org,
-    authedPage,
-  }) => {
+  test('render + empty state na seção de bloqueios do profissional', async ({ authedPage }) => {
     const pros = new MemberOperationsPage(authedPage)
-    await pros.gotoById(org.memberOperationIds[0]!)
+    await pros.openBlocks('Profissional 1')
     await expect(
       authedPage.getByRole('heading', { name: 'Folgas e bloqueios', exact: true }),
     ).toBeVisible()
@@ -29,7 +26,6 @@ test.describe('Equipe — bloqueios do profissional (#1082)', { tag: '@critical'
   })
 
   test('criar pelo fluxo real → reflete na agenda (coluna do pro) → editar → excluir', async ({
-    org,
     authedPage,
   }) => {
     authedPage.on('dialog', (d) => d.accept())
@@ -39,7 +35,7 @@ test.describe('Equipe — bloqueios do profissional (#1082)', { tag: '@critical'
     const section = authedPage.getByRole('region', { name: 'Profissional 1' })
     const pros = new MemberOperationsPage(authedPage)
 
-    await pros.gotoById(org.memberOperationIds[0]!)
+    await pros.openBlocks('Profissional 1')
 
     await section.getByRole('button', { name: 'Novo bloqueio' }).click()
     await authedPage.getByRole('dialog').locator('input[name="reason"]').fill(reason)
@@ -50,7 +46,7 @@ test.describe('Equipe — bloqueios do profissional (#1082)', { tag: '@critical'
     await agenda.goto('2026-08-10')
     await expect(authedPage.getByText(reason).first()).toBeVisible()
 
-    await pros.gotoById(org.memberOperationIds[0]!)
+    await pros.openBlocks('Profissional 1')
     await section.locator('li', { hasText: reason }).getByRole('button', { name: 'Editar' }).click()
     await authedPage.getByRole('dialog').locator('input[name="reason"]').fill(edited)
     await authedPage.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()

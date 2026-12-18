@@ -47,7 +47,7 @@ const decodeDispatch = (value: unknown) => DispatchSnapshot.nullable().parse(val
 
 test.describe.serial('Notification template + wa.me dispatch', () => {
   test('AC-13: owner edita template e persiste', async ({ authedPage }) => {
-    await authedPage.goto('/settings/notifications')
+    await authedPage.goto('/orders#settings/notifications')
 
     const birthdayBox = authedPage.locator('#body-birthday')
     await expect(birthdayBox).toBeVisible()

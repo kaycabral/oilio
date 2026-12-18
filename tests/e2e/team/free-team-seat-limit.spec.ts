@@ -16,7 +16,7 @@ test.describe('Equipe — limite "você + 1" no plano Grátis (#1367)', { tag: '
   test.use({ orgInput: { tier: 'free', memberOperationCount: 0 } })
 
   test('Free: 1º convite passa (você + 1), 2º é barrado com upgrade', async ({ authedPage }) => {
-    await authedPage.goto('/team')
+    await authedPage.goto('/orders#settings/team')
 
     const dialog = await openInviteDialog(authedPage)
 

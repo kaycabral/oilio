@@ -71,7 +71,7 @@ test.describe('Comissão por membro (brief 0030, #1057)', { tag: '@critical' }, 
     const generated = authedPage.getByRole('heading', { name: 'Comissões geradas' })
     await expect(generated).toBeVisible()
 
-    await authedPage.goto('/reports/commissions')
+    await authedPage.goto('/reports')
     await expect(authedPage.getByRole('heading', { name: 'Relatório de comissões' })).toBeVisible()
     await expect(authedPage.getByRole('heading', { name: 'Por membro' })).toBeVisible()
 
@@ -126,7 +126,7 @@ test.describe('Comissão por membro (brief 0030, #1057)', { tag: '@critical' }, 
     await dialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
     await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
 
-    await authedPage.goto('/reports/commissions')
+    await authedPage.goto('/reports')
     await expect(authedPage.getByRole('heading', { name: 'Por membro' })).toBeVisible()
     const proRow = authedPage.getByRole('row').filter({ hasText: 'Profissional 1' })
     await expect(proRow).toBeVisible()

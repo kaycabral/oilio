@@ -41,7 +41,7 @@ test.describe('Definição default na unidade ativa (#1092)', () => {
 
       await setActiveUnitCookie(context, baseURL, unitTwo!)
 
-      await authedPage.goto('/catalog/new?kind=service')
+      await authedPage.goto('/catalog?new=service')
       await expect(authedPage.getByRole('heading', { name: 'Novo item' })).toBeVisible()
       await expect(authedPage.locator('input[name="unitIds"]')).toHaveCount(0)
       await expect(authedPage.getByRole('group', { name: 'Onde é oferecido' })).toHaveCount(0)
