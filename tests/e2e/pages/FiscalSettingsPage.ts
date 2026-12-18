@@ -14,6 +14,12 @@ export class FiscalSettingsPage {
       .filter({ has: this.page.getByRole('heading', { name: title }) })
   }
 
+  async expand(scope: Locator, title: string): Promise<void> {
+    const trigger = scope.getByRole('button', { name: title })
+    if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  }
+
   async goto(): Promise<void> {
     await this.page.goto('/orders')
     await expect(accountMenuTrigger(this.page)).toBeVisible()

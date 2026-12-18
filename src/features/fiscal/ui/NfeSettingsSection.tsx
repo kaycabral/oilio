@@ -9,6 +9,7 @@ import {
 } from '@/features/fiscal/adapters/nfe.actions'
 import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
 import { NFE_CONTINGENCY_REASON_MAX, NFE_REASON_MIN } from '@/features/fiscal/core/nfe-form'
+import { EmissionFields, TechnicalBlock } from '@/features/fiscal/ui/disclosure'
 import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
 import {
   Badge,
@@ -26,7 +27,7 @@ import {
   SettingsGroup,
   Switch,
 } from '@cbrl/design'
-import { useActionState, useEffect } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 const IDLE: NfeActionResult = { ok: true }
@@ -65,9 +66,16 @@ export function NfeSettingsSection({
       </SettingsGroup>
       {settings ? (
         <SettingsGroup title="NF-e: contingência e numeração">
-          <div className="flex flex-col gap-6 p-4">
-            <ContingencyForm unitId={unitId} settings={settings} canManage={canManage} />
-            <VoidForm unitId={unitId} settings={settings} canManage={canManage} />
+          <div className="flex flex-col gap-3 p-4">
+            <TechnicalBlock
+              title="Contingência (SEFAZ fora do ar)"
+              defaultOpen={settings.contingency !== null}
+            >
+              <ContingencyForm unitId={unitId} settings={settings} canManage={canManage} />
+            </TechnicalBlock>
+            <TechnicalBlock title="Inutilizar números pulados">
+              <VoidForm unitId={unitId} settings={settings} canManage={canManage} />
+            </TechnicalBlock>
           </div>
         </SettingsGroup>
       ) : null}
@@ -89,6 +97,7 @@ type FormProps = { unitId: string; settings: NfeSettings | null; canManage: bool
 
 function SettingsForm({ unitId, settings, canManage }: FormProps) {
   const { state, run, pending } = useNfeForm(saveNfeSettings)
+  const [enabled, setEnabled] = useState(settings?.enabled ?? false)
   return (
     <form action={run} className="flex flex-col gap-3">
       <input type="hidden" name="unitId" value={unitId} />
@@ -105,33 +114,39 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
             name="enabled"
             key={String(settings?.enabled ?? false)}
             defaultChecked={settings?.enabled ?? false}
+            onCheckedChange={setEnabled}
           />
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Série" htmlFor="nfe-series">
-            <Input
-              autoComplete="off"
-              id="nfe-series"
-              name="series"
-              type="number"
-              min={0}
-              max={889}
-              defaultValue={settings?.series ?? 1}
-              required
-            />
-          </Field>
-          <Field label="Próximo número" htmlFor="nfe-number">
-            <Input
-              autoComplete="off"
-              id="nfe-number"
-              name="nextNumber"
-              type="number"
-              min={1}
-              defaultValue={settings?.nextNumber ?? 1}
-              required
-            />
-          </Field>
-        </div>
+        <EmissionFields
+          enabled={enabled}
+          summary="Desligada. Ligue para emitir nota de produto para empresas ou para fora do estado."
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Série" htmlFor="nfe-series">
+              <Input
+                autoComplete="off"
+                id="nfe-series"
+                name="series"
+                type="number"
+                min={0}
+                max={889}
+                defaultValue={settings?.series ?? 1}
+                required
+              />
+            </Field>
+            <Field label="Próximo número" htmlFor="nfe-number">
+              <Input
+                autoComplete="off"
+                id="nfe-number"
+                name="nextNumber"
+                type="number"
+                min={1}
+                defaultValue={settings?.nextNumber ?? 1}
+                required
+              />
+            </Field>
+          </div>
+        </EmissionFields>
         {!state.ok ? <FieldError>{state.error}</FieldError> : null}
         <div>
           <Button type="submit" pending={pending}>

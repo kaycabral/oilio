@@ -1,5 +1,6 @@
 import type { Unit, UnitFiscal } from '@/domain'
 import type { FiscalSettingsData } from '@/features/fiscal/adapters/load-fiscal-settings'
+import { saveNfceSettings } from '@/features/fiscal/adapters/nfce.actions'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -102,6 +103,79 @@ function renderPanel(value: FiscalSettingsData, tab: 'unit' | 'registry' = 'unit
   )
   return { onTabChange }
 }
+
+function withRegime(regime: 'simples_nacional' | 'other'): FiscalSettingsData {
+  const value = data(COMPANY)
+  if (!value.unit) throw new Error('unit missing')
+  return { ...value, unit: { ...value.unit, hints: { ...HINTS, regime } } }
+}
+
+async function submitNfce(): Promise<FormData> {
+  vi.mocked(saveNfceSettings).mockClear().mockResolvedValue({ ok: true })
+  const [save] = screen.getAllByRole('button', { name: 'Salvar' })
+  if (!save) throw new Error('save missing')
+  await userEvent.click(save)
+  const posted = vi.mocked(saveNfceSettings).mock.calls[0]?.[0]
+  if (!posted) throw new Error('nothing posted')
+  return posted
+}
+
+describe('FiscalSettingsPanel disclosure', () => {
+  it('shows only the switch and a summary while an invoice kind is off, and its fields once on', async () => {
+    renderPanel(data(COMPANY))
+    expect(screen.getByText(/Ligue para emitir nota de serviço/)).toBeVisible()
+    expect(screen.getByLabelText('Inscrição Municipal')).not.toBeVisible()
+    await userEvent.click(screen.getByRole('switch', { name: 'Emitir NFS-e nesta unidade' }))
+    expect(screen.getByLabelText('Inscrição Municipal')).toBeVisible()
+    expect(screen.queryByText(/Ligue para emitir nota de serviço/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Código NBS padrão')).not.toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Tributação e códigos do serviço' }))
+    expect(screen.getByLabelText('Código NBS padrão')).toBeVisible()
+  })
+
+  it('posts every NFC-e field even while it is collapsed', async () => {
+    renderPanel(data(COMPANY))
+    const posted = await submitNfce()
+    expect(posted.get('cityIbgeCode')).toBe('3550308')
+    expect(posted.get('defaultCfop')).toBe('5102')
+    expect(posted.get('defaultIbsCbsCst')).toBe('000')
+  })
+
+  it('shows only the Simples Nacional taxation and keeps the normal regime values on submit', async () => {
+    renderPanel(withRegime('simples_nacional'))
+    expect(screen.getByText('Simples Nacional e MEI')).toBeInTheDocument()
+    expect(screen.queryByText('Regime normal (Lucro Presumido ou Real)')).not.toBeInTheDocument()
+    const posted = await submitNfce()
+    expect(posted.get('defaultIcmsCst')).toBe('00')
+    expect(posted.get('defaultPisRate')).toBe('0')
+    expect(posted.get('defaultPisCofinsCst')).toBe('49')
+  })
+
+  it('shows only the normal regime taxation and keeps the CSOSN on submit', async () => {
+    renderPanel(withRegime('other'))
+    expect(screen.queryByText('Simples Nacional e MEI')).not.toBeInTheDocument()
+    expect(screen.getByText('Regime normal (Lucro Presumido ou Real)')).toBeInTheDocument()
+    const posted = await submitNfce()
+    expect(posted.get('defaultCsosn')).toBe('102')
+    expect(posted.get('defaultIcmsRate')).toBe('18')
+  })
+
+  it('shows both regimes when the unit regime is unknown', () => {
+    renderPanel(data(COMPANY))
+    expect(screen.getByText('Simples Nacional e MEI')).toBeInTheDocument()
+    expect(screen.getByText('Regime normal (Lucro Presumido ou Real)')).toBeInTheDocument()
+  })
+
+  it('picks the A1 certificate in a Portuguese drop zone that submits with the form', async () => {
+    renderPanel(data(COMPANY))
+    const input = screen.getByLabelText<HTMLInputElement>('Arquivo do certificado A1')
+    const certificate = new File(['x'], 'empresa.pfx')
+    await userEvent.upload(input, certificate)
+    expect(screen.getByText('empresa.pfx')).toBeInTheDocument()
+    expect(input).toHaveAttribute('name', 'certificate')
+    expect(input.files?.[0]).toBe(certificate)
+  })
+})
 
 describe('FiscalSettingsPanel', () => {
   it('opens a formalized unit on what is missing to issue, then each kind of invoice', () => {

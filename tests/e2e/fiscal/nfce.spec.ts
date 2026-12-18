@@ -133,6 +133,7 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     await settings.getByRole('button', { name: 'Salvar' }).click()
     await expect(authedPage.getByText('Configuração salva')).toBeVisible()
     const voiding = fiscal.group('Inutilizar numeração da NFC-e')
+    await fiscal.expand(voiding, 'Inutilizar números pulados')
     await voiding.getByLabel('Do número').fill('3')
     await voiding.getByLabel('Até o número').fill('7')
     await voiding.getByLabel('Motivo').fill('Numeros pulados por falha no caixa')

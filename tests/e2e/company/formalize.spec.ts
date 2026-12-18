@@ -56,7 +56,8 @@ test.describe('Formalização fiscal (brief 0048)', () => {
     authedPage,
   }) => {
     await stubCompany(authedPage, LOOKUP_BODY)
-    await new FiscalSettingsPage(authedPage).goto()
+    const fiscal = new FiscalSettingsPage(authedPage)
+    await fiscal.goto()
     await authedPage.getByLabel('CNPJ', { exact: true }).fill(CNPJ_DIGITS)
     await authedPage.getByRole('button', { name: 'Consultar CNPJ' }).click()
     await authedPage.getByRole('button', { name: 'Confirmar e formalizar' }).click()
@@ -68,7 +69,8 @@ test.describe('Formalização fiscal (brief 0048)', () => {
     ).toBeVisible()
     await expect(authedPage.getByText('CSC (código do QR Code da NFC-e)')).toBeVisible()
 
-    await authedPage.getByRole('button', { name: 'Avançado: tributação e códigos' }).click()
+    await authedPage.getByRole('switch', { name: 'Emitir NFC-e nesta unidade' }).click()
+    await fiscal.expand(fiscal.group('NFC-e (cupom fiscal)'), 'Tributação e códigos da nota')
     await expect(
       authedPage.getByText(/regime da empresa na Receita \(Simples Nacional\)/),
     ).toBeVisible()

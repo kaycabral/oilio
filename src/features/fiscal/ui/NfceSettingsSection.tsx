@@ -12,6 +12,7 @@ import {
 import { nfceFormDefaults } from '@/features/fiscal/core/fiscal-setup'
 import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
 import { Field, NfceAdvancedFields } from '@/features/fiscal/ui/NfceAdvancedFields'
+import { EmissionFields, TechnicalBlock } from '@/features/fiscal/ui/disclosure'
 import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
 import { formatCnpj } from '@cbrl/br/tax-id'
 import {
@@ -20,9 +21,7 @@ import {
   BannerDescription,
   BannerTitle,
   Button,
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
+  Dropzone,
   FieldError,
   FieldInfo,
   FieldLabel,
@@ -60,7 +59,6 @@ export function NfceSettingsSection({
   hints: FiscalSetupHints
   canManage: boolean
 }) {
-  const [advancedOpen, setAdvancedOpen] = useState(!(settings?.cityIbgeCode ?? hints.cityIbgeCode))
   const { tax, intro: advancedIntro } = nfceFormDefaults(
     settings,
     hints.regime,
@@ -90,6 +88,15 @@ export function NfceSettingsSection({
     (_: NfceActionResult, formData: FormData) => voidNfceNumbers(formData),
     IDLE,
   )
+  const [picked, setPicked] = useState<{
+    name: string | null
+    rejected: boolean
+    state: NfceActionResult
+  } | null>(null)
+  const pick = picked?.state === certificateState ? picked : null
+  const [enabledView, setEnabledView] = useState<{ count: number; enabled: boolean } | null>(null)
+  const enabled =
+    enabledView?.count === settingsSubmission.count ? enabledView.enabled : switches.enabled
   useResultToast(certificateState)
   useResultToast(settingsState)
   useResultToast(voidState)
@@ -113,17 +120,27 @@ export function NfceSettingsSection({
               <CertificateExpiryBanner daysLeft={daysLeft} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field
-                  label="Arquivo (.pfx)"
+                  label="Arquivo do certificado"
                   htmlFor="nfce-certificate"
                   hint="O arquivo que a contabilidade ou a certificadora entregou. Envie uma única vez: ele fica guardado criptografado."
                 >
-                  <Input
+                  <Dropzone
                     id="nfce-certificate"
                     name="certificate"
-                    type="file"
                     accept=".pfx,.p12"
-                    required
-                  />
+                    inputLabel="Arquivo do certificado A1"
+                    hint="Arquivo .pfx ou .p12"
+                    error={pick?.rejected ? 'Escolha um arquivo .pfx ou .p12.' : undefined}
+                    onFiles={(files, rejected) =>
+                      setPicked({
+                        name: files[0]?.name ?? null,
+                        rejected: files.length === 0 && rejected.length > 0,
+                        state: certificateState,
+                      })
+                    }
+                  >
+                    {pick?.name ?? 'Arraste o arquivo aqui ou clique para escolher'}
+                  </Dropzone>
                 </Field>
                 <Field label="Senha do certificado" htmlFor="nfce-certificate-password">
                   <PasswordInput
@@ -166,82 +183,88 @@ export function NfceSettingsSection({
                 name="enabled"
                 key={`${settingsSubmission.count}-${String(switches.enabled)}`}
                 defaultChecked={switches.enabled}
+                onCheckedChange={(checked) =>
+                  setEnabledView({ count: settingsSubmission.count, enabled: checked })
+                }
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field
-                label="Inscrição Estadual"
-                htmlFor="nfce-ie"
-                hint="Está no cadastro da empresa na SEFAZ; a contabilidade sabe o número."
+            <EmissionFields
+              enabled={enabled}
+              summary="Desligada. Ligue para emitir cupom fiscal nas vendas desta unidade."
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field
+                  label="Inscrição Estadual"
+                  htmlFor="nfce-ie"
+                  hint="Está no cadastro da empresa na SEFAZ; a contabilidade sabe o número."
+                >
+                  <Input
+                    autoComplete="off"
+                    id="nfce-ie"
+                    name="stateRegistration"
+                    inputMode="numeric"
+                    key={settings?.stateRegistration ?? ''}
+                    defaultValue={settings?.stateRegistration ?? ''}
+                    required={enabled}
+                  />
+                </Field>
+                <Field
+                  label="Próximo número"
+                  htmlFor="nfce-number"
+                  hint="Nunca emitiu NFC-e? Deixe 1. Vindo de outro sistema, continue de onde ele parou."
+                >
+                  <Input
+                    autoComplete="off"
+                    id="nfce-number"
+                    name="nextNumber"
+                    type="number"
+                    min={1}
+                    defaultValue={settings?.nextNumber ?? 1}
+                    required
+                  />
+                </Field>
+                <Field
+                  label="ID do CSC (token)"
+                  htmlFor="nfce-csc-id"
+                  hint="Gerado no portal da SEFAZ do estado, com o certificado. Vem com o código abaixo."
+                >
+                  <Input
+                    autoComplete="off"
+                    id="nfce-csc-id"
+                    name="cscId"
+                    defaultValue={settings?.cscId ?? ''}
+                  />
+                </Field>
+                <Field
+                  label="CSC"
+                  htmlFor="nfce-csc"
+                  note={settings?.cscId ? 'Deixe em branco para manter o atual.' : undefined}
+                >
+                  <PasswordInput
+                    id="nfce-csc"
+                    name="cscSecret"
+                    autoComplete="off"
+                    showLabel="Mostrar CSC"
+                    hideLabel="Ocultar CSC"
+                  />
+                </Field>
+              </div>
+              <TechnicalBlock
+                title="Tributação e códigos da nota"
+                defaultOpen={!(settings?.cityIbgeCode ?? hints.cityIbgeCode)}
               >
-                <Input
-                  autoComplete="off"
-                  id="nfce-ie"
-                  name="stateRegistration"
-                  inputMode="numeric"
-                  key={settings?.stateRegistration ?? ''}
-                  defaultValue={settings?.stateRegistration ?? ''}
-                  required
-                />
-              </Field>
-              <Field
-                label="Próximo número"
-                htmlFor="nfce-number"
-                hint="Nunca emitiu NFC-e? Deixe 1. Vindo de outro sistema, continue de onde ele parou."
-              >
-                <Input
-                  autoComplete="off"
-                  id="nfce-number"
-                  name="nextNumber"
-                  type="number"
-                  min={1}
-                  defaultValue={settings?.nextNumber ?? 1}
-                  required
-                />
-              </Field>
-              <Field
-                label="ID do CSC (token)"
-                htmlFor="nfce-csc-id"
-                hint="Gerado no portal da SEFAZ do estado, com o certificado. Vem com o código abaixo."
-              >
-                <Input
-                  autoComplete="off"
-                  id="nfce-csc-id"
-                  name="cscId"
-                  defaultValue={settings?.cscId ?? ''}
-                />
-              </Field>
-              <Field
-                label="CSC"
-                htmlFor="nfce-csc"
-                note={settings?.cscId ? 'Deixe em branco para manter o atual.' : undefined}
-              >
-                <PasswordInput
-                  id="nfce-csc"
-                  name="cscSecret"
-                  autoComplete="off"
-                  showLabel="Mostrar CSC"
-                  hideLabel="Ocultar CSC"
-                />
-              </Field>
-            </div>
-            <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-              <CollapsibleTrigger asChild>
-                <Button type="button" variant="ghost">
-                  {advancedOpen ? 'Ocultar avançado' : 'Avançado: tributação e códigos'}
-                </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent forceMount className="flex flex-col gap-3 pt-3">
                 <NfceAdvancedFields
                   intro={advancedIntro}
                   tax={tax}
+                  regime={hints.regime}
+                  required={enabled}
                   series={settings?.series ?? 1}
                   cityIbgeCode={settings?.cityIbgeCode ?? hints.cityIbgeCode ?? ''}
                   simplesKey={`${settingsSubmission.count}-${String(switches.simplesIbsCbs)}`}
                   simplesChecked={switches.simplesIbsCbs}
                 />
-              </CollapsibleContent>
-            </Collapsible>
+              </TechnicalBlock>
+            </EmissionFields>
             {!settingsState.ok ? <FieldError>{settingsState.error}</FieldError> : null}
             <div>
               <Button type="submit" pending={settingsPending}>
@@ -261,56 +284,58 @@ export function NfceSettingsSection({
                 Números pulados sem nota emitida precisam ser inutilizados na SEFAZ até o dia 10 do
                 mês seguinte.
               </p>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Field label="Série" htmlFor="nfce-void-series">
+              <TechnicalBlock title="Inutilizar números pulados">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Field label="Série" htmlFor="nfce-void-series">
+                    <Input
+                      autoComplete="off"
+                      id="nfce-void-series"
+                      name="series"
+                      type="number"
+                      min={0}
+                      max={999}
+                      defaultValue={settings?.series ?? 1}
+                      required
+                    />
+                  </Field>
+                  <Field label="Do número" htmlFor="nfce-void-first">
+                    <Input
+                      autoComplete="off"
+                      id="nfce-void-first"
+                      name="firstNumber"
+                      type="number"
+                      min={1}
+                      required
+                    />
+                  </Field>
+                  <Field label="Até o número" htmlFor="nfce-void-last">
+                    <Input
+                      autoComplete="off"
+                      id="nfce-void-last"
+                      name="lastNumber"
+                      type="number"
+                      min={1}
+                      required
+                    />
+                  </Field>
+                </div>
+                <Field label="Motivo" htmlFor="nfce-void-reason">
                   <Input
                     autoComplete="off"
-                    id="nfce-void-series"
-                    name="series"
-                    type="number"
-                    min={0}
-                    max={999}
-                    defaultValue={settings?.series ?? 1}
+                    id="nfce-void-reason"
+                    name="reason"
+                    minLength={VOID_REASON_MIN}
+                    maxLength={VOID_REASON_MAX}
                     required
                   />
                 </Field>
-                <Field label="Do número" htmlFor="nfce-void-first">
-                  <Input
-                    autoComplete="off"
-                    id="nfce-void-first"
-                    name="firstNumber"
-                    type="number"
-                    min={1}
-                    required
-                  />
-                </Field>
-                <Field label="Até o número" htmlFor="nfce-void-last">
-                  <Input
-                    autoComplete="off"
-                    id="nfce-void-last"
-                    name="lastNumber"
-                    type="number"
-                    min={1}
-                    required
-                  />
-                </Field>
-              </div>
-              <Field label="Motivo" htmlFor="nfce-void-reason">
-                <Input
-                  autoComplete="off"
-                  id="nfce-void-reason"
-                  name="reason"
-                  minLength={VOID_REASON_MIN}
-                  maxLength={VOID_REASON_MAX}
-                  required
-                />
-              </Field>
-              {!voidState.ok ? <FieldError>{voidState.error}</FieldError> : null}
-              <div>
-                <Button type="submit" variant="outline" pending={voidPending}>
-                  Inutilizar
-                </Button>
-              </div>
+                {!voidState.ok ? <FieldError>{voidState.error}</FieldError> : null}
+                <div>
+                  <Button type="submit" variant="outline" pending={voidPending}>
+                    Inutilizar
+                  </Button>
+                </div>
+              </TechnicalBlock>
             </fieldset>
           </form>
         </SettingsGroup>
