@@ -7,7 +7,7 @@ import {
 } from '@cbrl/dfe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { databaseEnvironment } from './environment.ts'
-import { openSefaz, rpc, type Secrets } from './session.ts'
+import { openSefaz, rpc, type Secrets, unitCnpj } from './session.ts'
 
 /**
  * What the state's SEFAZ holds for the unit's CNPJ (consulta cadastro),
@@ -70,9 +70,9 @@ function pick(entries: readonly RegistryEntry[], cnpj: string): RegistryEntry | 
 }
 
 /**
- * Looks the unit's CNPJ up with its stored certificate and records the answer
- * (`nfce_record_registry` also fills an empty IE with the one found). Never
- * throws for the lookup itself: a failure is recorded as `unavailable`.
+ * Looks the unit's CNPJ up with its stored certificate and records the answer (`nfce_record_registry` also fills an empty IE with the
+ * one found). Never throws for the lookup itself: a failure is recorded as
+ * `unavailable`.
  */
 export async function recordRegistry(
   service: SupabaseClient,
@@ -109,5 +109,47 @@ export async function recordRegistry(
     p_unit_id: unitId,
     p_check: check,
   })
+  return check
+}
+
+/**
+ * Any company's registry (an NF-e customer with a CNPJ), looked up with the
+ * issuing unit's own certificate; null when the unit has none. `registry_lookup_begin` checks membership, answers
+ * from the cache and rate-limits misses per org; a fresh answer is cached.
+ */
+export async function lookupCompany(
+  user: SupabaseClient,
+  service: SupabaseClient,
+  input: {
+    readonly orgId: string
+    readonly unitId: string
+    readonly cnpj: string
+    readonly state: string
+  },
+): Promise<RegistryCheck | null> {
+  const cnpj = input.cnpj.replace(/\D/g, '')
+  const state = input.state.toUpperCase()
+  const cached = await rpc<RegistryCheck | null>(user, 'registry_lookup_begin', {
+    p_org_id: input.orgId,
+    p_cnpj: cnpj,
+    p_state: state,
+  })
+  if (cached) return cached
+  const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
+    p_org_id: input.orgId,
+    p_unit_id: input.unitId,
+  })
+  if (!secrets.certificate || !secrets.password) return null
+  const environment = databaseEnvironment(await rpc<unknown>(service, 'fiscal_environment', {}))
+  const session = await openSefaz(secrets, environment, () =>
+    unitCnpj(service, input.orgId, input.unitId),
+  )
+  let check: RegistryCheck
+  try {
+    check = await checkRegistry({ fetch: session.fetch, state, cnpj, environment, now: new Date() })
+  } finally {
+    session.close()
+  }
+  await rpc(service, 'registry_lookup_store', { p_cnpj: cnpj, p_state: state, p_result: check })
   return check
 }

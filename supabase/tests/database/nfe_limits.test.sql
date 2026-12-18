@@ -1,5 +1,5 @@
--- NF-e limits (20261222100000_nfe_limits.sql): DIFAL rates per state with org
--- overrides, partial returns capped by what was sold, stock back on return,
+-- NF-e limits (20261222100000_nfe_limits.sql): DIFAL rates per state (org
+-- overrides closed in 20270101600000), partial returns capped by what was sold, stock back on return,
 -- recipient edits and anonymization without touching issued snapshots, and
 -- the warning flag on an offline-contingency NFC-e rejected on transmission.
 BEGIN;
@@ -59,17 +59,12 @@ SELECT is((SELECT count(*)::int FROM public.difal_state_rates), 27,
 SELECT is((public.nfe_reserve('org', 'ord-1', 'r1', NULL) #>> '{difal,internalRate}')::numeric, 18::numeric,
   'the reservation brings the default internal rate of the destination');
 
-SELECT pg_temp.act_as('pro');
 SELECT throws_ok($$SELECT public.save_org_difal_rate('org', 'SP', 19, 0)$$,
-  '42501', NULL, 'only who manages the org changes DIFAL rates');
-SELECT pg_temp.act_as('owner');
-SELECT public.save_org_difal_rate('org', 'SP', 19, 1);
-SELECT is((public.nfe_reserve('org', 'ord-1', 'r1', NULL) #>> '{difal,fcpRate}')::numeric, 1::numeric,
-  'the org override wins over the default');
-SELECT public.reset_org_difal_rate('org', 'SP');
-SELECT is((SELECT count(*)::int FROM public.org_difal_rates), 0,
-  'resetting goes back to the default rate');
-SELECT public.save_org_difal_rate('org', 'SP', 19, 1);
+  '42501', NULL, 'DIFAL rates are maintained data: no org overrides them');
+SELECT throws_ok($$SELECT public.reset_org_difal_rate('org', 'SP')$$,
+  '42501', NULL, 'nor resets them');
+SELECT is((public.nfe_reserve('org', 'ord-1', 'r1', NULL) #>> '{difal,fcpRate}')::numeric, 0::numeric,
+  'the reservation keeps the maintained FCP of the destination');
 RESET ROLE;
 
 SET LOCAL ROLE service_role;

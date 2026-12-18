@@ -7,6 +7,8 @@ import {
   isSimplesRegime,
   nfceChecklist,
   nfceFormDefaults,
+  registryCheckDue,
+  registryCheckedOn,
   registryMessage,
   taxDefaultsFor,
 } from './fiscal-setup'
@@ -207,5 +209,26 @@ describe('registryMessage', () => {
     expect(registryMessage('unsupported')).toContain('à mão')
     expect(registryMessage('unavailable')).toContain('à mão')
     expect(registryMessage(undefined)).toBeNull()
+  })
+})
+
+describe('registry refresh', () => {
+  const at = (iso: string) => ({ status: 'not_found' as const, checkedAt: iso })
+
+  it('is due when never checked, stale or unreadable', () => {
+    expect(registryCheckDue(null, NOW)).toBe(true)
+    expect(registryCheckDue(at('2026-12-09T12:00:00Z'), NOW)).toBe(true)
+    expect(registryCheckDue(at('nope'), NOW)).toBe(true)
+  })
+
+  it('is not due within a week', () => {
+    expect(registryCheckDue(at('2026-12-10T12:00:01Z'), NOW)).toBe(false)
+  })
+
+  it('shows the day of an answered check only', () => {
+    expect(registryCheckedOn(at('2026-12-16T12:00:00Z'))).toBe('16/12')
+    expect(registryCheckedOn(at('nope'))).toBeNull()
+    expect(registryCheckedOn({ status: 'unavailable', checkedAt: NOW.toISOString() })).toBeNull()
+    expect(registryCheckedOn(null)).toBeNull()
   })
 })

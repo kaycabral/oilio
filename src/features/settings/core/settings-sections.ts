@@ -117,10 +117,7 @@ export const SETTINGS_HASH_PREFIX = '#settings/'
 
 export type TeamTab = 'members' | 'roles'
 
-export type FiscalTab = 'unit' | 'registry'
-
-export type SettingsHashAlias =
-  { section: 'team'; tab: TeamTab } | { section: 'fiscal'; tab: FiscalTab }
+export type SettingsHashAlias = { section: 'team'; tab: TeamTab }
 
 const SETTINGS_HASH_ALIASES: Readonly<Record<string, SettingsHashAlias>> = {
   roles: { section: 'team', tab: 'roles' },

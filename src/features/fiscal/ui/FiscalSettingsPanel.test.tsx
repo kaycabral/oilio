@@ -1,4 +1,4 @@
-import type { Unit, UnitFiscal } from '@/domain'
+import type { NfceSettings, Unit, UnitFiscal } from '@/domain'
 import type { FiscalSettingsData } from '@/features/fiscal/adapters/load-fiscal-settings'
 import { saveNfceSettings } from '@/features/fiscal/adapters/nfce.actions'
 import { render, screen } from '@testing-library/react'
@@ -17,7 +17,6 @@ vi.mock('@/features/fiscal/adapters/nfe.actions', () => ({
   saveNfeSettings: vi.fn(),
   setNfeContingency: vi.fn(),
   voidNfeNumbers: vi.fn(),
-  saveDifalRate: vi.fn(),
 }))
 vi.mock('@/features/fiscal/adapters/nfse.actions', () => ({ saveNfseSettings: vi.fn() }))
 vi.mock('@/features/company/adapters/formalize.actions', () => ({ formalizeUnit: vi.fn() }))
@@ -91,17 +90,12 @@ function data(fiscal: UnitFiscal, canManage = true): FiscalSettingsData {
       nfse: null,
       hints: HINTS,
     },
-    difalRates: [{ state: 'RJ', internalRate: 20, fcpRate: 2, custom: false }],
     canManage,
   }
 }
 
-function renderPanel(value: FiscalSettingsData, tab: 'unit' | 'registry' = 'unit') {
-  const onTabChange = vi.fn()
-  render(
-    <FiscalSettingsPanel data={value} tab={tab} onTabChange={onTabChange} onChanged={vi.fn()} />,
-  )
-  return { onTabChange }
+function renderPanel(value: FiscalSettingsData) {
+  render(<FiscalSettingsPanel data={value} onChanged={vi.fn()} />)
 }
 
 function withRegime(regime: 'simples_nacional' | 'other'): FiscalSettingsData {
@@ -212,15 +206,49 @@ describe('FiscalSettingsPanel', () => {
   })
 
   it('says when no unit is active', () => {
-    renderPanel({ unit: null, difalRates: [], canManage: true })
+    renderPanel({ unit: null, canManage: true })
     expect(screen.getByText('Nenhuma unidade selecionada.')).toBeInTheDocument()
   })
 
-  it('keeps the business-wide DIFAL rates in their own tab', async () => {
-    const { onTabChange } = renderPanel(data(COMPANY), 'registry')
-    expect(screen.getByText('Valem para todas as unidades do negócio.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Alíquota interna de RJ (%)')).toHaveValue('20')
-    await userEvent.click(screen.getByRole('tab', { name: 'Esta unidade' }))
-    expect(onTabChange).toHaveBeenCalledWith('unit')
+  it('asks nothing about DIFAL rates: they come from the maintained table', () => {
+    renderPanel(data(COMPANY))
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Alíquota interna de/)).not.toBeInTheDocument()
+  })
+
+  it('shows when the SEFAZ registry was checked, with no button to start it', () => {
+    const value = data(COMPANY)
+    if (!value.unit) throw new Error('unit missing')
+    const nfce: NfceSettings = {
+      unitId: 'u1',
+      enabled: false,
+      environment: 'homologation',
+      stateRegistration: '041000013',
+      cityIbgeCode: '3550308',
+      series: 1,
+      nextNumber: 1,
+      cscId: null,
+      certificateCnpj: '40148980000199',
+      certificateNotAfter: '2099-06-01T00:00:00Z',
+      defaultCfop: '5102',
+      defaultCsosn: '102',
+      defaultPisCofinsCst: '49',
+      defaultIcmsCst: '00',
+      defaultIcmsRate: 0,
+      defaultPisRate: 0,
+      defaultCofinsRate: 0,
+      defaultIbsCbsCst: '000',
+      defaultIbsCbsClassification: '000001',
+      simplesIbsCbs: true,
+      buyerIdThresholdCents: 0,
+      scaleCodeLength: 5,
+      scaleValue: 'price',
+      offlineContingency: false,
+      registryCheck: { status: 'not_found', checkedAt: '2026-12-16T15:00:00Z' },
+    }
+    renderPanel({ ...value, unit: { ...value.unit, nfce } })
+    expect(screen.getByText('Conferido na SEFAZ em 16/12.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Conferir de novo' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Conferir na SEFAZ' })).not.toBeInTheDocument()
   })
 })

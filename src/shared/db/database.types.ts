@@ -267,6 +267,20 @@ isOneToOne: false
       referencedColumns: ["org_id"]
     }
                   ]
+                },"company_registry_cache": {
+                  Row: {
+                    "checked_at": string,"cnpj": string,"result": NonNullable<Json>,"state": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_at"?: string,"cnpj": string,"result": NonNullable<Json>,"state": string
+                  }
+                  Update: {
+                    "checked_at"?: string,"cnpj"?: string,"result"?: NonNullable<Json>,"state"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"customers": {
                   Row: {
                     "acquisition": Json | null,"archived_at": string | null,"claim_expires_at": string | null,"claim_token_hash": string | null,"created_at": string,"deactivated_at": string | null,"home_unit_id": string | null,"id": string,"org_id": string,"updated_at": string,"user_id": string
@@ -321,14 +335,14 @@ isOneToOne: false
                   ]
                 },"difal_state_rates": {
                   Row: {
-                    "fcp_rate": number,"internal_rate": number,"state": string
+                    "fcp_rate": number,"internal_rate": number,"reviewed_on": string,"state": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "fcp_rate"?: number,"internal_rate": number,"state": string
+                    "fcp_rate"?: number,"internal_rate": number,"reviewed_on"?: string,"state": string
                   }
                   Update: {
-                    "fcp_rate"?: number,"internal_rate"?: number,"state"?: string
+                    "fcp_rate"?: number,"internal_rate"?: number,"reviewed_on"?: string,"state"?: string
                   }
                   Relationships: [
                     
@@ -1129,6 +1143,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"registry_lookup_requests": {
+                  Row: {
+                    "org_id": string,"requested_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "org_id": string,"requested_at"?: string
+                  }
+                  Update: {
+                    "org_id"?: string,"requested_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "registry_lookup_requests_org_fk"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["org_id"]
+    }
+                  ]
                 },"self_booking_blocked": {
                   Row: {
                     "blocked_at": string,"id": number,"org_id": string,"unit_id": string
@@ -1620,6 +1654,12 @@ isOneToOne: false
                            },
 "register_fiscal_customer":
 { Args: { "p_address": Json,"p_email": string,"p_ie_indicator"?: number,"p_legal_name"?: string,"p_name": string,"p_org_id": string,"p_state_registration"?: string,"p_tax_id": string,"p_unit_id": string }; Returns: string
+                           },
+"registry_lookup_begin":
+{ Args: { "p_cnpj": string,"p_org_id": string,"p_state": string }; Returns: Json
+                           },
+"registry_lookup_store":
+{ Args: { "p_cnpj": string,"p_result": Json,"p_state": string }; Returns: undefined
                            },
 "request_product_enrichment":
 { Args: { "p_gtin14": string,"p_org_id": string }; Returns: boolean

@@ -24,7 +24,7 @@ import {
 import { InvoiceInputError, type Reservation } from './invoice.ts'
 import { nfeAction, type NfeBody } from './nfe.ts'
 import { skippingBurnedNumbers } from './numbering.ts'
-import { recordRegistry } from './registry.ts'
+import { lookupCompany, recordRegistry } from './registry.ts'
 import { respond } from './response.ts'
 import {
   openSefaz,
@@ -46,7 +46,8 @@ import {
  * Actions: `certificate` (store the unit's A1), `issue` (invoice a closed
  * order), `cancel` (cancel an authorized invoice) and `void` (inutilizar a
  * range of skipped numbers), `retransmit` (send a contingency invoice now),
- * `registry` (look the unit's IE up at the SEFAZ again, see registry.ts).
+ * `registry` (look the unit's IE up at the SEFAZ again, see registry.ts),
+ * `company_registry` (a customer's IE, with the issuing unit's certificate).
  * The `nfe_*` actions handle NF-e (model 55), see nfe.ts. A request with the
  * dispatch token (pg_cron through pg_net) drains the retry queue, see
  * contingency.ts.
@@ -88,6 +89,13 @@ type Body =
       readonly action: 'registry'
       readonly orgId: string
       readonly unitId: string
+    }
+  | {
+      readonly action: 'company_registry'
+      readonly orgId: string
+      readonly unitId: string
+      readonly cnpj: string
+      readonly state: string
     }
   | {
       readonly action: 'retransmit'
@@ -133,6 +141,10 @@ Deno.serve(async (request) => {
         return respond(await retransmit(user, service, body))
       case 'registry':
         return respond(await registry(user, service, body))
+      case 'company_registry': {
+        const lookup = await lookupCompany(user, service, body)
+        return respond(lookup ? { ok: true, lookup } : { ok: false, error: 'unsupported' })
+      }
       case 'nfe_issue':
       case 'nfe_correct':
       case 'nfe_cancel':

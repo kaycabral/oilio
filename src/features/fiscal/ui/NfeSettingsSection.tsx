@@ -105,7 +105,7 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
         <div className="flex items-center justify-between gap-3">
           <FieldLabel
             htmlFor="nfe-enabled"
-            info="Para vender a empresas ou para fora do estado. Usa o certificado, a Inscrição Estadual e os padrões de tributação da NFC-e. Os dados fiscais do cliente (CPF ou CNPJ, endereço) ficam no cadastro de Clientes; as alíquotas do DIFAL, na aba Do negócio."
+            info="Para vender a empresas ou para fora do estado. Usa o certificado, a Inscrição Estadual e os padrões de tributação da NFC-e. Os dados fiscais do cliente (CPF ou CNPJ, endereço) ficam no cadastro de Clientes; as alíquotas do DIFAL de cada estado já vêm prontas."
           >
             Emitir NF-e nesta unidade
           </FieldLabel>

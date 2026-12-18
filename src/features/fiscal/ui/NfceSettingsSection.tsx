@@ -1,6 +1,11 @@
 'use client'
 
-import { CERTIFICATE_RENEWAL_NOTICE_DAYS, certificateDaysLeft, type NfceSettings } from '@/domain'
+import {
+  CERTIFICATE_RENEWAL_NOTICE_DAYS,
+  certificateDaysLeft,
+  type NfceRegistryCheck,
+  type NfceSettings,
+} from '@/domain'
 import type { FiscalSetupHints } from '@/features/fiscal/adapters/load-fiscal-setup'
 import {
   checkNfceRegistry,
@@ -9,7 +14,7 @@ import {
   voidNfceNumbers,
   type NfceActionResult,
 } from '@/features/fiscal/adapters/nfce.actions'
-import { nfceFormDefaults } from '@/features/fiscal/core/fiscal-setup'
+import { nfceFormDefaults, registryCheckedOn } from '@/features/fiscal/core/fiscal-setup'
 import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
 import { Field, NfceAdvancedFields } from '@/features/fiscal/ui/NfceAdvancedFields'
 import { EmissionFields, TechnicalBlock } from '@/features/fiscal/ui/disclosure'
@@ -23,7 +28,6 @@ import {
   Button,
   Dropzone,
   FieldError,
-  FieldInfo,
   FieldLabel,
   Input,
   PasswordInput,
@@ -159,10 +163,10 @@ export function NfceSettingsSection({
               </div>
             </fieldset>
           </form>
-          <RegistryCheckForm
+          <RegistryStatus
             unitId={unitId}
+            check={settings?.registryCheck ?? null}
             canManage={canManage}
-            hasCertificate={hasCertificate}
           />
         </div>
       </SettingsGroup>
@@ -353,36 +357,41 @@ function NfceStatusBadge({ settings }: { settings: NfceSettings | null }) {
   )
 }
 
-function RegistryCheckForm({
+function RegistryStatus({
   unitId,
+  check,
   canManage,
-  hasCertificate,
 }: {
   unitId: string
+  check: NfceRegistryCheck | null
   canManage: boolean
-  hasCertificate: boolean
 }) {
   const [state, action, pending] = useActionState(
     (_: NfceActionResult, formData: FormData) => checkNfceRegistry(formData),
     IDLE,
   )
   useResultToast(state)
-  if (!hasCertificate) return null
+  const checkedOn = registryCheckedOn(check)
+  if (!checkedOn) return null
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form action={action} className="flex flex-col gap-1">
       <input type="hidden" name="unitId" value={unitId} />
-      <fieldset disabled={!canManage || pending} className="contents">
-        <div className="flex items-center gap-1">
-          <Button type="submit" variant="outline" pending={pending}>
-            Conferir na SEFAZ
+      <div className="text-ui text-muted-foreground flex flex-wrap items-center gap-1">
+        <span>Conferido na SEFAZ em {checkedOn}.</span>
+        {canManage ? (
+          <Button
+            type="submit"
+            variant="link"
+            size="sm"
+            className="h-auto p-0"
+            pending={pending}
+            pendingLabel="Conferindo…"
+          >
+            Conferir de novo
           </Button>
-          <FieldInfo label="Sobre Conferir na SEFAZ">
-            Busca a Inscrição Estadual, a situação e o regime da empresa no cadastro da SEFAZ do
-            estado, com o certificado.
-          </FieldInfo>
-        </div>
-        {!state.ok ? <FieldError>{state.error}</FieldError> : null}
-      </fieldset>
+        ) : null}
+      </div>
+      {!state.ok ? <FieldError>{state.error}</FieldError> : null}
     </form>
   )
 }

@@ -24,7 +24,6 @@ import {
   settingsHash,
   settingsHashAlias,
   visibleSettingsSections,
-  type FiscalTab,
   type SettingsModalKey,
   type SettingsSectionKey,
   type TeamTab,
@@ -163,9 +162,7 @@ async function loadSection(target: SettingsSectionKey): Promise<LoadOutcome> {
 
 type SectionTabs = {
   team: TeamTab
-  fiscal: FiscalTab
   setTeam: (tab: TeamTab) => void
-  setFiscal: (tab: FiscalTab) => void
 }
 
 function SectionPanel({ loaded, tabs }: { loaded: LoadedSection; tabs: SectionTabs }) {
@@ -181,7 +178,7 @@ function SectionPanel({ loaded, tabs }: { loaded: LoadedSection; tabs: SectionTa
     case 'team':
       return <TeamPanel data={loaded.data} tab={tabs.team} onTabChange={tabs.setTeam} />
     case 'fiscal':
-      return <FiscalPanel data={loaded.data} tab={tabs.fiscal} onTabChange={tabs.setFiscal} />
+      return <FiscalPanel data={loaded.data} />
     case 'import':
       return <ImportPanel data={loaded.data} />
   }
@@ -221,13 +218,11 @@ export function SettingsModal() {
   )
 
   const [teamTab, setTeamTab] = useState<TeamTab>('members')
-  const [fiscalTab, setFiscalTab] = useState<FiscalTab>('unit')
   useEffect(() => {
     const followAlias = () => {
       const alias = settingsHashAlias(window.location.hash)
       if (!alias) return
-      if (alias.section === 'team') setTeamTab(alias.tab)
-      else setFiscalTab(alias.tab)
+      setTeamTab(alias.tab)
       if (visibleKeys.includes(alias.section)) open(alias.section)
     }
     followAlias()
@@ -238,10 +233,7 @@ export function SettingsModal() {
       window.removeEventListener(HASH_RESYNC_EVENT, followAlias)
     }
   }, [open, visibleKeys])
-  const tabs = useMemo<SectionTabs>(
-    () => ({ team: teamTab, fiscal: fiscalTab, setTeam: setTeamTab, setFiscal: setFiscalTab }),
-    [teamTab, fiscalTab],
-  )
+  const tabs = useMemo<SectionTabs>(() => ({ team: teamTab, setTeam: setTeamTab }), [teamTab])
 
   const pathname = usePathname()
   const lastPathname = useRef(pathname)

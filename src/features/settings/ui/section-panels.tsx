@@ -14,7 +14,7 @@ import type {
   PrivacySectionData,
   TeamSectionData,
 } from '@/features/settings/adapters/settings-loaders'
-import type { FiscalTab, TeamTab } from '@/features/settings/core/settings-sections'
+import type { TeamTab } from '@/features/settings/core/settings-sections'
 import { DeleteMyDataForm } from '@/features/settings/ui/DeleteMyDataForm'
 import { EstablishmentErasureList } from '@/features/settings/ui/EstablishmentErasureList'
 import { NotificationTemplatesForm } from '@/features/settings/ui/NotificationTemplatesForm'
@@ -84,24 +84,9 @@ export function TeamPanel({
   )
 }
 
-export function FiscalPanel({
-  data,
-  tab,
-  onTabChange,
-}: {
-  data: FiscalSectionData
-  tab: FiscalTab
-  onTabChange: (tab: FiscalTab) => void
-}) {
+export function FiscalPanel({ data }: { data: FiscalSectionData }) {
   const reload = useSettingsReload()
-  return (
-    <FiscalSettingsPanel
-      data={data}
-      tab={tab}
-      onTabChange={onTabChange}
-      onChanged={reload ?? noop}
-    />
-  )
+  return <FiscalSettingsPanel data={data} onChanged={reload ?? noop} />
 }
 
 function noop() {}

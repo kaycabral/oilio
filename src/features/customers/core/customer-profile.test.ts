@@ -9,7 +9,9 @@ import {
   isCnpjTaxId,
   nfeMissingFields,
   parseCustomerProfile,
+  prefillFromRegistry,
   readCustomerProfileForm,
+  registryLookupTarget,
   type CustomerProfile,
   type CustomerProfileInput,
 } from './customer-profile'
@@ -241,5 +243,47 @@ describe('readCustomerProfileForm', () => {
     })
     expect(hasProfileInput(input)).toBe(true)
     expect(hasProfileInput(readCustomerProfileForm(new FormData()))).toBe(false)
+  })
+})
+
+describe('registry prefill', () => {
+  const company = {
+    ...EMPTY_CUSTOMER_PROFILE,
+    taxId: '11.222.333/0001-81',
+    address: { ...EMPTY_ADDRESS, state: 'am' },
+  }
+  const found = {
+    status: 'found',
+    checkedAt: '2026-12-16T12:00:00Z',
+    stateRegistration: '041234561',
+    enabled: true,
+    taxRegime: null,
+    name: 'ACME LTDA',
+  }
+
+  it('targets a CNPJ with a state and no IE yet', () => {
+    expect(registryLookupTarget(company)).toEqual({ cnpj: '11222333000181', state: 'AM' })
+    expect(registryLookupTarget({ ...company, taxId: '52998224725' })).toBeNull()
+    expect(registryLookupTarget({ ...company, address: null })).toBeNull()
+    expect(registryLookupTarget({ ...company, stateRegistration: '1' })).toBeNull()
+    expect(registryLookupTarget({ ...company, ieIndicator: 2 })).toBeNull()
+  })
+
+  it('fills the IE and the contributor flag from an enabled registration', () => {
+    expect(prefillFromRegistry(company, found)).toEqual({
+      ...company,
+      ieIndicator: 1,
+      stateRegistration: '041234561',
+      legalName: 'ACME LTDA',
+    })
+    expect(prefillFromRegistry({ ...company, legalName: 'Own' }, found)?.legalName).toBe('Own')
+    expect(prefillFromRegistry(company, { ...found, name: '' })?.legalName).toBeNull()
+  })
+
+  it('leaves the profile alone otherwise', () => {
+    expect(prefillFromRegistry(company, { ...found, enabled: false })).toBeNull()
+    expect(prefillFromRegistry(company, { status: 'not_found', checkedAt: 'x' })).toBeNull()
+    expect(prefillFromRegistry(company, null)).toBeNull()
+    expect(prefillFromRegistry({ ...company, address: null }, found)).toBeNull()
   })
 })
