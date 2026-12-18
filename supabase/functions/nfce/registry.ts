@@ -6,6 +6,7 @@ import {
   type RegistryEntry,
 } from '@cbrl/dfe'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { databaseEnvironment } from './environment.ts'
 import { openSefaz, rpc, type Secrets } from './session.ts'
 
 /**
@@ -84,14 +85,8 @@ export async function recordRegistry(
     .eq('org_id', orgId)
     .eq('id', unitId)
     .single()
-  const { data: settings } = await service
-    .from('unit_nfce_settings')
-    .select('environment')
-    .eq('org_id', orgId)
-    .eq('unit_id', unitId)
-    .single()
   const cnpj = String(unit?.fiscal?.taxId ?? '').replace(/\D/g, '')
-  const environment = settings?.environment === 'production' ? 'production' : 'homologation'
+  const environment = databaseEnvironment(await rpc<unknown>(service, 'fiscal_environment', {}))
   const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
     p_org_id: orgId,
     p_unit_id: unitId,

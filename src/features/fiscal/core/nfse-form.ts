@@ -1,4 +1,5 @@
 import { NFSE_SPECIAL_REGIMES } from '@/domain'
+import { FISCAL_FUNCTION_TIMEOUT_MESSAGE } from '@/features/fiscal/core/fiscal-function'
 
 export type NfseSettingsInput = {
   unitId: string
@@ -216,6 +217,7 @@ const MESSAGES: Record<string, string> = {
   internal_error:
     'Erro inesperado no emissor de notas. Tente de novo; se continuar, fale com o suporte.',
   service_unavailable: 'O emissor de notas está fora do ar. Tente de novo em instantes.',
+  timeout: FISCAL_FUNCTION_TIMEOUT_MESSAGE,
 }
 
 export function nfseErrorMessage(error: string, sefinMessage?: string | null): string {

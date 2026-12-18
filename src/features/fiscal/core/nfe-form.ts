@@ -1,4 +1,5 @@
 import { NFE_CONTINGENCIES, type NfeContingency } from '@/domain'
+import { FISCAL_FUNCTION_TIMEOUT_MESSAGE } from '@/features/fiscal/core/fiscal-function'
 
 export type NfeSettingsInput = {
   unitId: string
@@ -145,7 +146,10 @@ const MESSAGES: Record<string, string> = {
   number_not_reached: 'Esses números ainda não foram usados. Ajuste o próximo número em vez disso.',
   number_in_use: 'Há nota emitida nessa faixa; ela não pode ser inutilizada.',
   sefaz_unavailable: 'A SEFAZ não respondeu. Tente de novo ou ative a contingência SVC.',
+  fiscal_environment_unknown:
+    'A emissão de notas está temporariamente indisponível. Fale com o suporte.',
   service_unavailable: 'O emissor de notas está fora do ar. Tente de novo em instantes.',
+  timeout: FISCAL_FUNCTION_TIMEOUT_MESSAGE,
   contingency_unavailable:
     'O SVC (contingência) também não respondeu. A NF-e segue pendente com o mesmo número: tente de novo em instantes.',
   internal_error:

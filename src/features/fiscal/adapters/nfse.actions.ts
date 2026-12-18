@@ -1,5 +1,6 @@
 'use server'
 
+import { invokeFiscalFunction } from '@/features/fiscal/adapters/invoke-fiscal-function'
 import {
   nfseErrorMessage,
   parseCustomerTaxId,
@@ -16,22 +17,8 @@ export type NfseActionResult = { ok: true; message?: string } | { ok: false; err
 
 type FunctionOutcome = { ok: boolean; error?: string; message?: string | null }
 
-function isOutcome(value: unknown): value is FunctionOutcome {
-  return typeof value === 'object' && value !== null && 'ok' in value
-}
-
-async function outcomeOf(response: unknown): Promise<FunctionOutcome | null> {
-  if (!(response instanceof Response)) return null
-  const body: unknown = await response.json().catch(() => null)
-  return isOutcome(body) ? body : null
-}
-
-async function invokeNfse(body: Record<string, unknown>): Promise<FunctionOutcome> {
-  const db = await sessionDb()
-  const result = await db.functions.invoke<unknown>('nfse', { body })
-  if (isOutcome(result.data)) return result.data
-  const context: unknown = result.error === null ? null : Reflect.get(result.error, 'context')
-  return (await outcomeOf(context)) ?? { ok: false, error: 'service_unavailable' }
+function invokeNfse(body: Record<string, unknown>): Promise<FunctionOutcome> {
+  return invokeFiscalFunction('nfse', body)
 }
 
 function failure(outcome: FunctionOutcome): NfseActionResult {

@@ -1,3 +1,5 @@
+import { CertificateError } from '@cbrl/dfe'
+
 export type FiscalEnvironment = 'homologation' | 'production'
 
 /**
@@ -17,4 +19,14 @@ export function environmentAllowed(
   deployed: FiscalEnvironment,
 ): boolean {
   return requested === deployed
+}
+
+/**
+ * The environment the database pins every settings row to (`private.fiscal_config`,
+ * read through the service-only RPC `fiscal_environment`). Anything else is refused:
+ * guessing here would either talk to the wrong SEFAZ or hide why it was refused.
+ */
+export function databaseEnvironment(value: unknown): FiscalEnvironment {
+  if (value === 'production' || value === 'homologation') return value
+  throw new CertificateError('fiscal_environment_unknown')
 }

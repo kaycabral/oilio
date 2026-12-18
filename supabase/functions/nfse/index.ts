@@ -14,6 +14,7 @@ import {
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { deployedEnvironment, environmentAllowed } from './environment.ts'
 import { createFakeSefin } from './fake.ts'
+import { type Outcome, respond } from './response.ts'
 import {
   NFSE_ENVIRONMENTS,
   type Reservation,
@@ -59,12 +60,10 @@ type Body =
       readonly description: string
     }
 
-type Outcome = Record<string, unknown> & { readonly ok: boolean }
-
 Deno.serve(async (request) => {
-  if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405)
+  if (request.method !== 'POST') return respond({ ok: false, error: 'method_not_allowed' }, 405)
   const authorization = request.headers.get('Authorization')
-  if (!authorization) return json({ ok: false, error: 'unauthorized' }, 401)
+  if (!authorization) return respond({ ok: false, error: 'unauthorized' }, 401)
 
   const url = Deno.env.get('SUPABASE_URL')!
   const user = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -79,28 +78,28 @@ Deno.serve(async (request) => {
     const body = (await request.json()) as Body
     switch (body.action) {
       case 'issue':
-        return json(await issue(user, service, body, null))
+        return respond(await issue(user, service, body, null))
       case 'replace':
-        return json(await issue(user, service, body, body))
+        return respond(await issue(user, service, body, body))
       case 'cancel':
-        return json(await cancel(user, service, body))
+        return respond(await cancel(user, service, body))
       default:
-        return json({ ok: false, error: 'unknown_action' }, 400)
+        return respond({ ok: false, error: 'unknown_action' }, 400)
     }
   } catch (error) {
-    if (error instanceof RpcError) return json({ ok: false, error: error.code }, 422)
+    if (error instanceof RpcError) return respond({ ok: false, error: error.code }, 422)
     if (error instanceof ServiceInputError || error instanceof CertificateError) {
-      return json({ ok: false, error: error.message }, 422)
+      return respond({ ok: false, error: error.message }, 422)
     }
     if (isTransportFailure(error)) {
       console.error('nfse failed', describeError(error))
-      return json({ ok: false, error: 'sefin_unavailable' }, 502)
+      return respond({ ok: false, error: 'sefin_unavailable' }, 502)
     }
     if (error instanceof Error && !(error instanceof TypeError)) {
-      return json({ ok: false, error: 'invalid_dps', message: error.message }, 422)
+      return respond({ ok: false, error: 'invalid_dps', message: error.message }, 422)
     }
     console.error('nfse failed', describeError(error))
-    return json({ ok: false, error: 'internal_error' }, 500)
+    return respond({ ok: false, error: 'internal_error' }, 500)
   }
 })
 
@@ -343,8 +342,4 @@ async function rpc<T = unknown>(
   const { data, error } = await client.rpc(name, args)
   if (error) throw new RpcError(error.message)
   return data as T
-}
-
-function json(body: Outcome, status = 200): Response {
-  return Response.json(body, { status })
 }

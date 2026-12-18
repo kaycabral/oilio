@@ -25,6 +25,7 @@ import { InvoiceInputError, type Reservation } from './invoice.ts'
 import { nfeAction, type NfeBody } from './nfe.ts'
 import { skippingBurnedNumbers } from './numbering.ts'
 import { recordRegistry } from './registry.ts'
+import { respond } from './response.ts'
 import {
   openSefaz,
   type Outcome,
@@ -96,7 +97,7 @@ type Body =
   | NfeBody
 
 Deno.serve(async (request) => {
-  if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405)
+  if (request.method !== 'POST') return respond({ ok: false, error: 'method_not_allowed' }, 405)
   const url = Deno.env.get('SUPABASE_URL')!
   const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
@@ -105,7 +106,7 @@ Deno.serve(async (request) => {
   if (dispatchToken) return await dispatch(service, dispatchToken)
 
   const authorization = request.headers.get('Authorization')
-  if (!authorization) return json({ ok: false, error: 'unauthorized' }, 401)
+  if (!authorization) return respond({ ok: false, error: 'unauthorized' }, 401)
   const user = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false },
@@ -115,9 +116,9 @@ Deno.serve(async (request) => {
     const body = (await request.json()) as Body
     switch (body.action) {
       case 'certificate':
-        return json(await storeCertificate(user, service, body))
+        return respond(await storeCertificate(user, service, body))
       case 'issue':
-        return json(
+        return respond(
           await skippingBurnedNumbers(
             () => issue(user, service, body),
             (documentId) =>
@@ -125,29 +126,29 @@ Deno.serve(async (request) => {
           ),
         )
       case 'cancel':
-        return json(await cancel(user, service, body))
+        return respond(await cancel(user, service, body))
       case 'void':
-        return json(await voidNumbers(user, service, body))
+        return respond(await voidNumbers(user, service, body))
       case 'retransmit':
-        return json(await retransmit(user, service, body))
+        return respond(await retransmit(user, service, body))
       case 'registry':
-        return json(await registry(user, service, body))
+        return respond(await registry(user, service, body))
       case 'nfe_issue':
       case 'nfe_correct':
       case 'nfe_cancel':
       case 'nfe_void':
-        return json(await nfeAction(user, service, body))
+        return respond(await nfeAction(user, service, body))
       default:
-        return json({ ok: false, error: 'unknown_action' }, 400)
+        return respond({ ok: false, error: 'unknown_action' }, 400)
     }
   } catch (error) {
-    if (error instanceof RpcError) return json({ ok: false, error: error.code }, 422)
+    if (error instanceof RpcError) return respond({ ok: false, error: error.code }, 422)
     if (error instanceof InvoiceInputError || error instanceof CertificateError) {
-      return json({ ok: false, error: error.message }, 422)
+      return respond({ ok: false, error: error.message }, 422)
     }
     console.error('nfce failed', describeError(error))
-    if (isTransportFailure(error)) return json({ ok: false, error: 'sefaz_unavailable' }, 502)
-    return json({ ok: false, error: 'internal_error' }, 500)
+    if (isTransportFailure(error)) return respond({ ok: false, error: 'sefaz_unavailable' }, 502)
+    return respond({ ok: false, error: 'internal_error' }, 500)
   }
 })
 
@@ -554,9 +555,9 @@ async function retransmit(
 async function dispatch(service: SupabaseClient, token: string): Promise<Response> {
   const expected = await rpc<string | null>(service, 'import_job_dispatch_token', {})
   if (!expected || !sameToken(token, expected)) {
-    return json({ ok: false, error: 'unauthorized' }, 401)
+    return respond({ ok: false, error: 'unauthorized' }, 401)
   }
-  return json(await runRetryQueue(storeOf(service), (job) => openJob(service, job)))
+  return respond(await runRetryQueue(storeOf(service), (job) => openJob(service, job)))
 }
 
 function sameToken(a: string, b: string): boolean {
@@ -564,8 +565,4 @@ function sameToken(a: string, b: string): boolean {
   const right = new TextEncoder().encode(b)
   if (left.length !== right.length) return false
   return left.reduce((diff, byte, index) => diff | (byte ^ right[index]), 0) === 0
-}
-
-function json(body: Outcome, status = 200): Response {
-  return Response.json(body, { status })
 }
