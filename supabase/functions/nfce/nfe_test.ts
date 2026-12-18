@@ -2,6 +2,7 @@ import { createFakeSefaz, createTestCertificate, NfeClient, renderDanfeA4 } from
 import { assert, assertEquals, assertThrows } from '@std/assert'
 import { InvoiceInputError } from './invoice.ts'
 import {
+  DIFAL_VERIFIED_STATES,
   interstateRate,
   type NfeReservation,
   operationCfop,
@@ -25,6 +26,8 @@ const company: RecipientSnapshot = {
   state: 'AM',
   postalCode: '69005000',
 }
+
+const VERIFIED: ReadonlySet<string> = new Set(['SP'])
 
 const person: RecipientSnapshot = {
   ...company,
@@ -136,14 +139,16 @@ Deno.test('a sale inside the state keeps the CFOP and the internal rate', () => 
 
 Deno.test('a sale to a non-contributor in another state needs and carries DIFAL', () => {
   assertThrows(
-    () => toInvoice(reservation({ recipient: person }), NOW, null),
+    () => toInvoice(reservation({ recipient: person }), NOW, null, VERIFIED),
     InvoiceInputError,
     'difal_rates_missing',
   )
-  const invoice = toInvoice(reservation({ recipient: person }), NOW, {
-    internalRate: 18,
-    fcpRate: 2,
-  })
+  const invoice = toInvoice(
+    reservation({ recipient: person }),
+    NOW,
+    { internalRate: 18, fcpRate: 2 },
+    VERIFIED,
+  )
   assertEquals(invoice.items[0].cfop, '6102')
   assertEquals(invoice.items[0].icms, { origin: 0, cst: '00', rate: 12 })
   assertEquals(invoice.items[0].destinationIcms, {
@@ -154,11 +159,22 @@ Deno.test('a sale to a non-contributor in another state needs and carries DIFAL'
   assertEquals(invoice.finalConsumer, true)
 })
 
+Deno.test('DIFAL is refused while the destination state is not verified', () => {
+  assertEquals(DIFAL_VERIFIED_STATES.size, 0)
+  assertThrows(
+    () => toInvoice(reservation({ recipient: person }), NOW, { internalRate: 18, fcpRate: 2 }),
+    InvoiceInputError,
+    'difal_unverified',
+  )
+  assertEquals(toInvoice(reservation(), NOW, null).items[0].cfop, '5102')
+})
+
 Deno.test('DIFAL falls back to the state table and a product overrides it', () => {
   const fromTable = toInvoice(
     reservation({ recipient: person, difal: { internalRate: 18, fcpRate: 0 } }),
     NOW,
     null,
+    VERIFIED,
   )
   assertEquals(fromTable.items[0].destinationIcms?.internalRate, 18)
   assertEquals(productDifal({ difal: { internalRate: 20 } }, { internalRate: 18, fcpRate: 2 }), {
