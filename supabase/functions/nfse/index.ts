@@ -14,6 +14,7 @@ import {
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { deployedEnvironment, environmentAllowed } from './environment.ts'
 import { createFakeSefin } from './fake.ts'
+import { type IssRateLookup, localDate, lookupIssRate } from './iss_rate.ts'
 import { type Outcome, respond } from './response.ts'
 import {
   NFSE_ENVIRONMENTS,
@@ -30,7 +31,9 @@ import {
  * role. The A1 certificate is the one stored for NFC-e.
  *
  * Actions: `issue` (invoice a closed order's services), `replace` (issue a
- * substitute for an issued NFS-e) and `cancel` (cancel an issued NFS-e).
+ * substitute for an issued NFS-e), `cancel` (cancel an issued NFS-e) and
+ * `iss_rate` (the municipality's ISS rate for a cTribNac, read from the ADN
+ * with the unit's certificate, to suggest in the settings).
  */
 
 const SOFTWARE = { name: 'Oilio', version: '1.0' }
@@ -59,6 +62,13 @@ type Body =
       readonly reason: number
       readonly description: string
     }
+  | {
+      readonly action: 'iss_rate'
+      readonly orgId: string
+      readonly unitId: string
+      readonly cityIbgeCode: string
+      readonly nationalCode: string
+    }
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return respond({ ok: false, error: 'method_not_allowed' }, 405)
@@ -83,6 +93,8 @@ Deno.serve(async (request) => {
         return respond(await issue(user, service, body, body))
       case 'cancel':
         return respond(await cancel(user, service, body))
+      case 'iss_rate':
+        return respond(await issRate(user, service, body))
       default:
         return respond({ ok: false, error: 'unknown_action' }, 400)
     }
@@ -254,6 +266,46 @@ async function cancel(
   } finally {
     session.close()
   }
+}
+
+async function issRate(
+  user: SupabaseClient,
+  service: SupabaseClient,
+  body: Extract<Body, { action: 'iss_rate' }>,
+): Promise<Outcome> {
+  const cached = await rpc<IssRateLookup | null>(user, 'nfse_iss_lookup_begin', {
+    p_org_id: body.orgId,
+    p_unit_id: body.unitId,
+    p_city_ibge_code: body.cityIbgeCode,
+    p_national_code: body.nationalCode,
+  })
+  if (cached) return { ok: true, lookup: cached }
+  if (FAKE_SEFIN) return { ok: true, lookup: { status: 'unavailable' } }
+  const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
+    p_org_id: body.orgId,
+    p_unit_id: body.unitId,
+  })
+  if (!secrets?.certificate || !secrets.password) return { ok: false, error: 'certificate_missing' }
+  const certificate = await readCertificate(secrets.certificate, secrets.password)
+  const fetch = createDenoFetch(certificate)
+  let lookup: IssRateLookup
+  try {
+    lookup = await lookupIssRate({
+      fetch,
+      environment: NFSE_ENVIRONMENTS[DEPLOYED_ENVIRONMENT],
+      cityIbgeCode: body.cityIbgeCode,
+      nationalCode: body.nationalCode,
+      date: localDate(new Date(), 'America/Sao_Paulo'),
+    })
+  } finally {
+    fetch.close()
+  }
+  await rpc(service, 'nfse_iss_lookup_store', {
+    p_city_ibge_code: body.cityIbgeCode,
+    p_national_code: body.nationalCode,
+    p_result: lookup,
+  })
+  return { ok: true, lookup }
 }
 
 interface Secrets {

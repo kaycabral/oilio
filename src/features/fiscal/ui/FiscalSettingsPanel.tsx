@@ -79,8 +79,10 @@ function UnitFiscal({
       <NfceRetailSection unitId={unit.unit.id} settings={unit.nfce} canManage={canManage} />
       <NfeSettingsSection unitId={unit.unit.id} settings={unit.nfe} canManage={canManage} />
       <NfseSettingsSection
+        orgId={unit.unit.orgId}
         unitId={unit.unit.id}
         settings={unit.nfse}
+        hasCertificate={Boolean(unit.nfce?.certificateNotAfter)}
         suggestedCityIbgeCode={unit.hints.cityIbgeCode}
         canManage={canManage}
       />
