@@ -577,6 +577,20 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"lead_qr_scans": {
+                  Row: {
+                    "campaign": string,"device": string,"document_id": string | null,"id": number,"medium": string,"org_id": string | null,"scanned_at": string,"source": string,"store": string,"unit_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign"?: string,"device": string,"document_id"?: string | null,"id"?: never,"medium"?: string,"org_id"?: string | null,"scanned_at"?: string,"source"?: string,"store": string,"unit_id"?: string | null
+                  }
+                  Update: {
+                    "campaign"?: string,"device"?: string,"document_id"?: string | null,"id"?: never,"medium"?: string,"org_id"?: string | null,"scanned_at"?: string,"source"?: string,"store"?: string,"unit_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"member_funnel_events": {
                   Row: {
                     "actor_id": string | null,"event": string,"id": number,"member_uid": string | null,"org_id": string,"role": string | null,"ts": string
@@ -1663,6 +1677,9 @@ isOneToOne: false
 { Args: { "p_org_id": string,"p_unit_id": string }; Returns: {
               "category_id": string,"category_name": string,"duration_minutes": number,"id": string,"name": string,"price_cents": number,"required_resources": (string)[],"starting_price": boolean
             }[]
+                           },
+"record_lead_qr_scan":
+{ Args: { "p_campaign": string,"p_device": string,"p_document_id": string,"p_medium": string,"p_source": string,"p_store": string }; Returns: string
                            },
 "record_self_booking_blocked":
 { Args: { "p_org_id": string,"p_unit_id": string }; Returns: undefined

@@ -31,6 +31,7 @@ const FILTER_COLUMN: {
   company_registry_cache: 'cnpj',
   nfse_iss_rate_cache: 'city_ibge_code',
   registry_lookup_requests: 'org_id',
+  lead_qr_scans: 'id',
   fiscal_documents: 'id',
   fiscal_recipients: 'id',
   nfe_documents: 'id',

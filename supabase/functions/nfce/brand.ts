@@ -30,12 +30,14 @@ const LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
 
 const LEAD_LINES = ['Tem um negócio?', 'Venda, estoque e nota fiscal num lugar só.'] as const
 
-export function leadUrl(slug: string | undefined): string | null {
-  return slug && /^[a-z0-9-]{1,64}$/.test(slug) ? `https://oilio.com.br/n/${slug}` : null
+export function leadUrl(slug: string | undefined, documentId?: string): string | null {
+  if (!slug || !/^[a-z0-9-]{1,64}$/.test(slug)) return null
+  const url = `https://oilio.com.br/n/${slug}`
+  return documentId && /^[A-Za-z0-9_-]{1,64}$/.test(documentId) ? `${url}?d=${documentId}` : url
 }
 
-export function danfeOptions(brand: IssuerBrand | undefined): DanfeOptions {
-  const url = leadUrl(brand?.slug)
+export function danfeOptions(brand: IssuerBrand | undefined, documentId?: string): DanfeOptions {
+  const url = leadUrl(brand?.slug, documentId)
   return {
     footer: DANFE_FOOTER,
     ...(brand?.logo ? { logo: brand.logo } : {}),

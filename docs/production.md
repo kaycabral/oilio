@@ -63,14 +63,24 @@ A **Data API precisa estar ligada** no projeto (Settings → API, schema `public
 
 ## Edge Functions
 
-As funções de `supabase/functions/` (`nfce`, `nfse`, `lookup`) são publicadas pelo `main.yml` (job `Deploy (Edge Functions)`, workflow `supabase-functions-deploy.yml` do toolkit):
+As funções de `supabase/functions/` (`nfce`, `nfse`, `lookup`, `lead-qr`) são publicadas pelo `main.yml` (job `Deploy (Edge Functions)`, workflow `supabase-functions-deploy.yml` do toolkit):
 
 - rodam **depois** das migrations, porque uma função pode chamar RPC que só existe no schema novo;
 - só sobem as funções cujas entradas mudaram desde o push anterior (grafo de módulos do `deno info`, a pasta da função e `supabase/config.toml`); um `workflow_dispatch` publica todas;
-- `verify_jwt` vem do `supabase/config.toml` e é obrigatório para cada função (todas autenticam o usuário por conta própria: `false`);
+- `verify_jwt` vem do `supabase/config.toml` e é obrigatório para cada função (todas `false`: as autenticadas validam o usuário por conta própria e a `lead-qr` é pública);
 - o `Promote` espera o deploy das funções: se ele falhar, o app anterior segue nos domínios.
 
 O PR prova as funções no job `Edge Functions (Deno)` do `checks.yml` (`deno check`, `deno lint`, `deno test`). `data-import` e `enrich-products` vêm dos serviços privados e não são publicadas por este repo.
+
+### QR de leads do cupom (`lead-qr`)
+
+O QR do DANFE aponta para `oilio.com.br/n/<slug>?d=<id da nota>` (QRs antigos, sem `d`, seguem valendo), que redireciona (307, `next.config.ts`, a query segue junto) para a função pública `lead-qr`. Ela registra o scan pela RPC `record_lead_qr_scan` (só `service_role`) em `public.lead_qr_scans`: org, unidade e nota emissoras (a nota só conta se for da org do slug), `source`/`medium`/`campaign` (padrão `nfce`/`qr`/`danfe`; `utm_*` na URL sobrescrevem se forem curtos e simples), classe do aparelho e horário. Nada do consumidor: nem IP nem User-Agent. Apagar a org apaga os scans dela. Depois responde 302 para o WhatsApp da cbrl com a mensagem já preenchida com o nome da loja. Sem o secret, cai no site com as UTMs.
+
+```bash
+supabase secrets set --project-ref <ref> LEAD_WHATSAPP_NUMBER=5592984896424
+```
+
+`LEAD_SITE_URL` (opcional, padrão `https://oilio.com.br`) muda o destino do fallback. Local: `supabase/functions/local.env`.
 
 Rollback de função: reverter o commit por PR; o `main.yml` publica de novo a versão anterior.
 

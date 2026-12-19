@@ -384,7 +384,7 @@ async function finishAuthorized(
     p_protocol: result.protocol,
     p_authorized_at: result.authorizedAt,
     p_xml: result.xml,
-    p_danfe_html: renderDanfe(result.xml, danfeOptions(await orgLogo(service)(orgId))),
+    p_danfe_html: renderDanfe(result.xml, danfeOptions(await orgLogo(service)(orgId), documentId)),
   })
   return { ok: true, documentId, protocol: result.protocol }
 }

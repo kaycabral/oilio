@@ -83,7 +83,7 @@ export async function issueOffline(
     p_xml: built.xml,
     p_total_cents: built.totalCents,
     p_since: since.toISOString(),
-    p_danfe_html: renderDanfe(built.xml, danfeOptions(await logo(orgId))),
+    p_danfe_html: renderDanfe(built.xml, danfeOptions(await logo(orgId), reservation.documentId)),
   })
   return { ok: true, documentId: reservation.documentId, contingency: true }
 }
@@ -231,7 +231,7 @@ export async function authorize(
     p_protocol: result.protocol,
     p_authorized_at: result.authorizedAt,
     p_xml: result.xml,
-    p_danfe_html: renderDanfe(result.xml, danfeOptions(await logo(orgId))),
+    p_danfe_html: renderDanfe(result.xml, danfeOptions(await logo(orgId), documentId)),
   })
   return { ok: true, documentId, protocol: result.protocol }
 }
