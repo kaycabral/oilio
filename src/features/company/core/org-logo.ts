@@ -57,3 +57,62 @@ export function orgLogoPathFromUrl(url: string | null, orgId: string): string | 
   const path = decodeURIComponent(url.slice(at + marker.length).split('?')[0] ?? '')
   return path.startsWith(`${orgId}/`) && !path.includes('..') ? path : null
 }
+
+export function orgPrintLogoPath(path: string): string {
+  return `${path.replace(/\.[a-z]+$/, '')}-print.png`
+}
+
+const PRINT_THRESHOLD = 140
+
+function luminance(rgba: Uint8ClampedArray, pixel: number): number {
+  const at = pixel * 4
+  const alpha = (rgba[at + 3] ?? 255) / 255
+  const value = 0.299 * (rgba[at] ?? 0) + 0.587 * (rgba[at + 1] ?? 0) + 0.114 * (rgba[at + 2] ?? 0)
+  return value * alpha + 255 * (1 - alpha)
+}
+
+function borderIsDark(rgba: Uint8ClampedArray, width: number, height: number): boolean {
+  let sum = 0
+  let count = 0
+  for (let x = 0; x < width; x++) {
+    sum += luminance(rgba, x) + luminance(rgba, (height - 1) * width + x)
+    count += 2
+  }
+  for (let y = 0; y < height; y++) {
+    sum += luminance(rgba, y * width) + luminance(rgba, y * width + width - 1)
+    count += 2
+  }
+  return sum / count < PRINT_THRESHOLD
+}
+
+export type PrintLogo = {
+  pixels: Uint8ClampedArray<ArrayBuffer>
+  box: { x: number; y: number; width: number; height: number } | null
+}
+
+export function toPrintLogo(rgba: Uint8ClampedArray, width: number, height: number): PrintLogo {
+  const invert = borderIsDark(rgba, width, height)
+  const pixels = new Uint8ClampedArray(width * height * 4)
+  let minX = width
+  let minY = height
+  let maxX = -1
+  let maxY = -1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const pixel = y * width + x
+      const light = luminance(rgba, pixel) > PRINT_THRESHOLD
+      const ink = invert ? light : !light
+      const value = ink ? 0 : 255
+      pixels.set([value, value, value, 255], pixel * 4)
+      if (ink) {
+        minX = Math.min(minX, x)
+        minY = Math.min(minY, y)
+        maxX = Math.max(maxX, x)
+        maxY = Math.max(maxY, y)
+      }
+    }
+  }
+  const box =
+    maxX < 0 ? null : { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 }
+  return { pixels, box }
+}

@@ -52,6 +52,10 @@ export function logoPath(url: unknown, orgId: string): string | null {
   return path.startsWith(`${orgId}/`) && !path.includes('..') ? path : null
 }
 
+export function printLogoPath(path: string): string {
+  return `${path.replace(/\.[a-z]+$/, '')}-print.png`
+}
+
 export function toDataUri(type: string, bytes: Uint8Array): string | null {
   if (!LOGO_TYPES.has(type) || bytes.length === 0 || bytes.length > LOGO_MAX_BYTES) return null
   let binary = ''
@@ -73,7 +77,9 @@ export function orgLogo(service: SupabaseClient): LogoSource {
       const slug = typeof org?.slug === 'string' ? org.slug : undefined
       const path = logoPath(branding.logoUrl, orgId)
       if (!path) return { slug }
-      const { data: file } = await service.storage.from(LOGO_BUCKET).download(path)
+      const bucket = service.storage.from(LOGO_BUCKET)
+      const { data: printFile } = await bucket.download(printLogoPath(path))
+      const file = printFile ?? (await bucket.download(path)).data
       if (!file) return { slug }
       const src = toDataUri(file.type, new Uint8Array(await file.arrayBuffer()))
       return src ? { slug, logo: { src, alt: String(org?.name ?? '') } } : { slug }
