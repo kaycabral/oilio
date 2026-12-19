@@ -278,7 +278,7 @@ export function PosScreen({
   })
 
   return (
-    <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1">
+    <div className="grid h-full grid-cols-1 grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1">
       <section className="flex min-h-0 flex-col" aria-label="Venda em andamento">
         <OfflineSalesNotice
           online={offline.online}
