@@ -104,7 +104,7 @@ export function ListPageSkeleton({
   rows = 6,
   leading = true,
   ...header
-}: HeaderShape & { rows?: number; leading?: boolean }) {
+}: HeaderShape & { rows?: number; leading?: boolean | 'avatar' }) {
   return (
     <Main width="default" aria-busy="true">
       <div className="flex flex-col gap-4 max-md:flex-1">
@@ -314,7 +314,7 @@ export function RouteSkeleton({ pathname }: { pathname: string }) {
     case 'agenda':
       return <AgendaSkeleton />
     case 'customers':
-      return <ListPageSkeleton title="Clientes" search primary="Novo cliente" />
+      return <ListPageSkeleton title="Clientes" search primary="Novo cliente" leading="avatar" />
     case 'orders':
       return <ListPageSkeleton title="Vendas" search filter primary="Nova venda" />
     case 'catalog':
