@@ -13,18 +13,15 @@ import { Check, Circle } from 'lucide-react'
 
 export function DerivedNfceFields({
   tax,
-  series,
   cityIbgeCode,
   required,
 }: {
   tax: TaxDefaults
-  series: number
   cityIbgeCode: string
   required: boolean
 }) {
   return (
     <>
-      <input type="hidden" name="series" value={series} />
       <input type="hidden" name="defaultCfop" value={tax.defaultCfop} />
       <input type="hidden" name="defaultCsosn" value={tax.defaultCsosn} />
       <input type="hidden" name="defaultPisCofinsCst" value={tax.defaultPisCofinsCst} />
