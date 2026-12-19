@@ -25,6 +25,7 @@ import { formatBRLFromCents } from '@cbrl/br/money'
 import {
   Badge,
   Button,
+  EmptyState,
   Input,
   Label,
   List,
@@ -294,7 +295,7 @@ export function SubscriptionDetail({
       <section className="space-y-3">
         <h2 className="text-ui font-semibold">Cobranças</h2>
         {charges.length === 0 ? (
-          <p className="text-muted-foreground text-ui">Nenhuma cobrança ainda.</p>
+          <EmptyState icon={<Receipt />} title="Nenhuma cobrança ainda" />
         ) : (
           <List
             items={charges}

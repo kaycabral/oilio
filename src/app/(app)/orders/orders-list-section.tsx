@@ -2,9 +2,8 @@ import { loadStuckNfceOrderIds } from '@/features/fiscal/adapters/load-stuck-nfc
 import { StuckNfceBanner } from '@/features/fiscal/ui/StuckNfceBanner'
 import { loadOrdersPage } from '@/features/orders/adapters/load-orders'
 import { OrdersList } from '@/features/orders/ui/OrdersList'
-import { NewUnitButton } from '@/features/units/ui/NewUnitButton'
-import { EmptyState, Main, PageHeader } from '@cbrl/design'
-import { Store } from 'lucide-react'
+import { NewUnitEmptyState } from '@/features/units/ui/NewUnitEmptyState'
+import { Main, PageHeader } from '@cbrl/design'
 
 export async function OrdersListSection({ params }: { params: { status?: string; q?: string } }) {
   const data = await loadOrdersPage(params)
@@ -13,11 +12,9 @@ export async function OrdersListSection({ params }: { params: { status?: string;
     return (
       <Main width="default">
         <PageHeader title="Vendas" />
-        <EmptyState
-          icon={<Store />}
+        <NewUnitEmptyState
           title="Nenhuma unidade ativa"
           description="Cadastre uma unidade para registrar vendas e atendimentos."
-          actionSlot={<NewUnitButton />}
         />
       </Main>
     )

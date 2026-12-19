@@ -40,7 +40,7 @@ import {
   TabsTrigger,
   ToolbarSearch,
 } from '@cbrl/design'
-import { Handshake, Package, PackageOpen, ScanBarcode } from 'lucide-react'
+import { Handshake, Package, PackageOpen } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -371,20 +371,6 @@ export function CatalogList({
               'Cadastre serviços e produtos em um único lugar. Use o filtro para alternar entre os tipos.',
             ...(createForm
               ? { action: { label: 'Novo item', onClick: newItem ?? openCreateDialog } }
-              : {}),
-            ...(canManage
-              ? {
-                  suggestionsLabel: 'Outras formas de começar',
-                  suggestions: [
-                    {
-                      icon: <ScanBarcode />,
-                      title: 'Escanear produtos',
-                      description:
-                        'Com um leitor de código de barras: cada leitura cadastra o produto e soma ao estoque.',
-                      onSelect: () => router.push(toRoute('/catalog/scan')),
-                    },
-                  ],
-                }
               : {}),
           }}
           filteredEmpty={{

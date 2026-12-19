@@ -17,7 +17,7 @@ import { type AppointmentOrderLink } from '@/features/agenda/core/checkout-state
 import type { CustomerPlanSummary } from '@/features/agenda/core/customer-plan'
 import type { OfflineAgenda } from '@/features/agenda/core/offline-agenda'
 import { settingsUrl } from '@/features/settings/core/settings-sections'
-import { NewUnitButton } from '@/features/units/ui/NewUnitButton'
+import { NewUnitEmptyState } from '@/features/units/ui/NewUnitEmptyState'
 import { toRoute } from '@/shared/routes'
 import {
   AlertDialog,
@@ -325,21 +325,16 @@ export function AgendaView({
               icon={<CalendarDays />}
               title="Seu perfil de agenda ainda não está pronto"
               description="Estamos finalizando a configuração do seu acesso à agenda. Isso costuma levar alguns instantes após o convite ser aceito. Se persistir, fale com a recepção para concluir seu cadastro."
-              actionSlot={
-                <Button variant="outline" size="sm" onClick={() => router.refresh()}>
-                  Atualizar
-                </Button>
-              }
+              action={{ label: 'Atualizar', onClick: () => router.refresh() }}
             />
           )
         }
         if (units.length === 0) {
           return (
-            <EmptyState
+            <NewUnitEmptyState
               icon={<CalendarDays />}
               title="Comece cadastrando uma unidade"
               description="A agenda precisa de uma unidade com horários de funcionamento para exibir os encaixes."
-              actionSlot={<NewUnitButton />}
             />
           )
         }

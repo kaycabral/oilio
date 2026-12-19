@@ -31,7 +31,7 @@ import {
   TableRow,
   Typography,
 } from '@cbrl/design'
-import { HandCoins } from 'lucide-react'
+import { CreditCard, HandCoins, Percent } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useActionState, useId, useTransition } from 'react'
 
@@ -54,10 +54,11 @@ const STATUS_ORDER: LiquidationStatus[] = ['pendente', 'pago']
 const ALL = 'all'
 
 function CommissionsEmpty({ isFiltered, onClear }: { isFiltered: boolean; onClear: () => void }) {
-  if (!isFiltered) return <EmptyState title="Nenhuma comissão no período." />
+  if (!isFiltered) return <EmptyState icon={<Percent />} title="Nenhuma comissão no período" />
   return (
     <EmptyState
-      title="Nenhuma comissão corresponde a esses filtros."
+      icon={<Percent />}
+      title="Nenhuma comissão corresponde a esses filtros"
       action={{ label: 'Limpar filtros', onClick: onClear }}
     />
   )
@@ -254,7 +255,7 @@ export function CommissionReport({
           o rateio do fundo da assinatura.
         </p>
         {coveredByMember.length === 0 ? (
-          <p className="text-muted-foreground text-ui">Nenhum atendimento coberto no período.</p>
+          <EmptyState icon={<CreditCard />} title="Nenhum atendimento coberto no período" />
         ) : (
           <Table>
             <TableHeader>
