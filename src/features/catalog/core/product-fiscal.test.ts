@@ -1,4 +1,6 @@
 import {
+  NCM_REQUIRED_ERROR,
+  ncmRequiredError,
   parseProductFiscalForm,
   parseServiceFiscalForm,
 } from '@/features/catalog/core/product-fiscal'
@@ -117,5 +119,20 @@ describe('parseServiceFiscalForm', () => {
     [{ fiscalClassification: '1' }, 'A classificação tributária tem 6 dígitos'],
   ])('refuses %o', (values, error) => {
     expect(parseServiceFiscalForm(form(values))).toBe(error)
+  })
+})
+
+describe('ncmRequiredError', () => {
+  it('requires the NCM once the company issues goods invoices', () => {
+    expect(ncmRequiredError(null, true, null)).toBe(NCM_REQUIRED_ERROR)
+  })
+
+  it('accepts the NCM the product base knows for the barcode', () => {
+    expect(ncmRequiredError(null, true, '73181500')).toBeNull()
+  })
+
+  it('accepts a typed NCM, and any product while no unit issues invoices', () => {
+    expect(ncmRequiredError('73181500', true, null)).toBeNull()
+    expect(ncmRequiredError(null, false, null)).toBeNull()
   })
 })

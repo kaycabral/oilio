@@ -73,6 +73,7 @@ export function CatalogItemFormFields({
   categories,
   memberOperations,
   refresh,
+  ncmRequired = false,
 }: {
   state: CatalogItemFormState
   item?: CatalogItem
@@ -80,6 +81,7 @@ export function CatalogItemFormFields({
   categories: Category[]
   memberOperations: readonly MemberOperation[]
   refresh: () => void
+  ncmRequired?: boolean
 }) {
   const { autofill, selectedKind } = state
   const { activeUnitId } = useOrg()
@@ -141,6 +143,7 @@ export function CatalogItemFormFields({
         requiredResourcesDefault={serviceItem?.requiredResources.join(', ') ?? ''}
         skuDefault={productItem?.sku ?? ''}
         ncmDefault={productItem?.ncm ?? ''}
+        ncmRequired={ncmRequired}
       />
 
       {isService ? (

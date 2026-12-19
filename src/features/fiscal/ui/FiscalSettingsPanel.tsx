@@ -68,7 +68,9 @@ function UnitFiscal({
   }
   return (
     <>
-      <ReadyChecklist items={nfceChecklist(unit.nfce, new Date(), unit.hints.regime)} />
+      <ReadyChecklist
+        items={nfceChecklist(unit.nfce, new Date(), unit.hints.regime, unit.productsWithoutNcm)}
+      />
       <NfceSettingsSection
         unitId={unit.unit.id}
         settings={unit.nfce}

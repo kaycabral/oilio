@@ -88,6 +88,7 @@ function data(fiscal: UnitFiscal, canManage = true): FiscalSettingsData {
       nfce: null,
       nfe: null,
       nfse: null,
+      productsWithoutNcm: 0,
       hints: HINTS,
     },
     canManage,

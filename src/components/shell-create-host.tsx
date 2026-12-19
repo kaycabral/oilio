@@ -163,6 +163,7 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
           units={itemForm.units}
           categories={itemForm.categories}
           memberOperations={itemForm.memberOperations}
+          ncmRequired={itemForm.invoicesGoods}
         />
       ) : null}
     </ShellCreateContext.Provider>

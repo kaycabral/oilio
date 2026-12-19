@@ -326,6 +326,7 @@ export function CatalogList({
           units={createForm.units}
           categories={createForm.categories}
           memberOperations={createForm.memberOperations}
+          ncmRequired={createForm.invoicesGoods}
         />
       ) : null}
       {canManage ? (
@@ -345,6 +346,7 @@ export function CatalogList({
           units={createForm.units}
           categories={createForm.categories}
           memberOperations={createForm.memberOperations}
+          ncmRequired={createForm.invoicesGoods}
         />
       ) : null}
       {tab === 'categories' ? (

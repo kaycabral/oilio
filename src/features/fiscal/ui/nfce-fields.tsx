@@ -10,6 +10,7 @@ import {
   SettingsItem,
 } from '@cbrl/design'
 import { Check, Circle } from 'lucide-react'
+import Link from 'next/link'
 
 export function DerivedNfceFields({
   tax,
@@ -96,7 +97,18 @@ export function ReadyChecklist({ items }: { items: ChecklistItem[] }) {
           key={item.key}
           leading={<Circle className="text-muted-foreground size-4" aria-label="Falta" />}
           label={item.label}
-          description={item.hint}
+          description={
+            item.href ? (
+              <>
+                {item.hint}{' '}
+                <Link href={item.href} className="underline underline-offset-2">
+                  Ver produtos
+                </Link>
+              </>
+            ) : (
+              item.hint
+            )
+          }
         />
       ))}
       {done.map((item) => (

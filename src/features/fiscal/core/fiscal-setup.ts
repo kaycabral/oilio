@@ -74,7 +74,28 @@ export function ibgeCodeFor(
   return matches.length === 1 ? (matches[0]?.code ?? null) : null
 }
 
-export type ChecklistItem = { key: string; label: string; done: boolean; hint: string }
+export type ChecklistItem = {
+  key: string
+  label: string
+  done: boolean
+  hint: string
+  href?: string
+}
+
+export const PRODUCTS_WITHOUT_NCM_HREF = '/catalog?kind=product&status=no-ncm'
+
+function productsNcmItem(productsWithoutNcm: number): ChecklistItem {
+  return {
+    key: 'productsNcm',
+    label: 'NCM nos produtos',
+    done: productsWithoutNcm === 0,
+    hint:
+      productsWithoutNcm === 1
+        ? '1 produto sem NCM não sai na nota. A contabilidade informa o código.'
+        : `${productsWithoutNcm} produtos sem NCM não saem na nota. A contabilidade informa os códigos.`,
+    href: PRODUCTS_WITHOUT_NCM_HREF,
+  }
+}
 
 const REGISTRY_LABEL = 'Cadastro na SEFAZ'
 
@@ -127,6 +148,7 @@ export function nfceChecklist(
   settings: NfceSettings | null,
   now: Date,
   regime: TaxRegime | null = null,
+  productsWithoutNcm = 0,
 ): ChecklistItem[] {
   const daysLeft = certificateDaysLeft(settings?.certificateNotAfter ?? null, now)
   const registry = registryItem(
@@ -162,6 +184,7 @@ export function nfceChecklist(
       done: Boolean(settings?.cscId),
       hint: 'Gerado no portal da SEFAZ do estado, com o certificado. Copie o ID e o código.',
     },
+    productsNcmItem(productsWithoutNcm),
     {
       key: 'enabled',
       label: 'Emissão ativada',
