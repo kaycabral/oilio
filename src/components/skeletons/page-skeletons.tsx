@@ -1,100 +1,37 @@
 'use client'
 
 import { PosSkeleton } from '@/features/pos/ui/PosSkeleton'
-import {
-  AppBarActions,
-  Card,
-  CardContent,
-  ListSkeleton,
-  Main,
-  PageToolbar,
-  Skeleton,
-  cn,
-} from '@cbrl/design'
+import { Card, CardContent, ListSkeleton, Main, PageToolbar, Skeleton, cn } from '@cbrl/design'
 
 type HeaderShape = {
   title: string
-  search?: boolean
-  filter?: boolean
-  tools?: number
-  primary?: string
   tabs?: readonly string[]
-  appBar?: number
 }
 
 const TITLE_CLASS = 'text-xl font-semibold tracking-tight md:text-2xl'
 
-/** @remarks The phone's create pill (`FloatingAction`): same box and label width, the text kept invisible. */
-export function FabShape({ label }: { label: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="bg-muted fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+1rem)] z-40 inline-flex h-11 animate-pulse items-center gap-2 rounded-full px-4 text-base font-medium md:hidden"
-    >
-      <span className="size-5 shrink-0" />
-      <span className="invisible">{label}</span>
-    </div>
-  )
-}
-
-/** @remarks The round buttons the page puts in the phone app bar (search, filter), in one pill. */
-export function AppBarShape({ count }: { count: number }) {
-  if (count === 0) return null
-  return (
-    <AppBarActions>
-      {Array.from({ length: count }, (_, i) => (
-        <Skeleton key={i} className="size-[2.625rem] rounded-full" />
-      ))}
-    </AppBarActions>
-  )
-}
-
-/** @remarks Mirrors `PageHeader`: the real title, then the toolbar row (tabs, search, filter, tools, create) 16px below, or inline when the page has a lone action; on mobile search and filter move to the app bar and the create action floats. */
-export function PageHeaderShape({
-  title,
-  search = false,
-  filter = false,
-  tools = 0,
-  primary,
-  tabs,
-  appBar,
-}: HeaderShape) {
+/** @remarks Mirrors `PageHeader`: the real title and, when the page has them, the tabs 16px below; the action area (search, filter, create) stays empty until the page loads. */
+export function PageHeaderShape({ title, tabs }: HeaderShape) {
   const hasTabs = tabs !== undefined && tabs.length > 0
-  const hasToolbar = hasTabs || search || filter
-  const desktopTools = Number(search) + Number(filter) + tools
   return (
     <div
       data-slot="page-header-skeleton"
       className="flex flex-wrap items-center justify-between gap-2 max-md:contents"
     >
-      <AppBarShape count={appBar ?? Number(search) + Number(filter)} />
-      {primary ? <FabShape label={primary} /> : null}
       <div className="min-w-0 flex-1 max-md:sr-only">
         <h1 className={TITLE_CLASS}>{title}</h1>
       </div>
-      {hasToolbar || desktopTools > 0 || primary ? (
+      {hasTabs ? (
         <PageToolbar
           start={
-            hasTabs ? (
-              <div className="flex h-9 items-center gap-4">
-                {tabs.map((width) => (
-                  <Skeleton key={width} className={cn('h-4', width)} />
-                ))}
-              </div>
-            ) : undefined
+            <div className="flex h-9 items-center gap-4">
+              {tabs.map((width) => (
+                <Skeleton key={width} className={cn('h-4', width)} />
+              ))}
+            </div>
           }
-          className={cn(
-            hasToolbar ? 'md:mt-4 md:basis-full' : 'shrink-0',
-            !hasTabs && 'max-md:hidden',
-          )}
-        >
-          <div className="flex items-center gap-1 max-md:hidden">
-            {Array.from({ length: desktopTools }, (_, i) => (
-              <Skeleton key={i} className="size-8" />
-            ))}
-            {primary ? <Skeleton className="h-8 w-24" /> : null}
-          </div>
-        </PageToolbar>
+          className="md:mt-4 md:basis-full"
+        />
       ) : null}
     </div>
   )
@@ -164,7 +101,7 @@ export function DashboardSkeleton() {
   return (
     <Main width="default" aria-busy="true">
       <div className="flex flex-col gap-4">
-        <PageHeaderShape title="Painel" tools={1} appBar={1} />
+        <PageHeaderShape title="Painel" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <StatCardSkeleton key={i} withTrend={i >= 3} />
@@ -195,20 +132,9 @@ export function AgendaSkeleton() {
   return (
     <Main width="default" aria-busy="true">
       <div className="flex flex-col gap-4 max-md:flex-1">
-        <FabShape label="Novo agendamento" />
         <div className="flex flex-wrap items-center justify-between gap-2 max-md:contents">
           <div className="min-w-0 flex-1 max-md:sr-only">
             <h1 className={TITLE_CLASS}>Agenda</h1>
-          </div>
-          <div className="flex shrink-0 items-center gap-1 max-md:contents">
-            <div className="flex flex-wrap items-center gap-2">
-              <Skeleton className="h-8 w-37.5" />
-              <Skeleton className="h-8 w-9" />
-              <Skeleton className="h-8 w-13" />
-              <Skeleton className="h-8 w-9" />
-              <Skeleton className="size-8" />
-            </div>
-            <Skeleton className="h-8 w-38 max-md:hidden" />
           </div>
         </div>
         <div className="flex h-7 items-center">
@@ -314,20 +240,20 @@ export function RouteSkeleton({ pathname }: { pathname: string }) {
     case 'agenda':
       return <AgendaSkeleton />
     case 'customers':
-      return <ListPageSkeleton title="Clientes" search primary="Novo cliente" leading="avatar" />
+      return <ListPageSkeleton title="Clientes" leading="avatar" />
     case 'orders':
-      return <ListPageSkeleton title="Vendas" search filter primary="Nova venda" />
+      return <ListPageSkeleton title="Vendas" />
     case 'catalog':
       return child === 'scan' ? (
         <CatalogScanSkeleton />
       ) : (
-        <ListPageSkeleton title="Catálogo" tabs={CATALOG_TABS} search filter tools={1} appBar={3} />
+        <ListPageSkeleton title="Catálogo" tabs={CATALOG_TABS} />
       )
     case 'subscriptions':
       if (child) return <DetailPageSkeleton />
-      return <ListPageSkeleton title="Assinaturas" search filter primary="Nova assinatura" />
+      return <ListPageSkeleton title="Assinaturas" />
     case 'plans':
-      return <ListPageSkeleton title="Planos de assinatura" search filter primary="Novo plano" />
+      return <ListPageSkeleton title="Planos de assinatura" />
     case 'pos':
       return <PosSkeleton />
     case 'reports':

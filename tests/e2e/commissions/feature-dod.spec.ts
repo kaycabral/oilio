@@ -120,6 +120,6 @@ test.describe('Comissão 0022 — Definition of Done', () => {
     await expect(row.getByText('Pendente')).toBeVisible()
 
     await authedPage.goto('/reports?period=custom&from=2020-01-01&to=2020-01-31')
-    await expect(authedPage.getByText('Nenhuma comissão no período.')).toBeVisible()
+    await expect(authedPage.getByText('Nenhuma comissão no período')).toBeVisible()
   })
 })

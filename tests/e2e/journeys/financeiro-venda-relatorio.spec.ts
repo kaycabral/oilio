@@ -205,8 +205,8 @@ test.describe('Financeiro venda + relatório — DoD (#1059 · 0031)', { tag: '@
     }) => {
       await authedPage.goto('/reports')
       await expect(authedPage.getByRole('heading', { name: 'Relatórios' })).toBeVisible()
-      await expect(authedPage.getByText('Nenhuma venda no período.').first()).toBeVisible()
-      await expect(authedPage.getByText('Nenhuma comissão no período.')).toBeVisible()
+      await expect(authedPage.getByText('Nenhuma venda no período').first()).toBeVisible()
+      await expect(authedPage.getByText('Nenhuma comissão no período')).toBeVisible()
       await expect(authedPage.getByRole('button', { name: 'Registrar movimento' })).toHaveCount(0)
 
       await seedSubscriptionCoveredOrder(org)
@@ -220,7 +220,7 @@ test.describe('Financeiro venda + relatório — DoD (#1059 · 0031)', { tag: '@
         .filter({ hasText: /^Total de vendas/ })
         .last()
       await expect(totalRow.getByText('R$ 0,00')).toBeVisible()
-      await expect(authedPage.getByText('Nenhuma venda no período.').first()).toBeVisible()
+      await expect(authedPage.getByText('Nenhuma venda no período').first()).toBeVisible()
     })
   })
 })

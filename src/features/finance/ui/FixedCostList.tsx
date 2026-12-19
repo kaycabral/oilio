@@ -20,6 +20,7 @@ export function FixedCostList({ fixedCosts }: { fixedCosts: readonly FixedCost[]
           items={fixedCosts}
           getKey={(cost) => cost.id}
           empty={{
+            icon: <Receipt />,
             title: 'Nenhum custo fixo',
             description: 'Adicione o primeiro custo fixo para ver o ponto de equilíbrio.',
           }}
