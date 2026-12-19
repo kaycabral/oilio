@@ -29,6 +29,7 @@ const FILTER_COLUMN: {
   import_links: 'external_id',
   data_imports: 'id',
   company_registry_cache: 'cnpj',
+  nfse_iss_rate_cache: 'city_ibge_code',
   registry_lookup_requests: 'org_id',
   fiscal_documents: 'id',
   fiscal_recipients: 'id',

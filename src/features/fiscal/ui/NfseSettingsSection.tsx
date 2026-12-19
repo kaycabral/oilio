@@ -1,13 +1,16 @@
 'use client'
 
 import type { NfseSettings } from '@/domain'
+import { lookupIssRate } from '@/features/fiscal/adapters/iss-rate-lookup'
 import { type NfseActionResult, saveNfseSettings } from '@/features/fiscal/adapters/nfse.actions'
+import { canLookUpIss, type IssSuggestion, issSuggestion } from '@/features/fiscal/core/nfse-iss'
 import { EmissionFields, TechnicalBlock } from '@/features/fiscal/ui/disclosure'
 import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
 import {
   Badge,
   Button,
   Field as DsField,
+  FieldDescription,
   FieldError,
   FieldLabel,
   Input,
@@ -37,13 +40,17 @@ const SPECIAL_REGIMES: { value: string; label: string }[] = [
 const IDLE: NfseActionResult = { ok: true }
 
 export function NfseSettingsSection({
+  orgId,
   unitId,
   settings,
+  hasCertificate,
   suggestedCityIbgeCode,
   canManage,
 }: {
+  orgId: string
   unitId: string
   settings: NfseSettings | null
+  hasCertificate: boolean
   suggestedCityIbgeCode: string | null
   canManage: boolean
 }) {
@@ -57,6 +64,19 @@ export function NfseSettingsSection({
   useNotifyOnSuccess(state)
   const [enabled, setEnabled] = useState(settings?.enabled ?? false)
   const cityIbgeCode = settings?.cityIbgeCode ?? suggestedCityIbgeCode ?? ''
+  const [nationalCode, setNationalCode] = useState(settings?.defaultNationalCode ?? '')
+  const iss = useIssSuggestion({
+    orgId,
+    unitId,
+    cityIbgeCode,
+    nationalCode,
+    enabled: canManage && hasCertificate,
+  })
+  const savedIssRate = settings?.issRate ?? 0
+  const [issRate, setIssRate] = useState(String(savedIssRate))
+  const [issEdited, setIssEdited] = useState(savedIssRate > 0)
+  const suggestedRate = iss?.rate ?? null
+  const issValue = !issEdited && suggestedRate !== null ? String(suggestedRate) : issRate
 
   return (
     <SettingsGroup
@@ -151,7 +171,8 @@ export function NfseSettingsSection({
                       name="defaultNationalCode"
                       inputMode="numeric"
                       maxLength={8}
-                      defaultValue={settings?.defaultNationalCode ?? ''}
+                      value={nationalCode}
+                      onChange={(event) => setNationalCode(event.target.value)}
                     />
                   </Field>
                   <Field label="Código NBS padrão" htmlFor="nfse-nbs" hint="9 dígitos, opcional">
@@ -170,7 +191,19 @@ export function NfseSettingsSection({
                       id="nfse-iss"
                       name="issRate"
                       inputMode="decimal"
-                      defaultValue={settings?.issRate ?? 0}
+                      value={issValue}
+                      onChange={(event) => {
+                        setIssEdited(true)
+                        setIssRate(event.target.value)
+                      }}
+                    />
+                    <IssHint
+                      suggestion={iss}
+                      current={issValue}
+                      onUse={(rate) => {
+                        setIssEdited(true)
+                        setIssRate(String(rate))
+                      }}
                     />
                   </Field>
                   <Field
@@ -232,6 +265,65 @@ export function NfseSettingsSection({
         </form>
       </SettingsBlock>
     </SettingsGroup>
+  )
+}
+
+function useIssSuggestion(input: {
+  orgId: string
+  unitId: string
+  cityIbgeCode: string
+  nationalCode: string
+  enabled: boolean
+}): IssSuggestion | null {
+  const { orgId, unitId, cityIbgeCode, nationalCode, enabled } = input
+  const [result, setResult] = useState<{ key: string; suggestion: IssSuggestion | null } | null>(
+    null,
+  )
+  const ready = enabled && canLookUpIss({ cityIbgeCode, nationalCode, hasCertificate: true })
+  const key = `${cityIbgeCode}:${nationalCode.replace(/\D/g, '')}`
+  useEffect(() => {
+    if (!ready) return
+    let cancelled = false
+    const timer = setTimeout(() => {
+      void lookupIssRate({ orgId, unitId, cityIbgeCode, nationalCode }).then((lookup) => {
+        if (!cancelled) setResult({ key, suggestion: issSuggestion(lookup) })
+      })
+    }, 400)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [ready, key, orgId, unitId, cityIbgeCode, nationalCode])
+  return ready && result?.key === key ? result.suggestion : null
+}
+
+function IssHint({
+  suggestion,
+  current,
+  onUse,
+}: {
+  suggestion: IssSuggestion | null
+  current: string
+  onUse: (rate: number) => void
+}) {
+  if (!suggestion) return null
+  const rate = suggestion.rate
+  const differs = rate !== null && Number(current.replace(',', '.')) !== rate
+  return (
+    <FieldDescription>
+      {suggestion.text}{' '}
+      {differs ? (
+        <Button
+          type="button"
+          variant="link"
+          size="xs"
+          className="h-auto p-0"
+          onClick={() => onUse(rate)}
+        >
+          Usar {rate.toLocaleString('pt-BR')}%
+        </Button>
+      ) : null}
+    </FieldDescription>
   )
 }
 
