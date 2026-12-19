@@ -253,7 +253,13 @@ export function SettingsModal() {
     return () => clearTimeout(timer)
   }, [pathname, close, open, visibleKeys])
 
-  const [loaded, setLoaded] = useState<LoadedSection | null>(null)
+  const scope = `${membership.orgId}:${orgContext.activeUnitId ?? ''}`
+  const [cache, setCache] = useState<{
+    scope: string
+    sections: Partial<Record<SettingsSectionKey, LoadedSection>>
+  }>({ scope, sections: {} })
+  const sectionCache = cache.scope === scope ? cache.sections : {}
+  const loaded = section && isLoadedSection(section) ? (sectionCache[section] ?? null) : null
   const requestId = useRef(0)
 
   const load = useCallback(
@@ -266,19 +272,26 @@ export function SettingsModal() {
         router.push(toRoute(result.redirectTo))
         return
       }
-      setLoaded(result.loaded)
+      setCache((prev) => ({
+        scope,
+        sections: { ...(prev.scope === scope ? prev.sections : {}), [target]: result.loaded },
+      }))
     },
-    [router, close],
+    [router, close, scope],
   )
 
   useEffect(() => {
-    if (!section || !isLoadedSection(section)) {
-      setLoaded(null)
+    if (!section) {
+      requestId.current++
+      setCache((prev) => (Object.keys(prev.sections).length === 0 ? prev : { scope, sections: {} }))
+      return
+    }
+    if (!isLoadedSection(section)) {
       requestId.current++
       return
     }
     void load(section)
-  }, [section, load, orgContext])
+  }, [section, load, orgContext, scope])
 
   const reload = useCallback(async () => {
     if (section && isLoadedSection(section)) await load(section)
