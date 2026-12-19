@@ -13,6 +13,10 @@ const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
   : 'https://*.supabase.co'
 
+const leadQrDestination = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? `${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin}/functions/v1/lead-qr?store=:store`
+  : '/?utm_source=nfce&utm_medium=qr&utm_campaign=danfe&utm_content=:store'
+
 const buildSha = [process.env.VERCEL_GIT_COMMIT_SHA, process.env.GITHUB_SHA].find(Boolean)
 const appVersion = buildSha
   ? createHash('sha256').update(`oilio:${buildSha}`).digest('hex').slice(0, 16)
@@ -38,7 +42,7 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     {
       source: '/n/:store([a-z0-9-]{1,64})',
-      destination: '/?utm_source=nfce&utm_medium=qr&utm_campaign=danfe&utm_content=:store',
+      destination: leadQrDestination,
       permanent: false,
     },
   ],

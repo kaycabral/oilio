@@ -577,6 +577,20 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"lead_qr_scans": {
+                  Row: {
+                    "device": string,"id": number,"scanned_at": string,"store": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "device": string,"id"?: never,"scanned_at"?: string,"store": string
+                  }
+                  Update: {
+                    "device"?: string,"id"?: never,"scanned_at"?: string,"store"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"member_funnel_events": {
                   Row: {
                     "actor_id": string | null,"event": string,"id": number,"member_uid": string | null,"org_id": string,"role": string | null,"ts": string
