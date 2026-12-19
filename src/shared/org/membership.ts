@@ -222,6 +222,22 @@ export async function requireCan(capability: MembershipCapability): Promise<Requ
   return guardCapability(capability)
 }
 
+export function canVoidSales(membership: Membership): boolean {
+  return (
+    hasMembershipCapability(membership, 'canVoidSales') ||
+    hasMembershipCapability(membership, 'canViewFinancials')
+  )
+}
+
+export async function requireCanVoidSales(): Promise<RequireCtxResult> {
+  const base = await requireOrgCtx()
+  if (!base.ok) return base
+  if (!canVoidSales(base.ctx.membership)) {
+    return { ok: false, error: 'Permission denied (canVoidSales required)' }
+  }
+  return base
+}
+
 export async function requireRecurringCan(
   capability: MembershipCapability,
 ): Promise<RequireCtxResult> {

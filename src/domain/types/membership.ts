@@ -17,6 +17,7 @@ export const MembershipPermissions = z.object({
   canBeBooked: z.boolean(),
   canEarnCommission: z.boolean(),
   canCharge: z.boolean().default(false),
+  canVoidSales: z.boolean().default(false),
 })
 export type MembershipPermissions = z.infer<typeof MembershipPermissions>
 
@@ -93,6 +94,7 @@ export function defaultPermissionsForRole(role: Role): MembershipPermissions {
         canBeBooked: false,
         canEarnCommission: false,
         canCharge: true,
+        canVoidSales: true,
       }
     case 'manager':
       return {
@@ -110,6 +112,7 @@ export function defaultPermissionsForRole(role: Role): MembershipPermissions {
         canBeBooked: false,
         canEarnCommission: false,
         canCharge: true,
+        canVoidSales: true,
       }
     case 'member_operator':
       return {
@@ -127,6 +130,7 @@ export function defaultPermissionsForRole(role: Role): MembershipPermissions {
         canBeBooked: true,
         canEarnCommission: true,
         canCharge: false,
+        canVoidSales: false,
       }
     case 'receptionist':
       return {
@@ -144,6 +148,7 @@ export function defaultPermissionsForRole(role: Role): MembershipPermissions {
         canBeBooked: false,
         canEarnCommission: false,
         canCharge: false,
+        canVoidSales: false,
       }
   }
 }

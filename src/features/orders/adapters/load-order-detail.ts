@@ -18,6 +18,7 @@ import {
   listMemberServiceCommissions,
 } from '@/shared/org/member-operation-read'
 import {
+  canVoidSales,
   getActiveOrgContext,
   hasMembershipCapability,
   listOrgMembers,
@@ -118,7 +119,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     commissions,
     memberCommissions,
     subscriptionCoverage,
-    canCancel: ctx.membership.permissions.canViewFinancials,
+    canCancel: canVoidSales(ctx.membership),
     canCharge: hasMembershipCapability(ctx.membership, 'canCharge'),
     customers,
     canRegisterCustomer: hasMembershipCapability(ctx.membership, 'canManageCustomers'),

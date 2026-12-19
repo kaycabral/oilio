@@ -29,10 +29,18 @@ function form(entries: [string, string][]): FormData {
 }
 
 describe('permission groups', () => {
-  it('cover each of the 14 flags exactly once', () => {
+  it('cover each of the 15 flags exactly once', () => {
     const keys = PERMISSION_GROUPS.flatMap((g) => g.toggles.flatMap((t) => t.keys))
-    expect(PERMISSION_KEYS).toHaveLength(14)
+    expect(PERMISSION_KEYS).toHaveLength(15)
     expect([...keys].sort()).toEqual([...PERMISSION_KEYS].sort())
+  })
+
+  it('turns "Cancelar e desfazer vendas" on alone, without the finances', () => {
+    const on = applyToggle(defaultPermissionsForRole('receptionist'), toggle('voidSales'), true)
+
+    expect(on.canVoidSales).toBe(true)
+    expect(on.canViewFinancials).toBe(false)
+    expect(toggle('voidSales').label).toBe('Cancelar e desfazer vendas')
   })
 
   it('turns "Ter agenda própria" into agenda and bookable together', () => {
@@ -66,8 +74,8 @@ describe('labels', () => {
   it('summarizes members and granted flags', () => {
     expect(memberCountLabel(0)).toBe('Nenhum membro')
     expect(memberCountLabel(1)).toBe('1 membro')
-    expect(grantedCount(defaultPermissionsForRole('owner'))).toBe(10)
-    expect(roleSummary(defaultPermissionsForRole('receptionist'), 2)).toBe('2 membros · 3 de 14')
+    expect(grantedCount(defaultPermissionsForRole('owner'))).toBe(11)
+    expect(roleSummary(defaultPermissionsForRole('receptionist'), 2)).toBe('2 membros · 3 de 15')
   })
 
   it('warns who a change reaches', () => {

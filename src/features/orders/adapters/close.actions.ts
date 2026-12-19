@@ -11,7 +11,7 @@ import { messageForCategory } from '@/shared/errors/messages'
 import { validateClosableItems } from '@/features/orders/core/order-helpers'
 import { MAX_INVOICE_NOTE, parseClosePaymentFields } from '@/features/orders/core/sale-payment'
 
-import { requireCan } from '@/shared/org/membership'
+import { requireCan, requireCanVoidSales } from '@/shared/org/membership'
 
 import type { CloseOrderResult, OrderMutationResult } from '@/features/orders/core/order-results'
 import {
@@ -106,7 +106,7 @@ export async function closeOrder(orderId: string, formData: FormData): Promise<C
 }
 
 export async function undoCloseOrder(orderId: string): Promise<OrderMutationResult> {
-  const r = await requireCan('canViewFinancials')
+  const r = await requireCanVoidSales()
   if (!r.ok) return { ok: false, error: r.error }
 
   const db = await sessionDb()
