@@ -20,9 +20,11 @@ vi.mock('@/shared/org/billing-read', () => ({ getCurrentTier: vi.fn() }))
 
 import {
   canActOnOwnedResource,
+  canVoidSales,
   guardCapability,
   hasMembershipCapability,
   operatesFrontDesk,
+  requireCanVoidSales,
 } from './membership'
 
 const ORG = 'org-1'
@@ -150,5 +152,55 @@ describe('guardCapability', () => {
       expect(res.ok).toBe(false)
       if (!res.ok) expect(res.error).toContain('canManageBilling')
     }
+  })
+})
+
+describe('canVoidSales', () => {
+  it('grants voiding through canVoidSales alone, without finances', () => {
+    const desk = membership('receptionist')
+    desk.permissions = { ...desk.permissions, canVoidSales: true }
+
+    expect(canVoidSales(desk)).toBe(true)
+    expect(hasMembershipCapability(desk, 'canViewFinancials')).toBe(false)
+  })
+
+  it('keeps granting voiding to whoever sees the finances', () => {
+    const finance = membership('receptionist')
+    finance.permissions = { ...finance.permissions, canViewFinancials: true }
+
+    expect(canVoidSales(finance)).toBe(true)
+  })
+
+  it('denies voiding without either permission', () => {
+    expect(canVoidSales(membership('receptionist'))).toBe(false)
+    expect(canVoidSales(membership('member_operator'))).toBe(false)
+  })
+})
+
+describe('requireCanVoidSales', () => {
+  it('allows the manager and refuses the reception preset', async () => {
+    signedInAs('manager')
+    expect((await requireCanVoidSales()).ok).toBe(true)
+
+    signedInAs('receptionist')
+    const res = await requireCanVoidSales()
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error).toContain('canVoidSales')
+  })
+
+  it('allows a role granted only canVoidSales', async () => {
+    mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
+    mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
+    const row = membershipRow('receptionist')
+    row.permissions = { ...defaultPermissionsForRole('receptionist'), canVoidSales: true }
+    mocks.readRows.mockResolvedValue([row])
+
+    expect((await requireCanVoidSales()).ok).toBe(true)
+  })
+
+  it('propagates the auth-context error when not signed in', async () => {
+    mocks.getSessionUser.mockResolvedValue(null)
+
+    expect((await requireCanVoidSales()).ok).toBe(false)
   })
 })

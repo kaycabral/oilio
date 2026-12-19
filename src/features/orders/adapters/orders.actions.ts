@@ -10,7 +10,7 @@ import { redirect } from 'next/navigation'
 import { hasClosedOrderForAppointment } from '@/shared/org/appointment-order-read'
 import { getAppointmentById } from '@/shared/org/appointment-read'
 import { getMemberOperationById } from '@/shared/org/member-operation-read'
-import { canActOnOwnedResource, requireCan, requireOrgCtx } from '@/shared/org/membership'
+import { canActOnOwnedResource, requireCanVoidSales, requireOrgCtx } from '@/shared/org/membership'
 
 import { openStartingPrice } from '@/features/orders/core/order-helpers'
 import type { OrderMutationResult } from '@/features/orders/core/order-results'
@@ -131,7 +131,7 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
 }
 
 export async function cancelOrder(orderId: string): Promise<OrderMutationResult> {
-  const r = await requireCan('canViewFinancials')
+  const r = await requireCanVoidSales()
   if (!r.ok) return { ok: false, error: r.error }
 
   const orgId = r.ctx.membership.orgId

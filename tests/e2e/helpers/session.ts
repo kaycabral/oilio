@@ -436,6 +436,7 @@ export async function seedMember(
     canBeBooked: false,
     canEarnCommission: false,
     canCharge: true,
+    canVoidSales: false,
   }
   const membership: Membership = {
     id: membershipId,
