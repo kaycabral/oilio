@@ -6,7 +6,7 @@ export function PosSkeleton() {
     <div
       aria-busy="true"
       aria-label="Carregando o caixa"
-      className="grid h-dvh grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1"
+      className="grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1"
     >
       <div className="flex min-h-0 flex-col">
         <div className="border-border-subtle flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 sm:px-6">
