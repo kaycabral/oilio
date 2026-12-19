@@ -16,6 +16,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SettingsBlock,
   SettingsGroup,
   Switch,
 } from '@cbrl/design'
@@ -51,7 +52,7 @@ export function NfceRetailSection({
 
   return (
     <SettingsGroup title="NFC-e no varejo">
-      <div className="p-4">
+      <SettingsBlock>
         <form action={action} className="flex flex-col gap-3">
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || pending} className="contents">
@@ -120,7 +121,7 @@ export function NfceRetailSection({
             </div>
           </fieldset>
         </form>
-      </div>
+      </SettingsBlock>
     </SettingsGroup>
   )
 }

@@ -11,7 +11,14 @@ import {
   type RoleTag,
 } from '@/features/roles/core/org-role'
 import { RoleEditorDialog } from '@/features/roles/ui/RoleEditorDialog'
-import { Badge, Button, SettingsGroup, SettingsItem } from '@cbrl/design'
+import {
+  AppBarActions,
+  AppBarButton,
+  Badge,
+  Button,
+  SettingsGroup,
+  SettingsItem,
+} from '@cbrl/design'
 import { Copy, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition, type ComponentProps } from 'react'
@@ -97,10 +104,22 @@ export function RolesSettings({
         title="Cargos"
         listLabel="Cargos"
         action={
-          <Button variant="default" size="sm" onClick={() => setEditing({ role: null })}>
-            <Plus aria-hidden="true" />
-            Novo cargo
-          </Button>
+          <>
+            <Button
+              variant="default"
+              size="sm"
+              className="max-md:hidden"
+              onClick={() => setEditing({ role: null })}
+            >
+              <Plus aria-hidden="true" />
+              Novo cargo
+            </Button>
+            <AppBarActions>
+              <AppBarButton aria-label="Novo cargo" onClick={() => setEditing({ role: null })}>
+                <Plus aria-hidden="true" />
+              </AppBarButton>
+            </AppBarActions>
+          </>
         }
       >
         <SettingsItem

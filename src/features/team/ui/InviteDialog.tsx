@@ -15,7 +15,7 @@ import {
   FieldLabel,
   Input,
 } from '@cbrl/design'
-import { Link2, UserPlus } from 'lucide-react'
+import { Link2, Plus, UserPlus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -111,7 +111,7 @@ export function InviteDialog({ roles }: { roles: OrgRole[] }) {
       </Button>
       <AppBarActions>
         <AppBarButton aria-label="Convidar membro" onClick={() => setOpen(true)}>
-          <UserPlus aria-hidden="true" />
+          <Plus aria-hidden="true" />
         </AppBarButton>
       </AppBarActions>
       <CreateDialog

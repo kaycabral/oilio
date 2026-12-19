@@ -32,6 +32,7 @@ import {
   FieldLabel,
   Input,
   PasswordInput,
+  SettingsBlock,
   SettingsGroup,
   Switch,
 } from '@cbrl/design'
@@ -104,7 +105,7 @@ export function NfceSettingsSection({
   return (
     <>
       <SettingsGroup title="Certificado digital A1">
-        <div className="flex flex-col gap-4 p-4">
+        <SettingsBlock>
           <form action={certificateAction} className="flex flex-col gap-3">
             <input type="hidden" name="unitId" value={unitId} />
             <fieldset disabled={!canManage || certificatePending} className="contents">
@@ -161,171 +162,175 @@ export function NfceSettingsSection({
             check={settings?.registryCheck ?? null}
             canManage={canManage}
           />
-        </div>
+        </SettingsBlock>
       </SettingsGroup>
 
       <SettingsGroup title="NFC-e (cupom fiscal)" action={<NfceStatusBadge settings={settings} />}>
-        <form action={settingsAction} className="flex flex-col gap-4 p-4">
-          <input type="hidden" name="unitId" value={unitId} />
-          <fieldset disabled={!canManage || settingsPending} className="contents">
-            <div className="flex items-center justify-between gap-3">
-              <FieldLabel
-                htmlFor="nfce-enabled"
-                info="Você só informa o que é da empresa: CSC e, se vier de outro sistema, o próximo número. A Inscrição Estadual vem da SEFAZ e a tributação, do regime da empresa."
-              >
-                Emitir NFC-e nesta unidade
-              </FieldLabel>
-              <Switch
-                id="nfce-enabled"
-                name="enabled"
-                key={`${settingsSubmission.count}-${String(switches.enabled)}`}
-                defaultChecked={switches.enabled}
-                onCheckedChange={(checked) =>
-                  setEnabledView({ count: settingsSubmission.count, enabled: checked })
-                }
-              />
-            </div>
-            <EmissionFields
-              enabled={enabled}
-              summary="Desligada. Ligue para emitir cupom fiscal nas vendas desta unidade."
-            >
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field
-                  label="Inscrição Estadual"
-                  htmlFor="nfce-ie"
-                  hint="Está no cadastro da empresa na SEFAZ; a contabilidade sabe o número."
+        <SettingsBlock asChild>
+          <form action={settingsAction}>
+            <input type="hidden" name="unitId" value={unitId} />
+            <fieldset disabled={!canManage || settingsPending} className="contents">
+              <div className="flex items-center justify-between gap-3">
+                <FieldLabel
+                  htmlFor="nfce-enabled"
+                  info="Você só informa o que é da empresa: CSC e, se vier de outro sistema, o próximo número. A Inscrição Estadual vem da SEFAZ e a tributação, do regime da empresa."
                 >
-                  <Input
-                    autoComplete="off"
-                    id="nfce-ie"
-                    name="stateRegistration"
-                    inputMode="numeric"
-                    key={settings?.stateRegistration ?? ''}
-                    defaultValue={settings?.stateRegistration ?? ''}
-                    required={enabled}
-                  />
-                </Field>
-                <Field
-                  label="Próximo número"
-                  htmlFor="nfce-number"
-                  hint="Nunca emitiu NFC-e? Deixe 1. Vindo de outro sistema, continue de onde ele parou."
-                >
-                  <Input
-                    autoComplete="off"
-                    id="nfce-number"
-                    name="nextNumber"
-                    type="number"
-                    min={1}
-                    defaultValue={settings?.nextNumber ?? 1}
-                    required
-                  />
-                </Field>
-                <Field
-                  label="ID do CSC (token)"
-                  htmlFor="nfce-csc-id"
-                  hint={<CscHint state={state} />}
-                >
-                  <Input
-                    autoComplete="off"
-                    id="nfce-csc-id"
-                    name="cscId"
-                    defaultValue={settings?.cscId ?? ''}
-                  />
-                </Field>
-                <Field
-                  label="CSC"
-                  htmlFor="nfce-csc"
-                  note={settings?.cscId ? 'Deixe em branco para manter o atual.' : undefined}
-                >
-                  <PasswordInput
-                    id="nfce-csc"
-                    name="cscSecret"
-                    autoComplete="off"
-                    showLabel="Mostrar CSC"
-                    hideLabel="Ocultar CSC"
-                  />
-                </Field>
+                  Emitir NFC-e nesta unidade
+                </FieldLabel>
+                <Switch
+                  id="nfce-enabled"
+                  name="enabled"
+                  key={`${settingsSubmission.count}-${String(switches.enabled)}`}
+                  defaultChecked={switches.enabled}
+                  onCheckedChange={(checked) =>
+                    setEnabledView({ count: settingsSubmission.count, enabled: checked })
+                  }
+                />
               </div>
-              <DerivedNfceFields
-                tax={tax}
-                series={settings?.series ?? 1}
-                cityIbgeCode={settings?.cityIbgeCode ?? hints.cityIbgeCode ?? ''}
-                required={enabled}
-              />
-            </EmissionFields>
-            {!settingsState.ok ? <FieldError>{settingsState.error}</FieldError> : null}
-            <div>
-              <Button type="submit" pending={settingsPending}>
-                Salvar
-              </Button>
-            </div>
-          </fieldset>
-        </form>
+              <EmissionFields
+                enabled={enabled}
+                summary="Desligada. Ligue para emitir cupom fiscal nas vendas desta unidade."
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label="Inscrição Estadual"
+                    htmlFor="nfce-ie"
+                    hint="Está no cadastro da empresa na SEFAZ; a contabilidade sabe o número."
+                  >
+                    <Input
+                      autoComplete="off"
+                      id="nfce-ie"
+                      name="stateRegistration"
+                      inputMode="numeric"
+                      key={settings?.stateRegistration ?? ''}
+                      defaultValue={settings?.stateRegistration ?? ''}
+                      required={enabled}
+                    />
+                  </Field>
+                  <Field
+                    label="Próximo número"
+                    htmlFor="nfce-number"
+                    hint="Nunca emitiu NFC-e? Deixe 1. Vindo de outro sistema, continue de onde ele parou."
+                  >
+                    <Input
+                      autoComplete="off"
+                      id="nfce-number"
+                      name="nextNumber"
+                      type="number"
+                      min={1}
+                      defaultValue={settings?.nextNumber ?? 1}
+                      required
+                    />
+                  </Field>
+                  <Field
+                    label="ID do CSC (token)"
+                    htmlFor="nfce-csc-id"
+                    hint={<CscHint state={state} />}
+                  >
+                    <Input
+                      autoComplete="off"
+                      id="nfce-csc-id"
+                      name="cscId"
+                      defaultValue={settings?.cscId ?? ''}
+                    />
+                  </Field>
+                  <Field
+                    label="CSC"
+                    htmlFor="nfce-csc"
+                    note={settings?.cscId ? 'Deixe em branco para manter o atual.' : undefined}
+                  >
+                    <PasswordInput
+                      id="nfce-csc"
+                      name="cscSecret"
+                      autoComplete="off"
+                      showLabel="Mostrar CSC"
+                      hideLabel="Ocultar CSC"
+                    />
+                  </Field>
+                </div>
+                <DerivedNfceFields
+                  tax={tax}
+                  series={settings?.series ?? 1}
+                  cityIbgeCode={settings?.cityIbgeCode ?? hints.cityIbgeCode ?? ''}
+                  required={enabled}
+                />
+              </EmissionFields>
+              {!settingsState.ok ? <FieldError>{settingsState.error}</FieldError> : null}
+              <div>
+                <Button type="submit" pending={settingsPending}>
+                  Salvar
+                </Button>
+              </div>
+            </fieldset>
+          </form>
+        </SettingsBlock>
       </SettingsGroup>
 
       {hasCertificate ? (
         <SettingsGroup title="Inutilizar numeração da NFC-e">
-          <form action={voidAction} className="flex flex-col gap-3 p-4">
-            <input type="hidden" name="unitId" value={unitId} />
-            <fieldset disabled={!canManage || voidPending} className="contents">
-              <p className="text-ui text-muted-foreground">
-                Números pulados sem nota emitida precisam ser inutilizados na SEFAZ até o dia 10 do
-                mês seguinte.
-              </p>
-              <TechnicalBlock title="Inutilizar números pulados">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <Field label="Série" htmlFor="nfce-void-series">
+          <SettingsBlock asChild>
+            <form action={voidAction}>
+              <input type="hidden" name="unitId" value={unitId} />
+              <fieldset disabled={!canManage || voidPending} className="contents">
+                <p className="text-ui text-muted-foreground">
+                  Números pulados sem nota emitida precisam ser inutilizados na SEFAZ até o dia 10
+                  do mês seguinte.
+                </p>
+                <TechnicalBlock title="Inutilizar números pulados">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Field label="Série" htmlFor="nfce-void-series">
+                      <Input
+                        autoComplete="off"
+                        id="nfce-void-series"
+                        name="series"
+                        type="number"
+                        min={0}
+                        max={999}
+                        defaultValue={settings?.series ?? 1}
+                        required
+                      />
+                    </Field>
+                    <Field label="Do número" htmlFor="nfce-void-first">
+                      <Input
+                        autoComplete="off"
+                        id="nfce-void-first"
+                        name="firstNumber"
+                        type="number"
+                        min={1}
+                        required
+                      />
+                    </Field>
+                    <Field label="Até o número" htmlFor="nfce-void-last">
+                      <Input
+                        autoComplete="off"
+                        id="nfce-void-last"
+                        name="lastNumber"
+                        type="number"
+                        min={1}
+                        required
+                      />
+                    </Field>
+                  </div>
+                  <Field label="Motivo" htmlFor="nfce-void-reason">
                     <Input
                       autoComplete="off"
-                      id="nfce-void-series"
-                      name="series"
-                      type="number"
-                      min={0}
-                      max={999}
-                      defaultValue={settings?.series ?? 1}
+                      id="nfce-void-reason"
+                      name="reason"
+                      minLength={VOID_REASON_MIN}
+                      maxLength={VOID_REASON_MAX}
                       required
                     />
                   </Field>
-                  <Field label="Do número" htmlFor="nfce-void-first">
-                    <Input
-                      autoComplete="off"
-                      id="nfce-void-first"
-                      name="firstNumber"
-                      type="number"
-                      min={1}
-                      required
-                    />
-                  </Field>
-                  <Field label="Até o número" htmlFor="nfce-void-last">
-                    <Input
-                      autoComplete="off"
-                      id="nfce-void-last"
-                      name="lastNumber"
-                      type="number"
-                      min={1}
-                      required
-                    />
-                  </Field>
-                </div>
-                <Field label="Motivo" htmlFor="nfce-void-reason">
-                  <Input
-                    autoComplete="off"
-                    id="nfce-void-reason"
-                    name="reason"
-                    minLength={VOID_REASON_MIN}
-                    maxLength={VOID_REASON_MAX}
-                    required
-                  />
-                </Field>
-                {!voidState.ok ? <FieldError>{voidState.error}</FieldError> : null}
-                <div>
-                  <Button type="submit" variant="outline" pending={voidPending}>
-                    Inutilizar
-                  </Button>
-                </div>
-              </TechnicalBlock>
-            </fieldset>
-          </form>
+                  {!voidState.ok ? <FieldError>{voidState.error}</FieldError> : null}
+                  <div>
+                    <Button type="submit" variant="outline" pending={voidPending}>
+                      Inutilizar
+                    </Button>
+                  </div>
+                </TechnicalBlock>
+              </fieldset>
+            </form>
+          </SettingsBlock>
         </SettingsGroup>
       ) : null}
     </>

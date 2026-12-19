@@ -7,7 +7,14 @@ import {
 } from '@/features/units/adapters/unit-booking.actions'
 import { UNIT_REQUIREMENTS } from '@/features/units/core/publish-readiness'
 import { CopyPublicUrlButton } from '@/features/units/ui/CopyPublicUrlButton'
-import { Badge, FieldInfo, SettingsGroup, SettingsItem, Skeleton } from '@cbrl/design'
+import {
+  Badge,
+  FieldInfo,
+  SettingsBlock,
+  SettingsGroup,
+  SettingsItem,
+  Skeleton,
+} from '@cbrl/design'
 import { Check, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -82,7 +89,7 @@ export function UnitBookingSettings({ unit }: { unit: Unit }) {
             </span>
           }
         >
-          <div className="flex flex-col items-center gap-4 p-4">
+          <SettingsBlock className="items-center">
             <div
               className="bg-background rounded-xl border p-4"
               role="img"
@@ -97,7 +104,7 @@ export function UnitBookingSettings({ unit }: { unit: Unit }) {
               {qr.url}
             </code>
             <CopyPublicUrlButton url={qr.url} />
-          </div>
+          </SettingsBlock>
         </SettingsGroup>
       ) : null}
     </>

@@ -23,16 +23,19 @@ export function FabShape({ label }: { label: string }) {
   )
 }
 
-/** @remarks The round filter button the page puts in the phone app bar. */
-export function AppBarFilterShape() {
+/** @remarks The round buttons the page puts in the phone app bar (search, filter), in one pill. */
+export function AppBarShape({ count }: { count: number }) {
+  if (count === 0) return null
   return (
     <AppBarActions>
-      <Skeleton className="size-11 rounded-full" />
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} className="size-[2.625rem] rounded-full" />
+      ))}
     </AppBarActions>
   )
 }
 
-/** @remarks Mirrors `PageHeader` with a toolbar: title row, then the end-aligned toolbar row 16px below; on mobile only the search pill stays in the page, the filter moves to the app bar and the create action floats. */
+/** @remarks Mirrors `PageHeader` with a toolbar: title row, then the end-aligned toolbar row 16px below; on mobile search and filter move to the app bar and the create action floats. */
 export function PageHeaderShape({
   titleWidth = 'w-32',
   search = false,
@@ -46,7 +49,7 @@ export function PageHeaderShape({
       data-slot="page-header-skeleton"
       className="flex flex-wrap items-center justify-between gap-2 max-md:contents"
     >
-      {filter ? <AppBarFilterShape /> : null}
+      <AppBarShape count={Number(search) + Number(filter)} />
       {primary ? <FabShape label={primary} /> : null}
       <div className="flex h-8 min-w-0 flex-1 items-center max-md:hidden">
         <Skeleton className={cn('h-6', titleWidth)} />
@@ -54,20 +57,15 @@ export function PageHeaderShape({
       {hasToolbar ? (
         <div
           className={cn(
-            'flex basis-full items-center justify-end gap-1 max-md:basis-auto md:mt-4',
-            !search && 'max-md:hidden',
+            'flex items-center justify-end gap-1 max-md:hidden',
+            search || tools > 0 ? 'basis-full md:mt-4' : 'shrink-0',
           )}
         >
-          {search ? (
-            <>
-              <Skeleton className="size-8 max-md:hidden" />
-              <Skeleton className="h-11 w-full rounded-full md:hidden" />
-            </>
-          ) : null}
+          {search ? <Skeleton className="size-8" /> : null}
           {Array.from({ length: tools }, (_, i) => (
-            <Skeleton key={i} className="size-8 max-md:hidden" />
+            <Skeleton key={i} className="size-8" />
           ))}
-          {primary ? <Skeleton className="h-8 w-24 max-md:hidden" /> : null}
+          {primary ? <Skeleton className="h-8 w-24" /> : null}
         </div>
       ) : null}
     </div>
@@ -220,9 +218,9 @@ export function RouteSkeleton({ pathname }: { pathname: string }) {
     case 'catalog':
       return <ListPageSkeleton titleWidth="w-24" search tools={1} filter primary="Novo item" />
     case 'subscriptions':
-      return <ListPageSkeleton titleWidth="w-32" search filter primary="Nova assinatura" />
+      return <ListPageSkeleton titleWidth="w-32" primary="Nova assinatura" />
     case 'plans':
-      return <ListPageSkeleton titleWidth="w-20" search tools={1} filter primary="Novo plano" />
+      return <ListPageSkeleton titleWidth="w-20" primary="Novo plano" />
     default:
       return <ListPageSkeleton titleWidth="w-32" />
   }

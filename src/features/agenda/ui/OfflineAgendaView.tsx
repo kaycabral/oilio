@@ -27,11 +27,28 @@ function useStoredAgenda(): string | null {
   return useSyncExternalStore(subscribeOfflineAgenda, readOfflineAgenda, () => null)
 }
 
+const ONLINE_PROBE_MS = 2000
+
 function useReturnWhenOnline(): void {
   useEffect(() => {
-    const back = () => window.location.reload()
-    window.addEventListener('online', back)
-    return () => window.removeEventListener('online', back)
+    let active = true
+    const back = async () => {
+      if (!navigator.onLine) return
+      try {
+        const response = await fetch('/agenda', { method: 'HEAD', cache: 'no-store' })
+        if (active && response.ok) window.location.reload()
+      } catch {
+        return
+      }
+    }
+    const onOnline = () => void back()
+    window.addEventListener('online', onOnline)
+    const probe = window.setInterval(onOnline, ONLINE_PROBE_MS)
+    return () => {
+      active = false
+      window.clearInterval(probe)
+      window.removeEventListener('online', onOnline)
+    }
   }, [])
 }
 
