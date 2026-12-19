@@ -1,4 +1,4 @@
-import type { Order, OrderItem } from '@/domain'
+import type { MeasureUnit, Order, OrderItem, ProductFiscal } from '@/domain'
 import type { Database } from '@/shared/db/database.types'
 import { toJsonValue } from '@/shared/db/mappers/json'
 import { orderToRow } from '@/shared/db/mappers/order'
@@ -170,21 +170,114 @@ export async function seedFiscalUnit(input: FiscalUnitInput): Promise<{ cnpj: st
   return { cnpj }
 }
 
+export type FiscalProductSeed = {
+  name: string
+  priceCents: number
+  stock: number
+  ncm?: string
+  gtin14?: string
+  measureUnit?: MeasureUnit
+  fiscal?: ProductFiscal
+}
+
 export async function seedFiscalProduct(
   orgId: string,
   unitId: string,
-  opts: { name: string; priceCents: number; stock: number },
+  opts: FiscalProductSeed,
 ): Promise<string> {
-  const id = await seedProduct(orgId, { ...opts, unitId })
+  const { ncm = '25232910', fiscal, ...product } = opts
+  const id = await seedProduct(orgId, { ...product, unitId })
   must(
     await adminDb()
       .from('catalog_items')
-      .update({ ncm: '25232910' })
+      .update({ ncm, ...(fiscal ? { fiscal: toJsonValue(fiscal) } : {}) })
       .eq('org_id', orgId)
       .eq('id', id),
   )
   return id
 }
+
+const SIMPLES_ST = {
+  origin: '0',
+  cfop: '5405',
+  icms: { code: '500' },
+} as const satisfies ProductFiscal
+const SIMPLES_TAXED = {
+  origin: '0',
+  cfop: '5102',
+  icms: { code: '102' },
+} as const satisfies ProductFiscal
+
+/**
+ * @remarks A hardware store mix (from TJ Ferragens' authorized NFC-e in AM): items with and without
+ * tax substitution, with and without barcode, sold by unit, thousand, cubic meter and weight.
+ */
+export const HARDWARE_STORE_PRODUCTS = [
+  {
+    name: 'Peneira aro de plástico',
+    priceCents: 2500,
+    stock: 10,
+    ncm: '96040000',
+    gtin14: '17898292933072',
+    fiscal: SIMPLES_TAXED,
+    quantity: 1,
+  },
+  {
+    name: 'Tijolo cerâmico',
+    priceCents: 1200,
+    stock: 10_000,
+    ncm: '69041000',
+    measureUnit: 'mil',
+    fiscal: SIMPLES_TAXED,
+    quantity: 0.5,
+  },
+  {
+    name: 'Areia barranco',
+    priceCents: 12000,
+    stock: 50,
+    ncm: '25051000',
+    measureUnit: 'm3',
+    fiscal: SIMPLES_ST,
+    quantity: 0.5,
+  },
+  {
+    name: 'Prego 2x10 Gerdau',
+    priceCents: 1800,
+    stock: 100,
+    ncm: '73170090',
+    gtin14: '07891738018978',
+    measureUnit: 'kg',
+    fiscal: SIMPLES_ST,
+    quantity: 1.25,
+  },
+  {
+    name: 'Tomada 2P+T 20A Canoa Romazi',
+    priceCents: 1490,
+    stock: 20,
+    ncm: '85366910',
+    gtin14: '07898017623731',
+    fiscal: SIMPLES_ST,
+    quantity: 2,
+  },
+  {
+    name: 'Interruptor simples 10A Canoa Romazi',
+    priceCents: 1290,
+    stock: 20,
+    ncm: '85365090',
+    gtin14: '07898017626763',
+    fiscal: SIMPLES_ST,
+    quantity: 1,
+  },
+  {
+    name: 'Cimento Poty CP IV 42,5kg',
+    priceCents: 4500,
+    stock: 100,
+    ncm: '25232910',
+    gtin14: '07898265335615',
+    fiscal: SIMPLES_ST,
+    quantity: 3,
+  },
+] as const satisfies readonly (FiscalProductSeed & { quantity: number })[]
 
 export type FiscalSaleLine = {
   kind: 'product' | 'service'
