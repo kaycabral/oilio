@@ -2,11 +2,13 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import {
   FAKE_SEFAZ_SERIES,
+  HARDWARE_STORE_PRODUCTS,
   readFiscalStatuses,
   seedFiscalProduct,
   seedFiscalSale,
   seedFiscalUnit,
   SEFAZ_ROUNDTRIP,
+  type FiscalSaleLine,
 } from '../helpers/fiscal'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { choosePaymentMethod } from '../helpers/select'
@@ -139,6 +141,41 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     await voiding.getByLabel('Motivo').fill('Numeros pulados por falha no caixa')
     await voiding.getByRole('button', { name: 'Inutilizar', exact: true }).click()
     await expect(authedPage.getByText('Numeração inutilizada')).toBeVisible(SEFAZ_ROUNDTRIP)
+  })
+
+  test('emite NFC-e com o mix de uma ferragem: com e sem ST, EAN, milheiro, m³ e kg', async ({
+    org,
+    authedPage,
+  }) => {
+    const unitId = org.unitIds[0]!
+    await seedFiscalUnit({
+      orgId: org.orgId,
+      unitId,
+      ownerEmail: org.email,
+      ownerPassword: org.password,
+    })
+    const lines: FiscalSaleLine[] = []
+    for (const { quantity, ...product } of HARDWARE_STORE_PRODUCTS) {
+      const refId = await seedFiscalProduct(org.orgId, unitId, product)
+      lines.push({
+        kind: 'product',
+        refId,
+        name: product.name,
+        quantity,
+        unitPriceCents: product.priceCents,
+      })
+    }
+    const orderId = await seedFiscalSale({
+      orgId: org.orgId,
+      unitId,
+      attributedUserId: org.uid,
+      lines,
+    })
+
+    await authedPage.goto(`/orders/${orderId}`)
+    await issueNfce(authedPage)
+    const panel = nfcePanel(authedPage)
+    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
   })
 
   test('a série escolhida na tela é a usada na emissão', async ({ org, authedPage }) => {
