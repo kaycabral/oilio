@@ -208,9 +208,25 @@ export function NfceSettingsSection({
                     />
                   </Field>
                   <Field
+                    label="Série"
+                    htmlFor="nfce-series"
+                    hint="Outro sistema ainda emite NFC-e por esta empresa? Use uma série diferente da dele."
+                  >
+                    <Input
+                      autoComplete="off"
+                      id="nfce-series"
+                      name="series"
+                      type="number"
+                      min={0}
+                      max={999}
+                      defaultValue={settings?.series ?? 1}
+                      required
+                    />
+                  </Field>
+                  <Field
                     label="Próximo número"
                     htmlFor="nfce-number"
-                    hint="Nunca emitiu NFC-e? Deixe 1. Vindo de outro sistema, continue de onde ele parou."
+                    hint="Série nova? Deixe 1. Continuando a série de outro sistema, siga de onde ele parou."
                   >
                     <Input
                       autoComplete="off"
@@ -250,7 +266,6 @@ export function NfceSettingsSection({
                 </div>
                 <DerivedNfceFields
                   tax={tax}
-                  series={settings?.series ?? 1}
                   cityIbgeCode={settings?.cityIbgeCode ?? hints.cityIbgeCode ?? ''}
                   required={enabled}
                 />

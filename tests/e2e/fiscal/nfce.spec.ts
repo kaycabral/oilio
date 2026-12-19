@@ -141,6 +141,31 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     await expect(authedPage.getByText('Numeração inutilizada')).toBeVisible(SEFAZ_ROUNDTRIP)
   })
 
+  test('a série escolhida na tela é a usada na emissão', async ({ org, authedPage }) => {
+    const unitId = org.unitIds[0]!
+    await seedFiscalUnit({
+      orgId: org.orgId,
+      unitId,
+      ownerEmail: org.email,
+      ownerPassword: org.password,
+    })
+
+    const fiscal = new FiscalSettingsPage(authedPage)
+    await fiscal.goto()
+    const settings = fiscal.group('NFC-e (cupom fiscal)')
+    await expect(settings.getByLabel('Série')).toHaveValue(String(FAKE_SEFAZ_SERIES.authorizes))
+    await settings.getByLabel('Série').fill('2')
+    await settings.getByRole('button', { name: 'Salvar' }).click()
+    await expect(authedPage.getByText('Configuração salva')).toBeVisible()
+
+    const orderId = await seedSale(org, 'Areia lavada')
+    await authedPage.goto(`/orders/${orderId}`)
+    await issueNfce(authedPage)
+    const panel = nfcePanel(authedPage)
+    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
+    await expect(panel.getByText('1 · série 2 · homologação')).toBeVisible()
+  })
+
   test('sem resposta da SEFAZ emite em contingência e o caixa retransmite', async ({
     org,
     authedPage,
