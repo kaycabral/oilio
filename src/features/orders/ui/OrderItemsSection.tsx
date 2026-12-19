@@ -4,7 +4,7 @@ import type { Commission, MemberServiceCommission } from '@/domain'
 import type { DraftItem } from '@/features/orders/core/order-draft'
 import { lineCommission } from '@/features/orders/core/order-helpers'
 import type { OrgMember } from '@/shared/org/membership'
-import { Typography } from '@cbrl/design'
+import { EmptyState, Typography } from '@cbrl/design'
 import { ShoppingBag } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { OrderItemRow } from './OrderItemRow'
@@ -86,10 +86,11 @@ export function ItemsSection({
           ))}
         </ul>
       ) : (
-        <div className="border-border text-muted-foreground text-ui flex flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center">
-          <ShoppingBag className="size-5" aria-hidden="true" />
-          Nenhum item ainda. Adicione serviços ou produtos abaixo.
-        </div>
+        <EmptyState
+          icon={<ShoppingBag />}
+          title="Nenhum item ainda"
+          description="Adicione serviços ou produtos abaixo."
+        />
       )}
       {notices.length > 0 ? (
         <ul className="text-muted-foreground text-ui flex flex-col gap-1" aria-live="polite">

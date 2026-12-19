@@ -10,6 +10,7 @@ import {
   EmptyState,
   Typography,
 } from '@cbrl/design'
+import { Store } from 'lucide-react'
 import { FinanceHeader } from './FixedCostForm'
 import { FixedCostList } from './FixedCostList'
 
@@ -25,6 +26,7 @@ export function FinanceView(props: FinancePageProps) {
         </>
       ) : (
         <EmptyState
+          icon={<Store />}
           title="Nenhuma unidade ativa"
           description="Cadastre uma unidade para começar a registrar custos fixos."
         />

@@ -64,9 +64,9 @@ test.describe('Hub /reports (#1062 · 0031 AC-05/06)', () => {
     test('baseline: hub sem dados abre com empty state claro', async ({ authedPage }) => {
       await authedPage.goto('/reports')
       await expect(authedPage.getByRole('heading', { name: 'Relatórios' })).toBeVisible()
-      await expect(authedPage.getByText('Nenhuma venda no período.').first()).toBeVisible()
-      await expect(authedPage.getByText('Nenhuma comissão no período.')).toBeVisible()
-      await expect(authedPage.getByText('Nenhum atendimento coberto no período.')).toBeVisible()
+      await expect(authedPage.getByText('Nenhuma venda no período').first()).toBeVisible()
+      await expect(authedPage.getByText('Nenhuma comissão no período')).toBeVisible()
+      await expect(authedPage.getByText('Nenhum atendimento coberto no período')).toBeVisible()
     })
 
     test('nav: "Relatórios" presente; "Caixa"/"Comissões" ausentes', async ({ authedPage }) => {

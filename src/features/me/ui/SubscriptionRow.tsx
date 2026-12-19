@@ -4,6 +4,7 @@ import type { CustomerCancelReason, Subscription } from '@/domain'
 import { CUSTOMER_CANCEL_REASON_MESSAGES, SUBSCRIPTION_STATUS_LABEL } from '@/domain'
 import { cancelOwnSubscription } from '@/features/me/adapters/subscriptions.actions'
 import { Button, List } from '@cbrl/design'
+import { CreditCard } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -29,6 +30,7 @@ export function MySubscriptionsList({ rows }: { rows: readonly SubscriptionRowDa
       items={rows}
       getKey={(row) => row.subscription.id}
       empty={{
+        icon: <CreditCard />,
         title: 'Nenhuma assinatura',
         description: 'Você ainda não possui assinaturas. Entre em contato com seu estabelecimento.',
       }}

@@ -145,8 +145,8 @@ test.describe('Relatório de comissões (#998)', () => {
   test('empty state: relatório sem dados abre sem erro', async ({ authedPage }) => {
     await authedPage.goto('/reports')
     await expect(authedPage.getByRole('heading', { name: 'Relatório de comissões' })).toBeVisible()
-    await expect(authedPage.getByText('Nenhuma comissão no período.')).toBeVisible()
-    await expect(authedPage.getByText('Nenhum atendimento coberto no período.')).toBeVisible()
+    await expect(authedPage.getByText('Nenhuma comissão no período')).toBeVisible()
+    await expect(authedPage.getByText('Nenhum atendimento coberto no período')).toBeVisible()
   })
 
   test('AC-05: filtro por status recorta a lista; resumo mostra pendente e pago', async ({

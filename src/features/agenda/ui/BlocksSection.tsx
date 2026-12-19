@@ -4,7 +4,7 @@ import type { AgendaBlock, StoredUnit } from '@/domain'
 import { deleteBlock } from '@/features/agenda/adapters/blocks.actions'
 import { oneOffToLocal } from '@/features/agenda/core/block-time'
 import { type BlockOwner, BlockForm } from '@/features/agenda/ui/BlockForm'
-import { Button, List, Typography } from '@cbrl/design'
+import { Button, EmptyState, List, Typography } from '@cbrl/design'
 import { CalendarOff } from 'lucide-react'
 import { useId, useState, useTransition } from 'react'
 
@@ -87,7 +87,7 @@ export function BlocksSection({
       ) : null}
 
       {blocks.length === 0 && editing !== 'new' ? (
-        <p className="text-muted-foreground text-ui">Nenhum bloqueio cadastrado.</p>
+        <EmptyState icon={<CalendarOff />} title="Nenhum bloqueio cadastrado" />
       ) : (
         <>
           {editingBlock ? (

@@ -1,6 +1,7 @@
 import { loadMyAppointmentsPage } from '@/features/me/adapters/load-me'
 import { MyAppointmentsList } from '@/features/me/ui/MyAppointmentsList'
 import { Main, PageHeader } from '@cbrl/design'
+import { CalendarDays } from 'lucide-react'
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
 
@@ -18,6 +19,7 @@ export default async function MyAppointmentsPage() {
         heading="Próximos"
         rows={upcoming}
         empty={{
+          icon: <CalendarDays />,
           title: 'Nenhum agendamento futuro',
           description: 'Encontre um estabelecimento e agende.',
         }}

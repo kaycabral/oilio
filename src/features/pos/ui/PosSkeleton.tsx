@@ -17,7 +17,6 @@ export function PosSkeleton() {
           </div>
           <div className="flex min-w-0 items-center gap-1">
             <Skeleton className="mr-2 hidden h-3.5 w-28 sm:block" />
-            <Skeleton className="size-8" />
           </div>
         </div>
         <div className="shrink-0 px-4 pt-4 pb-2 sm:px-6">

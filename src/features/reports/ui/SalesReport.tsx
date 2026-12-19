@@ -24,7 +24,7 @@ import {
   TableRow,
   Typography,
 } from '@cbrl/design'
-import { Wallet } from 'lucide-react'
+import { Receipt, Wallet } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useId, useMemo, useTransition } from 'react'
 
@@ -199,7 +199,7 @@ export function SalesReport({
       <section className="border-border text-ui space-y-2 rounded-md border p-4">
         <div className="font-medium">Vendas por forma de pagamento</div>
         {salesByMethodEntries.length === 0 ? (
-          <p className="text-muted-foreground">Nenhuma venda no período.</p>
+          <EmptyState icon={<Wallet />} title="Nenhuma venda no período" />
         ) : (
           <List
             bordered={false}
@@ -217,7 +217,7 @@ export function SalesReport({
       <section className="space-y-2">
         <h3 className="text-body font-semibold">Movimentos ({movements.length})</h3>
         {movements.length === 0 ? (
-          <EmptyState title="Nenhuma venda no período." />
+          <EmptyState icon={<Receipt />} title="Nenhum movimento no período" />
         ) : (
           <Table>
             <TableHeader>

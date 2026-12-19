@@ -1,6 +1,7 @@
 import type { Org, PublicCatalogItem, Unit } from '@/domain'
 import { catalogPriceLabel } from '@/shared/catalog-price'
-import { Button, Typography } from '@cbrl/design'
+import { Button, EmptyState, Typography } from '@cbrl/design'
+import { Scissors } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -132,11 +133,14 @@ export function UnitCatalog({
         ) : null}
 
         {catalogServiceItems.length === 0 ? (
-          <p className="text-muted-foreground text-ui rounded-md border border-dashed p-6 text-center">
-            {memberOperation
-              ? `${memberOperation.name} ainda não executa nenhum serviço público nesta unidade.`
-              : 'Nenhum serviço público publicado ainda.'}
-          </p>
+          <EmptyState
+            icon={<Scissors />}
+            title={
+              memberOperation
+                ? `${memberOperation.name} ainda não executa nenhum serviço público nesta unidade`
+                : 'Nenhum serviço público publicado ainda'
+            }
+          />
         ) : (
           <PublicServiceList
             rows={sortedServiceItems.map((s) => ({
