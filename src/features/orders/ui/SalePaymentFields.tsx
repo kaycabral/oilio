@@ -120,7 +120,7 @@ export function SplitPaymentEditor({
         >
           {remaining > 0 ? `Faltam ${formatBRLFromCents(remaining)}` : null}
           {remaining < 0 ? `Passou ${formatBRLFromCents(-remaining)}` : null}
-          {remaining === 0 ? 'Total coberto' : null}
+          {remaining === 0 ? 'Valor coberto' : null}
         </span>
       </div>
     </fieldset>
