@@ -2,11 +2,14 @@
 
 import { formatQuantityWithUnit, type PaymentMethod } from '@/domain'
 import type { ScaleLabelLayout } from '@/domain/utils/scale-label'
+import { type PaymentRow } from '@/features/orders/core/sale-payment'
+import { StockWarning, useStockShortages } from '@/features/orders/ui/SalePaymentFields'
 import { completePosSale, type PosSaleResult } from '@/features/pos/adapters/pos.actions'
 import {
   addToCart,
   cartSnapshot,
   cartTotals,
+  editLineQuantity,
   EMPTY_CART,
   nextScanStep,
   removeLine,
@@ -17,8 +20,8 @@ import {
   type Cart,
   type PosProduct,
 } from '@/features/pos/core/cart'
+import { checkoutChangeCents, checkoutPayment } from '@/features/pos/core/checkout-payment'
 import { newOfflineSale } from '@/features/pos/core/offline-sales'
-import { toRoute } from '@/shared/routes'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
   AlertDialog,
@@ -34,35 +37,20 @@ import {
   Kbd,
 } from '@cbrl/design'
 import { CircleAlert, CircleCheck, ScanBarcode } from 'lucide-react'
-import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { CatalogNotice } from './CatalogNotice'
 import { OfflineSalesNotice } from './OfflineSalesNotice'
 import { PosCart } from './PosCart'
 import { PosHeader } from './PosHeader'
-import { cashCovers, PosPayment, receivedCentsOf } from './PosPayment'
+import { PosPayment } from './PosPayment'
 import { PosSearchResults } from './PosSearchResults'
+import { SaleDone, type Completed } from './SaleDone'
 import { useCheckoutShortcuts } from './use-checkout-shortcuts'
 import { useOfflineSales } from './use-offline-sales'
 import { usePosCatalog } from './use-pos-catalog'
 import { usePosPreferences } from './use-pos-preferences'
 
 type Feedback = { tone: 'ok' | 'error'; text: string } | null
-
-type Completed = {
-  orderId: string | null
-  clientRef: string
-  totalCents: number
-  method: PaymentMethod
-  changeCents: number
-}
-
-const METHOD_LABEL: Record<PaymentMethod, string> = {
-  cash: 'Dinheiro',
-  pix: 'PIX',
-  debit_card: 'Débito',
-  credit_card: 'Crédito',
-}
 
 function cartKey(unitId: string): string {
   return `oilio:pos-cart:${unitId}`
@@ -119,6 +107,8 @@ export function PosScreen({
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [method, setMethod] = useState<PaymentMethod | null>(null)
   const [received, setReceived] = useState('')
+  const [split, setSplit] = useState<PaymentRow[] | null>(null)
+  const [note, setNote] = useState('')
   const [completed, setCompleted] = useState<Completed | null>(null)
   const [highlight, setHighlight] = useState(0)
   const [confirmClear, setConfirmClear] = useState(false)
@@ -137,10 +127,18 @@ export function PosScreen({
     () => (resolution?.kind === 'search' ? searchProducts(products, resolution.term) : []),
     [resolution, products],
   )
-  const ready =
-    totals.lineCount > 0 &&
-    method !== null &&
-    (method !== 'cash' || cashCovers(totals.totalCents, received))
+  const payment = checkoutPayment({
+    totalCents: totals.totalCents,
+    method,
+    split,
+    received,
+    note,
+  })
+  const ready = totals.lineCount > 0 && payment !== null
+  const shortages = useStockShortages(
+    offline.online ? unitId : null,
+    cart.lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
+  )
 
   const focusScan = useCallback(() => {
     requestAnimationFrame(() => scanRef.current?.focus())
@@ -179,7 +177,7 @@ export function PosScreen({
       results,
       highlight,
       hasLines: totals.lineCount > 0,
-      hasMethod: method !== null,
+      hasMethod: method !== null || split !== null,
       ready,
       catalogReady: catalog.status === 'ready',
     })
@@ -194,17 +192,21 @@ export function PosScreen({
   function pickMethod(next: PaymentMethod) {
     if (totals.lineCount === 0) return
     setMethod(next)
+    setSplit(null)
     if (next !== 'cash') setReceived('')
     focusScan()
   }
 
   function finish() {
-    if (!ready || method === null || pending) return
-    const receivedCents = method === 'cash' ? receivedCentsOf(received) : null
+    if (!ready || payment === null || pending) return
+    const isSplit = payment.payments !== undefined
     const snapshot = cart
     const sale = newOfflineSale({
       clientRef: crypto.randomUUID(),
-      paymentMethod: method,
+      paymentMethod: payment.method,
+      payments: payment.payments,
+      cashReceivedCents: payment.cashReceivedCents,
+      invoiceNote: payment.invoiceNote,
       soldAt: new Date(),
       totalCents: totals.totalCents,
       lines: snapshot.lines.map((line) => ({
@@ -213,8 +215,7 @@ export function PosScreen({
         displayedPriceCents: line.unitPriceCents,
       })),
     })
-    const changeOf = (totalCents: number) =>
-      receivedCents === null ? 0 : Math.max(0, receivedCents - totalCents)
+    const changeOf = (totalCents: number) => checkoutChangeCents(payment, totalCents)
     startTransition(async () => {
       let result: PosSaleResult | null = null
       if (navigator.onLine) {
@@ -222,6 +223,9 @@ export function PosScreen({
           result = await completePosSale({
             clientRef: sale.clientRef,
             paymentMethod: sale.paymentMethod,
+            payments: sale.payments,
+            cashReceivedCents: sale.cashReceivedCents,
+            invoiceNote: sale.invoiceNote,
             lines: sale.lines,
           })
         } catch {
@@ -239,6 +243,7 @@ export function PosScreen({
           clientRef: sale.clientRef,
           totalCents: sale.totalCents,
           method: sale.paymentMethod,
+          split: isSplit,
           changeCents: changeOf(sale.totalCents),
         })
       } else {
@@ -247,12 +252,15 @@ export function PosScreen({
           clientRef: sale.clientRef,
           totalCents: result.totalCents,
           method: result.paymentMethod,
+          split: isSplit,
           changeCents: changeOf(result.totalCents),
         })
       }
       setCart(EMPTY_CART)
       setMethod(null)
       setReceived('')
+      setSplit(null)
+      setNote('')
       setFeedback(null)
       prefs.play('done')
       focusScan()
@@ -263,6 +271,8 @@ export function PosScreen({
     setCart(EMPTY_CART)
     setMethod(null)
     setReceived('')
+    setSplit(null)
+    setNote('')
     setFeedback(null)
     setConfirmClear(false)
     focusScan()
@@ -392,6 +402,10 @@ export function PosScreen({
               flash={flash}
               disabled={pending}
               onQuantity={(index, quantity) => setCart((c) => setLineQuantity(c, index, quantity))}
+              onQuantityText={(index, raw) => {
+                setCart((c) => editLineQuantity(c, index, raw))
+                focusScan()
+              }}
               onRemove={(index) => setCart((c) => removeLine(c, index))}
             />
           )}
@@ -426,7 +440,16 @@ export function PosScreen({
           onReceived={setReceived}
           onQuickPick={focusScan}
           onSubmit={finish}
+          split={split}
+          onSplit={(rows) => {
+            setSplit(rows)
+            setReceived('')
+          }}
+          note={note}
+          onNote={setNote}
         />
+
+        <StockWarning shortages={shortages} />
 
         <div className="mt-auto flex flex-col gap-2">
           <Button
@@ -472,64 +495,6 @@ export function PosScreen({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  )
-}
-
-function SaleDone({
-  completed,
-  onNext,
-  onUndo,
-}: {
-  completed: Completed
-  onNext: () => void
-  onUndo: () => void
-}) {
-  const [confirmUndo, setConfirmUndo] = useState(false)
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-      <span className="bg-success-muted text-success flex size-16 items-center justify-center rounded-full">
-        <CircleCheck aria-hidden="true" className="size-8" />
-      </span>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold">
-          {completed.orderId === null ? 'Venda guardada' : 'Venda concluída'}
-        </h2>
-        <p className="text-muted-foreground tabular-nums">
-          {formatBRLFromCents(completed.totalCents)} · {METHOD_LABEL[completed.method]}
-        </p>
-      </div>
-      {completed.changeCents > 0 ? (
-        <div className="bg-success-muted text-success-muted-foreground rounded-2xl px-6 py-3">
-          <p className="text-sm">Troco</p>
-          <p className="text-4xl font-semibold tabular-nums">
-            {formatBRLFromCents(completed.changeCents)}
-          </p>
-        </div>
-      ) : null}
-      <p className="text-muted-foreground text-sm">
-        Bipe o próximo produto para começar outra venda.
-      </p>
-      {completed.orderId === null ? (
-        <>
-          <p className="text-muted-foreground max-w-xs text-sm">
-            Sem internet agora. A venda será registrada sozinha quando a conexão voltar, e a nota
-            poderá ser emitida em seguida.
-          </p>
-          <Button
-            type="button"
-            size="sm"
-            variant={confirmUndo ? 'destructive' : 'ghost'}
-            onClick={() => (confirmUndo ? onUndo() : setConfirmUndo(true))}
-          >
-            {confirmUndo ? 'Confirmar: desfazer venda' : 'Desfazer venda'}
-          </Button>
-        </>
-      ) : (
-        <Button asChild variant="outline" size="sm" onClick={onNext}>
-          <Link href={toRoute(`/orders/${completed.orderId}`)}>Ver venda e emitir nota</Link>
-        </Button>
-      )}
     </div>
   )
 }

@@ -66,7 +66,7 @@ const ALL_NAV_SECTIONS: readonly GatedNavSection[] = [
         match: 'prefix',
         requiresOrg: 'usesAgenda',
       },
-      { href: '/orders', label: 'Vendas', icon: Receipt, match: 'prefix' },
+      { href: '/orders?status=open', label: 'Vendas', icon: Receipt, match: 'prefix' },
       {
         href: '/subscriptions?status=open',
         label: 'Assinaturas',
@@ -242,7 +242,7 @@ const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
   '/agenda': {
     actions: [{ dialog: 'appointment', label: 'Novo agendamento', icon: CalendarPlus }],
   },
-  '/orders': {
+  '/orders?status=open': {
     actions: [{ dialog: 'order', label: 'Nova venda', icon: Receipt }],
   },
   '/subscriptions?status=open': {

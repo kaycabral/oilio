@@ -11,8 +11,8 @@ export const metadata: Metadata = { title: 'Caixa' }
 export default async function PosPage() {
   await connection()
   const access = await requireCan('canCharge')
-  if (!access.ok) redirect(toRoute('/orders'))
+  if (!access.ok) redirect(toRoute('/orders?status=open'))
   const data = await loadPos(access.ctx)
-  if (!data) redirect(toRoute('/orders'))
+  if (!data) redirect(toRoute('/orders?status=open'))
   return <PosScreen {...data} />
 }

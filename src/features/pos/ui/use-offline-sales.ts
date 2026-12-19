@@ -45,6 +45,9 @@ async function send(sale: OfflineSale): Promise<SendOutcome> {
       clientRef: sale.clientRef,
       soldOfflineAt: sale.soldAt,
       paymentMethod: sale.paymentMethod,
+      payments: sale.payments,
+      cashReceivedCents: sale.cashReceivedCents,
+      invoiceNote: sale.invoiceNote,
       lines: sale.lines,
     })
     return outcomeOf(result)

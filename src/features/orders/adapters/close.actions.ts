@@ -8,7 +8,8 @@ import { sessionDb } from '@/shared/db/client'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 
-import { parsePaymentMethod, validateClosableItems } from '@/features/orders/core/order-helpers'
+import { validateClosableItems } from '@/features/orders/core/order-helpers'
+import { MAX_INVOICE_NOTE, parseClosePaymentFields } from '@/features/orders/core/sale-payment'
 
 import { requireCan } from '@/shared/org/membership'
 
@@ -33,6 +34,10 @@ const RPC_ERRORS: Record<string, string> = {
   undo_window_expired: 'A janela de 5 minutos para desfazer o fechamento expirou',
   invoice_issued: 'A nota desta venda já foi emitida. Cancele a nota antes de desfazer.',
   commission_already_paid: 'Não é possível reabrir: há comissão já paga vinculada a esta venda',
+  invalid_payments: 'Forma de pagamento inválida',
+  payments_do_not_match_total: 'A soma dos pagamentos precisa ser igual ao total da venda',
+  cash_received_too_low: 'O valor recebido não cobre a parte em dinheiro',
+  invoice_note_too_long: `A observação passa de ${MAX_INVOICE_NOTE} caracteres`,
 }
 
 function rpcErrorMessage(error: { message: string }): string {
@@ -46,7 +51,10 @@ export async function closeOrder(orderId: string, formData: FormData): Promise<C
   const r = await requireCan('canCharge')
   if (!r.ok) return { ok: false, error: r.error }
 
-  const paymentMethodRaw = parsePaymentMethod(formString(formData, 'paymentMethod'))
+  const fields = parseClosePaymentFields((key) => formString(formData, key))
+  if (!fields.ok) return { ok: false, error: fields.error }
+  const { payments, cashReceivedCents, invoiceNote } = fields
+  const paymentMethodRaw = fields.method
 
   const orgId = r.ctx.membership.orgId
   const loaded = await loadOpenOrder(orgId, orderId)
@@ -74,6 +82,10 @@ export async function closeOrder(orderId: string, formData: FormData): Promise<C
     paymentMethod,
   })
 
+  const saleArgs = {
+    p_payments: payments ?? undefined,
+    p_cash_received_cents: cashReceivedCents ?? undefined,
+  }
   const db = await sessionDb()
   const { data, error } = await db.rpc('close_order', {
     p_org_id: orgId,
@@ -82,6 +94,8 @@ export async function closeOrder(orderId: string, formData: FormData): Promise<C
     p_member_names: accrual.memberNames,
     p_payment_method: paymentMethod ?? undefined,
     p_subscription_id: consumption.subscriptionToConsume?.id,
+    ...(sale ? saleArgs : {}),
+    p_invoice_note: invoiceNote ?? undefined,
   })
   if (error) return { ok: false, error: rpcErrorMessage(error) }
 
