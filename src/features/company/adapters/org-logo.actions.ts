@@ -6,6 +6,7 @@ import {
   checkOrgLogoFile,
   orgLogoPath,
   orgLogoPathFromUrl,
+  orgPrintLogoPath,
 } from '@/features/company/core/org-logo'
 import type { OilioClient } from '@/shared/db/client'
 import { sessionDb } from '@/shared/db/client'
@@ -49,9 +50,22 @@ export async function uploadOrgLogo(
     const bucket = db.storage.from(ORG_LOGO_BUCKET)
     const uploaded = await bucket.upload(path, file, { contentType: check.mime, upsert: false })
     if (uploaded.error) throw uploaded.error
+    const print = formData.get('printLogo')
+    if (
+      print instanceof File &&
+      print.size > 0 &&
+      checkOrgLogoFile(print).ok &&
+      print.type === 'image/png'
+    ) {
+      const printed = await bucket.upload(orgPrintLogoPath(path), print, {
+        contentType: 'image/png',
+        upsert: false,
+      })
+      if (printed.error) throw printed.error
+    }
     const logoUrl = bucket.getPublicUrl(path).data.publicUrl
     const previous = await setLogoUrl(db, orgId, logoUrl)
-    if (previous && previous !== path) await bucket.remove([previous])
+    if (previous && previous !== path) await bucket.remove([previous, orgPrintLogoPath(previous)])
     revalidatePath('/', 'layout')
     return { ok: true }
   } catch (err) {
@@ -69,7 +83,8 @@ export async function removeOrgLogo(
   try {
     const db = await sessionDb()
     const previous = await setLogoUrl(db, orgId, null)
-    if (previous) await db.storage.from(ORG_LOGO_BUCKET).remove([previous])
+    if (previous)
+      await db.storage.from(ORG_LOGO_BUCKET).remove([previous, orgPrintLogoPath(previous)])
     revalidatePath('/', 'layout')
     return { ok: true }
   } catch (err) {
