@@ -23,7 +23,7 @@ describe('measureUnitOf', () => {
 
 describe('allowsFraction', () => {
   it('allows fractions only for continuous units', () => {
-    expect(MEASURE_UNITS.filter(allowsFraction)).toEqual(['kg', 'l', 'm', 'm2', 'm3'])
+    expect(MEASURE_UNITS.filter(allowsFraction)).toEqual(['kg', 'l', 'm', 'm2', 'm3', 'mil'])
   })
 })
 

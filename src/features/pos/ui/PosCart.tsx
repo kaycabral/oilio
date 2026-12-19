@@ -1,28 +1,36 @@
 'use client'
 
-import { allowsFraction, formatQuantityWithUnit } from '@/domain'
-import { lineTotalCents, type Cart } from '@/features/pos/core/cart'
+import {
+  allowsFraction,
+  formatQuantity,
+  formatQuantityWithUnit,
+  MEASURE_UNIT_SYMBOL,
+} from '@/domain'
+import { lineTotalCents, type Cart, type CartLine } from '@/features/pos/core/cart'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Button, cn, EmptyState } from '@cbrl/design'
+import { Button, cn, EmptyState, Input } from '@cbrl/design'
 import { Minus, Plus, ScanBarcode, Trash2 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /**
  * @remarks The receipt being built: one row per line, newest at the bottom as on
  * a supermarket screen, the last touched row highlighted and scrolled into view.
- * Unit lines get − / + steppers; weighed lines keep the weight read.
+ * Every quantity can be typed (comma decimals for units sold in fractions, like
+ * kg, m³ or milheiro); unit lines also get − / + steppers.
  */
 export function PosCart({
   cart,
   flash,
   disabled,
   onQuantity,
+  onQuantityText,
   onRemove,
 }: {
   cart: Cart
   flash: number
   disabled: boolean
   onQuantity: (index: number, quantity: number) => void
+  onQuantityText: (index: number, raw: string) => void
   onRemove: (index: number) => void
 }) {
   const lastIndex = cart.lines.findLastIndex((l) => l.productId === cart.lastProductId)
@@ -76,34 +84,37 @@ export function PosCart({
             </div>
             <div className="col-start-2 row-start-2 flex items-center gap-1 sm:col-start-auto sm:row-start-auto">
               {weighed ? null : (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label={`Diminuir ${line.name}`}
-                    disabled={disabled}
-                    onClick={() => onQuantity(index, line.quantity - 1)}
-                  >
-                    <Minus />
-                  </Button>
-                  <span
-                    className="min-w-8 text-center font-medium tabular-nums"
-                    aria-label={`Quantidade de ${line.name}`}
-                  >
-                    {line.quantity}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label={`Aumentar ${line.name}`}
-                    disabled={disabled}
-                    onClick={() => onQuantity(index, line.quantity + 1)}
-                  >
-                    <Plus />
-                  </Button>
-                </>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={`Diminuir ${line.name}`}
+                  disabled={disabled}
+                  onClick={() => onQuantity(index, line.quantity - 1)}
+                >
+                  <Minus />
+                </Button>
+              )}
+              <LineQuantity
+                line={line}
+                disabled={disabled}
+                onCommit={(raw) => onQuantityText(index, raw)}
+              />
+              {weighed ? (
+                <span className="text-muted-foreground text-sm">
+                  {MEASURE_UNIT_SYMBOL[line.measureUnit]}
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={`Aumentar ${line.name}`}
+                  disabled={disabled}
+                  onClick={() => onQuantity(index, line.quantity + 1)}
+                >
+                  <Plus />
+                </Button>
               )}
             </div>
             <span className="col-start-3 row-start-1 text-right font-semibold tabular-nums sm:col-start-auto sm:row-start-auto">
@@ -124,5 +135,50 @@ export function PosCart({
         )
       })}
     </ol>
+  )
+}
+
+function LineQuantity({
+  line,
+  disabled,
+  onCommit,
+}: {
+  line: CartLine
+  disabled: boolean
+  onCommit: (raw: string) => void
+}) {
+  const shown = formatQuantity(line.quantity)
+  const [text, setText] = useState(shown)
+  const [editing, setEditing] = useState(false)
+  const cancelled = useRef(false)
+  const fraction = allowsFraction(line.measureUnit)
+
+  return (
+    <Input
+      value={editing ? text : shown}
+      inputMode={fraction ? 'decimal' : 'numeric'}
+      autoComplete="off"
+      aria-label={`Quantidade de ${line.name}`}
+      disabled={disabled}
+      className={cn('h-8 px-1 text-center font-medium tabular-nums', fraction ? 'w-20' : 'w-14')}
+      onFocus={(event) => {
+        cancelled.current = false
+        setText(shown)
+        setEditing(true)
+        event.currentTarget.select()
+      }}
+      onChange={(event) => setText(event.target.value.replace(/[^\d.,]/g, ''))}
+      onBlur={() => {
+        setEditing(false)
+        if (!cancelled.current && text !== shown) onCommit(text)
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.currentTarget.blur()
+        if (event.key === 'Escape') {
+          cancelled.current = true
+          event.currentTarget.blur()
+        }
+      }}
+    />
   )
 }

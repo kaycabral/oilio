@@ -6,6 +6,7 @@ import {
   cartTotals,
   cashSuggestionsCents,
   changeDueCents,
+  editLineQuantity,
   EMPTY_CART,
   lineTotalCents,
   nextScanStep,
@@ -174,6 +175,18 @@ describe('cart', () => {
     expect(setLineQuantity(cart, 0, 4.4).lines[0]?.quantity).toBe(4)
     const bread = addToCart(EMPTY_CART, BREAD, 1)
     expect(setLineQuantity(bread, 0, 0.3333).lines[0]?.quantity).toBe(0.333)
+  })
+
+  it('edits a typed quantity: comma decimals for fractional units, whole numbers otherwise', () => {
+    const bricks: PosProduct = { ...MILK, id: 'brick', name: 'Tijolo', measureUnit: 'mil' }
+    const cart = addToCart(addToCart(EMPTY_CART, bricks, 1), MILK, 1)
+    expect(editLineQuantity(cart, 0, '1,25').lines[0]?.quantity).toBe(1.25)
+    expect(editLineQuantity(cart, 1, '3,6').lines[1]?.quantity).toBe(4)
+    expect(editLineQuantity(cart, 1, '0,2').lines[1]?.quantity).toBe(1)
+    expect(editLineQuantity(cart, 0, '0').lines.map((l) => l.productId)).toEqual(['milk'])
+    expect(editLineQuantity(cart, 0, 'abc')).toBe(cart)
+    expect(editLineQuantity(cart, 0, '-2')).toBe(cart)
+    expect(editLineQuantity(cart, 9, '2')).toBe(cart)
   })
 
   it('removes a line when its quantity drops to zero', () => {

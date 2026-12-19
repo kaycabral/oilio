@@ -58,6 +58,9 @@ export interface Reservation {
     readonly id: string
     readonly closedAt: string
     readonly paymentMethod: 'cash' | 'credit_card' | 'debit_card' | 'pix' | null
+    readonly payments?: readonly { readonly method: string; readonly amountCents: number }[] | null
+    readonly cashReceivedCents?: number | null
+    readonly invoiceNote?: string | null
     readonly discountCents: number
     readonly subtotalCents: number
     readonly items: readonly ReservedItem[]
@@ -137,8 +140,9 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
     throw new InvoiceInputError('invalid_state_registration')
   }
 
-  const method = order.paymentMethod ? PAYMENT_METHODS[order.paymentMethod] : undefined
-  if (!method) throw new InvoiceInputError('payment_method_missing')
+  if (!order.paymentMethod || !PAYMENT_METHODS[order.paymentMethod]) {
+    throw new InvoiceInputError('payment_method_missing')
+  }
 
   const products = order.items.filter((item) => item.kind === 'product')
   if (products.length === 0) throw new InvoiceInputError('no_products')
@@ -202,7 +206,47 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
     number: reservation.number,
     issuedAt,
     items,
-    payments: [{ method, amountCents: totalCents }],
+    ...invoicePayments(order, totalCents),
+    additionalInfo: order.invoiceNote?.trim().slice(0, 500) || undefined,
+  }
+}
+
+/**
+ * `detPag` per method, fitted to the invoice total (the order total may
+ * include services, which are not on the NFC-e: the difference comes off the
+ * last payments). Cash carries what was handed over, so `vPag` is the amount
+ * received and `vTroco` the change.
+ */
+export function invoicePayments(
+  order: Reservation['order'],
+  totalCents: number,
+): { payments: ConsumerInvoice['payments']; changeCents?: number } {
+  const listed = (order.payments ?? []).filter(
+    (p) => p.amountCents > 0 && PAYMENT_METHODS[p.method],
+  )
+  const source =
+    listed.length > 0 ? listed : [{ method: order.paymentMethod ?? '', amountCents: totalCents }]
+  let excess = source.reduce((sum, p) => sum + p.amountCents, 0) - totalCents
+  const fitted: { method: string; amountCents: number }[] = []
+  for (const payment of [...source].reverse()) {
+    const cut = Math.max(0, Math.min(excess, payment.amountCents))
+    excess -= cut
+    if (payment.amountCents - cut > 0) {
+      fitted.unshift({ method: payment.method, amountCents: payment.amountCents - cut })
+    }
+  }
+  if (excess < 0 && fitted.length > 0) fitted[fitted.length - 1].amountCents -= excess
+  if (fitted.length === 0) fitted.push({ method: source[0].method, amountCents: totalCents })
+  const cash = fitted.find((p) => p.method === 'cash')
+  const change =
+    cash && order.cashReceivedCents != null ? order.cashReceivedCents - cash.amountCents : 0
+  if (cash && change > 0) cash.amountCents += change
+  return {
+    payments: fitted.map((p) => ({
+      method: PAYMENT_METHODS[p.method],
+      amountCents: p.amountCents,
+    })),
+    ...(change > 0 ? { changeCents: change } : {}),
   }
 }
 

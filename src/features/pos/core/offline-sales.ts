@@ -1,4 +1,5 @@
 import { PAYMENT_METHODS, type PaymentMethod } from '@/domain'
+import { MAX_INVOICE_NOTE, SalePayment } from '@/features/orders/core/sale-payment'
 import { z } from 'zod'
 
 const OfflineSaleSchema = z.object({
@@ -13,6 +14,9 @@ const OfflineSaleSchema = z.object({
     )
     .min(1),
   paymentMethod: z.enum(PAYMENT_METHODS),
+  payments: z.array(SalePayment).min(2).optional(),
+  cashReceivedCents: z.number().int().min(0).nullable().optional(),
+  invoiceNote: z.string().max(MAX_INVOICE_NOTE).nullable().optional(),
   soldAt: z.iso.datetime(),
   totalCents: z.number().int().min(0),
   rejection: z.string().nullable(),
@@ -58,6 +62,9 @@ export function newOfflineSale(input: {
   clientRef: string
   lines: readonly OfflineSaleLine[]
   paymentMethod: PaymentMethod
+  payments?: readonly SalePayment[]
+  cashReceivedCents?: number | null
+  invoiceNote?: string | null
   soldAt: Date
   totalCents: number
 }): OfflineSale {
@@ -65,6 +72,9 @@ export function newOfflineSale(input: {
     clientRef: input.clientRef,
     lines: [...input.lines],
     paymentMethod: input.paymentMethod,
+    ...(input.payments && input.payments.length > 1 ? { payments: [...input.payments] } : {}),
+    cashReceivedCents: input.cashReceivedCents ?? null,
+    invoiceNote: input.invoiceNote ?? null,
     soldAt: input.soldAt.toISOString(),
     totalCents: input.totalCents,
     rejection: null,

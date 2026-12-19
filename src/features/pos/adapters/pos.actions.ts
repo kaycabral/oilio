@@ -4,6 +4,12 @@ import { MAX_ITEM_QUANTITY, PAYMENT_METHODS, type PaymentMethod } from '@/domain
 import { closeOrder } from '@/features/orders/adapters/close.actions'
 import { cancelOpenOrder } from '@/features/orders/adapters/order-write-helpers'
 import { saveOrder } from '@/features/orders/adapters/save-order.actions'
+import {
+  fitPayments,
+  MAX_INVOICE_NOTE,
+  MAX_SALE_PAYMENTS,
+  SalePayment,
+} from '@/features/orders/core/sale-payment'
 import { sessionDb } from '@/shared/db/client'
 import { requireCan } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
@@ -23,6 +29,9 @@ const PosSaleInput = z.object({
     .min(1)
     .max(MAX_LINES),
   paymentMethod: z.enum(PAYMENT_METHODS),
+  payments: z.array(SalePayment).min(2).max(MAX_SALE_PAYMENTS).optional(),
+  cashReceivedCents: z.number().int().min(0).nullable().optional(),
+  invoiceNote: z.string().max(MAX_INVOICE_NOTE).nullable().optional(),
   clientRef: z.string().min(8).max(64).optional(),
   soldOfflineAt: z.iso.datetime().optional(),
 })
@@ -118,6 +127,28 @@ async function tagSale(
   return { ok: false, error: SALE_IN_FLIGHT, retry: true }
 }
 
+/** @remarks The close form of a checkout sale; a split is fitted to the total the server charged, null when it no longer fits. */
+async function closeForm(
+  orgId: string,
+  orderId: string,
+  sale: Pick<PosSaleInput, 'paymentMethod' | 'payments' | 'cashReceivedCents' | 'invoiceNote'>,
+): Promise<FormData | null> {
+  const form = new FormData()
+  form.set('paymentMethod', sale.paymentMethod)
+  let cashPart = sale.paymentMethod === 'cash'
+  if (sale.payments !== undefined) {
+    const fitted = fitPayments(sale.payments, (await closedTotalCents(orgId, orderId)) ?? 0)
+    if (fitted === null) return null
+    if (fitted.length > 0) form.set('payments', JSON.stringify(fitted))
+    cashPart = fitted.some((payment) => payment.method === 'cash')
+  }
+  if (cashPart && typeof sale.cashReceivedCents === 'number') {
+    form.set('cashReceivedCents', String(sale.cashReceivedCents))
+  }
+  if (sale.invoiceNote) form.set('invoiceNote', sale.invoiceNote)
+  return form
+}
+
 /**
  * @remarks One checkout sale = one order opened and closed in the same call,
  * attributed to the signed-in cashier. Prices are re-read from the catalog
@@ -167,8 +198,11 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
     if (duplicate) return duplicate
   }
 
-  const form = new FormData()
-  form.set('paymentMethod', paymentMethod)
+  const form = await closeForm(orgId, saved.orderId, parsed.data)
+  if (form === null) {
+    await cancelOpenOrder(orgId, saved.orderId)
+    return { ok: false, error: 'O total da venda mudou. Refaça o pagamento.' }
+  }
   const closed = await closeOrder(saved.orderId, form)
   if (!closed.ok) {
     await cancelOpenOrder(orgId, saved.orderId)

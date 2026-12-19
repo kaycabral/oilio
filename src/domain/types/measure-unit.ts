@@ -23,7 +23,7 @@ export const MAX_ITEM_QUANTITY = 99_999
 
 export const QUANTITY_FRACTION_DIGITS = 3
 
-const FRACTIONAL_UNITS: ReadonlySet<MeasureUnit> = new Set(['kg', 'l', 'm', 'm2', 'm3'])
+const FRACTIONAL_UNITS: ReadonlySet<MeasureUnit> = new Set(['kg', 'l', 'm', 'm2', 'm3', 'mil'])
 
 export const MEASURE_UNIT_SYMBOL: Record<MeasureUnit, string> = {
   un: 'un',

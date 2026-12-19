@@ -1,11 +1,25 @@
 'use client'
 
 import type { PaymentMethod } from '@/domain'
+import { type PaymentRow } from '@/features/orders/core/sale-payment'
+import {
+  CashReceivedField,
+  InvoiceNoteField,
+  SplitPaymentEditor,
+} from '@/features/orders/ui/SalePaymentFields'
 import { cashSuggestionsCents, changeDueCents } from '@/features/pos/core/cart'
 import { formatBRLFromCents, maskBRLInput, parseBRLInput } from '@cbrl/br/money'
 import { Button, cn, Input, Kbd, Label, RadioCard, RadioCardGroup } from '@cbrl/design'
-import { Banknote, CreditCard, QrCode, WalletCards, type LucideIcon } from 'lucide-react'
-import { useId } from 'react'
+import {
+  Banknote,
+  CreditCard,
+  NotebookPen,
+  QrCode,
+  Split,
+  WalletCards,
+  type LucideIcon,
+} from 'lucide-react'
+import { useId, useState } from 'react'
 
 export const PAYMENT_OPTIONS: readonly {
   method: PaymentMethod
@@ -23,12 +37,6 @@ export function receivedCentsOf(raw: string): number | null {
   return raw.trim() === '' ? null : parseBRLInput(raw)
 }
 
-/** @remarks Cash left blank means the exact amount; a typed amount must cover the total. */
-export function cashCovers(totalCents: number, raw: string): boolean {
-  const received = receivedCentsOf(raw)
-  return received === null || received >= totalCents
-}
-
 export function PosPayment({
   totalCents,
   method,
@@ -38,6 +46,10 @@ export function PosPayment({
   onReceived,
   onQuickPick,
   onSubmit,
+  split,
+  onSplit,
+  note,
+  onNote,
 }: {
   totalCents: number
   method: PaymentMethod | null
@@ -47,9 +59,77 @@ export function PosPayment({
   onReceived: (value: string) => void
   onQuickPick: () => void
   onSubmit: () => void
+  split: PaymentRow[] | null
+  onSplit: (rows: PaymentRow[] | null) => void
+  note: string
+  onNote: (value: string) => void
 }) {
   const receivedId = useId()
   const methodId = useId()
+  const [noteOpen, setNoteOpen] = useState(false)
+  const extras = (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-1.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={disabled}
+          aria-pressed={split !== null}
+          onClick={() =>
+            onSplit(
+              split === null
+                ? [{ method: method ?? 'pix', amount: maskBRLInput(String(totalCents)) }]
+                : null,
+            )
+          }
+        >
+          <Split />
+          {split === null ? 'Dividir pagamento' : 'Pagamento único'}
+        </Button>
+        {noteOpen || note !== '' ? null : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            onClick={() => setNoteOpen(true)}
+          >
+            <NotebookPen />
+            Observação
+          </Button>
+        )}
+      </div>
+      {noteOpen || note !== '' ? (
+        <InvoiceNoteField value={note} disabled={disabled} onChange={onNote} />
+      ) : null}
+    </div>
+  )
+
+  if (split !== null) {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <span className="text-muted-foreground text-sm font-medium">Pagamento dividido</span>
+          <SplitPaymentEditor
+            totalCents={totalCents}
+            rows={split}
+            disabled={disabled}
+            onRows={onSplit}
+          />
+        </div>
+        <div className="bg-muted/50 rounded-xl p-3 empty:hidden">
+          <CashReceivedField
+            rows={split}
+            received={received}
+            disabled={disabled}
+            onReceived={onReceived}
+          />
+        </div>
+        {extras}
+      </div>
+    )
+  }
   const receivedCents = receivedCentsOf(received)
   const change = changeDueCents(totalCents, receivedCents)
   const short = receivedCents !== null && receivedCents < totalCents
@@ -143,6 +223,7 @@ export function PosPayment({
           </div>
         </div>
       ) : null}
+      {extras}
     </div>
   )
 }

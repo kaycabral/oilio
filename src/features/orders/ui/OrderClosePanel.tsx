@@ -18,8 +18,14 @@ import {
   draftPricePending,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
+import {
+  PAYMENT_PROBLEM_MESSAGE,
+  paymentProblem,
+  rowsToPayments,
+  type PaymentRow,
+} from '@/features/orders/core/sale-payment'
 import type { OrgMember } from '@/shared/org/membership'
-import { formatBRLFromCents } from '@cbrl/br/money'
+import { formatBRLFromCents, maskBRLInput, parseBRLInput } from '@cbrl/br/money'
 import {
   Button,
   DialogFooter,
@@ -32,8 +38,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@cbrl/design'
-import { useActionState, useEffect, type ReactNode } from 'react'
+import { useActionState, useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
+import {
+  CashReceivedField,
+  InvoiceNoteField,
+  SplitPaymentEditor,
+  StockWarning,
+  useStockShortages,
+} from './SalePaymentFields'
 
 const UNDO_CLOSE_WINDOW_MS = 5 * 60 * 1000
 
@@ -102,18 +115,8 @@ export function OrderClosePanel({
   leading?: ReactNode
   trailing?: ReactNode
 }) {
-  const [state, formAction, pending] = useActionState(closeOrderFormAction, { ok: false })
   const sale = draftHasSaleItem(draft)
-  let paymentSummary = 'Consumo do plano'
-  if (sale) paymentSummary = paymentMethod ? PAYMENT_LABEL[paymentMethod] : '—'
   const needsPayment = sale && !paymentMethod
-
-  useEffect(() => {
-    if (state.ok) {
-      toast.success('Venda fechada')
-      onDone()
-    }
-  }, [state.ok, onDone])
 
   if (!confirming || !order) {
     return (
@@ -134,6 +137,65 @@ export function OrderClosePanel({
   }
 
   return (
+    <ConfirmClose
+      order={order}
+      sale={sale}
+      memberByUserId={memberByUserId}
+      paymentMethod={paymentMethod}
+      onCancelConfirm={onCancelConfirm}
+      onDone={onDone}
+    />
+  )
+}
+
+function ConfirmClose({
+  order,
+  sale,
+  memberByUserId,
+  paymentMethod,
+  onCancelConfirm,
+  onDone,
+}: {
+  order: Order
+  sale: boolean
+  memberByUserId: Record<string, OrgMember>
+  paymentMethod: PaymentMethod | ''
+  onCancelConfirm: () => void
+  onDone: () => void
+}) {
+  const [state, formAction, pending] = useActionState(closeOrderFormAction, { ok: false })
+  let paymentSummary = 'Consumo do plano'
+  if (sale) paymentSummary = paymentMethod ? PAYMENT_LABEL[paymentMethod] : '—'
+  const totalCents = order.totalCents
+  const [rows, setRows] = useState<PaymentRow[]>([])
+  const [received, setReceived] = useState('')
+  const [note, setNote] = useState('')
+  const shortages = useStockShortages(
+    order.unitId,
+    order.items
+      .filter((item) => item.kind === 'product')
+      .map((item) => ({ productId: item.refId, quantity: item.quantity })),
+  )
+
+  useEffect(() => {
+    if (!paymentMethod) return
+    setRows([{ method: paymentMethod, amount: maskBRLInput(String(totalCents)) }])
+    setReceived('')
+  }, [paymentMethod, totalCents])
+
+  const payments = rowsToPayments(rows)
+  const receivedCents = received.trim() === '' ? null : parseBRLInput(received)
+  const problem = sale ? paymentProblem(totalCents, payments, receivedCents) : null
+  const split = payments.length > 1
+
+  useEffect(() => {
+    if (state.ok) {
+      toast.success('Venda fechada')
+      onDone()
+    }
+  }, [state.ok, onDone])
+
+  return (
     <>
       <div className="flex flex-col gap-4">
         <List
@@ -146,15 +208,38 @@ export function OrderClosePanel({
           })}
         />
         <dl className="text-ui grid gap-1">
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">Forma de pagamento</dt>
-            <dd className="font-medium">{paymentSummary}</dd>
-          </div>
+          {sale ? null : (
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Forma de pagamento</dt>
+              <dd className="font-medium">{paymentSummary}</dd>
+            </div>
+          )}
           <div className="text-body flex justify-between font-semibold">
             <dt>Total</dt>
             <dd className="tabular-nums">{formatBRLFromCents(order.totalCents)}</dd>
           </div>
         </dl>
+        {sale ? (
+          <div className="flex flex-col gap-3">
+            <SplitPaymentEditor
+              totalCents={totalCents}
+              rows={rows}
+              disabled={pending}
+              onRows={setRows}
+            />
+            <CashReceivedField
+              rows={rows}
+              received={received}
+              disabled={pending}
+              onReceived={setReceived}
+            />
+            {problem && problem !== 'short' && problem !== 'over' ? (
+              <p className="text-destructive text-sm">{PAYMENT_PROBLEM_MESSAGE[problem]}</p>
+            ) : null}
+          </div>
+        ) : null}
+        <InvoiceNoteField value={note} disabled={pending} onChange={setNote} />
+        <StockWarning shortages={shortages} />
         {state.error ? (
           <p className="text-destructive text-ui" role="alert">
             {state.error}
@@ -167,8 +252,18 @@ export function OrderClosePanel({
         </Button>
         <form action={formAction}>
           <input type="hidden" name="orderId" value={order.id} />
-          <input type="hidden" name="paymentMethod" value={paymentMethod} />
-          <Button type="submit" pending={pending} pendingLabel="Fechando…">
+          <input type="hidden" name="paymentMethod" value={payments[0]?.method ?? paymentMethod} />
+          {split ? <input type="hidden" name="payments" value={JSON.stringify(payments)} /> : null}
+          {receivedCents !== null ? (
+            <input type="hidden" name="cashReceivedCents" value={String(receivedCents)} />
+          ) : null}
+          <input type="hidden" name="invoiceNote" value={note} />
+          <Button
+            type="submit"
+            pending={pending}
+            pendingLabel="Fechando…"
+            disabled={problem !== null}
+          >
             Confirmar fechamento
           </Button>
         </form>

@@ -9,6 +9,7 @@ import {
   type MeasureUnit,
 } from '@/domain'
 import { matchScaleLabel, type ScaleLabelLayout } from '@/domain/utils/scale-label'
+import { clampQuantity } from '@/features/orders/core/order-detail-format'
 import { validateGtin } from '@/product'
 import { z } from 'zod'
 
@@ -214,6 +215,19 @@ export function setLineQuantity(cart: Cart, index: number, quantity: number): Ca
     lines: cart.lines.map((l, i) => (i === index ? { ...l, quantity: clamped } : l)),
     lastProductId: line.productId,
   }
+}
+
+/**
+ * @remarks What the cashier typed in a line's quantity field: comma decimals
+ * for units sold in fractions (kg, m³, milheiro), whole numbers otherwise; zero
+ * removes the line and anything unreadable keeps the line as it was.
+ */
+export function editLineQuantity(cart: Cart, index: number, raw: string): Cart {
+  const line = cart.lines[index]
+  const parsed = parseQuantityInput(raw)
+  if (!line || parsed === null || parsed < 0) return cart
+  if (roundQuantity(parsed) === 0) return removeLine(cart, index)
+  return setLineQuantity(cart, index, clampQuantity(parsed, false, line.measureUnit))
 }
 
 export function removeLine(cart: Cart, index: number): Cart {

@@ -197,3 +197,49 @@ Deno.test('the item code is the SKU, else the per-org code; never the id or the 
     assertEquals(item.gtin, '7891234567895')
   }
 })
+
+Deno.test('cash: vPag is the amount received and vTroco the change', () => {
+  const invoice = toConsumerInvoice(
+    {
+      ...reservation,
+      order: { ...reservation.order, paymentMethod: 'cash', cashReceivedCents: 10000 },
+    },
+    new Date('2026-12-08T14:00:00Z'),
+  )
+  assertEquals(invoice.payments, [{ method: '01', amountCents: 10000 }])
+  assertEquals(invoice.changeCents, 2818)
+})
+
+Deno.test(
+  'split payment: one detPag per method, fitted to the products and with change on cash',
+  () => {
+    const invoice = toConsumerInvoice(
+      {
+        ...reservation,
+        order: {
+          ...reservation.order,
+          paymentMethod: 'pix',
+          payments: [
+            { method: 'pix', amountCents: 5000 },
+            { method: 'cash', amountCents: 4000 },
+          ],
+          cashReceivedCents: 5000,
+          invoiceNote: ' Entregar na obra ',
+        },
+      },
+      new Date('2026-12-08T14:00:00Z'),
+    )
+    assertEquals(invoice.payments, [
+      { method: '17', amountCents: 5000 },
+      { method: '01', amountCents: 5000 },
+    ])
+    assertEquals(invoice.changeCents, 2818)
+    assertEquals(invoice.additionalInfo, 'Entregar na obra')
+  },
+)
+
+Deno.test('no note, no change: plain single payment', () => {
+  const invoice = toConsumerInvoice(reservation, new Date('2026-12-08T14:00:00Z'))
+  assertEquals(invoice.changeCents, undefined)
+  assertEquals(invoice.additionalInfo, undefined)
+})

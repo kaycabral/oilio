@@ -8,7 +8,7 @@ import { useEffect } from 'react'
 
 export const POS_PATH = '/pos'
 const LAST_MANAGE_PATH_KEY = 'oilio:last-manage-path'
-const DEFAULT_MANAGE_PATH = '/orders'
+const DEFAULT_MANAGE_PATH = '/orders?status=open'
 
 export function isPosPath(pathname: string): boolean {
   return pathname === POS_PATH || pathname.startsWith(`${POS_PATH}/`)
