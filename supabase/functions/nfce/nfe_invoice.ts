@@ -84,10 +84,11 @@ export function toInvoice(
   verifiedStates: ReadonlySet<string> = DIFAL_VERIFIED_STATES,
 ): Invoice {
   const isReturn = reservation.purpose === 'return'
+  const order = isReturn
+    ? { ...reservation.order, paymentMethod: 'cash' as const, payments: null }
+    : reservation.order
   const consumer = toConsumerInvoice(
-    isReturn
-      ? { ...reservation, order: { ...reservation.order, paymentMethod: 'cash' } }
-      : reservation,
+    { ...reservation, order: { ...order, cashReceivedCents: null } },
     issuedAt,
   )
   const recipient = toRecipient(reservation.recipient)

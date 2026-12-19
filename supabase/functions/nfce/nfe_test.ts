@@ -247,3 +247,15 @@ Deno.test('SVC contingency builds with emission type 6 or 7', async () => {
   const built = await client.build(toInvoice(reservation(), new Date(), null))
   assertEquals(built.emissionType, 7)
 })
+
+Deno.test('NF-e: cash pays the exact total, without change', () => {
+  const base = reservation()
+  const invoice = toInvoice(
+    { ...base, order: { ...base.order, paymentMethod: 'cash', cashReceivedCents: 99_999_00 } },
+    NOW,
+    null,
+  )
+  assertEquals(invoice.payments.length, 1)
+  assertEquals(invoice.payments[0].method, '01')
+  assert(invoice.payments[0].amountCents < 99_999_00)
+})
