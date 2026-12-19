@@ -73,6 +73,7 @@ function UnitFiscal({
         unitId={unit.unit.id}
         settings={unit.nfce}
         hints={unit.hints}
+        state={unit.unit.address.state}
         canManage={canManage}
       />
       <NfceRetailSection unitId={unit.unit.id} settings={unit.nfce} canManage={canManage} />
