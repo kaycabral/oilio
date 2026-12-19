@@ -867,6 +867,20 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"nfse_iss_rate_cache": {
+                  Row: {
+                    "checked_at": string,"city_ibge_code": string,"national_code": string,"result": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_at"?: string,"city_ibge_code": string,"national_code": string,"result": NonNullable<Json>
+                  }
+                  Update: {
+                    "checked_at"?: string,"city_ibge_code"?: string,"national_code"?: string,"result"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"notifications": {
                   Row: {
                     "appointment_id": string | null,"created_at": string | null,"customer_id": string | null,"dispatch": Json | null,"dispatched_at": string | null,"event_key": string,"id": string,"org_id": string,"payload": NonNullable<Json>,"read_at": string | null,"snoozed_until": string | null,"source": string,"subscription_id": string | null,"type": string,"unit_id": string,"updated_at": string | null,"valid_until": string | null
@@ -1611,6 +1625,12 @@ isOneToOne: false
                            },
 "nfse_finish_cancel":
 { Args: { "p_document_id": string,"p_org_id": string,"p_reason": string,"p_xml": string }; Returns: undefined
+                           },
+"nfse_iss_lookup_begin":
+{ Args: { "p_city_ibge_code": string,"p_national_code": string,"p_org_id": string,"p_unit_id": string }; Returns: Json
+                           },
+"nfse_iss_lookup_store":
+{ Args: { "p_city_ibge_code": string,"p_national_code": string,"p_result": Json }; Returns: undefined
                            },
 "nfse_record_attempt":
 { Args: { "p_amount_cents": number,"p_document_id": string,"p_dps_id": string,"p_org_id": string,"p_xml": string }; Returns: undefined
