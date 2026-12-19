@@ -14,7 +14,7 @@ import { NfceRetailSection } from '@/features/fiscal/ui/NfceRetailSection'
 import { NfceSettingsSection } from '@/features/fiscal/ui/NfceSettingsSection'
 import { NfeSettingsSection } from '@/features/fiscal/ui/NfeSettingsSection'
 import { NfseSettingsSection } from '@/features/fiscal/ui/NfseSettingsSection'
-import { SettingsEmpty, SettingsGroup } from '@cbrl/design'
+import { SettingsEmpty, SettingsGroup, SettingsStack } from '@cbrl/design'
 
 export function FiscalSettingsPanel({
   data,
@@ -25,9 +25,9 @@ export function FiscalSettingsPanel({
 }) {
   return (
     <FiscalChangedProvider value={onChanged}>
-      <div className="flex flex-col gap-6">
+      <SettingsStack>
         <UnitFiscal unit={data.unit} canManage={data.canManage} onChanged={onChanged} />
-      </div>
+      </SettingsStack>
     </FiscalChangedProvider>
   )
 }
