@@ -142,6 +142,7 @@ export function CatalogItemFormFields({
         isService={isService}
         requiredResourcesDefault={serviceItem?.requiredResources.join(', ') ?? ''}
         skuDefault={productItem?.sku ?? ''}
+        codeDefault={productItem?.code}
         ncmDefault={productItem?.ncm ?? ''}
         ncmRequired={ncmRequired}
       />

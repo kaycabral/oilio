@@ -72,6 +72,7 @@ export interface ReservedItem {
   readonly measureUnit: string | null
   readonly unitPriceCents: number
   readonly sku: string | null
+  readonly code: string
   readonly gtin14: string | null
   readonly ncm: string | null
   readonly cest: string | null
@@ -149,7 +150,7 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
     const simples = taxRegime !== 3
     const ibsCbs = itemIbsCbs(fiscal, settings, taxRegime)
     return {
-      code: (item.sku ?? item.refId).slice(0, 60),
+      code: (item.sku?.trim() || item.code).slice(0, 60),
       description: item.name.slice(0, 120),
       gtin: gtin(item.gtin14),
       ncm: item.ncm,

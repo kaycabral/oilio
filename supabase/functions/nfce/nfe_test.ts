@@ -99,6 +99,7 @@ function reservation(overrides: Partial<NfeReservation> = {}): NfeReservation {
           measureUnit: 'un',
           unitPriceCents: 3000,
           sku: 'POM',
+          code: '000002',
           gtin14: null,
           ncm: '33059000',
           cest: null,

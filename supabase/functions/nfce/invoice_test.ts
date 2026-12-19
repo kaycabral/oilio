@@ -176,3 +176,24 @@ Deno.test('MEI: IBS/CBS follows the Simples opt-in, since SEFAZ rejects CRT 4 wi
   assertEquals(invoice.items[0].simplesActivity, '01')
   assertEquals(invoice.items[0].ibsCbs?.simples, { ibsRate: 0.1, cbsRate: 0.9 })
 })
+
+Deno.test('the item code is the SKU, else the per-org code; never the id or the GTIN', () => {
+  const issue = (sku: string | null) =>
+    toConsumerInvoice(
+      {
+        ...reservation,
+        order: {
+          ...reservation.order,
+          items: [{ ...cement, refId: '7f3c2a9e-1b4d-4c8a-9e2f-5a6b7c8d9e0f', sku }],
+        },
+      },
+      new Date('2026-12-08T14:00:00Z'),
+    ).items[0]
+
+  assertEquals(issue('CIM50').code, 'CIM50')
+  for (const sku of [null, '', '   ']) {
+    const item = issue(sku)
+    assertEquals(item.code, '000001')
+    assertEquals(item.gtin, '7891234567895')
+  }
+})

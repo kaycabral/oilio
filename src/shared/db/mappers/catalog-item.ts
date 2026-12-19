@@ -11,6 +11,7 @@ function kindFields(row: CatalogItemRow): Record<string, unknown> {
   if (row.kind === 'product') {
     return {
       sku: row.sku,
+      code: row.code,
       unitStock: row.unit_stock,
       measureUnit: row.measure_unit,
       gtin14: row.gtin14,
