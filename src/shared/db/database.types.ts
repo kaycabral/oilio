@@ -1678,6 +1678,9 @@ isOneToOne: false
               "category_id": string,"category_name": string,"duration_minutes": number,"id": string,"name": string,"price_cents": number,"required_resources": (string)[],"starting_price": boolean
             }[]
                            },
+"record_lead_qr_scan":
+{ Args: { "p_campaign": string,"p_device": string,"p_document_id": string,"p_medium": string,"p_source": string,"p_store": string }; Returns: string
+                           },
 "record_self_booking_blocked":
 { Args: { "p_org_id": string,"p_unit_id": string }; Returns: undefined
                            },
@@ -1688,9 +1691,6 @@ isOneToOne: false
                            },
 "register_fiscal_customer":
 { Args: { "p_address": Json,"p_email": string,"p_ie_indicator"?: number,"p_legal_name"?: string,"p_name": string,"p_org_id": string,"p_state_registration"?: string,"p_tax_id": string,"p_unit_id": string }; Returns: string
-                           },
-"record_lead_qr_scan":
-{ Args: { "p_campaign": string,"p_device": string,"p_document_id": string,"p_medium": string,"p_source": string,"p_store": string }; Returns: string
                            },
 "registry_lookup_begin":
 { Args: { "p_cnpj": string,"p_org_id": string,"p_state": string }; Returns: Json
