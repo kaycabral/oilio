@@ -381,6 +381,7 @@ BEGIN
       'measureUnit', i.item ->> 'measureUnit',
       'unitPriceCents', (i.item ->> 'unitPriceCents')::bigint,
       'sku', ci.sku,
+      'code', ci.code,
       'gtin14', ci.gtin14,
       'ncm', coalesce(ci.ncm, p.ncm),
       'cest', coalesce(ci.cest, p.cest),
