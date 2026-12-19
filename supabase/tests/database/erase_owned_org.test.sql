@@ -79,6 +79,7 @@ BEGIN
     VALUES (p_org, 'cash', v_unit, 'sale', 'in', 5000, 'ord-prod', p_owner, now());
   INSERT INTO public.fiscal_documents (org_id, unit_id, order_id, environment, series, number, status, created_by)
     VALUES (p_org, v_unit, 'ord-test', 'homologation', 1, 1, 'pending', p_owner);
+  PERFORM public.record_lead_qr_scan(p_org, NULL, NULL, NULL, NULL, 'mobile');
   INSERT INTO public.unit_nfse_settings (org_id, unit_id) VALUES (p_org, v_unit);
   INSERT INTO public.unit_nfe_settings (org_id, unit_id) VALUES (p_org, v_unit);
   INSERT INTO public.fiscal_recipients (org_id, id, tax_id, name) VALUES (p_org, p_org || '-rcp', '11222333000181', 'Buyer');

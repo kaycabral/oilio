@@ -74,7 +74,7 @@ O PR prova as funções no job `Edge Functions (Deno)` do `checks.yml` (`deno ch
 
 ### QR de leads do cupom (`lead-qr`)
 
-O QR do DANFE aponta para `oilio.com.br/n/<slug>`, que redireciona (307, `next.config.ts`) para a função pública `lead-qr`. Ela grava o scan em `public.lead_qr_scans` (só slug, horário e classe do aparelho: nada de IP nem User-Agent) e responde 302 para o WhatsApp da cbrl com a mensagem já preenchida. Sem o secret, cai no site com as UTMs.
+O QR do DANFE aponta para `oilio.com.br/n/<slug>?d=<id da nota>` (QRs antigos, sem `d`, seguem valendo), que redireciona (307, `next.config.ts`, a query segue junto) para a função pública `lead-qr`. Ela registra o scan pela RPC `record_lead_qr_scan` (só `service_role`) em `public.lead_qr_scans`: org, unidade e nota emissoras (a nota só conta se for da org do slug), `source`/`medium`/`campaign` (padrão `nfce`/`qr`/`danfe`; `utm_*` na URL sobrescrevem se forem curtos e simples), classe do aparelho e horário. Nada do consumidor: nem IP nem User-Agent. Apagar a org apaga os scans dela. Depois responde 302 para o WhatsApp da cbrl com a mensagem já preenchida com o nome da loja. Sem o secret, cai no site com as UTMs.
 
 ```bash
 supabase secrets set --project-ref <ref> LEAD_WHATSAPP_NUMBER=5592984896424

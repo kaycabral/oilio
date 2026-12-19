@@ -34,6 +34,17 @@ Deno.test('danfeOptions adds the lead QR Code for a valid store slug', () => {
   assertEquals(danfeOptions({ slug: 'Bad Slug' }).promo, undefined)
 })
 
+Deno.test('the lead QR carries the fiscal document reference', () => {
+  assertEquals(
+    danfeOptions({ slug: 'tj-ferragem' }, 'doc_123').promo?.url,
+    'https://oilio.com.br/n/tj-ferragem?d=doc_123',
+  )
+  assertEquals(
+    danfeOptions({ slug: 'tj-ferragem' }, 'bad id/../x').promo?.url,
+    'https://oilio.com.br/n/tj-ferragem',
+  )
+})
+
 Deno.test('printLogoPath points at the print version of the logo', () => {
   assertEquals(printLogoPath('org/logo-1.webp'), 'org/logo-1-print.png')
 })

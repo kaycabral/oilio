@@ -3,11 +3,42 @@ export type Device = 'mobile' | 'desktop' | 'other'
 export type LeadQrDeps = {
   readonly whatsappNumber: string | undefined
   readonly fallbackUrl: string
-  readonly storeName: (store: string) => Promise<string | null>
-  readonly record: (scan: { store: string; device: Device }) => Promise<void>
+  readonly record: (scan: Scan) => Promise<string | null>
+}
+
+export type Scan = {
+  readonly store: string
+  readonly documentId: string | null
+  readonly source: string
+  readonly medium: string
+  readonly campaign: string
+  readonly device: Device
 }
 
 const STORE = /^[a-z0-9-]{1,64}$/
+const DOCUMENT = /^[A-Za-z0-9_-]{1,64}$/
+const TAG = /^[a-z0-9_-]{1,32}$/
+
+export function parseDocument(value: string | null): string | null {
+  return value && DOCUMENT.test(value) ? value : null
+}
+
+export function parseTag(value: string | null, fallback: string): string {
+  const tag = value?.trim().toLowerCase() ?? ''
+  return TAG.test(tag) ? tag : fallback
+}
+
+export function scanOf(url: URL, store: string, userAgent: string | null): Scan {
+  const params = url.searchParams
+  return {
+    store,
+    documentId: parseDocument(params.get('d')),
+    source: parseTag(params.get('utm_source'), 'nfce'),
+    medium: parseTag(params.get('utm_medium'), 'qr'),
+    campaign: parseTag(params.get('utm_campaign'), 'danfe'),
+    device: deviceClass(userAgent),
+  }
+}
 
 export function parseStore(value: string | null): string | null {
   return value && STORE.test(value) ? value : null
@@ -21,9 +52,9 @@ export function deviceClass(userAgent: string | null): Device {
   return 'other'
 }
 
-export function leadMessage(store: string, name: string | null): string {
+export function leadMessage(name: string | null): string {
   const where = name ? `na nota da ${name}` : 'numa nota fiscal'
-  return `Olá! Vi o Oilio ${where} e quero saber mais (ref: ${store})`
+  return `Olá! Vi o Oilio ${where} e quero saber mais`
 }
 
 export function siteUrl(base: string, store: string | null): string {
@@ -45,11 +76,8 @@ export function createLeadQr(deps: LeadQrDeps) {
     const store = parseStore(url.searchParams.get('store'))
     const number = whatsappNumber(deps.whatsappNumber)
     if (!store) return siteUrl(deps.fallbackUrl, null)
-    const [name] = await Promise.all([
-      deps.storeName(store).catch(() => null),
-      deps.record({ store, device: deviceClass(userAgent) }).catch(() => undefined),
-    ])
+    const name = await deps.record(scanOf(url, store, userAgent)).catch(() => null)
     if (!number) return siteUrl(deps.fallbackUrl, store)
-    return `https://wa.me/${number}?text=${encodeURIComponent(leadMessage(store, name))}`
+    return `https://wa.me/${number}?text=${encodeURIComponent(leadMessage(name))}`
   }
 }

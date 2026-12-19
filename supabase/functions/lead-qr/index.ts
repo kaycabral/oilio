@@ -8,14 +8,20 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 const leadQr = createLeadQr({
   whatsappNumber: Deno.env.get('LEAD_WHATSAPP_NUMBER'),
   fallbackUrl: Deno.env.get('LEAD_SITE_URL') ?? 'https://oilio.com.br',
-  storeName: async (store) => {
-    const { data } = await db.from('orgs').select('name').eq('slug', store).limit(1).maybeSingle()
-    const name = typeof data?.name === 'string' ? data.name.trim() : ''
-    return name || null
-  },
   record: async (scan) => {
-    const { error } = await db.from('lead_qr_scans').insert(scan)
-    if (error) console.error('lead_qr_scan_failed', error.code)
+    const { data, error } = await db.rpc('record_lead_qr_scan', {
+      p_store: scan.store,
+      p_document_id: scan.documentId,
+      p_source: scan.source,
+      p_medium: scan.medium,
+      p_campaign: scan.campaign,
+      p_device: scan.device,
+    })
+    if (error) {
+      console.error('lead_qr_scan_failed', error.code)
+      return null
+    }
+    return typeof data === 'string' && data ? data : null
   },
 })
 

@@ -579,14 +579,14 @@ isOneToOne: false
                   ]
                 },"lead_qr_scans": {
                   Row: {
-                    "device": string,"id": number,"scanned_at": string,"store": string
+                    "campaign": string,"device": string,"document_id": string | null,"id": number,"medium": string,"org_id": string | null,"scanned_at": string,"source": string,"store": string,"unit_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "device": string,"id"?: never,"scanned_at"?: string,"store": string
+                    "campaign"?: string,"device": string,"document_id"?: string | null,"id"?: never,"medium"?: string,"org_id"?: string | null,"scanned_at"?: string,"source"?: string,"store": string,"unit_id"?: string | null
                   }
                   Update: {
-                    "device"?: string,"id"?: never,"scanned_at"?: string,"store"?: string
+                    "campaign"?: string,"device"?: string,"document_id"?: string | null,"id"?: never,"medium"?: string,"org_id"?: string | null,"scanned_at"?: string,"source"?: string,"store"?: string,"unit_id"?: string | null
                   }
                   Relationships: [
                     
@@ -1688,6 +1688,9 @@ isOneToOne: false
                            },
 "register_fiscal_customer":
 { Args: { "p_address": Json,"p_email": string,"p_ie_indicator"?: number,"p_legal_name"?: string,"p_name": string,"p_org_id": string,"p_state_registration"?: string,"p_tax_id": string,"p_unit_id": string }; Returns: string
+                           },
+"record_lead_qr_scan":
+{ Args: { "p_campaign": string,"p_device": string,"p_document_id": string,"p_medium": string,"p_source": string,"p_store": string }; Returns: string
                            },
 "registry_lookup_begin":
 { Args: { "p_cnpj": string,"p_org_id": string,"p_state": string }; Returns: Json
