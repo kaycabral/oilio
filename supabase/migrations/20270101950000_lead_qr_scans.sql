@@ -17,3 +17,4 @@ ALTER TABLE public.lead_qr_scans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lead_qr_scans FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.lead_qr_scans FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.lead_qr_scans TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.lead_qr_scans_id_seq TO service_role;
