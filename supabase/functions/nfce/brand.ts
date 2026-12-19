@@ -1,4 +1,5 @@
 import type { DanfeOptions } from '@cbrl/dfe'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 const OILIO_LOGO =
   'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMCAtMTAgMTE4MCA0NDEiPjxnIGZpbGw9IiMwMDAiPjxjaXJjbGUgY3g9IjE0NC4wMCIgY3k9IjE0NC4wMCIgcj0iMTkuMzIiLz48Y2lyY2xlIGN4PSIxNDQuMDAiIGN5PSI5NC4zMiIgcj0iMTMuNTIiLz48Y2lyY2xlIGN4PSIxODcuMDIiIGN5PSIxMTkuMTYiIHI9IjEzLjUyIi8+PGNpcmNsZSBjeD0iMTg3LjAyIiBjeT0iMTY4Ljg0IiByPSIxMy41MiIvPjxjaXJjbGUgY3g9IjE0NC4wMCIgY3k9IjE5My42OCIgcj0iMTMuNTIiLz48Y2lyY2xlIGN4PSIxMDAuOTgiIGN5PSIxNjguODQiIHI9IjEzLjUyIi8+PGNpcmNsZSBjeD0iMTAwLjk4IiBjeT0iMTE5LjE2IiByPSIxMy41MiIvPjxjaXJjbGUgY3g9IjE0NC4wMCIgY3k9IjQ4LjMyIiByPSI5LjAyIi8+PGNpcmNsZSBjeD0iMTkxLjg0IiBjeT0iNjEuMTQiIHI9IjkuMDIiLz48Y2lyY2xlIGN4PSIyMjYuODYiIGN5PSI5Ni4xNiIgcj0iOS4wMiIvPjxjaXJjbGUgY3g9IjIzOS42OCIgY3k9IjE0NC4wMCIgcj0iOS4wMiIvPjxjaXJjbGUgY3g9IjIyNi44NiIgY3k9IjE5MS44NCIgcj0iOS4wMiIvPjxjaXJjbGUgY3g9IjE5MS44NCIgY3k9IjIyNi44NiIgcj0iOS4wMiIvPjxjaXJjbGUgY3g9IjE0NC4wMCIgY3k9IjIzOS42OCIgcj0iOS4wMiIvPjxjaXJjbGUgY3g9Ijk2LjE2IiBjeT0iMjI2Ljg2IiByPSI5LjAyIi8+PGNpcmNsZSBjeD0iNjEuMTQiIGN5PSIxOTEuODQiIHI9IjkuMDIiLz48Y2lyY2xlIGN4PSI0OC4zMiIgY3k9IjE0NC4wMCIgcj0iOS4wMiIvPjxjaXJjbGUgY3g9IjYxLjE0IiBjeT0iOTYuMTYiIHI9IjkuMDIiLz48Y2lyY2xlIGN4PSI5Ni4xNiIgY3k9IjYxLjE0IiByPSI5LjAyIi8+PGNpcmNsZSBjeD0iMTQ0LjAwIiBjeT0iNC4xNiIgcj0iNS41NCIvPjxjaXJjbGUgY3g9IjIxMy45MiIgY3k9IjIyLjkwIiByPSI1LjU0Ii8+PGNpcmNsZSBjeD0iMjY1LjEwIiBjeT0iNzQuMDgiIHI9IjUuNTQiLz48Y2lyY2xlIGN4PSIyODMuODQiIGN5PSIxNDQuMDAiIHI9IjUuNTQiLz48Y2lyY2xlIGN4PSIyNjUuMTAiIGN5PSIyMTMuOTIiIHI9IjUuNTQiLz48Y2lyY2xlIGN4PSIyMTMuOTIiIGN5PSIyNjUuMTAiIHI9IjUuNTQiLz48Y2lyY2xlIGN4PSIxNDQuMDAiIGN5PSIyODMuODQiIHI9IjUuNTQiLz48Y2lyY2xlIGN4PSI3NC4wOCIgY3k9IjI2NS4xMCIgcj0iNS41NCIvPjxjaXJjbGUgY3g9IjIyLjkwIiBjeT0iMjEzLjkyIiByPSI1LjU0Ii8+PGNpcmNsZSBjeD0iNC4xNiIgY3k9IjE0NC4wMCIgcj0iNS41NCIvPjxjaXJjbGUgY3g9IjIyLjkwIiBjeT0iNzQuMDgiIHI9IjUuNTQiLz48Y2lyY2xlIGN4PSI3NC4wOCIgY3k9IjIyLjkwIiByPSI1LjU0Ii8+PGNpcmNsZSBjeD0iMTQ0LjAwIiBjeT0iMzI0LjMyIiByPSIxMC45NSIvPjxjaXJjbGUgY3g9IjE0NC4wMCIgY3k9IjM2MS4xMiIgcj0iNy45OCIvPjxjaXJjbGUgY3g9IjE0NC4wMCIgY3k9IjM5Mi40MCIgcj0iNS40MCIvPjxjaXJjbGUgY3g9IjE0NC4wMCIgY3k9IjQxOC4xNiIgcj0iMy42MSIvPjwvZz48dGV4dCB4PSIzMzAiIHk9IjMzMCIgZm9udC1mYW1pbHk9IkhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjMzMCIgbGV0dGVyLXNwYWNpbmc9Ii0xMiIgZmlsbD0iIzAwMCI+T2lsaW88L3RleHQ+PC9zdmc+'
@@ -14,3 +15,57 @@ export const DANFE_FOOTER: NonNullable<DanfeOptions['footer']> = [
     { src: CBRL_LOGO, alt: 'cbrl.', height: 2.4 },
   ],
 ]
+
+export type IssuerLogo = NonNullable<DanfeOptions['logo']>
+
+export type LogoSource = (orgId: string) => Promise<IssuerLogo | undefined>
+
+export const noLogo: LogoSource = () => Promise.resolve(undefined)
+
+const LOGO_BUCKET = 'org-logos'
+const LOGO_MAX_BYTES = 256 * 1024
+const LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
+
+export function danfeOptions(logo: IssuerLogo | undefined): DanfeOptions {
+  return logo ? { footer: DANFE_FOOTER, logo } : { footer: DANFE_FOOTER }
+}
+
+export function logoPath(url: unknown, orgId: string): string | null {
+  if (typeof url !== 'string') return null
+  const marker = `/storage/v1/object/public/${LOGO_BUCKET}/`
+  const at = url.indexOf(marker)
+  if (at < 0) return null
+  const path = decodeURIComponent(url.slice(at + marker.length).split('?')[0] ?? '')
+  return path.startsWith(`${orgId}/`) && !path.includes('..') ? path : null
+}
+
+export function toDataUri(type: string, bytes: Uint8Array): string | null {
+  if (!LOGO_TYPES.has(type) || bytes.length === 0 || bytes.length > LOGO_MAX_BYTES) return null
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  }
+  return `data:${type};base64,${btoa(binary)}`
+}
+
+export function orgLogo(service: SupabaseClient): LogoSource {
+  return async (orgId) => {
+    try {
+      const { data: org } = await service
+        .from('orgs')
+        .select('name, branding')
+        .eq('org_id', orgId)
+        .maybeSingle()
+      const branding = (org?.branding ?? {}) as { logoUrl?: unknown }
+      const path = logoPath(branding.logoUrl, orgId)
+      if (!path) return undefined
+      const { data: file } = await service.storage.from(LOGO_BUCKET).download(path)
+      if (!file) return undefined
+      const src = toDataUri(file.type, new Uint8Array(await file.arrayBuffer()))
+      return src ? { src, alt: String(org?.name ?? '') } : undefined
+    } catch (error) {
+      console.error('nfce logo skipped', error instanceof Error ? error.name : 'unknown')
+      return undefined
+    }
+  }
+}

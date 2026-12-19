@@ -13,32 +13,28 @@ describe('parseBranding', () => {
   })
 
   it('maps empty url/description fields to null', () => {
-    const result = parseBranding(
-      fd({ brandingLogoUrl: '', brandingBannerUrl: '', brandingDescription: '' }),
-    )
-    expect(result).toEqual({ branding: { logoUrl: null, bannerUrl: null, description: null } })
+    const result = parseBranding(fd({ brandingBannerUrl: '', brandingDescription: '' }))
+    expect(result).toEqual({ branding: { bannerUrl: null, description: null } })
   })
 
   it('keeps valid urls and description', () => {
     const result = parseBranding(
       fd({
-        brandingLogoUrl: 'https://example.com/logo.png',
+        brandingLogoUrl: 'https://example.com/ignored.png',
         brandingBannerUrl: 'https://example.com/banner.png',
         brandingDescription: 'Hello',
       }),
     )
     expect(result).toEqual({
       branding: {
-        logoUrl: 'https://example.com/logo.png',
         bannerUrl: 'https://example.com/banner.png',
         description: 'Hello',
       },
     })
   })
 
-  it('rejects an invalid logo url', () => {
-    const result = parseBranding(fd({ brandingLogoUrl: 'not-a-url' }))
-    expect(typeof result).toBe('string')
+  it('ignores the logo url, which only the logo upload changes', () => {
+    expect(parseBranding(fd({ brandingLogoUrl: 'not-a-url' }))).toEqual({})
   })
 
   it('rejects an invalid banner url', () => {
