@@ -26,6 +26,7 @@ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, pe
   ('org-l', 'org-l_recep-l', 'recep-l', 'receptionist', 'active', now(), private.default_permissions('receptionist'), now()),
   ('org-x', 'org-x_owner-x', 'owner-x', 'owner', 'active', now(), private.default_permissions('owner'), now());
 
+SELECT set_config('storage.allow_delete_query', 'true', true);
 SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.as_user('mgr-l');
