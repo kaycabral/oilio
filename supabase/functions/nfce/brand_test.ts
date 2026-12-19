@@ -19,5 +19,17 @@ Deno.test('toDataUri encodes allowed images and refuses the rest', () => {
 
 Deno.test('danfeOptions adds the issuer logo only when there is one', () => {
   assertEquals(danfeOptions(undefined).logo, undefined)
-  assertEquals(danfeOptions({ src: 'data:image/png;base64,AQID', alt: 'Loja' }).logo?.alt, 'Loja')
+  assertEquals(
+    danfeOptions({ logo: { src: 'data:image/png;base64,AQID', alt: 'Loja' } }).logo?.alt,
+    'Loja',
+  )
+})
+
+Deno.test('danfeOptions adds the lead QR Code for a valid store slug', () => {
+  assertEquals(danfeOptions(undefined).promo, undefined)
+  assertEquals(
+    danfeOptions({ slug: 'tj-ferragem' }).promo?.url,
+    'https://oilio.com.br/n/tj-ferragem',
+  )
+  assertEquals(danfeOptions({ slug: 'Bad Slug' }).promo, undefined)
 })
