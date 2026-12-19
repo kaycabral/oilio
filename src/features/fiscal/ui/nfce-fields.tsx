@@ -10,6 +10,7 @@ import {
   SettingsItem,
 } from '@cbrl/design'
 import { Check, Circle } from 'lucide-react'
+import type { Route } from 'next'
 import Link from 'next/link'
 
 export function DerivedNfceFields({
@@ -101,7 +102,7 @@ export function ReadyChecklist({ items }: { items: ChecklistItem[] }) {
             item.href ? (
               <>
                 {item.hint}{' '}
-                <Link href={item.href} className="underline underline-offset-2">
+                <Link href={item.href as Route} className="underline underline-offset-2">
                   Ver produtos
                 </Link>
               </>
