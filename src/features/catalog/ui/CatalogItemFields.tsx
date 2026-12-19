@@ -411,12 +411,14 @@ export function ResourcesOrSkuField({
   isService,
   requiredResourcesDefault,
   skuDefault,
+  codeDefault,
   ncmDefault = '',
   ncmRequired = false,
 }: {
   isService: boolean
   requiredResourcesDefault: string
   skuDefault: string
+  codeDefault?: string
   ncmDefault?: string
   ncmRequired?: boolean
 }) {
@@ -444,7 +446,7 @@ export function ResourcesOrSkuField({
           id={`${uid}-catalog-sku`}
           name="sku"
           defaultValue={skuDefault}
-          placeholder="Opcional"
+          placeholder={codeDefault ? `Sem SKU, a nota usa o código ${codeDefault}` : 'Opcional'}
         />
       </div>
       <div className="flex flex-col gap-2">

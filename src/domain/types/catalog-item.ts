@@ -39,6 +39,7 @@ export const CatalogProductItem = z.object({
   ...CatalogItemBaseFields,
   kind: z.literal('product'),
   sku: z.string().nullable(),
+  code: z.string().optional(),
   ncm: z
     .string()
     .regex(/^\d{8}$/)

@@ -2,7 +2,7 @@
 -- for the service role, numbering without gaps on rejection, one live
 -- document per order, and the cancellation path.
 BEGIN;
-SELECT plan(24);
+SELECT plan(25);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -84,6 +84,8 @@ SELECT is((public.nfce_reserve('org', 'ord-1', '123.456.789-09') ->> 'number')::
   'the first invoice takes number 1');
 SELECT is((public.nfce_reserve('org', 'ord-1', '12345678909') ->> 'number')::int, 1,
   'retrying a pending invoice keeps its number');
+SELECT is(public.nfce_reserve('org', 'ord-1', '12345678909') #>> '{order,items,0,code}', '000001',
+  'the reservation carries the per-org item code for cProd');
 SELECT is((SELECT next_number FROM public.unit_nfce_settings WHERE unit_id = 'unit-a'), 2,
   'the counter moved once');
 RESET ROLE;

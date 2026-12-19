@@ -8,6 +8,7 @@ export const cement: ReservedItem = {
   measureUnit: 'sc',
   unitPriceCents: 3990,
   sku: 'CIM50',
+  code: '000001',
   gtin14: '07891234567895',
   ncm: '25232910',
   cest: null,
