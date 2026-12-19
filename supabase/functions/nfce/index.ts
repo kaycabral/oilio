@@ -9,6 +9,7 @@ import {
   renderDanfe,
 } from '@cbrl/dfe'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { DANFE_FOOTER } from './brand.ts'
 import { cancelInvoice } from './cancellation.ts'
 import {
   buildInvoice,
@@ -360,7 +361,7 @@ async function finishAuthorized(
     p_protocol: result.protocol,
     p_authorized_at: result.authorizedAt,
     p_xml: result.xml,
-    p_danfe_html: renderDanfe(result.xml),
+    p_danfe_html: renderDanfe(result.xml, { footer: DANFE_FOOTER }),
   })
   return { ok: true, documentId, protocol: result.protocol }
 }
