@@ -6,6 +6,8 @@ import {
   isOrgLogoMime,
   orgLogoPath,
   orgLogoPathFromUrl,
+  orgPrintLogoPath,
+  toPrintLogo,
 } from './org-logo'
 
 describe('checkOrgLogoFile', () => {
@@ -73,5 +75,43 @@ describe('orgLogoPathFromUrl', () => {
     expect(orgLogoPathFromUrl('https://example.com/logo.png', 'org-1')).toBeNull()
     expect(orgLogoPathFromUrl(`${base}org-2/logo-1.webp`, 'org-1')).toBeNull()
     expect(orgLogoPathFromUrl(`${base}org-1/../org-2/x.webp`, 'org-1')).toBeNull()
+  })
+})
+
+describe('print logo', () => {
+  function image(width: number, height: number, paint: (x: number, y: number) => number[]) {
+    const rgba = new Uint8ClampedArray(width * height * 4)
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) rgba.set(paint(x, y), (y * width + x) * 4)
+    return rgba
+  }
+  const inside = (x: number, y: number) => x >= 1 && x <= 2 && y >= 1 && y <= 2
+
+  it('names the print version after the logo', () => {
+    expect(orgPrintLogoPath('org/logo-1.webp')).toBe('org/logo-1-print.png')
+  })
+
+  it('keeps a dark mark on a light background as black ink, cropped', () => {
+    const rgba = image(4, 4, (x, y) => (inside(x, y) ? [200, 0, 0, 255] : [255, 255, 255, 255]))
+    const print = toPrintLogo(rgba, 4, 4)
+    expect(print.box).toEqual({ x: 1, y: 1, width: 2, height: 2 })
+    expect(Array.from(print.pixels.slice(0, 4))).toEqual([255, 255, 255, 255])
+    expect(Array.from(print.pixels.slice(20, 24))).toEqual([0, 0, 0, 255])
+  })
+
+  it('inverts a light mark on a dark background so the background prints no ink', () => {
+    const rgba = image(4, 4, (x, y) => (inside(x, y) ? [255, 220, 0, 255] : [180, 0, 0, 255]))
+    const print = toPrintLogo(rgba, 4, 4)
+    expect(print.box).toEqual({ x: 1, y: 1, width: 2, height: 2 })
+    expect(Array.from(print.pixels.slice(0, 4))).toEqual([255, 255, 255, 255])
+  })
+
+  it('treats transparency as paper and finds no ink in a blank image', () => {
+    const print = toPrintLogo(
+      image(2, 2, () => [0, 0, 0, 0]),
+      2,
+      2,
+    )
+    expect(print.box).toBeNull()
   })
 })

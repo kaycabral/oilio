@@ -1,5 +1,5 @@
 import { assertEquals } from '@std/assert'
-import { danfeOptions, logoPath, toDataUri } from './brand.ts'
+import { danfeOptions, logoPath, printLogoPath, toDataUri } from './brand.ts'
 
 Deno.test('logoPath accepts only this org logo in the org-logos bucket', () => {
   const base = 'https://p.supabase.co/storage/v1/object/public/org-logos/'
@@ -32,4 +32,8 @@ Deno.test('danfeOptions adds the lead QR Code for a valid store slug', () => {
     'https://oilio.com.br/n/tj-ferragem',
   )
   assertEquals(danfeOptions({ slug: 'Bad Slug' }).promo, undefined)
+})
+
+Deno.test('printLogoPath points at the print version of the logo', () => {
+  assertEquals(printLogoPath('org/logo-1.webp'), 'org/logo-1-print.png')
 })
