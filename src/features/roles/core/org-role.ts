@@ -80,6 +80,13 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
         label: 'Fechar vendas',
         description: 'Recebe o pagamento e fecha a venda.',
       },
+      {
+        id: 'voidSales',
+        keys: ['canVoidSales'],
+        label: 'Cancelar e desfazer vendas',
+        description:
+          'Cancela venda aberta e desfaz fechamento (a nota precisa ser cancelada antes).',
+      },
     ],
   },
   {
