@@ -9,6 +9,7 @@ import {
   type MemberOperation,
   type StoredUnit,
 } from '@/domain'
+import { orgInvoicesGoods } from '@/features/catalog/adapters/product-invoicing'
 import { filterCatalogItems, normalizeKindFilter } from '@/features/catalog/core/catalog-item-form'
 import {
   matchesStatus,
@@ -50,6 +51,7 @@ export type CatalogCreateFormData = {
   units: StoredUnit[]
   categories: Category[]
   memberOperations: MemberOperation[]
+  invoicesGoods: boolean
 }
 
 export async function loadCatalogPage(rawParams: {
@@ -155,9 +157,10 @@ async function loadCatalogMasterData(
 }
 
 export async function loadCatalogCreateForm(orgId: string): Promise<CatalogCreateFormData> {
-  const [{ units, categories }, memberOperations] = await Promise.all([
+  const [{ units, categories }, memberOperations, invoicesGoods] = await Promise.all([
     loadCatalogMasterData(orgId),
     listActiveMemberOperationsForOrg(orgId),
+    orgInvoicesGoods(orgId),
   ])
-  return { units, categories, memberOperations }
+  return { units, categories, memberOperations, invoicesGoods }
 }

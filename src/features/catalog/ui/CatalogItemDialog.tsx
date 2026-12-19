@@ -22,6 +22,7 @@ export function CatalogItemDialog({
   units,
   categories,
   memberOperations,
+  ncmRequired = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -30,6 +31,7 @@ export function CatalogItemDialog({
   units: StoredUnit[]
   categories: Category[]
   memberOperations: readonly MemberOperation[]
+  ncmRequired?: boolean
 }) {
   const item = edit?.item
   const [pending, startTransition] = useTransition()
@@ -69,6 +71,7 @@ export function CatalogItemDialog({
         categories={categories}
         memberOperations={memberOperations}
         refresh={() => undefined}
+        ncmRequired={ncmRequired}
       />
       {error ? <FieldError>{error}</FieldError> : null}
     </CreateDialog>

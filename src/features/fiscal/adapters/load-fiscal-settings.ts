@@ -7,6 +7,7 @@ import {
   type TaxIdentity,
   type Unit,
 } from '@/domain'
+import { countProductsWithoutNcm } from '@/features/catalog/adapters/product-invoicing'
 import {
   loadFiscalSetupHints,
   type FiscalSetupHints,
@@ -26,6 +27,7 @@ export type UnitFiscalSettings = {
   nfe: NfeSettings | null
   nfse: NfseSettings | null
   hints: FiscalSetupHints
+  productsWithoutNcm: number
 }
 
 export type FiscalSettingsData = {
@@ -42,15 +44,24 @@ async function loadUnitFiscal(orgId: string, unitId: string): Promise<UnitFiscal
   ])
   if (!unit) return null
   if (!isCompanyUnitFiscal(unit.fiscal)) {
-    return { unit, taxIdentity, nfce: null, nfe: null, nfse: null, hints: NO_HINTS }
+    return {
+      unit,
+      taxIdentity,
+      nfce: null,
+      nfe: null,
+      nfse: null,
+      hints: NO_HINTS,
+      productsWithoutNcm: 0,
+    }
   }
-  const [nfce, nfse, nfe, hints] = await Promise.all([
+  const [nfce, nfse, nfe, hints, productsWithoutNcm] = await Promise.all([
     loadNfceSettings(orgId, unit.id),
     loadNfseSettings(orgId, unit.id),
     loadNfeSettings(orgId, unit.id),
     loadFiscalSetupHints(unit),
+    countProductsWithoutNcm(orgId, unit.id),
   ])
-  return { unit, taxIdentity, nfce, nfe, nfse, hints }
+  return { unit, taxIdentity, nfce, nfe, nfse, hints, productsWithoutNcm }
 }
 
 export async function loadFiscalSettings(

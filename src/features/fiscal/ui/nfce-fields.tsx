@@ -10,6 +10,8 @@ import {
   SettingsItem,
 } from '@cbrl/design'
 import { Check, Circle } from 'lucide-react'
+import type { Route } from 'next'
+import Link from 'next/link'
 
 export function DerivedNfceFields({
   tax,
@@ -82,6 +84,10 @@ export function Field({
   )
 }
 
+const CHECKLIST_LINKS: Record<NonNullable<ChecklistItem['link']>, Route> = {
+  productsWithoutNcm: '/catalog?kind=product&status=no-ncm',
+}
+
 export function ReadyChecklist({ items }: { items: ChecklistItem[] }) {
   const pending = items.filter((item) => !item.done)
   const done = items.filter((item) => item.done)
@@ -96,7 +102,18 @@ export function ReadyChecklist({ items }: { items: ChecklistItem[] }) {
           key={item.key}
           leading={<Circle className="text-muted-foreground size-4" aria-label="Falta" />}
           label={item.label}
-          description={item.hint}
+          description={
+            item.link ? (
+              <>
+                {item.hint}{' '}
+                <Link href={CHECKLIST_LINKS[item.link]} className="underline underline-offset-2">
+                  Ver produtos
+                </Link>
+              </>
+            ) : (
+              item.hint
+            )
+          }
         />
       ))}
       {done.map((item) => (

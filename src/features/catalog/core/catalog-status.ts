@@ -9,6 +9,7 @@ export const CATALOG_STATUS_FILTERS = [
   'out-of-stock',
   'negative-stock',
   'no-barcode',
+  'no-ncm',
 ] as const
 
 export type CatalogStatusFilter = (typeof CATALOG_STATUS_FILTERS)[number]
@@ -21,6 +22,7 @@ export const CATALOG_STATUS_LABELS: Record<CatalogStatusFilter, string> = {
   'out-of-stock': 'Sem estoque',
   'negative-stock': 'Estoque a conferir',
   'no-barcode': 'Sem código de barras',
+  'no-ncm': 'Sem NCM',
 }
 
 export function normalizeStatusFilter(value: string | undefined): CatalogStatusFilter | 'all' {
@@ -56,5 +58,7 @@ export function matchesStatus(
       return isCatalogProduct(item) && stockAt(item, unitId) < 0
     case 'no-barcode':
       return isCatalogProduct(item) && item.gtin14 === null
+    case 'no-ncm':
+      return isCatalogProduct(item) && !item.ncm
   }
 }

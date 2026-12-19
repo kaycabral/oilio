@@ -412,11 +412,13 @@ export function ResourcesOrSkuField({
   requiredResourcesDefault,
   skuDefault,
   ncmDefault = '',
+  ncmRequired = false,
 }: {
   isService: boolean
   requiredResourcesDefault: string
   skuDefault: string
   ncmDefault?: string
+  ncmRequired?: boolean
 }) {
   const uid = useId()
   if (isService) {
@@ -454,7 +456,9 @@ export function ResourcesOrSkuField({
           inputMode="numeric"
           maxLength={10}
           defaultValue={ncmDefault}
-          placeholder="Para a nota fiscal"
+          placeholder={
+            ncmRequired ? 'Obrigatório: a empresa emite nota fiscal' : 'Para a nota fiscal'
+          }
         />
       </div>
     </div>

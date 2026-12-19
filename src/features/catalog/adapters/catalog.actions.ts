@@ -23,11 +23,13 @@ import {
   setMemberOperationServices,
   toCatalogItem,
 } from '@/features/catalog/adapters/catalog-item-write'
+import { knownNcmForGtin, orgInvoicesGoods } from '@/features/catalog/adapters/product-invoicing'
 import {
   parseCommissionFromForm,
   priceVisibilityFromForm,
 } from '@/features/catalog/core/catalog-item-form'
 import {
+  ncmRequiredError,
   parseProductFiscalForm,
   parseServiceFiscalForm,
 } from '@/features/catalog/core/product-fiscal'
@@ -78,6 +80,7 @@ async function orgCategoryExists(orgId: string, categoryId: string): Promise<boo
 type UnitScope = {
   unitId: string
   baseStock: Record<string, number>
+  gtin14: string | null
 }
 
 function parseServiceFields(formData: FormData): ServiceFields | string {
@@ -138,6 +141,8 @@ async function parseCatalogItemForm(
   const sku = formString(formData, 'sku').trim() || null
   const fiscalFields = parseProductFiscalForm(formData)
   if (typeof fiscalFields === 'string') return fiscalFields
+  const ncmError = await missingNcmError(orgId, fiscalFields.ncm, scope.gtin14)
+  if (ncmError) return ncmError
   const measureUnitParsed = MeasureUnit.safeParse(formString(formData, 'measureUnit') || 'un')
   if (!measureUnitParsed.success) return 'Unidade de medida inválida'
   const measureUnit = measureUnitParsed.data
@@ -157,6 +162,19 @@ async function parseCatalogItemForm(
   }
 }
 
+async function missingNcmError(
+  orgId: string,
+  ncm: string | null,
+  gtin14: string | null,
+): Promise<string | null> {
+  if (ncm !== null) return null
+  const [invoicesGoods, knownNcm] = await Promise.all([
+    orgInvoicesGoods(orgId),
+    knownNcmForGtin(gtin14),
+  ])
+  return ncmRequiredError(ncm, invoicesGoods, knownNcm)
+}
+
 function omitGtinFields(
   parsed: CatalogItemPayload & { kind: 'product' },
 ): Omit<CatalogItemPayload & { kind: 'product' }, 'gtin14'> {
@@ -174,16 +192,18 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
   if (activeUnitId === null) {
     return { ok: false, error: 'Cadastre ao menos uma unidade em Unidades antes de criar itens.' }
   }
+  const gtin14 =
+    normalizeCatalogItemKind(formData.get('kind')) === 'product'
+      ? await catalogGtinFor(orgId, formString(formData, 'gtin'))
+      : null
   const parsed = await parseCatalogItemForm(orgId, formData, {
     unitId: activeUnitId,
     baseStock: {},
+    gtin14,
   })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
-  const productFields =
-    parsed.kind === 'product'
-      ? { gtin14: await catalogGtinFor(orgId, formString(formData, 'gtin')) }
-      : {}
+  const productFields = parsed.kind === 'product' ? { gtin14 } : {}
 
   const id = newId()
   const memberOperationIds = parsed.kind === 'service' ? memberOperationIdsFromForm(formData) : null
@@ -228,6 +248,7 @@ export async function updateCatalogItem(
   const parsed = await parseCatalogItemForm(orgId, formData, {
     unitId: existing.unitId,
     baseStock: isCatalogProduct(existing) ? existing.unitStock : {},
+    gtin14: isCatalogProduct(existing) ? existing.gtin14 : null,
   })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 

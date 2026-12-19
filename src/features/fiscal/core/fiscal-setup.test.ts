@@ -106,8 +106,18 @@ describe('nfceChecklist', () => {
       ['certificate', false],
       ['stateRegistration', false],
       ['csc', false],
+      ['productsNcm', true],
       ['enabled', false],
     ])
+  })
+
+  it('points to the products missing an NCM', () => {
+    const item = nfceChecklist(SETTINGS, NOW, null, 68).find((it) => it.key === 'productsNcm')
+    expect(item).toMatchObject({
+      done: false,
+      hint: '68 produtos sem NCM não saem na nota. A contabilidade informa os códigos.',
+      link: 'productsWithoutNcm',
+    })
   })
 
   it('flags an expired certificate', () => {

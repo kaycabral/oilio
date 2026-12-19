@@ -88,5 +88,8 @@ describe('matchesStatus', () => {
     expect(matchesStatus(product({ gtin14: null }), 'no-barcode')).toBe(true)
     expect(matchesStatus(product(), 'no-barcode')).toBe(false)
     expect(matchesStatus(service, 'no-barcode')).toBe(false)
+    expect(matchesStatus(product({ ncm: null }), 'no-ncm')).toBe(true)
+    expect(matchesStatus(product({ ncm: '73181500' }), 'no-ncm')).toBe(false)
+    expect(matchesStatus(service, 'no-ncm')).toBe(false)
   })
 })
