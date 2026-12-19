@@ -101,6 +101,44 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     expect(await readFiscalStatuses('fiscal_documents', org.orgId, orderId)).toEqual(['cancelled'])
   })
 
+  test('pagamento dividido com troco e observação sai na NFC-e, com aviso de estoque', async ({
+    org,
+    authedPage,
+  }) => {
+    const unitId = org.unitIds[0]!
+    await seedFiscalUnit({
+      orgId: org.orgId,
+      unitId,
+      ownerEmail: org.email,
+      ownerPassword: org.password,
+    })
+    await seedFiscalProduct(org.orgId, unitId, {
+      name: 'Argamassa AC-I',
+      priceCents: 4500,
+      stock: 0,
+    })
+
+    await authedPage.goto('/orders')
+    await authedPage.getByRole('link', { name: 'Nova venda' }).click()
+    await addCatalogItemToOrder(authedPage, 'Argamassa AC-I')
+    await choosePaymentMethod(authedPage, 'pix')
+    await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
+    const confirmDialog = authedPage.getByRole('dialog', { name: 'Confirmar fechamento' })
+    await expect(confirmDialog.getByText('Estoque insuficiente')).toBeVisible()
+    await confirmDialog.getByLabel('Valor 1').fill('2000')
+    await confirmDialog.getByRole('button', { name: 'Outra forma' }).click()
+    await expect(confirmDialog.getByLabel('Valor 2')).toHaveValue('25,00')
+    await confirmDialog.getByLabel('Valor recebido em dinheiro').fill('5000')
+    await expect(confirmDialog.getByText('R$ 25,00').last()).toBeVisible()
+    await confirmDialog.getByLabel('Observação na nota (opcional)').fill('Entregar na obra')
+    await confirmDialog.getByRole('button', { name: /Confirmar fechamento/ }).click()
+    await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
+
+    await issueNfce(authedPage)
+    const panel = nfcePanel(authedPage)
+    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
+  })
+
   test('número já usado na SEFAZ é pulado e a numeração é inutilizada pela tela', async ({
     org,
     authedPage,
