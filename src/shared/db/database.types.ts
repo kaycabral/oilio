@@ -903,14 +903,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "appointment_id": string | null,"client_ref": string | null,"closed_at": string | null,"covered_subscription_id": string | null,"created_at": string,"customer_id": string | null,"discount_cents": number,"discount_percent": number | null,"id": string,"items": NonNullable<Json>,"number": number,"offline_sold_at": string | null,"org_id": string,"payment_method": string | null,"sent_at": string | null,"share_token": string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
+                    "appointment_id": string | null,"cash_received_cents": number | null,"client_ref": string | null,"closed_at": string | null,"covered_subscription_id": string | null,"created_at": string,"customer_id": string | null,"discount_cents": number,"discount_percent": number | null,"id": string,"invoice_note": string | null,"items": NonNullable<Json>,"number": number,"offline_sold_at": string | null,"org_id": string,"payment_method": string | null,"payments": Json | null,"sent_at": string | null,"share_token": string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "appointment_id"?: string | null,"client_ref"?: string | null,"closed_at"?: string | null,"covered_subscription_id"?: string | null,"created_at": string,"customer_id"?: string | null,"discount_cents": number,"discount_percent"?: number | null,"id": string,"items": NonNullable<Json>,"number"?: number,"offline_sold_at"?: string | null,"org_id": string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at"?: string
+                    "appointment_id"?: string | null,"cash_received_cents"?: number | null,"client_ref"?: string | null,"closed_at"?: string | null,"covered_subscription_id"?: string | null,"created_at": string,"customer_id"?: string | null,"discount_cents": number,"discount_percent"?: number | null,"id": string,"invoice_note"?: string | null,"items": NonNullable<Json>,"number"?: number,"offline_sold_at"?: string | null,"org_id": string,"payment_method"?: string | null,"payments"?: Json | null,"sent_at"?: string | null,"share_token"?: string | null,"status": string,"subtotal_cents": number,"total_cents": number,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "appointment_id"?: string | null,"client_ref"?: string | null,"closed_at"?: string | null,"covered_subscription_id"?: string | null,"created_at"?: string,"customer_id"?: string | null,"discount_cents"?: number,"discount_percent"?: number | null,"id"?: string,"items"?: NonNullable<Json>,"number"?: number,"offline_sold_at"?: string | null,"org_id"?: string,"payment_method"?: string | null,"sent_at"?: string | null,"share_token"?: string | null,"status"?: string,"subtotal_cents"?: number,"total_cents"?: number,"unit_id"?: string,"updated_at"?: string
+                    "appointment_id"?: string | null,"cash_received_cents"?: number | null,"client_ref"?: string | null,"closed_at"?: string | null,"covered_subscription_id"?: string | null,"created_at"?: string,"customer_id"?: string | null,"discount_cents"?: number,"discount_percent"?: number | null,"id"?: string,"invoice_note"?: string | null,"items"?: NonNullable<Json>,"number"?: number,"offline_sold_at"?: string | null,"org_id"?: string,"payment_method"?: string | null,"payments"?: Json | null,"sent_at"?: string | null,"share_token"?: string | null,"status"?: string,"subtotal_cents"?: number,"total_cents"?: number,"unit_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1453,7 +1453,7 @@ isOneToOne: false
             }[]
                            },
 "close_order":
-{ Args: { "p_accrue_commissions": boolean,"p_member_names"?: Json,"p_order_id": string,"p_org_id": string,"p_payment_method"?: string,"p_subscription_id"?: string }; Returns: number
+{ Args: { "p_accrue_commissions": boolean,"p_cash_received_cents"?: number,"p_invoice_note"?: string,"p_member_names"?: Json,"p_order_id": string,"p_org_id": string,"p_payment_method"?: string,"p_payments"?: Json,"p_subscription_id"?: string }; Returns: number
                            },
 "create_org":
 { Args: { "p_name": string,"p_slug": string,"p_vertical": string }; Returns: string
