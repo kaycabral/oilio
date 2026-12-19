@@ -116,7 +116,7 @@ describe('nfceChecklist', () => {
     expect(item).toMatchObject({
       done: false,
       hint: '68 produtos sem NCM não saem na nota. A contabilidade informa os códigos.',
-      href: '/catalog?kind=product&status=no-ncm',
+      link: 'productsWithoutNcm',
     })
   })
 

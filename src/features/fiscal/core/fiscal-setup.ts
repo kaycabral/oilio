@@ -79,10 +79,8 @@ export type ChecklistItem = {
   label: string
   done: boolean
   hint: string
-  href?: string
+  link?: 'productsWithoutNcm'
 }
-
-export const PRODUCTS_WITHOUT_NCM_HREF = '/catalog?kind=product&status=no-ncm'
 
 function productsNcmItem(productsWithoutNcm: number): ChecklistItem {
   return {
@@ -93,7 +91,7 @@ function productsNcmItem(productsWithoutNcm: number): ChecklistItem {
       productsWithoutNcm === 1
         ? '1 produto sem NCM não sai na nota. A contabilidade informa o código.'
         : `${productsWithoutNcm} produtos sem NCM não saem na nota. A contabilidade informa os códigos.`,
-    href: PRODUCTS_WITHOUT_NCM_HREF,
+    link: 'productsWithoutNcm',
   }
 }
 

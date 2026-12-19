@@ -84,6 +84,10 @@ export function Field({
   )
 }
 
+const CHECKLIST_LINKS: Record<NonNullable<ChecklistItem['link']>, Route> = {
+  productsWithoutNcm: '/catalog?kind=product&status=no-ncm',
+}
+
 export function ReadyChecklist({ items }: { items: ChecklistItem[] }) {
   const pending = items.filter((item) => !item.done)
   const done = items.filter((item) => item.done)
@@ -99,10 +103,10 @@ export function ReadyChecklist({ items }: { items: ChecklistItem[] }) {
           leading={<Circle className="text-muted-foreground size-4" aria-label="Falta" />}
           label={item.label}
           description={
-            item.href ? (
+            item.link ? (
               <>
                 {item.hint}{' '}
-                <Link href={item.href as Route} className="underline underline-offset-2">
+                <Link href={CHECKLIST_LINKS[item.link]} className="underline underline-offset-2">
                   Ver produtos
                 </Link>
               </>
