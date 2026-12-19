@@ -48,8 +48,6 @@ import {
   useStockShortages,
 } from './SalePaymentFields'
 
-const UNDO_CLOSE_WINDOW_MS = 5 * 60 * 1000
-
 export function PaymentMethodField({
   value,
   onValueChange,
@@ -272,15 +270,7 @@ function ConfirmClose({
   )
 }
 
-export function UndoClosePanel({
-  orderId,
-  closedAt,
-  onDone,
-}: {
-  orderId: string
-  closedAt: string | null
-  onDone: () => void
-}) {
+export function UndoClosePanel({ orderId, onDone }: { orderId: string; onDone: () => void }) {
   const [state, formAction, pending] = useActionState(undoCloseOrderFormAction, { ok: false })
 
   useEffect(() => {
@@ -291,11 +281,6 @@ export function UndoClosePanel({
       toast.error(state.error)
     }
   }, [state, onDone])
-
-  const closedAtMs = closedAt ? Date.parse(closedAt) : Number.NaN
-  if (Number.isNaN(closedAtMs) || Date.now() - closedAtMs > UNDO_CLOSE_WINDOW_MS) {
-    return null
-  }
 
   return (
     <form action={formAction}>

@@ -132,7 +132,7 @@ function ReadonlyFooter({
   return (
     <DialogFooter>
       {order.status === 'closed' && canCancel ? (
-        <UndoClosePanel orderId={order.id} closedAt={order.closedAt} onDone={onDone} />
+        <UndoClosePanel orderId={order.id} onDone={onDone} />
       ) : null}
     </DialogFooter>
   )
