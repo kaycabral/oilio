@@ -10,6 +10,11 @@ vi.mock('@/features/company/adapters/company.actions', () => ({
   updateCompany: (fd: FormData): Promise<UpdateCompanyResult> => updateCompany(fd),
 }))
 
+vi.mock('@/features/company/adapters/org-logo.actions', () => ({
+  uploadOrgLogo: vi.fn(),
+  removeOrgLogo: vi.fn(),
+}))
+
 vi.mock('sonner', () => ({
   toast: { success: vi.fn() },
 }))

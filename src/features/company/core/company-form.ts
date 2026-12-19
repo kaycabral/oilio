@@ -1,7 +1,7 @@
 import { ORG_DESCRIPTION_MAX, type OrgBranding, isValidPublicHttpUrl } from '@/domain'
 import { formString } from '@/shared/form-data'
 
-export type BrandingUpdate = { branding: OrgBranding } | Record<string, never>
+export type BrandingUpdate = { branding: Omit<OrgBranding, 'logoUrl'> } | Record<string, never>
 
 export type WebsiteUpdate = { website: string | null } | Record<string, never>
 
@@ -16,17 +16,10 @@ export function parseWebsite(formData: FormData): WebsiteUpdate | string {
 }
 
 export function parseBranding(formData: FormData): BrandingUpdate | string {
-  const present =
-    formData.has('brandingLogoUrl') ||
-    formData.has('brandingBannerUrl') ||
-    formData.has('brandingDescription')
+  const present = formData.has('brandingBannerUrl') || formData.has('brandingDescription')
   if (!present) return {}
-  const logoRaw = formString(formData, 'brandingLogoUrl').trim()
   const bannerRaw = formString(formData, 'brandingBannerUrl').trim()
   const descRaw = formString(formData, 'brandingDescription').trim()
-  if (logoRaw.length > 0 && !isValidPublicHttpUrl(logoRaw)) {
-    return 'URL do logo inválida (precisa começar com http:// ou https://)'
-  }
   if (bannerRaw.length > 0 && !isValidPublicHttpUrl(bannerRaw)) {
     return 'URL do banner inválida (precisa começar com http:// ou https://)'
   }
@@ -35,7 +28,6 @@ export function parseBranding(formData: FormData): BrandingUpdate | string {
   }
   return {
     branding: {
-      logoUrl: logoRaw.length > 0 ? logoRaw : null,
       bannerUrl: bannerRaw.length > 0 ? bannerRaw : null,
       description: descRaw.length > 0 ? descRaw : null,
     },

@@ -7,7 +7,7 @@ import {
   renderDanfe,
   SefazHttpError,
 } from '@cbrl/dfe'
-import { DANFE_FOOTER } from './brand.ts'
+import { danfeOptions, type LogoSource, noLogo } from './brand.ts'
 import { InvoiceInputError, type Reservation, toConsumerInvoice } from './invoice.ts'
 import { type Outcome, RpcError } from './session.ts'
 
@@ -73,6 +73,7 @@ export async function issueOffline(
   orgId: string,
   reservation: Reservation,
   since: Date,
+  logo: LogoSource = noLogo,
 ): Promise<Outcome> {
   const built = await buildInvoice(client, reservation, since)
   await store('nfce_enter_contingency', {
@@ -82,14 +83,21 @@ export async function issueOffline(
     p_xml: built.xml,
     p_total_cents: built.totalCents,
     p_since: since.toISOString(),
-    p_danfe_html: renderDanfe(built.xml, { footer: DANFE_FOOTER }),
+    p_danfe_html: renderDanfe(built.xml, danfeOptions(await logo(orgId))),
   })
   return { ok: true, documentId: reservation.documentId, contingency: true }
 }
 
-export async function transmit(store: Store, client: NfceClient, job: RetryJob): Promise<Outcome> {
-  if (job.status === 'pending') return await recoverPending(store, client, job)
-  const restored = await restoreOriginal(store, client, job)
+export async function transmit(
+  store: Store,
+  client: NfceClient,
+  job: RetryJob,
+  logo: LogoSource = noLogo,
+): Promise<Outcome> {
+  if (job.status === 'pending') {
+    return await recoverPending(store, client, job, logo)
+  }
+  const restored = await restoreOriginal(store, client, job, logo)
   if (restored) return restored
 
   const result = await client.send({
@@ -102,16 +110,27 @@ export async function transmit(store: Store, client: NfceClient, job: RetryJob):
     lookupUrl: '',
   })
   if (result.status === 'authorized') {
-    return await authorize(store, job.orgId, job.documentId, {
-      code: result.code,
-      message: result.message,
-      protocol: result.protocol,
-      authorizedAt: result.authorizedAt,
-      xml: result.xml,
-    })
+    return await authorize(
+      store,
+      job.orgId,
+      job.documentId,
+      {
+        code: result.code,
+        message: result.message,
+        protocol: result.protocol,
+        authorizedAt: result.authorizedAt,
+        xml: result.xml,
+      },
+      logo,
+    )
   }
   if (isParalyzed(result.code)) {
-    return { ok: false, error: 'sefaz_unavailable', code: result.code, message: result.message }
+    return {
+      ok: false,
+      error: 'sefaz_unavailable',
+      code: result.code,
+      message: result.message,
+    }
   }
   await store('nfce_finish', {
     p_org_id: job.orgId,
@@ -124,39 +143,70 @@ export async function transmit(store: Store, client: NfceClient, job: RetryJob):
     p_xml: result.sentXml,
     p_danfe_html: null,
   })
-  return { ok: false, error: result.status, code: result.code, message: result.message }
+  return {
+    ok: false,
+    error: result.status,
+    code: result.code,
+    message: result.message,
+  }
 }
 
 async function restoreOriginal(
   store: Store,
   client: NfceClient,
   job: RetryJob,
+  logo: LogoSource,
 ): Promise<Outcome | null> {
   if (!job.originalAccessKey || !job.originalXml) return null
   const original = await client.query(job.originalAccessKey)
   if (!isAuthorizedCode(original.code) || !original.protocolXml) return null
-  await store('nfce_restore_original', { p_org_id: job.orgId, p_document_id: job.documentId })
-  return await authorize(store, job.orgId, job.documentId, {
-    code: original.code,
-    message: original.message,
-    protocol: original.protocol ?? '',
-    authorizedAt: original.authorizedAt ?? new Date().toISOString(),
-    xml: attachProtocol(job.originalXml, original.protocolXml),
+  await store('nfce_restore_original', {
+    p_org_id: job.orgId,
+    p_document_id: job.documentId,
   })
+  return await authorize(
+    store,
+    job.orgId,
+    job.documentId,
+    {
+      code: original.code,
+      message: original.message,
+      protocol: original.protocol ?? '',
+      authorizedAt: original.authorizedAt ?? new Date().toISOString(),
+      xml: attachProtocol(job.originalXml, original.protocolXml),
+    },
+    logo,
+  )
 }
 
-async function recoverPending(store: Store, client: NfceClient, job: RetryJob): Promise<Outcome> {
+async function recoverPending(
+  store: Store,
+  client: NfceClient,
+  job: RetryJob,
+  logo: LogoSource,
+): Promise<Outcome> {
   const status = await client.query(job.accessKey)
   if (!isAuthorizedCode(status.code) || !status.protocolXml) {
-    return { ok: false, error: 'pending_unresolved', code: status.code, message: status.message }
+    return {
+      ok: false,
+      error: 'pending_unresolved',
+      code: status.code,
+      message: status.message,
+    }
   }
-  return await authorize(store, job.orgId, job.documentId, {
-    code: status.code,
-    message: status.message,
-    protocol: status.protocol ?? '',
-    authorizedAt: status.authorizedAt ?? new Date().toISOString(),
-    xml: attachProtocol(job.xml, status.protocolXml),
-  })
+  return await authorize(
+    store,
+    job.orgId,
+    job.documentId,
+    {
+      code: status.code,
+      message: status.message,
+      protocol: status.protocol ?? '',
+      authorizedAt: status.authorizedAt ?? new Date().toISOString(),
+      xml: attachProtocol(job.xml, status.protocolXml),
+    },
+    logo,
+  )
 }
 
 export async function authorize(
@@ -170,6 +220,7 @@ export async function authorize(
     authorizedAt: string
     xml: string
   },
+  logo: LogoSource = noLogo,
 ): Promise<Outcome> {
   await store('nfce_finish', {
     p_org_id: orgId,
@@ -180,7 +231,7 @@ export async function authorize(
     p_protocol: result.protocol,
     p_authorized_at: result.authorizedAt,
     p_xml: result.xml,
-    p_danfe_html: renderDanfe(result.xml, { footer: DANFE_FOOTER }),
+    p_danfe_html: renderDanfe(result.xml, danfeOptions(await logo(orgId))),
   })
   return { ok: true, documentId, protocol: result.protocol }
 }
@@ -189,6 +240,7 @@ export async function authorize(
 export async function runRetryQueue(
   store: Store,
   open: (job: RetryJob) => Promise<{ client: NfceClient; close: () => void }>,
+  logo: LogoSource = noLogo,
 ): Promise<Outcome> {
   const jobs = ((await store('nfce_retry_take', { p_limit: 20 })) ?? []) as RetryJob[]
   let authorized = 0
@@ -196,7 +248,7 @@ export async function runRetryQueue(
     try {
       const { client, close } = await open(job)
       try {
-        if ((await transmit(store, client, job)).ok) authorized += 1
+        if ((await transmit(store, client, job, logo)).ok) authorized += 1
       } finally {
         close()
       }

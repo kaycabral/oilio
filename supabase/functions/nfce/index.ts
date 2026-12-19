@@ -9,7 +9,7 @@ import {
   renderDanfe,
 } from '@cbrl/dfe'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { DANFE_FOOTER } from './brand.ts'
+import { danfeOptions, orgLogo } from './brand.ts'
 import { cancelInvoice } from './cancellation.ts'
 import {
   buildInvoice,
@@ -106,7 +106,9 @@ type Body =
   | NfeBody
 
 Deno.serve(async (request) => {
-  if (request.method !== 'POST') return respond({ ok: false, error: 'method_not_allowed' }, 405)
+  if (request.method !== 'POST') {
+    return respond({ ok: false, error: 'method_not_allowed' }, 405)
+  }
   const url = Deno.env.get('SUPABASE_URL')!
   const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
@@ -131,7 +133,10 @@ Deno.serve(async (request) => {
           await skippingBurnedNumbers(
             () => issue(user, service, body),
             (documentId) =>
-              rpc(service, 'nfce_burn_number', { p_org_id: body.orgId, p_document_id: documentId }),
+              rpc(service, 'nfce_burn_number', {
+                p_org_id: body.orgId,
+                p_document_id: documentId,
+              }),
           ),
         )
       case 'cancel':
@@ -155,12 +160,16 @@ Deno.serve(async (request) => {
         return respond({ ok: false, error: 'unknown_action' }, 400)
     }
   } catch (error) {
-    if (error instanceof RpcError) return respond({ ok: false, error: error.code }, 422)
+    if (error instanceof RpcError) {
+      return respond({ ok: false, error: error.code }, 422)
+    }
     if (error instanceof InvoiceInputError || error instanceof CertificateError) {
       return respond({ ok: false, error: error.message }, 422)
     }
     console.error('nfce failed', describeError(error))
-    if (isTransportFailure(error)) return respond({ ok: false, error: 'sefaz_unavailable' }, 502)
+    if (isTransportFailure(error)) {
+      return respond({ ok: false, error: 'sefaz_unavailable' }, 502)
+    }
     return respond({ ok: false, error: 'internal_error' }, 500)
   }
 })
@@ -178,7 +187,9 @@ async function storeCertificate(
 
   const certificate = await readCertificate(body.pfxBase64, body.password)
   const now = new Date()
-  if (now > certificate.notAfter) return { ok: false, error: 'certificate_expired' }
+  if (now > certificate.notAfter) {
+    return { ok: false, error: 'certificate_expired' }
+  }
 
   const { data: unit } = await service
     .from('units')
@@ -258,7 +269,14 @@ async function issue(
       offline && reservation.settings.offlineContingency
         ? () => {
             const since = new Date()
-            return issueOffline(storeOf(service), offline(since), body.orgId, reservation, since)
+            return issueOffline(
+              storeOf(service),
+              offline(since),
+              body.orgId,
+              reservation,
+              since,
+              orgLogo(service),
+            )
           }
         : null
     let result: Awaited<ReturnType<NfceClient['send']>>
@@ -323,7 +341,12 @@ async function recover(
   const status = await client.query(reservation.pendingAccessKey!)
   if (status.code === NOT_FOUND) return null
   if (!isAuthorizedCode(status.code) || !status.protocolXml) {
-    return { ok: false, error: 'pending_unresolved', code: status.code, message: status.message }
+    return {
+      ok: false,
+      error: 'pending_unresolved',
+      code: status.code,
+      message: status.message,
+    }
   }
   const { data } = await service
     .from('fiscal_documents')
@@ -361,7 +384,7 @@ async function finishAuthorized(
     p_protocol: result.protocol,
     p_authorized_at: result.authorizedAt,
     p_xml: result.xml,
-    p_danfe_html: renderDanfe(result.xml, { footer: DANFE_FOOTER }),
+    p_danfe_html: renderDanfe(result.xml, danfeOptions(await orgLogo(service)(orgId))),
   })
   return { ok: true, documentId, protocol: result.protocol }
 }
@@ -378,7 +401,10 @@ async function cancel(
     accessKey: string
     protocol: string
     state: string
-  }>(user, 'nfce_begin_cancel', { p_org_id: body.orgId, p_document_id: body.documentId })
+  }>(user, 'nfce_begin_cancel', {
+    p_org_id: body.orgId,
+    p_document_id: body.documentId,
+  })
 
   const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
     p_org_id: body.orgId,
@@ -406,7 +432,12 @@ async function cancel(
         p_org_id: body.orgId,
         p_document_id: body.documentId,
       })
-      return { ok: false, error: 'rejected', code: result.code, message: result.message }
+      return {
+        ok: false,
+        error: 'rejected',
+        code: result.code,
+        message: result.message,
+      }
     }
     await rpc(service, 'nfce_finish_cancel', {
       p_org_id: body.orgId,
@@ -438,7 +469,9 @@ async function voidNumbers(
     p_last_number: body.lastNumber,
   })
   const reason = body.reason.trim()
-  if (reason.length < 15 || reason.length > 255) return { ok: false, error: 'invalid_reason' }
+  if (reason.length < 15 || reason.length > 255) {
+    return { ok: false, error: 'invalid_reason' }
+  }
 
   const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
     p_org_id: body.orgId,
@@ -462,7 +495,12 @@ async function voidNumbers(
       reason,
     })
     if (result.status !== 'voided') {
-      return { ok: false, error: 'rejected', code: result.code, message: result.message }
+      return {
+        ok: false,
+        error: 'rejected',
+        code: result.code,
+        message: result.message,
+      }
     }
     const { data: claims } = await user.auth.getClaims()
     await rpc(service, 'nfce_finish_void', {
@@ -559,7 +597,7 @@ async function retransmit(
   })
   const { client, close } = await openJob(service, job)
   try {
-    return await transmit(storeOf(service), client, job)
+    return await transmit(storeOf(service), client, job, orgLogo(service))
   } finally {
     close()
   }
@@ -570,7 +608,9 @@ async function dispatch(service: SupabaseClient, token: string): Promise<Respons
   if (!expected || !sameToken(token, expected)) {
     return respond({ ok: false, error: 'unauthorized' }, 401)
   }
-  return respond(await runRetryQueue(storeOf(service), (job) => openJob(service, job)))
+  return respond(
+    await runRetryQueue(storeOf(service), (job) => openJob(service, job), orgLogo(service)),
+  )
 }
 
 function sameToken(a: string, b: string): boolean {

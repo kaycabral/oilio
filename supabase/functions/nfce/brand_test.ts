@@ -1,0 +1,23 @@
+import { assertEquals } from '@std/assert'
+import { danfeOptions, logoPath, toDataUri } from './brand.ts'
+
+Deno.test('logoPath accepts only this org logo in the org-logos bucket', () => {
+  const base = 'https://p.supabase.co/storage/v1/object/public/org-logos/'
+  assertEquals(logoPath(`${base}org-1/logo-1.webp`, 'org-1'), 'org-1/logo-1.webp')
+  assertEquals(logoPath(`${base}org-2/logo-1.webp`, 'org-1'), null)
+  assertEquals(logoPath(`${base}org-1/../org-2/x.webp`, 'org-1'), null)
+  assertEquals(logoPath('https://example.com/logo.png', 'org-1'), null)
+  assertEquals(logoPath(null, 'org-1'), null)
+})
+
+Deno.test('toDataUri encodes allowed images and refuses the rest', () => {
+  assertEquals(toDataUri('image/png', new Uint8Array([1, 2, 3])), 'data:image/png;base64,AQID')
+  assertEquals(toDataUri('image/svg+xml', new Uint8Array([1])), null)
+  assertEquals(toDataUri('image/png', new Uint8Array(0)), null)
+  assertEquals(toDataUri('image/png', new Uint8Array(256 * 1024 + 1)), null)
+})
+
+Deno.test('danfeOptions adds the issuer logo only when there is one', () => {
+  assertEquals(danfeOptions(undefined).logo, undefined)
+  assertEquals(danfeOptions({ src: 'data:image/png;base64,AQID', alt: 'Loja' }).logo?.alt, 'Loja')
+})

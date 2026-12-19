@@ -1,6 +1,6 @@
 'use server'
 
-import { type Vertical, VERTICALS } from '@/domain'
+import { type Vertical, VERTICALS, normalizeOrgBranding } from '@/domain'
 import { parseBranding, parseWebsite } from '@/features/company/core/company-form'
 import { sessionDb } from '@/shared/db/client'
 import type { TablesUpdate } from '@/shared/db/database.types'
@@ -37,9 +37,13 @@ export async function updateCompany(formData: FormData): Promise<UpdateCompanyRe
 
   const patch: TablesUpdate<'orgs'> = { name, vertical }
   if ('website' in website) patch.website = website.website
-  if ('branding' in branding) patch.branding = toJsonValue(branding.branding)
   try {
     const db = await sessionDb()
+    if ('branding' in branding) {
+      const row = must(await db.from('orgs').select('branding').eq('org_id', orgId).single())
+      const { logoUrl } = normalizeOrgBranding(row.branding)
+      patch.branding = toJsonValue({ ...branding.branding, logoUrl })
+    }
     must(await db.from('orgs').update(patch).eq('org_id', orgId))
   } catch (err) {
     return { ok: false, error: messageForCategory(classifyError(err)) }
