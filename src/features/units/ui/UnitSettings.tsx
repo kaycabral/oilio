@@ -2,6 +2,7 @@
 
 import { AddressFields } from '@/components/address-fields'
 import { DeleteAction } from '@/components/destructive/DeleteAction'
+import { SettingsSectionSkeleton } from '@/components/skeletons/settings-skeleton'
 import { appointmentAgenda, unitBusinessHours, type Unit, type UnitHoursMode } from '@/domain'
 import {
   loadOrganizationsSection,
@@ -20,7 +21,6 @@ import {
   SettingsEmpty,
   SettingsGroup,
   SettingsItem,
-  Skeleton,
 } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -78,7 +78,7 @@ function StaleUnit({ loaded }: { loaded: boolean }) {
   useEffect(() => {
     if (loaded) router.refresh()
   }, [loaded, router])
-  return <Skeleton className="h-64 w-full" />
+  return <SettingsSectionSkeleton groups={[3, 2]} />
 }
 
 function UnitForm({ unit, canManage }: { unit: Unit; canManage: boolean }) {
