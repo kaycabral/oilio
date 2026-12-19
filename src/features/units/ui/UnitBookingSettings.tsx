@@ -1,5 +1,6 @@
 'use client'
 
+import { SettingsSectionSkeleton } from '@/components/skeletons/settings-skeleton'
 import type { Unit } from '@/domain'
 import {
   loadUnitBooking,
@@ -7,14 +8,7 @@ import {
 } from '@/features/units/adapters/unit-booking.actions'
 import { UNIT_REQUIREMENTS } from '@/features/units/core/publish-readiness'
 import { CopyPublicUrlButton } from '@/features/units/ui/CopyPublicUrlButton'
-import {
-  Badge,
-  FieldInfo,
-  SettingsBlock,
-  SettingsGroup,
-  SettingsItem,
-  Skeleton,
-} from '@cbrl/design'
+import { Badge, FieldInfo, SettingsBlock, SettingsGroup, SettingsItem } from '@cbrl/design'
 import { Check, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -34,7 +28,7 @@ export function UnitBookingSettings({ unit }: { unit: Unit }) {
   }, [unit.id, key])
 
   if (unit.agenda.mode !== 'appointment') return null
-  if (loaded?.key !== key) return <Skeleton className="h-40 w-full" />
+  if (loaded?.key !== key) return <SettingsSectionSkeleton groups={[2]} />
   if (!loaded.data) return null
   const { readiness, qr } = loaded.data
   return (

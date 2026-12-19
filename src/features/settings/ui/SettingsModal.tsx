@@ -2,6 +2,7 @@
 
 import { OrgDueStatus, UnitPlanStatus, useOrgUnitContext } from '@/components/org-unit-menu-items'
 import { OrgUnitSettings } from '@/components/org-unit-settings'
+import { SettingsSectionSkeleton } from '@/components/skeletons/settings-skeleton'
 import { operatesCrossUnit } from '@/domain'
 import {
   loadBillingSection,
@@ -49,7 +50,6 @@ import {
   SettingsDialog,
   SettingsGroup,
   SettingsItem,
-  Skeleton,
   ThemeSetting,
   useHashSection,
   useIsMobile,
@@ -399,21 +399,12 @@ function AppSection({
   reload: () => Promise<void>
   tabs: SectionTabs
 }) {
-  if (loaded === null || loaded.section !== section) return <SectionSkeleton />
+  if (loaded === null || loaded.section !== section) return <SettingsSectionSkeleton />
   return (
     <SettingsModalProvider value={{ reload }}>
       <PullToRefresh onRefresh={reload}>
         <SectionPanel loaded={loaded} tabs={tabs} />
       </PullToRefresh>
     </SettingsModalProvider>
-  )
-}
-
-function SectionSkeleton() {
-  return (
-    <div className="flex flex-col gap-4">
-      <Skeleton className="h-4 w-full max-w-md" />
-      <Skeleton className="h-40 w-full" />
-    </div>
   )
 }

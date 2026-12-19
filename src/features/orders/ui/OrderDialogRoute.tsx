@@ -1,7 +1,7 @@
 'use client'
 
 import { PAYMENT_METHODS, type PaymentMethod } from '@/domain'
-import { Skeleton } from '@cbrl/design'
+import { Skeleton, cn } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { OrderDialog, type OrderDetailProps } from './OrderDialog'
@@ -56,20 +56,24 @@ export function OrderDialogRoute({
   )
 }
 
+function SectionSkeleton({ labelWidth, bodyHeight }: { labelWidth: string; bodyHeight: string }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex h-5 items-center">
+        <Skeleton className={cn('h-3.5', labelWidth)} />
+      </div>
+      <Skeleton className={cn('w-full', bodyHeight)} />
+    </div>
+  )
+}
+
+/** @remarks Same sections as the sale form (customer, items, summary), tall enough to fill the dialog so it does not grow when the sale arrives. */
 export function OrderDialogSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Carregando venda">
-      <Skeleton className="h-5 w-20" />
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-9 w-full" />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-12" />
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-      <Skeleton className="h-28 w-full" />
+      <SectionSkeleton labelWidth="w-14" bodyHeight="h-9" />
+      <SectionSkeleton labelWidth="w-10" bodyHeight="h-84" />
+      <SectionSkeleton labelWidth="w-16" bodyHeight="h-46" />
     </div>
   )
 }
