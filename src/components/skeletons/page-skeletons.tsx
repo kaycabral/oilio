@@ -1,7 +1,18 @@
 'use client'
 
 import { PosSkeleton } from '@/features/pos/ui/PosSkeleton'
-import { Card, CardContent, ListSkeleton, Main, PageToolbar, Skeleton, cn } from '@cbrl/design'
+import {
+  Card,
+  CardContent,
+  ListSkeleton,
+  Main,
+  PageToolbar,
+  Skeleton,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  cn,
+} from '@cbrl/design'
 
 type HeaderShape = {
   title: string
@@ -10,7 +21,9 @@ type HeaderShape = {
 
 const TITLE_CLASS = 'text-xl font-semibold tracking-tight md:text-2xl'
 
-/** @remarks Mirrors `PageHeader`: the real title and, when the page has them, the tabs 16px below; the action area (search, filter, create) stays empty until the page loads. */
+const HEADER_TAB_CLASS = 'text-foreground font-normal'
+
+/** @remarks Mirrors `PageHeader`: the real title and, when the page has them, the real tab labels 16px below (inert, none active: the URL picks the active one); the action area (search, filter, create) stays empty until the page loads. */
 export function PageHeaderShape({ title, tabs }: HeaderShape) {
   const hasTabs = tabs !== undefined && tabs.length > 0
   return (
@@ -24,11 +37,15 @@ export function PageHeaderShape({ title, tabs }: HeaderShape) {
       {hasTabs ? (
         <PageToolbar
           start={
-            <div className="flex h-9 items-center gap-4">
-              {tabs.map((width) => (
-                <Skeleton key={width} className={cn('h-4', width)} />
-              ))}
-            </div>
+            <Tabs value="" inert>
+              <TabsList variant="line" className="w-fit border-b-0">
+                {tabs.map((label) => (
+                  <TabsTrigger key={label} value={label} className={HEADER_TAB_CLASS}>
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
           }
           className="md:mt-4 md:basis-full"
         />
@@ -229,7 +246,7 @@ export function CatalogScanSkeleton() {
   )
 }
 
-const CATALOG_TABS = ['w-8', 'w-18'] as const
+const CATALOG_TABS = ['Itens', 'Categorias'] as const
 
 /** @remarks The page-shaped skeleton for an app route, shared by the route's `loading.tsx` and the org/unit switch. */
 export function RouteSkeleton({ pathname }: { pathname: string }) {
