@@ -35,6 +35,13 @@ const nextConfig: NextConfig = {
   // Pin the dev overlay to the bottom-right (default is bottom-left, which
   // overlaps the app's own bottom-left UI in dev).
   devIndicators: { position: 'bottom-right' },
+  redirects: async () => [
+    {
+      source: '/n/:store([a-z0-9-]{1,64})',
+      destination: '/?utm_source=nfce&utm_medium=qr&utm_campaign=danfe&utm_content=:store',
+      permanent: false,
+    },
+  ],
   // Next dev blocks cross-origin requests to /_next/* by default — when the
   // requesting origin isn't allowlisted, HMR/RSC streams land on the wrong origin
   // and React hydration silently stalls (click handlers never attach: the page

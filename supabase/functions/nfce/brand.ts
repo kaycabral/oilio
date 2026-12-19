@@ -18,7 +18,9 @@ export const DANFE_FOOTER: NonNullable<DanfeOptions['footer']> = [
 
 export type IssuerLogo = NonNullable<DanfeOptions['logo']>
 
-export type LogoSource = (orgId: string) => Promise<IssuerLogo | undefined>
+export type IssuerBrand = { readonly logo?: IssuerLogo; readonly slug?: string }
+
+export type LogoSource = (orgId: string) => Promise<IssuerBrand | undefined>
 
 export const noLogo: LogoSource = () => Promise.resolve(undefined)
 
@@ -26,8 +28,19 @@ const LOGO_BUCKET = 'org-logos'
 const LOGO_MAX_BYTES = 256 * 1024
 const LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
 
-export function danfeOptions(logo: IssuerLogo | undefined): DanfeOptions {
-  return logo ? { footer: DANFE_FOOTER, logo } : { footer: DANFE_FOOTER }
+const LEAD_LINES = ['Tem um negócio?', 'Venda, estoque e nota fiscal num lugar só.'] as const
+
+export function leadUrl(slug: string | undefined): string | null {
+  return slug && /^[a-z0-9-]{1,64}$/.test(slug) ? `https://oilio.com.br/n/${slug}` : null
+}
+
+export function danfeOptions(brand: IssuerBrand | undefined): DanfeOptions {
+  const url = leadUrl(brand?.slug)
+  return {
+    footer: DANFE_FOOTER,
+    ...(brand?.logo ? { logo: brand.logo } : {}),
+    ...(url ? { promo: { url, lines: LEAD_LINES } } : {}),
+  }
 }
 
 export function logoPath(url: unknown, orgId: string): string | null {
@@ -53,16 +66,17 @@ export function orgLogo(service: SupabaseClient): LogoSource {
     try {
       const { data: org } = await service
         .from('orgs')
-        .select('name, branding')
+        .select('name, slug, branding')
         .eq('org_id', orgId)
         .maybeSingle()
       const branding = (org?.branding ?? {}) as { logoUrl?: unknown }
+      const slug = typeof org?.slug === 'string' ? org.slug : undefined
       const path = logoPath(branding.logoUrl, orgId)
-      if (!path) return undefined
+      if (!path) return { slug }
       const { data: file } = await service.storage.from(LOGO_BUCKET).download(path)
-      if (!file) return undefined
+      if (!file) return { slug }
       const src = toDataUri(file.type, new Uint8Array(await file.arrayBuffer()))
-      return src ? { src, alt: String(org?.name ?? '') } : undefined
+      return src ? { slug, logo: { src, alt: String(org?.name ?? '') } } : { slug }
     } catch (error) {
       console.error('nfce logo skipped', error instanceof Error ? error.name : 'unknown')
       return undefined
