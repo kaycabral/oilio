@@ -7,6 +7,7 @@ import {
   renderDanfe,
   SefazHttpError,
 } from '@cbrl/dfe'
+import { DANFE_FOOTER } from './brand.ts'
 import { InvoiceInputError, type Reservation, toConsumerInvoice } from './invoice.ts'
 import { type Outcome, RpcError } from './session.ts'
 
@@ -81,7 +82,7 @@ export async function issueOffline(
     p_xml: built.xml,
     p_total_cents: built.totalCents,
     p_since: since.toISOString(),
-    p_danfe_html: renderDanfe(built.xml),
+    p_danfe_html: renderDanfe(built.xml, { footer: DANFE_FOOTER }),
   })
   return { ok: true, documentId: reservation.documentId, contingency: true }
 }
@@ -179,7 +180,7 @@ export async function authorize(
     p_protocol: result.protocol,
     p_authorized_at: result.authorizedAt,
     p_xml: result.xml,
-    p_danfe_html: renderDanfe(result.xml),
+    p_danfe_html: renderDanfe(result.xml, { footer: DANFE_FOOTER }),
   })
   return { ok: true, documentId, protocol: result.protocol }
 }
