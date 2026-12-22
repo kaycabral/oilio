@@ -92,6 +92,25 @@ jobs:
         run: |
           supabase db query --remote="$SUPABASE_PROJECT_REF" --yes \
             "select private.set_functions_url('https://${SUPABASE_PROJECT_REF}.supabase.co')"
+      # The enrichment wake-up calls the private function with its own token,
+      # kept in Vault. Without the environment secret the step is skipped and
+      # the wake-up stays idle. Idempotent.
+      - name: Hand the enrichment token to Vault
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          OILIO_ENRICH_TOKEN: ${{ secrets.OILIO_ENRICH_TOKEN }}
+        run: |
+          if [ -z "$OILIO_ENRICH_TOKEN" ]; then
+            echo "::warning::OILIO_ENRICH_TOKEN is not set; product enrichment is not woken."
+            exit 0
+          fi
+          if ! printf '%s' "$OILIO_ENRICH_TOKEN" | grep -Eq '^[A-Za-z0-9_-]{32,}$'; then
+            echo "::error::OILIO_ENRICH_TOKEN must have at least 32 URL-safe characters."
+            exit 1
+          fi
+          supabase db query --remote="$SUPABASE_PROJECT_REF" --yes \
+            "select private.set_enrich_token('${OILIO_ENRICH_TOKEN}')"
 
   # Edge Functions (supabase/functions), only after the schema they call is
   # migrated, and only those whose module graph changed (toolkit
