@@ -72,6 +72,18 @@ As funções de `supabase/functions/` (`nfce`, `nfse`, `lookup`, `lead-qr`) são
 
 O PR prova as funções no job `Edge Functions (Deno)` do `checks.yml` (`deno check`, `deno lint`, `deno test`). `data-import` e `enrich-products` vêm dos serviços privados e não são publicadas por este repo.
 
+### Enriquecimento de produtos (`enrich-products`)
+
+O banco desperta a função privada sozinho (`private.wake_product_enrichment`, `pg_net`): logo depois de um GTIN novo entrar na fila (`request_product_enrichment`) e pelo `pg_cron` `product-enrichment-wake` a cada 15 minutos, só quando há item vencido na fila (fila parada = zero chamadas). O nome que a base passa a ter troca os nomes provisórios do bipe por trigger em `products`; nome digitado pela org nunca muda. Nada disso passa pela Vercel.
+
+A URL vem do mesmo `oilio_functions_url` dos imports; o token fica no Vault como `oilio_enrich_token`, gravado pelo job `Deploy (migrate database)` a partir do secret `OILIO_ENRICH_TOKEN` do environment `production` (o mesmo valor do secret `OILIO_ENRICH_TOKEN` da função). Sem o secret, o passo só avisa e o despertar fica parado (a fila espera, nada se perde). Passo único do dono, e a cada rotação do token:
+
+```bash
+gh secret set OILIO_ENRICH_TOKEN --env production   # cola o token, sem eco
+```
+
+e rodar o `main.yml` (push na `main` ou `workflow_dispatch`).
+
 ### QR de leads do cupom (`lead-qr`)
 
 O QR do DANFE aponta para `oilio.com.br/n/<slug>?d=<id da nota>` (QRs antigos, sem `d`, seguem valendo), que redireciona (307, `next.config.ts`, a query segue junto) para a função pública `lead-qr`. Ela registra o scan pela RPC `record_lead_qr_scan` (só `service_role`) em `public.lead_qr_scans`: org, unidade e nota emissoras (a nota só conta se for da org do slug), `source`/`medium`/`campaign` (padrão `nfce`/`qr`/`danfe`; `utm_*` na URL sobrescrevem se forem curtos e simples), classe do aparelho e horário. Nada do consumidor: nem IP nem User-Agent. Apagar a org apaga os scans dela. Depois responde 302 para o WhatsApp da cbrl com a mensagem já preenchida com o nome da loja. Sem o secret, cai no site com as UTMs.
@@ -130,6 +142,7 @@ Se os dois divergem, `nfce`/`nfse` recusam falar com a SEFAZ/Sefin (`fiscal_envi
 - Environment `production`, restrito à branch `main`.
 - Secret de repositório `VERCEL_AUTOMATION_BYPASS_SECRET`: um secret de Protection Bypass for Automation criado na Vercel só pro smoke (label `GitHub Actions smoke`). Fica no repositório, não no environment `production`, porque o `workflow_dispatch` manual roda de qualquer branch; ele só dá leitura aos deploys protegidos.
 - Variável do repo `SUPABASE_PROJECT_REF` (`dpjnbomhozrldkbvwzvo`) e secret do environment `SUPABASE_ACCESS_TOKEN`: token com escopo só neste projeto — Database (leitura e escrita); Project settings, Database config e **Connection pooling** (só leitura; sem esta o CLI não acha rota IPv4). Sem senha de banco: o CLI cria uma role temporária a cada run.
+- Secret do environment `production` `OILIO_ENRICH_TOKEN`: token do despertar do enriquecimento, que o deploy grava no Vault (ver Edge Functions acima).
 
 ### Vercel
 

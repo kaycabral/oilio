@@ -1,9 +1,7 @@
 import { lookupByGtin, validateGtin } from '@/product'
 import { sessionDb } from '@/shared/db/client'
 import { must } from '@/shared/db/query'
-import { resolveBaseUrl } from '@/shared/site-url'
 import { logger } from '@cbrl/log'
-import { after } from 'next/server'
 import 'server-only'
 import { getProductSource } from './product-source'
 import { logProductTelemetry } from './product-telemetry'
@@ -31,28 +29,10 @@ export async function knownProduct(gtin14: string): Promise<KnownProduct | null>
   return { name: result.product.name, wellNamed: (row?.name_score ?? 0) >= WELL_NAMED_SCORE }
 }
 
-/** @remarks Queues a GTIN for enrichment and nudges the worker; the daily cron covers a missed nudge. */
+/** @remarks Queues a GTIN for enrichment; the database wakes the worker. */
 export async function requestProductEnrichment(orgId: string, gtin14: string): Promise<void> {
   const db = await sessionDb()
-  const queued = must(
-    await db.rpc('request_product_enrichment', { p_org_id: orgId, p_gtin14: gtin14 }),
-  )
-  const secret = process.env.CRON_SECRET
-  if (!queued || !secret) return
-  const baseUrl = await resolveBaseUrl()
-  after(async () => {
-    try {
-      await fetch(`${baseUrl}/api/cron/enrich-products?gtin14=${gtin14}`, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${secret}` },
-      })
-    } catch (err) {
-      logger.warn('enrichment trigger failed; the daily cron retries', {
-        scope: 'requestProductEnrichment',
-        err,
-      })
-    }
-  })
+  must(await db.rpc('request_product_enrichment', { p_org_id: orgId, p_gtin14: gtin14 }))
 }
 
 /**
