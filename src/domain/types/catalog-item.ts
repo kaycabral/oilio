@@ -86,9 +86,11 @@ export function hasStartingPrice(item: Pick<CatalogItem, 'kind' | 'priceVisibili
   return item.kind === 'service' && item.priceVisibility === 'starting_at'
 }
 
-/** @remarks What a catalog search matches: the name and, for a product, its own code and barcode. */
+/** @remarks What a catalog search matches: the name and, for a product, its Oilio item code, SKU and barcode. */
 export function catalogSearchFields(item: CatalogItem): (string | null)[] {
-  return isCatalogProduct(item) ? [item.name, item.sku, item.gtin14] : [item.name]
+  return isCatalogProduct(item)
+    ? [item.name, item.code ?? null, item.sku, item.gtin14]
+    : [item.name]
 }
 
 /**
