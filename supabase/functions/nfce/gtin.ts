@@ -15,6 +15,7 @@ export interface GtinLookup {
   readonly cest: readonly string[]
   readonly tpGTIN: string | null
   readonly error?: string
+  readonly raw?: string
 }
 
 /** The GTIN in its shortest standard length: a GTIN-14 with a leading zero becomes the GTIN-13. */
@@ -55,7 +56,8 @@ function decodeXml(value: string): string {
     .replace(/&amp;/g, '&')
 }
 
-export function parseGtinResponse(gtin: string, xml: string): GtinLookup {
+export function parseGtinResponse(gtin: string, body: string): GtinLookup {
+  const xml = body.includes('&lt;') ? decodeXml(body) : body
   const code = tag(xml, 'cStat')
   return {
     gtin,
@@ -79,10 +81,8 @@ export async function lookupGtin(fetch: Fetch, gtin: string): Promise<GtinLookup
   })
   const body = await response.text()
   const parsed = parseGtinResponse(gtin, body)
-  if (!response.ok && parsed.cStat === null) {
-    return { ...parsed, error: `http_${response.status}` }
-  }
-  return parsed
+  if (parsed.cStat !== null) return parsed
+  return { ...parsed, error: `http_${response.status}`, raw: body.slice(0, 600) }
 }
 
 export function validGtins(value: unknown): string[] | null {
