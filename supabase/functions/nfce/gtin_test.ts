@@ -1,0 +1,70 @@
+import { assertEquals, assertStringIncludes } from '@std/assert'
+import { gtinEnvelope, lookupGtins, parseGtinResponse, sefazGtin, validGtins } from './gtin.ts'
+
+const FOUND =
+  '<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope">' +
+  '<soap:Body><ccgConsGTINResult xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/ccgConsGtin">' +
+  '<retConsGTIN versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><verAplic>RS20220324</verAplic>' +
+  '<cStat>9490</cStat><xMotivo>Consulta realizada com sucesso</xMotivo><dhResp>2026-12-22T10:00:00-03:00</dhResp>' +
+  '<GTIN>7891000100103</GTIN><tpGTIN>13</tpGTIN><xProd>LEITE CONDENSADO MOCA 395G</xProd>' +
+  '<NCM>04029900</NCM><CEST>1700100</CEST><CEST>1700200</CEST></retConsGTIN>' +
+  '</ccgConsGTINResult></soap:Body></soap:Envelope>'
+
+Deno.test('the message is an unsigned consGTIN 1.00 with the GTIN-13', () => {
+  const envelope = gtinEnvelope('07891000100103')
+  assertStringIncludes(
+    envelope,
+    '<consGTIN versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe">',
+  )
+  assertStringIncludes(envelope, '<GTIN>7891000100103</GTIN>')
+  assertStringIncludes(envelope, 'wsdl/ccgConsGtin')
+})
+
+Deno.test('only a GTIN-14 with a leading zero is shortened', () => {
+  assertEquals(sefazGtin('17891000100100'), '17891000100100')
+  assertEquals(sefazGtin('78912345'), '78912345')
+})
+
+Deno.test('a found GTIN yields its name, NCM and every CEST', () => {
+  assertEquals(parseGtinResponse('07891000100103', FOUND), {
+    gtin: '07891000100103',
+    cStat: 9490,
+    xMotivo: 'Consulta realizada com sucesso',
+    xProd: 'LEITE CONDENSADO MOCA 395G',
+    ncm: '04029900',
+    cest: ['1700100', '1700200'],
+    tpGTIN: '13',
+  })
+})
+
+Deno.test('a list is accepted only with up to 20 well-formed GTINs', () => {
+  assertEquals(validGtins(['7891000100103']), ['7891000100103'])
+  assertEquals(validGtins([]), null)
+  assertEquals(validGtins(['abc']), null)
+  assertEquals(validGtins(Array.from({ length: 21 }, () => '7891000100103')), null)
+})
+
+Deno.test(
+  'the GTINs are queried one by one with a pause, and a failure stays per GTIN',
+  async () => {
+    const sleeps: number[] = []
+    let calls = 0
+    const results = await lookupGtins(
+      () => {
+        calls += 1
+        return calls === 2
+          ? Promise.reject(new TypeError('error sending request'))
+          : Promise.resolve(new Response(FOUND))
+      },
+      ['7891000100103', '7891000100104'],
+      1_000,
+      (ms) => {
+        sleeps.push(ms)
+        return Promise.resolve()
+      },
+    )
+    assertEquals(sleeps, [1_000])
+    assertEquals(results[0].cStat, 9490)
+    assertEquals(results[1].error, 'TypeError: error sending request')
+  },
+)
