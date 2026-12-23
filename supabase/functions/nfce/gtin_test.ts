@@ -1,5 +1,12 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { gtinEnvelope, lookupGtins, parseGtinResponse, sefazGtin, validGtins } from './gtin.ts'
+import {
+  type GtinClaim,
+  gtinEnvelope,
+  lookupGtins,
+  parseGtinResponse,
+  sefazGtin,
+  validGtins,
+} from './gtin.ts'
 
 const FOUND =
   '<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope">' +
@@ -48,9 +55,10 @@ Deno.test('a list is accepted only with up to 20 well-formed GTINs', () => {
 })
 
 Deno.test(
-  'the GTINs are queried one by one with a pause, and a failure stays per GTIN',
+  'the GTINs are queried one by one, waiting while throttled, and a failure stays per GTIN',
   async () => {
     const sleeps: number[] = []
+    const slots: GtinClaim[] = ['ok', 'throttled', 'ok']
     let calls = 0
     const results = await lookupGtins(
       () => {
@@ -60,6 +68,7 @@ Deno.test(
           : Promise.resolve(new Response(FOUND))
       },
       ['7891000100103', '7891000100104'],
+      () => Promise.resolve(slots.shift() ?? 'ok'),
       1_000,
       (ms) => {
         sleeps.push(ms)
@@ -71,6 +80,40 @@ Deno.test(
     assertEquals(results[1].error, 'TypeError: error sending request')
   },
 )
+
+Deno.test('a refused slot never reaches SEFAZ and is reported per GTIN', async () => {
+  let calls = 0
+  const slots: GtinClaim[] = ['rate_limited', 'disabled', 'not_in_catalog']
+  const results = await lookupGtins(
+    () => {
+      calls += 1
+      return Promise.resolve(new Response(FOUND))
+    },
+    ['7891000100103', '7891000100104', '7891000100105'],
+    () => Promise.resolve(slots.shift() ?? 'ok'),
+  )
+  assertEquals(calls, 0)
+  assertEquals(
+    results.map((result) => result.error),
+    ['rate_limited', 'disabled', 'not_in_catalog'],
+  )
+})
+
+Deno.test('a slot still throttled after the retries counts as rate limited', async () => {
+  let calls = 0
+  const [result] = await lookupGtins(
+    () => {
+      calls += 1
+      return Promise.resolve(new Response(FOUND))
+    },
+    ['7891000100103'],
+    () => Promise.resolve('throttled'),
+    0,
+    () => Promise.resolve(),
+  )
+  assertEquals(calls, 0)
+  assertEquals(result.error, 'rate_limited')
+})
 
 Deno.test('an answer escaped inside the SOAP result is read too', () => {
   const escaped =
@@ -86,6 +129,7 @@ Deno.test('an answer without cStat keeps the status and the start of the body', 
   const [result] = await lookupGtins(
     () => Promise.resolve(new Response('<html>blocked</html>')),
     ['7891000100103'],
+    () => Promise.resolve('ok'),
   )
   assertEquals(result.error, 'http_200')
   assertEquals(result.raw, '<html>blocked</html>')

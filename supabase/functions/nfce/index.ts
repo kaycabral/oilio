@@ -2,6 +2,7 @@ import {
   attachProtocol,
   CertificateError,
   describeError,
+  type Fetch,
   isAuthorizedCode,
   isTransportFailure,
   NfceClient,
@@ -22,7 +23,7 @@ import {
   type Store,
   transmit,
 } from './contingency.ts'
-import { lookupGtins, validGtins } from './gtin.ts'
+import { type GtinClaim, lookupGtins, validGtins } from './gtin.ts'
 import { InvoiceInputError, type Reservation } from './invoice.ts'
 import { nfeAction, type NfeBody } from './nfe.ts'
 import { skippingBurnedNumbers } from './numbering.ts'
@@ -35,6 +36,7 @@ import {
   rpc,
   RpcError,
   type Secrets,
+  type SefazSession,
   SOFTWARE,
   TECHNICAL_CONTACT,
   unitCnpj,
@@ -618,7 +620,7 @@ async function dispatch(
     orgId?: string
     gtins?: unknown
   }
-  if (body.action === 'gtin-lookup') return respond(await gtinLookup(service, body))
+  if (body.action === 'gtin-query') return respond(await gtinQuery(service, body))
   return respond(
     await runRetryQueue(storeOf(service), (job) => openJob(service, job), orgLogo(service)),
   )
@@ -632,39 +634,64 @@ function sameToken(a: string, b: string): boolean {
 }
 
 /**
- * Internal probe of the SEFAZ GTIN registry (CCG, NT 2022.001) with the org's
- * NFC-e certificate. Woken only through private.probe_gtin_lookup; it writes
- * nothing and returns SEFAZ's answer per GTIN.
+ * Internal query of the SEFAZ GTIN registry (Cadastro Centralizado de GTIN,
+ * NT 2022.001) with the org's own NFC-e certificate, for GTINs in the org's own
+ * catalog. Reached only with the dispatch token; the certificate never leaves
+ * the function and is loaded only once a slot is granted. Each call to SEFAZ
+ * takes a slot from public.claim_fiscal_gtin_query, which holds the switch, the
+ * interval between calls and the daily cap per org.
  */
-async function gtinLookup(
+async function gtinQuery(
   service: SupabaseClient,
   body: { orgId?: string; gtins?: unknown },
 ): Promise<Outcome> {
   const gtins = validGtins(body.gtins)
-  if (!body.orgId || !gtins) return { ok: false, error: 'invalid_request' }
+  const orgId = body.orgId
+  if (!orgId || !gtins) return { ok: false, error: 'invalid_request' }
   const { data: settings } = await service
     .from('unit_nfce_settings')
     .select('unit_id, environment')
-    .eq('org_id', body.orgId)
+    .eq('org_id', orgId)
     .not('certificate_secret_id', 'is', null)
     .order('certificate_not_after', { ascending: false })
     .limit(1)
     .maybeSingle()
   if (!settings) return { ok: false, error: 'certificate_missing' }
-  const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
-    p_org_id: body.orgId,
-    p_unit_id: settings.unit_id,
-  })
+  const claim = (gtin: string) =>
+    rpc<GtinClaim>(service, 'claim_fiscal_gtin_query', { p_org_id: orgId, p_gtin: gtin })
+  const sessions: SefazSession[] = []
+  const fetch: Fetch = async (input, init) => {
+    if (sessions.length === 0) {
+      sessions.push(
+        await openSefaz(
+          await rpc<Secrets>(service, 'nfce_secrets', {
+            p_org_id: orgId,
+            p_unit_id: settings.unit_id,
+          }),
+          settings.environment,
+          () => unitCnpj(service, orgId, settings.unit_id),
+        ),
+      )
+    }
+    return await sessions[0].fetch(input, init)
+  }
   try {
-    const session = await openSefaz(secrets, settings.environment, () =>
-      unitCnpj(service, body.orgId!, settings.unit_id),
-    )
-    try {
-      return { ok: true, results: await lookupGtins(session.fetch, gtins) }
-    } finally {
-      session.close()
+    const results = await lookupGtins(fetch, gtins, claim)
+    return {
+      ok: true,
+      results: results.map(({ gtin, cStat, xProd, ncm, cest, tpGTIN, error }) => ({
+        gtin,
+        cStat,
+        xProd,
+        ncm,
+        cest,
+        tpGTIN,
+        ...(error ? { error } : {}),
+      })),
     }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'unknown' }
+  } finally {
+    sessions.forEach((session) => session.close())
   }
 }
