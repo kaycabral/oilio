@@ -3,7 +3,7 @@
 -- its own catalog, calls keep the interval and stop at the daily cap, and the
 -- certificate picked for a GTIN belongs to an org that sells it.
 BEGIN;
-SELECT plan(17);
+SELECT plan(18);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at) VALUES
   ('owner-gq', 'o@gq', 'Owner', true, false, now(), now());
@@ -39,6 +39,8 @@ SELECT ok(NOT has_table_privilege('service_role', 'private.fiscal_gtin_query_usa
 
 SELECT is(public.claim_fiscal_gtin_query('org-gq-a', '7891000100103'), 'disabled',
   'the switch starts off');
+SELECT is(public.fiscal_gtin_query_org('07891000100103', 'org-gq-a'), NULL,
+  'no certificate is picked while the switch is off');
 SELECT throws_ok($$SELECT public.claim_fiscal_gtin_query('org-gq-a', '78910abc')$$, '22023', NULL,
   'a malformed GTIN is refused');
 

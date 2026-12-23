@@ -78,7 +78,8 @@ END
 $$;
 
 -- Which org's certificate answers for a GTIN: an org that sells it (it is in its
--- catalog) and has an NFC-e certificate, the preferred org first.
+-- catalog) and has an NFC-e certificate, the preferred org first. None while
+-- the switch is off, so callers skip the query without trying.
 CREATE FUNCTION public.fiscal_gtin_query_org(p_gtin14 text, p_preferred_org_id text DEFAULT NULL)
 RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
@@ -87,6 +88,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   JOIN public.unit_nfce_settings s
     ON s.org_id = ci.org_id AND s.certificate_secret_id IS NOT NULL
   WHERE ci.gtin14 = p_gtin14
+    AND (SELECT enabled FROM private.fiscal_gtin_query_config WHERE id)
   GROUP BY ci.org_id
   ORDER BY (ci.org_id = p_preferred_org_id) IS TRUE DESC, max(s.certificate_not_after) DESC NULLS LAST, ci.org_id
   LIMIT 1
