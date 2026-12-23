@@ -68,3 +68,22 @@ Deno.test(
     assertEquals(results[1].error, 'TypeError: error sending request')
   },
 )
+
+Deno.test('an answer escaped inside the SOAP result is read too', () => {
+  const escaped =
+    '<soap:Envelope><soap:Body><ccgConsGTINResult>' +
+    '&lt;retConsGTIN&gt;&lt;cStat&gt;9490&lt;/cStat&gt;&lt;xProd&gt;FITA A &amp;amp; B&lt;/xProd&gt;&lt;/retConsGTIN&gt;' +
+    '</ccgConsGTINResult></soap:Body></soap:Envelope>'
+  const parsed = parseGtinResponse('7891000100103', escaped)
+  assertEquals(parsed.cStat, 9490)
+  assertEquals(parsed.xProd, 'FITA A & B')
+})
+
+Deno.test('an answer without cStat keeps the status and the start of the body', async () => {
+  const [result] = await lookupGtins(
+    () => Promise.resolve(new Response('<html>blocked</html>')),
+    ['7891000100103'],
+  )
+  assertEquals(result.error, 'http_200')
+  assertEquals(result.raw, '<html>blocked</html>')
+})
