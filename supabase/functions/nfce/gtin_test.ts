@@ -17,7 +17,10 @@ Deno.test('the message is an unsigned consGTIN 1.00 with the GTIN-13', () => {
     '<consGTIN versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe">',
   )
   assertStringIncludes(envelope, '<GTIN>7891000100103</GTIN>')
-  assertStringIncludes(envelope, 'wsdl/ccgConsGtin')
+  assertStringIncludes(
+    envelope,
+    '<ccgConsGTIN xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/ccgConsGtin"><nfeDadosMsg>',
+  )
 })
 
 Deno.test('only a GTIN-14 with a leading zero is shortened', () => {
