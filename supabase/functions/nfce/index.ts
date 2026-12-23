@@ -22,6 +22,7 @@ import {
   type Store,
   transmit,
 } from './contingency.ts'
+import { lookupGtins, validGtins } from './gtin.ts'
 import { InvoiceInputError, type Reservation } from './invoice.ts'
 import { nfeAction, type NfeBody } from './nfe.ts'
 import { skippingBurnedNumbers } from './numbering.ts'
@@ -114,7 +115,7 @@ Deno.serve(async (request) => {
     auth: { persistSession: false },
   })
   const dispatchToken = request.headers.get('x-oilio-dispatch-token')
-  if (dispatchToken) return await dispatch(service, dispatchToken)
+  if (dispatchToken) return await dispatch(service, dispatchToken, request)
 
   const authorization = request.headers.get('Authorization')
   if (!authorization) return respond({ ok: false, error: 'unauthorized' }, 401)
@@ -603,11 +604,21 @@ async function retransmit(
   }
 }
 
-async function dispatch(service: SupabaseClient, token: string): Promise<Response> {
+async function dispatch(
+  service: SupabaseClient,
+  token: string,
+  request: Request,
+): Promise<Response> {
   const expected = await rpc<string | null>(service, 'import_job_dispatch_token', {})
   if (!expected || !sameToken(token, expected)) {
     return respond({ ok: false, error: 'unauthorized' }, 401)
   }
+  const body = (await request.json().catch(() => ({}))) as {
+    action?: string
+    orgId?: string
+    gtins?: unknown
+  }
+  if (body.action === 'gtin-lookup') return respond(await gtinLookup(service, body))
   return respond(
     await runRetryQueue(storeOf(service), (job) => openJob(service, job), orgLogo(service)),
   )
@@ -618,4 +629,42 @@ function sameToken(a: string, b: string): boolean {
   const right = new TextEncoder().encode(b)
   if (left.length !== right.length) return false
   return left.reduce((diff, byte, index) => diff | (byte ^ right[index]), 0) === 0
+}
+
+/**
+ * Internal probe of the SEFAZ GTIN registry (CCG, NT 2022.001) with the org's
+ * NFC-e certificate. Woken only through private.probe_gtin_lookup; it writes
+ * nothing and returns SEFAZ's answer per GTIN.
+ */
+async function gtinLookup(
+  service: SupabaseClient,
+  body: { orgId?: string; gtins?: unknown },
+): Promise<Outcome> {
+  const gtins = validGtins(body.gtins)
+  if (!body.orgId || !gtins) return { ok: false, error: 'invalid_request' }
+  const { data: settings } = await service
+    .from('unit_nfce_settings')
+    .select('unit_id, environment')
+    .eq('org_id', body.orgId)
+    .not('certificate_secret_id', 'is', null)
+    .order('certificate_not_after', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (!settings) return { ok: false, error: 'certificate_missing' }
+  const secrets = await rpc<Secrets>(service, 'nfce_secrets', {
+    p_org_id: body.orgId,
+    p_unit_id: settings.unit_id,
+  })
+  try {
+    const session = await openSefaz(secrets, settings.environment, () =>
+      unitCnpj(service, body.orgId!, settings.unit_id),
+    )
+    try {
+      return { ok: true, results: await lookupGtins(session.fetch, gtins) }
+    } finally {
+      session.close()
+    }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'unknown' }
+  }
 }
