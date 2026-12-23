@@ -92,29 +92,41 @@ export function validGtins(value: unknown): string[] | null {
   return gtins.every((gtin) => /^\d{8}$|^\d{12,14}$/.test(gtin)) ? gtins : null
 }
 
-/** Queries each GTIN in turn, waiting between calls so SEFAZ is never hit in bursts. */
+export type GtinClaim = 'ok' | 'throttled' | 'rate_limited' | 'disabled' | 'not_in_catalog'
+
+function unanswered(gtin: string, error: string): GtinLookup {
+  return { gtin, cStat: null, xMotivo: null, xProd: null, ncm: null, cest: [], tpGTIN: null, error }
+}
+
+/**
+ * Queries each GTIN in turn. Every call to SEFAZ first takes a slot from the
+ * database (`claim`), which holds the switch, the minimum interval between calls
+ * and the daily cap per org; a throttled slot waits and asks again.
+ */
 export async function lookupGtins(
   fetch: Fetch,
   gtins: readonly string[],
-  delayMs = 1_500,
+  claim: (gtin: string) => Promise<GtinClaim>,
+  waitMs = 2_000,
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ): Promise<GtinLookup[]> {
   const results: GtinLookup[] = []
-  for (const [index, gtin] of gtins.entries()) {
-    if (index > 0) await sleep(delayMs)
+  for (const gtin of gtins) {
+    let slot = await claim(gtin)
+    for (let retry = 0; slot === 'throttled' && retry < 5; retry += 1) {
+      await sleep(waitMs)
+      slot = await claim(gtin)
+    }
+    if (slot !== 'ok') {
+      results.push(unanswered(gtin, slot === 'throttled' ? 'rate_limited' : slot))
+      continue
+    }
     try {
       results.push(await lookupGtin(fetch, gtin))
     } catch (error) {
-      results.push({
-        gtin,
-        cStat: null,
-        xMotivo: null,
-        xProd: null,
-        ncm: null,
-        cest: [],
-        tpGTIN: null,
-        error: error instanceof Error ? `${error.name}: ${error.message}` : 'unknown',
-      })
+      results.push(
+        unanswered(gtin, error instanceof Error ? `${error.name}: ${error.message}` : 'unknown'),
+      )
     }
   }
   return results

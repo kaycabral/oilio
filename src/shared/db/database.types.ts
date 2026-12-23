@@ -1466,6 +1466,9 @@ isOneToOne: false
               "customer_id": string,"outcome": string
             }[]
                            },
+"claim_fiscal_gtin_query":
+{ Args: { "p_gtin": string,"p_org_id": string }; Returns: string
+                           },
 "close_order":
 { Args: { "p_accrue_commissions": boolean,"p_cash_received_cents"?: number,"p_invoice_note"?: string,"p_member_names"?: Json,"p_order_id": string,"p_org_id": string,"p_payment_method"?: string,"p_payments"?: Json,"p_subscription_id"?: string }; Returns: number
                            },
@@ -1503,6 +1506,9 @@ isOneToOne: false
                            },
 "fiscal_environment":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"fiscal_gtin_query_org":
+{ Args: { "p_gtin14": string,"p_preferred_org_id"?: string }; Returns: string
                            },
 "import_job_attach":
 { Args: { "p_addresses": Json,"p_import_id": string,"p_org_id": string }; Returns: undefined
