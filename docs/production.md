@@ -74,7 +74,7 @@ O PR prova as funções no job `Edge Functions (Deno)` do `checks.yml` (`deno ch
 
 ### Enriquecimento de produtos (`enrich-products`)
 
-O banco desperta a função privada sozinho (`private.wake_product_enrichment`, `pg_net`): logo depois de um GTIN novo entrar na fila (`request_product_enrichment`) e pelo `pg_cron` `product-enrichment-wake` a cada 15 minutos, só quando há item vencido na fila (fila parada = zero chamadas). O nome que a base passa a ter troca os nomes provisórios do bipe por trigger em `products`; nome digitado pela org nunca muda. Nada disso passa pela Vercel.
+O banco desperta a função privada sozinho (`private.wake_product_enrichment`, `pg_net`): logo depois de um GTIN novo entrar na fila (`request_product_enrichment`) e pelo `pg_cron` `product-enrichment-wake` a cada 5 minutos, só quando há item vencido na fila (fila parada = zero chamadas). O nome que a base passa a ter troca os nomes provisórios do bipe por trigger em `products`; nome digitado pela org nunca muda. Nada disso passa pela Vercel.
 
 A URL vem do mesmo `oilio_functions_url` dos imports; o token fica no Vault como `oilio_enrich_token`, gravado pelo job `Deploy (migrate database)` a partir do secret `OILIO_ENRICH_TOKEN` do environment `production` (o mesmo valor do secret `OILIO_ENRICH_TOKEN` da função). Sem o secret, o passo só avisa e o despertar fica parado (a fila espera, nada se perde). Passo único do dono, e a cada rotação do token:
 

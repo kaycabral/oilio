@@ -70,8 +70,8 @@ UPDATE public.products SET name = 'Shampoo 200ml' WHERE gtin14 = '07899000000031
 SELECT is((SELECT name FROM public.catalog_items WHERE id = 'scan'), 'Shampoo Anticaspa 200ml',
   'a renamed item is no longer a placeholder and keeps its name');
 
-SELECT is((SELECT count(*)::int FROM cron.job WHERE jobname = 'product-enrichment-wake' AND schedule = '*/15 * * * *'), 1,
-  'the wake-up runs every 15 minutes');
+SELECT is((SELECT count(*)::int FROM cron.job WHERE jobname = 'product-enrichment-wake' AND schedule = '*/5 * * * *'), 1,
+  'the wake-up runs every 5 minutes');
 
 SELECT * FROM finish();
 ROLLBACK;
