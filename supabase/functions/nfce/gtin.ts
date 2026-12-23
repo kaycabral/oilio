@@ -27,8 +27,9 @@ export function sefazGtin(gtin: string): string {
 export function gtinEnvelope(gtin: string): string {
   return (
     `<soap12:Envelope xmlns:soap12="${SOAP}"><soap12:Body>` +
-    `<nfeDadosMsg xmlns="${WSDL}"><consGTIN versao="1.00" xmlns="${NFE}">` +
-    `<GTIN>${sefazGtin(gtin)}</GTIN></consGTIN></nfeDadosMsg></soap12:Body></soap12:Envelope>`
+    `<ccgConsGTIN xmlns="${WSDL}"><nfeDadosMsg><consGTIN versao="1.00" xmlns="${NFE}">` +
+    `<GTIN>${sefazGtin(gtin)}</GTIN></consGTIN></nfeDadosMsg></ccgConsGTIN>` +
+    `</soap12:Body></soap12:Envelope>`
   )
 }
 
