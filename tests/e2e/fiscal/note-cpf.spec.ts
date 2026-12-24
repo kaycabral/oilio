@@ -157,8 +157,8 @@ test.describe('CPF na nota e cliente da venda (#485, #487)', () => {
     await page.getByRole('combobox', { name: 'Cliente (opcional)' }).click()
     await page.getByRole('option', { name: /João Sem CPF/ }).click()
     await page.getByLabel('CPF na nota?').fill(OTHER_CPF)
-    await page.getByRole('button', { name: 'Salvar no cadastro do cliente' }).click()
-    await expect(page.getByText('CPF salvo no cadastro do cliente')).toBeVisible()
+    await page.getByRole('button', { name: 'Salvar CPF no cadastro de João Sem CPF' }).click()
+    await expect(page.getByText('CPF salvo no cadastro de João Sem CPF')).toBeVisible()
     await finishWithPix(page)
 
     const sale = await lastSale(org.orgId)
@@ -217,5 +217,52 @@ test.describe('CPF na nota e cliente da venda (#485, #487)', () => {
     const sale = await lastSale(org.orgId)
     expect(sale.customerId).toBeNull()
     expect(sale.documents).toEqual([{ buyer_tax_id: MARIA_CPF, status: 'authorized' }])
+  })
+
+  test('no Caixa sem internet, o CPF digitado vai na nota quando a venda sobe', async ({
+    org,
+    authedPage: page,
+  }) => {
+    await fiscalPos(org, 'Brita Offline')
+    await page.goto('/pos')
+    await expect(page.getByText('Carregando o catálogo…')).toHaveCount(0)
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready
+    })
+    await page.reload()
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async () => (await caches.match('/pos', { cacheName: 'oilio-pages-v1' })) !== undefined,
+        ),
+      )
+      .toBe(true)
+
+    await page.context().setOffline(true)
+    await page.reload()
+    const scan = page.getByRole('combobox', { name: 'Código de barras ou nome do produto' })
+    await expect(page.getByText(/Sem internet\. Pode continuar vendendo/)).toBeVisible()
+    await scan.fill('Brita Offline')
+    await expect(page.getByRole('option', { name: /Brita Offline/ })).toBeVisible()
+    await scan.press('Enter')
+    await page.getByLabel('CPF na nota?').fill(OTHER_CPF)
+    await page.keyboard.press('F2')
+    await scan.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Venda guardada' })).toBeVisible()
+
+    await page.context().setOffline(false)
+    await expect
+      .poll(async () => (await lastSale(org.orgId).catch(() => null))?.documents ?? [], {
+        timeout: 60_000,
+      })
+      .toEqual([{ buyer_tax_id: OTHER_CPF, status: 'authorized' }])
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (key) => window.localStorage.getItem(key),
+          `oilio:pos:offline-sales:${org.unitIds[0]}`,
+        ),
+      )
+      .toBeNull()
   })
 })

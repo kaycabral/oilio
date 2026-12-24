@@ -31,8 +31,8 @@ export function useSaleInvoice(autoIssue: boolean) {
   }, [])
 
   const onRecorded = useCallback(
-    (orderId: string) => {
-      if (autoIssue) void issuePosSaleNfce(orderId).catch(() => null)
+    (orderId: string, buyerTaxId?: string) => {
+      if (autoIssue) void issuePosSaleNfce(orderId, buyerTaxId).catch(() => null)
     },
     [autoIssue],
   )

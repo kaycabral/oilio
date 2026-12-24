@@ -42,3 +42,12 @@ export function noteBuyerPlan(customer: SaleCustomer | null, raw: string): NoteB
   if (customer.taxId === null && taxId.length === 11) return { kind: 'offer_save', taxId }
   return { kind: 'none' }
 }
+
+/** @remarks Saving the CPF typed is offered named after the sale's customer, so the operator sees on whom it lands. */
+export function saveOffer(
+  plan: NoteBuyerPlan,
+  customer: SaleCustomer | null,
+): { readonly taxId: string; readonly label: string } | null {
+  if (plan.kind !== 'offer_save' || customer === null) return null
+  return { taxId: plan.taxId, label: `Salvar CPF no cadastro de ${customer.name}` }
+}

@@ -213,18 +213,12 @@ function CoverageSelect({
 
 function ItemControls({
   item,
-  members,
-  attributed,
-  roleLabel,
   showFinalPrice,
   showCoverage,
   canCover,
   onChange,
 }: {
   item: DraftItem
-  members: OrgMember[]
-  attributed: OrgMember | undefined
-  roleLabel: string
   showFinalPrice: boolean
   showCoverage: boolean
   canCover: boolean
@@ -232,24 +226,6 @@ function ItemControls({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 pl-11">
-      <Select
-        value={item.attributedUserId}
-        onValueChange={(attributedUserId) => onChange({ attributedUserId })}
-      >
-        <SelectTrigger id={`attribution-${item.key}`} size="sm" aria-label={roleLabel}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {members.map((m) => (
-            <SelectItem key={m.userId} value={m.userId}>
-              {m.name}
-            </SelectItem>
-          ))}
-          {attributed && !members.some((m) => m.userId === attributed.userId) ? (
-            <SelectItem value={attributed.userId}>{attributed.name} (inativo)</SelectItem>
-          ) : null}
-        </SelectContent>
-      </Select>
       {item.kind === 'product' ? <QuantityField item={item} onChange={onChange} /> : null}
       {showFinalPrice ? (
         <FinalPriceField
@@ -265,7 +241,6 @@ function ItemControls({
 
 export function OrderItemRow({
   item,
-  members,
   memberByUserId,
   editable,
   subscriptionCoverage,
@@ -275,7 +250,6 @@ export function OrderItemRow({
 }: {
   item: DraftItem
   commission: ItemCommission | null
-  members: OrgMember[]
   memberByUserId: Record<string, OrgMember>
   editable: boolean
   subscriptionCoverage: { remaining: number | null } | null
@@ -341,9 +315,6 @@ export function OrderItemRow({
       {editable ? (
         <ItemControls
           item={item}
-          members={members}
-          attributed={attributed}
-          roleLabel={roleLabel}
           showFinalPrice={startingPriceCents !== null && !covered}
           showCoverage={showCoverage}
           canCover={canCover}

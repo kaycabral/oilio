@@ -20,7 +20,6 @@ import {
   draftTotals,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
-import { productSellerId } from '@/features/orders/core/order-helpers'
 import { formatOrderNumber, quoteSentLabel, sendDisabledReason } from '@/features/orders/core/quote'
 import type { OrgMember } from '@/shared/org/membership'
 import { Badge, Button, DialogFooter, FieldError } from '@cbrl/design'
@@ -40,6 +39,7 @@ import { OrderCommissionsTable } from './OrderCommissionsTable'
 import { OrderCustomerSelector } from './OrderCustomerSelector'
 import { useOrderDialogClose, useOrderDialogFrame } from './OrderDialogFrame'
 import { ItemsSection, Section } from './OrderItemsSection'
+import { OrderSellerField } from './OrderSellerField'
 import { OrderSummary } from './OrderSummary'
 import { SendQuoteButton } from './SendQuoteButton'
 import { useOrderDraft } from './use-order-draft'
@@ -376,10 +376,18 @@ export function OrderDialog({
             />
           </Section>
 
-          <ItemsSection
+          <OrderSellerField
+            editable={editable}
             items={draft.items}
+            sellerUserId={draft.sellerUserId}
             members={members}
             serviceMembers={props.serviceMembers}
+            catalogKinds={catalogOptions.map((o) => o.kind)}
+            onChange={edit.setSeller}
+          />
+
+          <ItemsSection
+            items={draft.items}
             memberByUserId={memberByUserId}
             editable={editable}
             subscriptionCoverage={planCoverage}
@@ -392,10 +400,7 @@ export function OrderDialog({
               editable ? (
                 <OrderAddItemForm
                   catalogOptions={catalogOptions}
-                  members={members}
-                  serviceMembers={props.serviceMembers}
-                  defaultUserId={props.currentUserId}
-                  productUserId={productSellerId(localDraft.items, props.currentUserId)}
+                  canAddService={props.serviceMembers.length > 0}
                   onAdd={edit.addItem}
                   scaleLayout={props.scaleLayout}
                 />

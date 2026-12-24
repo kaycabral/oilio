@@ -1,7 +1,12 @@
 'use client'
 
 import { findSaleCustomer, saveCustomerCpf } from '@/features/fiscal/adapters/sale-customer.actions'
-import { maskNoteTaxId, noteBuyerPlan, type SaleCustomer } from '@/features/fiscal/core/note-buyer'
+import {
+  maskNoteTaxId,
+  noteBuyerPlan,
+  saveOffer,
+  type SaleCustomer,
+} from '@/features/fiscal/core/note-buyer'
 import { Button, Input, Label } from '@cbrl/design'
 import { useEffect, useRef, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -10,7 +15,7 @@ import { toast } from 'sonner'
  * @remarks The one "CPF na nota" field of a sale (#485). Prefilled with the
  * customer's CPF/CNPJ; typed on a sale without customer, a CPF of a customer
  * of the unit links the sale (`onMatch`, shown with an undo); on a customer
- * without CPF it offers to save it. A different id only changes the note.
+ * without CPF it offers to save it, named after them. A different id only changes the note.
  */
 export function NoteBuyerField({
   id,
@@ -47,6 +52,7 @@ export function NoteBuyerField({
   const lookedUp = useRef<string | null>(null)
   const [saving, startSaving] = useTransition()
   const lookupTaxId = plan.kind === 'lookup' ? plan.taxId : null
+  const offer = saveOffer(plan, customer)
 
   useEffect(() => {
     if (lookupTaxId === null || lookedUp.current === lookupTaxId) return
@@ -71,7 +77,7 @@ export function NoteBuyerField({
         return
       }
       onCustomerSaved(taxId)
-      toast.success('CPF salvo no cadastro do cliente')
+      toast.success(`CPF salvo no cadastro de ${customer.name}`)
     })
   }
 
@@ -105,7 +111,7 @@ export function NoteBuyerField({
           </Button>
         </p>
       ) : null}
-      {plan.kind === 'offer_save' ? (
+      {offer ? (
         <Button
           type="button"
           variant="link"
@@ -114,9 +120,9 @@ export function NoteBuyerField({
           disabled={disabled}
           pending={saving}
           pendingLabel="Salvando…"
-          onClick={() => save(plan.taxId)}
+          onClick={() => save(offer.taxId)}
         >
-          Salvar no cadastro do cliente
+          {offer.label}
         </Button>
       ) : null}
     </div>

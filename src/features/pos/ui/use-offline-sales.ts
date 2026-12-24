@@ -61,7 +61,10 @@ async function send(sale: OfflineSale): Promise<Sent> {
   }
 }
 
-export function useOfflineSales(unitId: string, onRecorded?: (orderId: string) => void) {
+export function useOfflineSales(
+  unitId: string,
+  onRecorded?: (orderId: string, buyerTaxId?: string) => void,
+) {
   const key = offlineSalesKey(unitId)
   const [queue, setQueue] = useState<OfflineSale[]>([])
   const [lastSentAt, setLastSentAt] = useState<Date | null>(null)
@@ -96,7 +99,7 @@ export function useOfflineSales(unitId: string, onRecorded?: (orderId: string) =
         write(settle(read(), sale.clientRef, outcome))
         if (outcome.kind === 'unreachable') break
         if (outcome.kind === 'sent') setLastSentAt(new Date())
-        if (orderId !== null) recorded.current?.(orderId)
+        if (orderId !== null) recorded.current?.(orderId, sale.buyerTaxId)
       }
     } finally {
       sending.current = false

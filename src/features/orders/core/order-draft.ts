@@ -12,6 +12,7 @@ import {
   type OrderItem,
   type OrderItemKind,
 } from '@/domain'
+import { orderSellerId, pickAttributedUserId } from '@/features/orders/core/order-helpers'
 import { formatAmountFromCents, parseBRLInput } from '@cbrl/br/money'
 
 export type DraftCustomer =
@@ -31,7 +32,6 @@ export type DraftItem = {
   quantity: number
   measureUnit?: MeasureUnit | null
   attributedUserId: string
-  autoSeller?: boolean
   coverage: OrderCoverage | null
   commission: OrderItem['commission']
 }
@@ -39,6 +39,7 @@ export type DraftItem = {
 export type OrderDraft = {
   customer: DraftCustomer
   items: DraftItem[]
+  sellerUserId: string
   discount: string
   discountMode: DiscountMode
 }
@@ -48,9 +49,14 @@ function customerOf(order: Order | null, customer: Customer | null): DraftCustom
   return { mode: 'existing', customerId: customer.id, name: customer.name, mobile: customer.mobile }
 }
 
-export function initialDraft(order: Order | null, customer: Customer | null): OrderDraft {
+export function initialDraft(
+  order: Order | null,
+  customer: Customer | null,
+  currentUserId: string,
+): OrderDraft {
   return {
     customer: customerOf(order, customer),
+    sellerUserId: orderSellerId(order?.items ?? []) ?? currentUserId,
     items: (order?.items ?? []).map((item) => ({
       key: item.id,
       persistedId: item.id,
@@ -145,7 +151,6 @@ export type DraftChanges = {
   removedItemIds: string[]
   updatedItems: {
     id: string
-    attributedUserId?: string
     coverage?: OrderCoverage
     finalPriceCents?: number
     quantity?: number
@@ -154,11 +159,11 @@ export type DraftChanges = {
     kind: OrderItemKind
     refId: string
     quantity: number
-    attributedUserId: string
     displayedPriceCents: number
     finalPriceCents?: number
     coverage?: OrderCoverage
   }[]
+  sellerUserId: string | null
   discount: { mode: DiscountMode; value: string } | null
 }
 
@@ -184,13 +189,37 @@ function itemChange(
   after: DraftItem,
 ): DraftChanges['updatedItems'][number] | null {
   const change: DraftChanges['updatedItems'][number] = { id }
-  if (after.attributedUserId !== before.attributedUserId) {
-    change.attributedUserId = after.attributedUserId
-  }
   if (after.coverage && after.coverage !== before.coverage) change.coverage = after.coverage
   if (finalPriceChanged(before, after)) change.finalPriceCents = after.unitPriceCents
   if (after.quantity !== before.quantity) change.quantity = after.quantity
   return Object.keys(change).length > 1 ? change : null
+}
+
+function sellerChange(original: OrderDraft, next: OrderDraft): string | null {
+  if (next.sellerUserId === '') return null
+  const added = next.items.some((item) => item.persistedId === null)
+  return added || next.sellerUserId !== original.sellerUserId ? next.sellerUserId : null
+}
+
+/** @remarks One professional per sale (#487): the seller the sale can have (who performs services when it has one, else any member), carried by every new line and, once changed, by every line. Lines of an older sale keep their own until then, so it reads as it was saved. */
+export function withSaleSeller(
+  draft: OrderDraft,
+  originalSellerUserId: string,
+  candidates: { service: readonly { userId: string }[]; any: readonly { userId: string }[] },
+): OrderDraft {
+  const hasService = draft.items.some((item) => item.kind === 'service')
+  const sellerUserId = pickAttributedUserId(
+    hasService ? candidates.service : candidates.any,
+    draft.sellerUserId,
+  )
+  const changed = sellerUserId !== originalSellerUserId
+  return {
+    ...draft,
+    sellerUserId,
+    items: draft.items.map((item) =>
+      changed || item.persistedId === null ? { ...item, attributedUserId: sellerUserId } : item,
+    ),
+  }
 }
 
 export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChanges {
@@ -217,11 +246,11 @@ export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChang
         kind: i.kind,
         refId: i.refId,
         quantity: i.quantity,
-        attributedUserId: i.attributedUserId,
         displayedPriceCents: i.unitPriceCents,
         ...(i.priceConfirmed === true ? { finalPriceCents: i.unitPriceCents } : {}),
         ...(i.coverage ? { coverage: i.coverage } : {}),
       })),
+    sellerUserId: sellerChange(original, next),
     discount: discountChanged ? discountChange(next) : null,
   }
 }
@@ -232,6 +261,7 @@ export function hasDraftChanges(changes: DraftChanges): boolean {
     changes.removedItemIds.length > 0 ||
     changes.updatedItems.length > 0 ||
     changes.addedItems.length > 0 ||
+    changes.sellerUserId !== null ||
     changes.discount !== null
   )
 }

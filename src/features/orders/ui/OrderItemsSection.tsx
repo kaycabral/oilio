@@ -33,8 +33,6 @@ export function Section({
 
 export function ItemsSection({
   items,
-  members,
-  serviceMembers,
   memberByUserId,
   editable,
   subscriptionCoverage,
@@ -48,8 +46,6 @@ export function ItemsSection({
   items: DraftItem[]
   memberCommissions: MemberServiceCommission[]
   commissions: Commission[]
-  members: OrgMember[]
-  serviceMembers: OrgMember[]
   memberByUserId: Record<string, OrgMember>
   editable: boolean
   subscriptionCoverage: { remaining: number | null } | null
@@ -75,7 +71,6 @@ export function ItemsSection({
             <OrderItemRow
               key={item.key}
               item={item}
-              members={item.kind === 'service' ? serviceMembers : members}
               memberByUserId={memberByUserId}
               editable={editable}
               subscriptionCoverage={subscriptionCoverage}
