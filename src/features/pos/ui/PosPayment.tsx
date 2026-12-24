@@ -1,13 +1,16 @@
 'use client'
 
 import type { PaymentMethod } from '@/domain'
-import { type PaymentRow } from '@/features/orders/core/sale-payment'
+import {
+  cashSuggestionsCents,
+  changeDueCents,
+  type PaymentRow,
+} from '@/features/orders/core/sale-payment'
 import {
   CashReceivedField,
   InvoiceNoteField,
   SplitPaymentEditor,
 } from '@/features/orders/ui/SalePaymentFields'
-import { cashSuggestionsCents, changeDueCents } from '@/features/pos/core/cart'
 import { formatBRLFromCents, maskBRLInput, parseBRLInput } from '@cbrl/br/money'
 import { Button, cn, Input, Kbd, Label, RadioCard, RadioCardGroup } from '@cbrl/design'
 import {

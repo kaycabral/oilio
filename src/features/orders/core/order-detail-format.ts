@@ -3,6 +3,7 @@ import {
   MAX_ITEM_QUANTITY,
   allowsFraction,
   measureUnitOf,
+  parseQuantityInput,
   roundQuantity,
   type CatalogProductItem,
   type CatalogServiceItem,
@@ -98,4 +99,16 @@ export function clampQuantity(quantity: number, isService: boolean, unit: Measur
   if (isService || !Number.isFinite(quantity)) return 1
   const stepped = allowsFraction(unit) ? roundQuantity(quantity) : Math.round(quantity)
   return Math.min(MAX_ITEM_QUANTITY, Math.max(minItemQuantity(unit), stepped))
+}
+
+/**
+ * @remarks A quantity typed on an item line: comma decimals for units sold in
+ * fractions, whole numbers otherwise. Zero means remove the line; null means
+ * unreadable, so the line keeps what it had.
+ */
+export function typedQuantity(raw: string, unit: MeasureUnit): number | null {
+  const parsed = parseQuantityInput(raw)
+  if (parsed === null || parsed < 0) return null
+  if (roundQuantity(parsed) === 0) return 0
+  return clampQuantity(parsed, false, unit)
 }
