@@ -190,11 +190,11 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
       kind: 'product' as const,
       refId: line.productId,
       quantity: line.quantity,
-      attributedUserId: access.ctx.session.uid,
       displayedPriceCents: line.displayedPriceCents,
       coverage: 'sale' as const,
       soldOffline: soldOfflineAt !== undefined,
     })),
+    sellerUserId: access.ctx.session.uid,
     discount: null,
   })
   if (!saved.ok) return { ok: false, error: saved.error }

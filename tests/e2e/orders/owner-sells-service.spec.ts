@@ -12,8 +12,7 @@ test.describe('Dono vende serviço sem cadastro de profissional (#361)', () => {
 
     await authedPage.goto('/orders/new')
     await addCatalogItemToOrder(authedPage, 'Corte')
-    const row = authedPage.getByRole('listitem').filter({ hasText: 'Corte' })
-    await expect(row.getByRole('combobox', { name: 'Executor' })).toHaveText('E2E Owner')
+    await expect(authedPage.getByRole('combobox', { name: 'Executor' })).toHaveText('E2E Owner')
 
     await choosePaymentMethod(authedPage, 'cash')
     await authedPage.getByRole('button', { name: /Fechar venda/ }).click()

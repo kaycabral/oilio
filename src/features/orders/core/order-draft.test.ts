@@ -11,6 +11,7 @@ import {
   initialDraft,
   previewKey,
   withPreview,
+  withSaleSeller,
   type DraftItem,
   type OrderDraft,
 } from './order-draft'
@@ -86,9 +87,10 @@ function newLine(overrides: Partial<DraftItem> = {}): DraftItem {
 
 describe('initialDraft', () => {
   it('starts empty for a new sale', () => {
-    expect(initialDraft(null, null)).toEqual({
+    expect(initialDraft(null, null, 'me')).toEqual({
       customer: { mode: 'none' },
       items: [],
+      sellerUserId: 'me',
       discount: '',
       discountMode: 'amount',
     })
@@ -98,6 +100,7 @@ describe('initialDraft', () => {
     const draft = initialDraft(
       order([item({ coverage: 'subscription' })], { customerId: 'c1', discountCents: 1000 }),
       customer,
+      'me',
     )
     expect(draft.customer).toEqual({
       mode: 'existing',
@@ -111,13 +114,17 @@ describe('initialDraft', () => {
   })
 
   it('restores a percentage discount as typed', () => {
-    const draft = initialDraft(order([item()], { discountCents: 450, discountPercent: 7.5 }), null)
+    const draft = initialDraft(
+      order([item()], { discountCents: 450, discountPercent: 7.5 }),
+      null,
+      'me',
+    )
     expect(draft.discount).toBe('7,5')
     expect(draft.discountMode).toBe('percent')
   })
 
   it('treats a removed customer as none', () => {
-    expect(initialDraft(order([], { customerId: 'gone' }), null).customer).toEqual({
+    expect(initialDraft(order([], { customerId: 'gone' }), null, 'me').customer).toEqual({
       mode: 'none',
     })
   })
@@ -127,7 +134,11 @@ describe('draftTotals', () => {
   it('skips plan-covered lines and applies the discount', () => {
     const draft: OrderDraft = {
       customer: { mode: 'none' },
-      items: [...initialDraft(order([item({ coverage: 'subscription' })]), null).items, newLine()],
+      sellerUserId: 'u1',
+      items: [
+        ...initialDraft(order([item({ coverage: 'subscription' })]), null, 'me').items,
+        newLine(),
+      ],
       discount: '10',
       discountMode: 'amount',
     }
@@ -142,6 +153,7 @@ describe('draftTotals', () => {
   it('leaves out a discount above the subtotal', () => {
     const draft: OrderDraft = {
       customer: { mode: 'none' },
+      sellerUserId: 'u1',
       items: [newLine()],
       discount: '99',
       discountMode: 'amount',
@@ -152,6 +164,7 @@ describe('draftTotals', () => {
   it('applies a percentage to the current subtotal', () => {
     const draft: OrderDraft = {
       customer: { mode: 'none' },
+      sellerUserId: 'u1',
       items: [newLine()],
       discount: '10',
       discountMode: 'percent',
@@ -172,6 +185,7 @@ describe('draftTotals', () => {
     expect(draftDiscountCents('12,5', 'percent', 6000)).toBe(750)
     const draft: OrderDraft = {
       customer: { mode: 'none' },
+      sellerUserId: 'u1',
       items: [newLine()],
       discount: 'abc',
       discountMode: 'amount',
@@ -182,7 +196,7 @@ describe('draftTotals', () => {
 
 describe('draftChanges', () => {
   const saved = order([item(), item({ id: 'i2', refId: 'prd-x', kind: 'product' })])
-  const original = initialDraft(saved, null)
+  const original = initialDraft(saved, null, 'me')
 
   it('reports nothing for an untouched draft', () => {
     expect(hasDraftChanges(draftChanges(original, original))).toBe(false)
@@ -191,10 +205,8 @@ describe('draftChanges', () => {
   it('collects removals, edits, additions, customer and discount', () => {
     const next: OrderDraft = {
       customer: { mode: 'existing', customerId: 'c1', name: 'Ana', mobile: '1' },
-      items: [
-        { ...original.items[0]!, attributedUserId: 'u9', coverage: 'subscription' },
-        newLine(),
-      ],
+      sellerUserId: 'u1',
+      items: [{ ...original.items[0]!, coverage: 'subscription' }, newLine()],
       discount: '5,00',
       discountMode: 'amount',
     }
@@ -202,23 +214,27 @@ describe('draftChanges', () => {
     expect(changes).toEqual({
       customer: { mode: 'existing', customerId: 'c1' },
       removedItemIds: ['i2'],
-      updatedItems: [{ id: 'i1', attributedUserId: 'u9', coverage: 'subscription' }],
+      updatedItems: [{ id: 'i1', coverage: 'subscription' }],
       addedItems: [
         {
           kind: 'product',
           refId: 'prd-pomada',
           quantity: 2,
-          attributedUserId: 'u2',
           displayedPriceCents: 3000,
         },
       ],
+      sellerUserId: 'u1',
       discount: { mode: 'amount', value: '5,00' },
     })
     expect(hasDraftChanges(changes)).toBe(true)
   })
 
   it('unlinks the customer and clears the discount', () => {
-    const withCustomer = initialDraft(order([], { customerId: 'c1', discountCents: 500 }), customer)
+    const withCustomer = initialDraft(
+      order([], { customerId: 'c1', discountCents: 500 }),
+      customer,
+      'me',
+    )
     const changes = draftChanges(withCustomer, {
       ...withCustomer,
       customer: { mode: 'none' },
@@ -229,7 +245,7 @@ describe('draftChanges', () => {
   })
 
   it('reports a switch to a percentage, but not a reformatted same value', () => {
-    const base = initialDraft(order([item()], { discountCents: 1000 }), null)
+    const base = initialDraft(order([item()], { discountCents: 1000 }), null, 'me')
     expect(draftChanges(base, { ...base, discount: '10' }).discount).toBeNull()
     expect(
       draftChanges(base, { ...base, discount: '10', discountMode: 'percent' }).discount,
@@ -237,7 +253,7 @@ describe('draftChanges', () => {
   })
 
   it('keeps the same customer and registers a new one', () => {
-    const withCustomer = initialDraft(order([], { customerId: 'c1' }), customer)
+    const withCustomer = initialDraft(order([], { customerId: 'c1' }), customer, 'me')
     expect(draftChanges(withCustomer, withCustomer).customer).toBeNull()
     expect(
       draftChanges(withCustomer, {
@@ -249,7 +265,7 @@ describe('draftChanges', () => {
 })
 
 describe('coverage preview', () => {
-  const saved = initialDraft(order([item()]), null)
+  const saved = initialDraft(order([item()]), null, 'me')
   const draft: OrderDraft = { ...saved, items: [...saved.items, newLine()] }
 
   it('applies kept and added coverage in line order', () => {
@@ -286,7 +302,7 @@ describe('"a partir de" lines (#173)', () => {
   const saved = order([
     item({ startingPriceCents: 20000, priceConfirmed: false, unitPriceCents: 20000 }),
   ])
-  const original = initialDraft(saved, null)
+  const original = initialDraft(saved, null, 'me')
 
   it('loads the starting price and waits for the final value', () => {
     expect(original.items[0]).toMatchObject({ startingPriceCents: 20000, priceConfirmed: false })
@@ -340,5 +356,51 @@ describe('"a partir de" lines (#173)', () => {
       displayedPriceCents: 30000,
       finalPriceCents: 30000,
     })
+  })
+})
+
+describe('withSaleSeller (#487)', () => {
+  const candidates = {
+    service: [{ userId: 'barber' }],
+    any: [{ userId: 'desk' }, { userId: 'barber' }],
+  }
+
+  it('gives every new line the one seller of the sale', () => {
+    const draft = { ...initialDraft(null, null, 'desk'), items: [newLine(), newLine()] }
+    const sold = withSaleSeller(draft, 'desk', candidates)
+    expect(sold.sellerUserId).toBe('desk')
+    expect(sold.items.map((i) => i.attributedUserId)).toEqual(['desk', 'desk'])
+    expect(draftChanges(initialDraft(null, null, 'desk'), sold).sellerUserId).toBe('desk')
+  })
+
+  it('moves to who performs services once the sale has one', () => {
+    const draft = {
+      ...initialDraft(null, null, 'desk'),
+      items: [newLine(), newLine({ key: 'new-2', kind: 'service' })],
+    }
+    const sold = withSaleSeller(draft, 'desk', candidates)
+    expect(sold.sellerUserId).toBe('barber')
+    expect(sold.items.every((i) => i.attributedUserId === 'barber')).toBe(true)
+  })
+
+  it('keeps the lines of an older sale as saved until the seller changes', () => {
+    const saved = initialDraft(
+      order([item(), item({ id: 'i2', kind: 'product', attributedUserId: 'desk' })]),
+      null,
+      'desk',
+    )
+    const wide = { service: [{ userId: 'u1' }, { userId: 'barber' }], any: candidates.any }
+    const untouched = withSaleSeller(saved, 'u1', wide)
+    expect(untouched.items.map((i) => i.attributedUserId)).toEqual(['u1', 'desk'])
+    expect(hasDraftChanges(draftChanges(saved, untouched))).toBe(false)
+    const changed = withSaleSeller({ ...saved, sellerUserId: 'barber' }, 'u1', wide)
+    expect(changed.items.map((i) => i.attributedUserId)).toEqual(['barber', 'barber'])
+    expect(draftChanges(saved, changed).sellerUserId).toBe('barber')
+  })
+
+  it('sends no seller when no one can take the sale', () => {
+    const draft = { ...initialDraft(null, null, 'desk'), items: [newLine({ kind: 'service' })] }
+    const sold = withSaleSeller(draft, 'desk', { service: [], any: candidates.any })
+    expect(draftChanges(initialDraft(null, null, 'desk'), sold).sellerUserId).toBeNull()
   })
 })

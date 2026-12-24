@@ -35,7 +35,6 @@ function renderRow(
   render(
     <OrderItemRow
       item={item}
-      members={[member]}
       memberByUserId={{ u1: member }}
       editable={false}
       subscriptionCoverage={subscriptionCoverage}
