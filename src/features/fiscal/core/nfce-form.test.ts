@@ -138,6 +138,13 @@ describe('parseNfceRetailForm', () => {
       scaleCodeLength: 5,
       scaleValue: 'price',
       offlineContingency: true,
+      autoIssue: false,
+    })
+  })
+
+  it('reads the automatic issue at checkout', () => {
+    expect(parseNfceRetailForm(form({ ...retail, autoIssue: 'on' }))).toMatchObject({
+      autoIssue: true,
     })
   })
 

@@ -1,6 +1,7 @@
 'use server'
 
 import { MAX_ITEM_QUANTITY, PAYMENT_METHODS, type PaymentMethod } from '@/domain'
+import { issueNfce } from '@/features/fiscal/adapters/nfce.actions'
 import { closeOrder } from '@/features/orders/adapters/close.actions'
 import { cancelOpenOrder } from '@/features/orders/adapters/order-write-helpers'
 import { saveOrder } from '@/features/orders/adapters/save-order.actions'
@@ -10,7 +11,13 @@ import {
   MAX_SALE_PAYMENTS,
   SalePayment,
 } from '@/features/orders/core/sale-payment'
+import {
+  invoiceOutcome,
+  saleInvoice,
+  type PosInvoiceOutcome,
+} from '@/features/pos/core/sale-invoice'
 import { sessionDb } from '@/shared/db/client'
+import { FISCAL_DOCUMENT_COLUMNS, fiscalDocumentFromRow } from '@/shared/db/mappers/fiscal'
 import { requireCan } from '@/shared/org/membership'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
@@ -246,4 +253,30 @@ export async function voidPosSale(clientRef: string): Promise<PosVoidResult> {
   revalidatePath('/orders')
   revalidatePath('/pos')
   return { ok: true }
+}
+
+/**
+ * @remarks Issues the NFC-e of a sale the checkout just closed (automatic
+ * issue or the operator's tap), reusing the regular issue. The sale stays
+ * closed whatever happens: a note left in contingency or pending follows the
+ * retry queue, and a refused one is issued again from the latest sales.
+ */
+export async function issuePosSaleNfce(orderId: string): Promise<PosInvoiceOutcome> {
+  const id = z.string().min(1).max(64).safeParse(orderId)
+  if (!id.success) return invoiceOutcome(null, 'Venda inválida.')
+  const form = new FormData()
+  form.set('orderId', id.data)
+  const issued = await issueNfce(form)
+  const access = await requireCan('canCharge')
+  if (!access.ok) return invoiceOutcome(null, issued.ok ? null : issued.error)
+  const db = await sessionDb()
+  const { data } = await db
+    .from('fiscal_documents')
+    .select(FISCAL_DOCUMENT_COLUMNS)
+    .eq('org_id', access.ctx.membership.orgId)
+    .eq('order_id', id.data)
+    .order('created_at', { ascending: false })
+  revalidatePath('/pos')
+  const invoice = saleInvoice((data ?? []).map(fiscalDocumentFromRow))
+  return invoiceOutcome(invoice, issued.ok ? null : issued.error)
 }

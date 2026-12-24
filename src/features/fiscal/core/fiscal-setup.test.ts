@@ -40,6 +40,7 @@ const SETTINGS: NfceSettings = {
   scaleCodeLength: 5,
   scaleValue: 'price',
   offlineContingency: false,
+  autoIssue: false,
   registryCheck: null,
 }
 
