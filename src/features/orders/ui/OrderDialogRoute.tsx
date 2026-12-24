@@ -10,12 +10,17 @@ function paymentMethodOf(raw: string): PaymentMethod | '' {
   return PAYMENT_METHODS.find((m) => m === raw) ?? ''
 }
 
-/** @remarks Keeps the closing step and the chosen payment across reloads of the sale (each save re-renders it with fresh data); a status change (closed, reopened) ends the closing step. Hiding the route (`<Activity>`) ends it too, but only after a microtask: Strict Mode's synchronous effect replay in dev re-mounts first and keeps the step the URL asked for (#400). */
+/** @remarks `onLeave` runs before it navigates to the created sale, so a dialog not owned by the route (the shell shortcut) closes first and never stacks under the route's dialog (#444). Keeps the closing step and the chosen payment across reloads of the sale (each save re-renders it with fresh data); a status change (closed, reopened) ends the closing step. Hiding the route (`<Activity>`) ends it too, but only after a microtask: Strict Mode's synchronous effect replay in dev re-mounts first and keeps the step the URL asked for (#400). */
 export function OrderDialogRoute({
   initialConfirm,
   initialPaymentMethod,
+  onLeave,
   ...detail
-}: OrderDetailProps & { initialConfirm: boolean; initialPaymentMethod: string }) {
+}: OrderDetailProps & {
+  initialConfirm: boolean
+  initialPaymentMethod: string
+  onLeave?: () => void
+}) {
   const router = useRouter()
   const [confirmRequested, setConfirmRequested] = useState(initialConfirm)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>(() =>
@@ -50,6 +55,7 @@ export function OrderDialogRoute({
       onCreatedForClosing={(orderId) => {
         const params = new URLSearchParams({ confirm: '1' })
         if (paymentMethod) params.set('pay', paymentMethod)
+        onLeave?.()
         router.replace(`/orders/${orderId}?${params.toString()}`)
       }}
     />
