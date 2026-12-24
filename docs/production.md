@@ -125,7 +125,8 @@ Os endpoints do Ambiente Nacional (`NFeDistribuicaoDFe`, `RecepcaoEvento` AN, SV
 - **Trava**: bearer `RELAY_TOKEN` (comparação em tempo constante), lista fixa de hosts em `src/relay.ts` (`ALLOWED_HOSTS`), só `GET`/`POST`, corpo ≤ 5 MB, resposta ≤ 20 MB, timeout ≤ 110 s. Não persiste nada; o log tem só host, status, duração e classe do erro (nunca corpo, certificado ou chave).
 - **Quem usa**: `nfce` (DF-e de entrada: distribuição, manifestação e `consChNFe`; eventos e autorização em SVC-AN) e `nfse` (Sefin e ADN), só quando os secrets `FISCAL_RELAY_URL` e `FISCAL_RELAY_TOKEN` existem no projeto Supabase. Sem eles, tudo segue direto. A emissão NFC-e na SEFAZ da UF continua direta.
 - **Deploy**: `.github/workflows/fiscal-relay.yml` (push em `main` que toca `services/fiscal-relay/**`, ou manual), via Workload Identity Federation, no projeto GCP `cbrl-fiscal-relay`, região `southamerica-east1`. Fica inerte enquanto a variável `GCP_WORKLOAD_IDENTITY_PROVIDER` não existir.
-- **Cloud Run**: serviço `fiscal-relay`, concorrência 40, mín. 0 / máx. 3 instâncias, 512 MiB, 1 vCPU, timeout 120 s, ingress `all`, invocação pública no IAM (a autenticação é o token da aplicação), `RELAY_TOKEN` do Secret Manager (`relay-token`).
+- **Custo quase zero**: imagem construída no GitHub Actions (`docker buildx`) e enviada para `southamerica-east1-docker.pkg.dev/cbrl-fiscal-relay/fiscal-relay/relay`; sem Cloud Build e nunca `gcloud run deploy --source` (cria buckets). O Artifact Registry guarda só as 2 versões mais novas (e apaga o que passar de 3 dias); o workflow apaga revisões do Cloud Run além das 2 últimas; logs retidos 3 dias.
+- **Cloud Run**: serviço `fiscal-relay`, cobrança por requisição (CPU só durante a requisição, sem CPU boost), concorrência 40, mín. 0 / máx. 2 instâncias, 256 MiB, 1 vCPU, timeout 120 s, ingress `all`, invocação pública no IAM (a autenticação é o token da aplicação), `RELAY_TOKEN` do Secret Manager (`relay-token`).
 - **Testes**: `pnpm test` (projeto `fiscal-relay` do Vitest) prova token, allowlist e limite de corpo, e sobe um servidor TLS 1.2 que só pede o certificado por renegociação depois da requisição; `pnpm typecheck` cobre `services/fiscal-relay`.
 
 Configuração única (dono do projeto GCP, com billing ativo; não rodar do CI):
@@ -139,9 +140,6 @@ PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectN
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
   secretmanager.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
   --project="$PROJECT_ID"
-
-gcloud artifacts repositories create fiscal-relay --repository-format=docker \
-  --location="$REGION" --project="$PROJECT_ID"
 
 gcloud iam service-accounts create fiscal-relay-deploy --project="$PROJECT_ID" \
   --display-name="Fiscal relay deploy (GitHub Actions)"
@@ -180,6 +178,15 @@ echo "GCP_DEPLOY_SERVICE_ACCOUNT=$DEPLOY_SA"
 echo "GCP_RUNTIME_SERVICE_ACCOUNT=$RUNTIME_SA"
 ```
 
+Já existem (não recriar): repositório Docker `fiscal-relay` no Artifact Registry com a política de limpeza, retenção de 3 dias no bucket `_Default` de logs, Cloud Build desligado e o alerta de orçamento.
+
+Opcional: não guardar os logs de requisição do `/healthz`:
+
+```bash
+gcloud logging sinks update _Default --project=cbrl-fiscal-relay \
+  --add-exclusion=name=healthz,filter='resource.type="cloud_run_revision" AND httpRequest.requestUrl:"/healthz"'
+```
+
 Se a org `cbrl.dev` aplica _Domain restricted sharing_ (`iam.allowedPolicyMemberDomains`), o `--allow-unauthenticated` falha: liberar a policy só no projeto `cbrl-fiscal-relay`.
 
 Depois do primeiro deploy (Actions → Fiscal relay → Run workflow):
@@ -191,7 +198,21 @@ TOKEN=$(gcloud secrets versions access latest --secret=relay-token --project=cbr
 supabase secrets set --project-ref <ref> FISCAL_RELAY_URL="$URL" FISCAL_RELAY_TOKEN="$TOKEN"
 ```
 
-Trocar o token: nova versão do secret `relay-token`, novo deploy (ou nova revisão) e `supabase secrets set` com o valor novo. Desligar o relay: `supabase secrets unset FISCAL_RELAY_URL FISCAL_RELAY_TOKEN`.
+Trocar o token (um secret só, sem histórico):
+
+```bash
+openssl rand -base64 48 | tr -d '\n' | gcloud secrets versions add relay-token \
+  --project=cbrl-fiscal-relay --data-file=-
+# Actions → Fiscal relay → Run workflow (nova revisão lê a versão latest)
+supabase secrets set --project-ref <ref> FISCAL_RELAY_TOKEN="$(gcloud secrets versions access latest \
+  --secret=relay-token --project=cbrl-fiscal-relay)"
+for v in $(gcloud secrets versions list relay-token --project=cbrl-fiscal-relay \
+  --filter='state!=DESTROYED' --sort-by=~createTime --format='value(name)' | tail -n +2); do
+  gcloud secrets versions destroy "$v" --secret=relay-token --project=cbrl-fiscal-relay --quiet
+done
+```
+
+Desligar o relay: `supabase secrets unset FISCAL_RELAY_URL FISCAL_RELAY_TOKEN`.
 
 ## Rollback
 

@@ -22,7 +22,7 @@ env:
   PROJECT_ID: cbrl-fiscal-relay
   REGION: southamerica-east1
   SERVICE: fiscal-relay
-  IMAGE: southamerica-east1-docker.pkg.dev/cbrl-fiscal-relay/fiscal-relay/fiscal-relay
+  IMAGE: southamerica-east1-docker.pkg.dev/cbrl-fiscal-relay/fiscal-relay/relay
 
 jobs:
   deploy:
@@ -47,8 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-          docker build -t "${IMAGE}:${GITHUB_SHA}" services/fiscal-relay
-          docker push "${IMAGE}:${GITHUB_SHA}"
+          docker buildx build --push --provenance=false -t "${IMAGE}:${GITHUB_SHA}" services/fiscal-relay
       - name: Deploy
         env:
           RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
@@ -62,10 +61,12 @@ jobs:
             --set-secrets=RELAY_TOKEN=relay-token:latest \
             --concurrency=40 \
             --min-instances=0 \
-            --max-instances=3 \
-            --memory=512Mi \
+            --max-instances=2 \
+            --memory=256Mi \
             --cpu=1 \
             --timeout=120 \
+            --cpu-throttling \
+            --no-cpu-boost \
             --ingress=all \
             --allow-unauthenticated \
             --quiet
@@ -74,3 +75,12 @@ jobs:
           set -euo pipefail
           url=$(gcloud run services describe "$SERVICE" --project="$PROJECT_ID" --region="$REGION" --format='value(status.url)')
           curl --fail --silent --show-error --retry 5 --retry-delay 3 "${url}/healthz"
+      - name: Keep only the latest 2 revisions
+        run: |
+          set -euo pipefail
+          gcloud run revisions list --service="$SERVICE" --project="$PROJECT_ID" --region="$REGION" \
+            --sort-by=~metadata.creationTimestamp --format='value(metadata.name)' \
+            | tail -n +3 \
+            | while read -r revision; do
+                gcloud run revisions delete "$revision" --project="$PROJECT_ID" --region="$REGION" --quiet
+              done
