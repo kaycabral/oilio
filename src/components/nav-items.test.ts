@@ -64,6 +64,13 @@ describe('getNavSections', () => {
     expect(labels('owner', { usesAgenda: true })).toContain('Agenda')
   })
 
+  it('hides Assinaturas and Planos from a business without appointments', () => {
+    const retail = labels('owner', { usesAgenda: false })
+    expect(retail).not.toContain('Assinaturas')
+    expect(retail).not.toContain('Planos')
+    expect(labels('owner')).toEqual(expect.arrayContaining(['Assinaturas', 'Planos']))
+  })
+
   it('strips the internal `requires`/`requiresTier` flags from the emitted items', () => {
     for (const item of sectionsFor('owner').flatMap((s) => s.items)) {
       expect(item).not.toHaveProperty('requires')

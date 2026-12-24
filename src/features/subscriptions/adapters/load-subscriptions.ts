@@ -16,6 +16,7 @@ import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/li
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getCustomerById, listCustomersForOrg } from '@/shared/org/customer-read'
 import { requireCapabilityPage } from '@/shared/org/membership'
+import { requireOrgOffersPlans } from '@/shared/org/require-plans'
 import { listSubscriptionPlansForUnit } from '@/shared/org/subscription-plan-read'
 import 'server-only'
 
@@ -60,6 +61,7 @@ export async function loadSubscriptionsPage(rawParams: {
   q?: string
 }): Promise<SubscriptionsPageData> {
   const ctx = await requireCapabilityPage('canManageSubscriptions')
+  await requireOrgOffersPlans(ctx.membership.orgId)
 
   const filter: SubscriptionsFilter =
     rawParams.status === 'cancelled' || rawParams.status === 'open' ? rawParams.status : 'all'
@@ -130,6 +132,7 @@ async function loadChargesForSubscription(
 
 export async function loadSubscriptionDetail(id: string): Promise<SubscriptionDetailData | null> {
   const ctx = await requireCapabilityPage('canManageSubscriptions')
+  await requireOrgOffersPlans(ctx.membership.orgId)
 
   const orgId = ctx.membership.orgId
 

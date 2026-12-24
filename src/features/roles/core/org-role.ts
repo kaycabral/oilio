@@ -142,6 +142,17 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
   },
 ]
 
+const PLAN_TOGGLE_IDS: ReadonlySet<string> = new Set(['subscriptions', 'plans'])
+
+/** @remarks Hides the customer plan toggles from businesses without appointments (#555). */
+export function permissionGroupsFor(offersPlans: boolean): readonly PermissionGroup[] {
+  if (offersPlans) return PERMISSION_GROUPS
+  return PERMISSION_GROUPS.map((group) => ({
+    title: group.title === 'Catálogo e planos' ? 'Catálogo' : group.title,
+    toggles: group.toggles.filter((toggle) => !PLAN_TOGGLE_IDS.has(toggle.id)),
+  }))
+}
+
 export function isToggleOn(permissions: MembershipPermissions, toggle: RoleToggle): boolean {
   return toggle.keys.every((key) => permissions[key])
 }

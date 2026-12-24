@@ -1,17 +1,18 @@
 'use client'
 
-import type { MembershipPermissions } from '@/domain'
+import { orgOffersPlans, type MembershipPermissions } from '@/domain'
 import type { RoleWithMembers } from '@/features/roles/adapters/load-roles'
 import { createRole, updateRole } from '@/features/roles/adapters/roles.actions'
 import {
   applyToggle,
   impactWarning,
   isToggleOn,
-  PERMISSION_GROUPS,
   PERMISSION_KEYS,
+  permissionGroupsFor,
   ROLE_DESCRIPTION_MAX,
   ROLE_NAME_MAX,
 } from '@/features/roles/core/org-role'
+import { useOrg } from '@/shared/org/org-context'
 import {
   Banner,
   CreateDialog,
@@ -71,6 +72,8 @@ export function RoleEditorDialog({
   roles: RoleWithMembers[]
   onSaved: () => void
 }) {
+  const { units } = useOrg()
+  const permissionGroups = permissionGroupsFor(orgOffersPlans(units))
   const nameId = useId()
   const descriptionId = useId()
   const startId = useId()
@@ -161,7 +164,7 @@ export function RoleEditorDialog({
         </Field>
       ) : null}
 
-      {PERMISSION_GROUPS.map((group) => (
+      {permissionGroups.map((group) => (
         <SettingsGroup key={group.title} title={group.title}>
           {group.toggles.map((toggle) => {
             const id = `${startId}-${toggle.id}`
