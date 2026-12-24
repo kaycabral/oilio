@@ -2,6 +2,8 @@
 
 import { formatAccessKey, type FiscalDocument, type Order } from '@/domain'
 import { cancelNfce, issueNfce, retransmitNfce } from '@/features/fiscal/adapters/nfce.actions'
+import { nfceCancelDeadline } from '@/features/fiscal/core/nfce-cancel-window'
+import { formatDeadline } from '@/features/fiscal/core/nfce-contingency'
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN } from '@/features/fiscal/core/nfce-form'
 import {
   issuedSaleModel,
@@ -42,6 +44,8 @@ export type ClosedOrderNfceData = {
   enabled: boolean
   documents: FiscalDocument[]
   buyerIdThresholdCents: number | null
+  unitState: string | null
+  timeZone: string
   nfse: OrderNfseData | null
   nfe: OrderNfeData | null
 }
@@ -86,6 +90,7 @@ export function ClosedOrderNfce({
           buyerRequired={buyerRequired}
           canCharge={canCharge}
           issuedAsNfe={issued === 'nfe'}
+          cancelWindow={{ state: nfce.unitState, timeZone: nfce.timeZone }}
         />
       ) : null}
       {nfce.nfe?.enabled && (issued !== 'nfce' || nfce.nfe.documents.length > 0) ? (
@@ -119,6 +124,7 @@ export function OrderNfcePanel({
   buyerRequired,
   canCharge,
   issuedAsNfe = false,
+  cancelWindow,
 }: {
   orderId: string
   documents: FiscalDocument[]
@@ -126,6 +132,7 @@ export function OrderNfcePanel({
   buyerRequired: boolean
   canCharge: boolean
   issuedAsNfe?: boolean
+  cancelWindow?: CancelWindow
 }) {
   const live = documents.find(
     (d) => d.status === 'authorized' || d.status === 'cancelled' || d.status === 'contingency',
@@ -141,7 +148,12 @@ export function OrderNfcePanel({
         ) : null}
       </div>
       {live ? (
-        <IssuedDocument orderId={orderId} document={live} canCharge={canCharge} />
+        <IssuedDocument
+          orderId={orderId}
+          document={live}
+          canCharge={canCharge}
+          cancelWindow={cancelWindow}
+        />
       ) : (
         <>
           {lastRejected?.contingencyRejectedAt ? (
@@ -258,14 +270,37 @@ function IssueForm({
   )
 }
 
+type CancelWindow = { state: string | null; timeZone: string }
+
+export function NfceCancelDeadline({
+  authorizedAt,
+  cancelWindow,
+}: {
+  authorizedAt: string
+  cancelWindow: CancelWindow
+}) {
+  const deadline = nfceCancelDeadline(authorizedAt, cancelWindow.state)
+  const expired = deadline.getTime() <= Date.now()
+  const when = formatDeadline(deadline, cancelWindow.timeZone)
+  return (
+    <p className={expired ? 'text-ui text-destructive' : 'text-ui text-muted-foreground'}>
+      {expired
+        ? `Prazo de cancelamento na SEFAZ encerrado em ${when}. Para desfazer a venda, fale com o contador sobre a devolução.`
+        : `Pode ser cancelada até ${when}.`}
+    </p>
+  )
+}
+
 function IssuedDocument({
   orderId,
   document,
   canCharge,
+  cancelWindow,
 }: {
   orderId: string
   document: FiscalDocument
   canCharge: boolean
+  cancelWindow?: CancelWindow
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -288,6 +323,9 @@ function IssuedDocument({
           {document.accessKey ? formatAccessKey(document.accessKey) : '—'}
         </dd>
       </dl>
+      {document.status === 'authorized' && document.authorizedAt && cancelWindow ? (
+        <NfceCancelDeadline authorizedAt={document.authorizedAt} cancelWindow={cancelWindow} />
+      ) : null}
       {document.status === 'contingency' ? (
         <p className="text-ui text-muted-foreground">
           Emitida sem resposta da SEFAZ: o DANFE já vale para o cliente e a nota é transmitida
