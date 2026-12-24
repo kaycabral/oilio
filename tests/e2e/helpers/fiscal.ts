@@ -31,6 +31,7 @@ export type FiscalUnitInput = {
   nfceSeries?: number
   nfceNextNumber?: number
   offlineContingency?: boolean
+  autoIssue?: boolean
   nfe?: boolean
   nfse?: boolean
 }
@@ -127,7 +128,7 @@ export async function seedFiscalUnit(input: FiscalUnitInput): Promise<{ cnpj: st
       p_simples_ibs_cbs: false,
     }),
   )
-  if (input.offlineContingency) {
+  if (input.offlineContingency || input.autoIssue) {
     must(
       await owner.rpc('save_unit_nfce_retail', {
         p_org_id: input.orgId,
@@ -135,7 +136,8 @@ export async function seedFiscalUnit(input: FiscalUnitInput): Promise<{ cnpj: st
         p_buyer_id_threshold_cents: 1_000_000,
         p_scale_code_length: 5,
         p_scale_value: 'price',
-        p_offline_contingency: true,
+        p_offline_contingency: input.offlineContingency ?? false,
+        p_auto_issue: input.autoIssue ?? false,
       }),
     )
   }

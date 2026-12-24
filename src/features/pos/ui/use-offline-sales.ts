@@ -38,9 +38,13 @@ export function useOnline(): boolean {
   )
 }
 
-async function send(sale: OfflineSale): Promise<SendOutcome> {
+type Sent = { outcome: SendOutcome; orderId: string | null }
+
+async function send(sale: OfflineSale): Promise<Sent> {
   try {
-    if (sale.voided) return outcomeOf(await voidPosSale(sale.clientRef), true)
+    if (sale.voided) {
+      return { outcome: outcomeOf(await voidPosSale(sale.clientRef), true), orderId: null }
+    }
     const result = await completePosSale({
       clientRef: sale.clientRef,
       soldOfflineAt: sale.soldAt,
@@ -50,18 +54,22 @@ async function send(sale: OfflineSale): Promise<SendOutcome> {
       invoiceNote: sale.invoiceNote,
       lines: sale.lines,
     })
-    return outcomeOf(result)
+    return { outcome: outcomeOf(result), orderId: result.ok ? result.orderId : null }
   } catch {
-    return { kind: 'unreachable' }
+    return { outcome: { kind: 'unreachable' }, orderId: null }
   }
 }
 
-export function useOfflineSales(unitId: string) {
+export function useOfflineSales(unitId: string, onRecorded?: (orderId: string) => void) {
   const key = offlineSalesKey(unitId)
   const [queue, setQueue] = useState<OfflineSale[]>([])
   const [lastSentAt, setLastSentAt] = useState<Date | null>(null)
   const sending = useRef(false)
   const online = useOnline()
+  const recorded = useRef(onRecorded)
+  useEffect(() => {
+    recorded.current = onRecorded
+  }, [onRecorded])
 
   const read = useCallback(() => parseQueue(window.localStorage.getItem(key)), [key])
 
@@ -83,10 +91,11 @@ export function useOfflineSales(unitId: string) {
     sending.current = true
     try {
       for (const sale of toSend(read())) {
-        const outcome = await send(sale)
+        const { outcome, orderId } = await send(sale)
         write(settle(read(), sale.clientRef, outcome))
         if (outcome.kind === 'unreachable') break
         if (outcome.kind === 'sent') setLastSentAt(new Date())
+        if (orderId !== null) recorded.current?.(orderId)
       }
     } finally {
       sending.current = false

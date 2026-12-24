@@ -171,6 +171,7 @@ export type NfceRetailInput = {
   scaleCodeLength: 4 | 5 | 6
   scaleValue: 'price' | 'weight'
   offlineContingency: boolean
+  autoIssue: boolean
 }
 
 const SCALE_CODE_LENGTH: Record<string, 4 | 5 | 6> = { '4': 4, '5': 5, '6': 6 }
@@ -198,6 +199,7 @@ export function parseNfceRetailForm(formData: FormData): NfceRetailInput | strin
     scaleCodeLength,
     scaleValue,
     offlineContingency: formData.get('offlineContingency') === 'on',
+    autoIssue: formData.get('autoIssue') === 'on',
   }
 }
 
