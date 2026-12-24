@@ -186,9 +186,15 @@ export function parseNfseCancelForm(formData: FormData): NfseCancelInput | strin
   return { orderId, documentId, reason, description }
 }
 
-export function parseNfseReplaceForm(
-  formData: FormData,
-): { orderId: string; documentId: string; description: string } | string {
+export function parseNfseReplaceForm(formData: FormData):
+  | {
+      orderId: string
+      documentId: string
+      description: string
+      customerTaxId: string | null
+      customerName: string | null
+    }
+  | string {
   const orderId = field(formData, 'orderId')
   const documentId = field(formData, 'documentId')
   if (!orderId || !documentId) return 'Nota não informada'
@@ -196,7 +202,15 @@ export function parseNfseReplaceForm(
   if (!validDescription(description)) {
     return `Descreva o motivo com ${NFSE_REASON_MIN} a ${NFSE_REASON_MAX} caracteres`
   }
-  return { orderId, documentId, description }
+  const customer = parseNfseCustomer(formData)
+  if (typeof customer === 'string') return customer
+  return {
+    orderId,
+    documentId,
+    description,
+    customerTaxId: customer?.taxId ?? null,
+    customerName: customer?.name ?? null,
+  }
 }
 
 const MESSAGES: Record<string, string> = {

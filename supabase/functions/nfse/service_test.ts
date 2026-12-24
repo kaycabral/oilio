@@ -71,13 +71,34 @@ Deno.test('one DPS covers every service with its share of the discount', () => {
 })
 
 Deno.test('a taker with CPF/CNPJ carries the name the Sefin requires (E0233)', () => {
-  const taker = reservation({ customerTaxId: '12345678909' })
-  assertEquals(toServiceInvoice(taker, NOW, SOFTWARE, '  Maria da Silva ').customer, {
+  const taker = reservation({ customerTaxId: '12345678909', customerName: '  Maria da Silva ' })
+  assertEquals(toServiceInvoice(taker, NOW, SOFTWARE).customer, {
     taxId: '12345678909',
     name: 'Maria da Silva',
   })
-  assertThrows(() => toServiceInvoice(taker, NOW, SOFTWARE, ' '), Error, 'customer_name_missing')
+  assertThrows(
+    () => toServiceInvoice({ ...taker, customerName: ' ' }, NOW, SOFTWARE),
+    Error,
+    'customer_name_missing',
+  )
+  assertThrows(
+    () => toServiceInvoice({ ...taker, customerName: null }, NOW, SOFTWARE),
+    Error,
+    'customer_name_missing',
+  )
   assertEquals(toServiceInvoice(reservation(), NOW, SOFTWARE).customer, undefined)
+})
+
+Deno.test('a replacement issues to the taker the reservation inherited', () => {
+  const replacement = reservation({
+    customerTaxId: '00000000000191',
+    customerName: 'Empresa Teste',
+    replaces: { documentId: 'doc-0', accessKey: '1'.repeat(50) },
+  })
+  assertEquals(toServiceInvoice(replacement, NOW, SOFTWARE).customer, {
+    taxId: '00000000000191',
+    name: 'Empresa Teste',
+  })
 })
 
 Deno.test('IBS/CBS goes out when enabled, with the service classification', () => {

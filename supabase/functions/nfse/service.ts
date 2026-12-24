@@ -8,6 +8,7 @@ export interface Reservation {
   readonly series: number
   readonly number: number
   readonly customerTaxId: string | null
+  readonly customerName?: string | null
   readonly replaces: { readonly documentId: string; readonly accessKey: string } | null
   readonly unit: {
     readonly id: string
@@ -175,7 +176,6 @@ export function toServiceInvoice(
   reservation: Reservation,
   now: Date,
   software: { readonly name: string; readonly version: string },
-  customerName: string | null = null,
 ): ServiceInvoice {
   const settings = reservation.settings
   const items = reservation.order.items
@@ -192,7 +192,7 @@ export function toServiceInvoice(
   const municipalCode = items[0].fiscal?.service?.municipalCode
   const amountCents = items.reduce((total, item) => total + lineCents(item), 0)
   const discount = discountShare(reservation, amountCents)
-  const customer = taker(reservation.customerTaxId, customerName)
+  const customer = taker(reservation.customerTaxId, reservation.customerName ?? null)
 
   return {
     environment: NFSE_ENVIRONMENTS[reservation.environment],

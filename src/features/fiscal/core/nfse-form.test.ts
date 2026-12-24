@@ -149,11 +149,33 @@ describe('parseNfseReplaceForm', () => {
       documentId: 'doc-1',
       description: 'Valor do serviço corrigido',
     }
-    expect(parseNfseReplaceForm(form(replace))).toEqual(replace)
+    expect(parseNfseReplaceForm(form(replace))).toEqual({
+      ...replace,
+      customerTaxId: null,
+      customerName: null,
+    })
     expect(parseNfseReplaceForm(form({ ...replace, description: 'x' }))).toBe(
       'Descreva o motivo com 15 a 255 caracteres',
     )
     expect(parseNfseReplaceForm(form({ ...replace, orderId: '' }))).toBe('Nota não informada')
+  })
+
+  it('carries the taker, which needs a name with the CPF/CNPJ', () => {
+    const replace = {
+      orderId: 'ord-1',
+      documentId: 'doc-1',
+      description: 'Valor do serviço corrigido',
+      customerTaxId: '00.000.000/0001-91',
+    }
+    expect(parseNfseReplaceForm(form({ ...replace, customerName: ' Empresa Teste ' }))).toEqual({
+      ...replace,
+      customerTaxId: '00000000000191',
+      customerName: 'Empresa Teste',
+    })
+    expect(parseNfseReplaceForm(form(replace))).toBe('Informe o nome ou a razão social do cliente')
+    expect(parseNfseReplaceForm(form({ ...replace, customerTaxId: '123' }))).toBe(
+      'CPF ou CNPJ inválido',
+    )
   })
 })
 

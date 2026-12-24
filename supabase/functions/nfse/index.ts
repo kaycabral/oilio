@@ -56,6 +56,8 @@ type Body =
       readonly orderId: string
       readonly documentId: string
       readonly description: string
+      readonly customerTaxId?: string | null
+      readonly customerName?: string | null
     }
   | {
       readonly action: 'cancel'
@@ -137,6 +139,7 @@ async function issue(
     p_order_id: body.orderId,
     p_customer_tax_id: body.customerTaxId ?? null,
     p_replaces_document_id: replacement?.documentId ?? null,
+    p_customer_name: body.customerName ?? null,
   })
   const now = new Date()
   const session = await openSefin(service, body.orgId, reservation.unit.id, reservation, now)
@@ -145,12 +148,7 @@ async function issue(
       const recovered = await recover(service, session.client, body.orgId, reservation)
       if (recovered) return recovered
     }
-    const invoice = toServiceInvoice(
-      reservation,
-      now,
-      SOFTWARE,
-      'customerName' in body ? (body.customerName ?? null) : null,
-    )
+    const invoice = toServiceInvoice(reservation, now, SOFTWARE)
     const replaces = reservation.replaces
       ? { accessKey: reservation.replaces.accessKey, reason: '99' as const, description }
       : undefined

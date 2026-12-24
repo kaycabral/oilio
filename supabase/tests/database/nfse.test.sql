@@ -2,7 +2,7 @@
 -- on the catalog, numbering without gaps on rejection, one live NFS-e per
 -- order, replacement and cancellation.
 BEGIN;
-SELECT plan(20);
+SELECT plan(23);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -72,27 +72,29 @@ SELECT throws_ok($$SELECT public.nfse_reserve('org', 'ord-prod', NULL, NULL)$$,
   'P0001', 'no_services', 'an order without services has no NFS-e');
 SELECT is(public.nfse_reserve('org', 'ord-1', '123.456.789-09', NULL) #>> '{order,items,0,fiscal,service,nationalCode}',
   '060101', 'the reservation carries each service code');
-SELECT is((SELECT number FROM public.nfse_documents WHERE order_id = 'ord-1'), 1,
+SELECT is((SELECT number FROM public.nfse_documents WHERE org_id = 'org' AND order_id = 'ord-1'), 1,
   'the first DPS takes number 1');
-SELECT is((SELECT customer_tax_id FROM public.nfse_documents WHERE order_id = 'ord-1'), '12345678909',
+SELECT is((SELECT customer_tax_id FROM public.nfse_documents WHERE org_id = 'org' AND order_id = 'ord-1'), '12345678909',
   'the customer keeps only digits');
 SELECT is(public.nfse_reserve('org', 'ord-1', NULL, NULL) ->> 'number', '1',
   'a pending attempt keeps its number');
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
-SELECT public.nfse_finish('org', (SELECT id FROM public.nfse_documents WHERE order_id = 'ord-1'),
+SELECT public.nfse_finish('org', (SELECT id FROM public.nfse_documents WHERE org_id = 'org' AND order_id = 'ord-1'),
   'rejected', 'E0001 erro', NULL, NULL, NULL);
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT is(public.nfse_reserve('org', 'ord-1', NULL, NULL) ->> 'number', '1',
-  'a rejected attempt is retried with the same number');
+SELECT is(public.nfse_reserve('org', 'ord-1', '11.222.333/0001-81', NULL, ' Empresa Teste ')
+  ->> 'number', '1', 'a rejected attempt is retried with the same number');
+SELECT is((SELECT customer_name FROM public.nfse_documents WHERE org_id = 'org' AND order_id = 'ord-1'), 'Empresa Teste',
+  'the taker name is kept next to the CPF/CNPJ');
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
-SELECT public.nfse_finish('org', (SELECT id FROM public.nfse_documents WHERE order_id = 'ord-1'),
+SELECT public.nfse_finish('org', (SELECT id FROM public.nfse_documents WHERE org_id = 'org' AND order_id = 'ord-1'),
   'issued', NULL, repeat('1', 50), '<NFSe/>', 'https://danfse');
 RESET ROLE;
 
@@ -101,12 +103,14 @@ SELECT pg_temp.act_as('owner');
 SELECT throws_ok($$SELECT public.nfse_reserve('org', 'ord-1', NULL, NULL)$$,
   '23505', 'already_issued', 'an order has one live NFS-e');
 SELECT is(public.nfse_reserve('org', 'ord-1', NULL,
-  (SELECT id FROM public.nfse_documents WHERE order_id = 'ord-1')) ->> 'number', '2',
+  (SELECT id FROM public.nfse_documents WHERE org_id = 'org' AND order_id = 'ord-1')) ->> 'number', '2',
   'a replacement takes the next number');
+SELECT is((SELECT customer_tax_id || ' ' || customer_name FROM public.nfse_documents WHERE org_id = 'org' AND number = 2),
+  '11222333000181 Empresa Teste', 'a replacement reuses the replaced taker');
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
-SELECT public.nfse_finish('org', (SELECT id FROM public.nfse_documents WHERE number = 2),
+SELECT public.nfse_finish('org', (SELECT id FROM public.nfse_documents WHERE org_id = 'org' AND number = 2),
   'issued', NULL, repeat('2', 50), '<NFSe/>', 'https://danfse');
 RESET ROLE;
 
@@ -114,7 +118,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT is((SELECT status FROM public.nfse_documents WHERE number = 1), 'replaced',
   'the replaced NFS-e is marked when the replacement is issued');
-SELECT is(public.nfse_begin_cancel('org', (SELECT id FROM public.nfse_documents WHERE number = 2)) ->> 'taxId',
+SELECT is(public.nfse_begin_cancel('org', (SELECT id FROM public.nfse_documents WHERE org_id = 'org' AND number = 2)) ->> 'taxId',
   '11222333000181', 'cancelling gets the author CNPJ');
 SELECT throws_ok($$SELECT xml FROM public.nfse_documents$$,
   '42501', NULL, 'the legal XML stays with the service');
@@ -123,10 +127,13 @@ SELECT throws_ok($$SELECT public.nfse_finish_cancel('org', 'x', 'motivo', '<e/>'
 RESET ROLE;
 
 SET LOCAL ROLE service_role;
-SELECT public.nfse_finish_cancel('org', (SELECT id FROM public.nfse_documents WHERE number = 2),
+SELECT public.nfse_finish_cancel('org', (SELECT id FROM public.nfse_documents WHERE org_id = 'org' AND number = 2),
   'Servico nao prestado', '<evento/>');
-SELECT is((SELECT status FROM public.nfse_documents WHERE number = 2), 'cancelled',
+SELECT is((SELECT status FROM public.nfse_documents WHERE org_id = 'org' AND number = 2), 'cancelled',
   'the cancellation is recorded');
+SELECT throws_ok($$INSERT INTO public.nfse_documents (org_id, unit_id, order_id, environment,
+  series, number, customer_name) VALUES ('org', 'unit-a', 'ord-1', 'homologation', 1, 99, 'Sem CPF')$$,
+  '23514', NULL, 'a taker name needs the CPF/CNPJ');
 RESET ROLE;
 
 SELECT * FROM finish();

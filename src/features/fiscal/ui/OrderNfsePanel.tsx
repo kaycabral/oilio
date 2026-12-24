@@ -160,7 +160,7 @@ function IssuedNfse({
         ) : null}
         {document.status === 'issued' && canCharge ? (
           <>
-            <ReplaceNfse orderId={orderId} documentId={document.id} />
+            <ReplaceNfse orderId={orderId} document={document} />
             <CancelNfse orderId={orderId} documentId={document.id} />
           </>
         ) : null}
@@ -174,17 +174,21 @@ function validDescription(value: string): boolean {
   return length >= NFSE_REASON_MIN && length <= NFSE_REASON_MAX
 }
 
-function ReplaceNfse({ orderId, documentId }: { orderId: string; documentId: string }) {
+function ReplaceNfse({ orderId, document }: { orderId: string; document: NfseDocument }) {
   const [open, setOpen] = useState(false)
   const [description, setDescription] = useState('')
+  const [taxId, setTaxId] = useState(document.customerTaxId ?? '')
+  const [name, setName] = useState(document.customerName ?? '')
   const { pending, error, run } = useNfseAction(replaceNfse)
 
   function onConfirm(event: { preventDefault: () => void }) {
     event.preventDefault()
     const formData = new FormData()
     formData.set('orderId', orderId)
-    formData.set('documentId', documentId)
+    formData.set('documentId', document.id)
     formData.set('description', description)
+    formData.set('customerTaxId', taxId)
+    formData.set('customerName', name)
     run(formData, () => setOpen(false))
   }
 
@@ -210,6 +214,22 @@ function ReplaceNfse({ orderId, documentId }: { orderId: string; documentId: str
             value={description}
             maxLength={NFSE_REASON_MAX}
             onChange={(event) => setDescription(event.target.value)}
+            disabled={pending}
+          />
+          <Label htmlFor="nfse-replace-customer">CPF ou CNPJ do cliente (opcional)</Label>
+          <Input
+            autoComplete="off"
+            id="nfse-replace-customer"
+            inputMode="numeric"
+            value={taxId}
+            onChange={(event) => setTaxId(event.target.value)}
+            disabled={pending}
+          />
+          <NfseCustomerNameField
+            id="nfse-replace-customer-name"
+            taxId={taxId}
+            value={name}
+            onChange={setName}
             disabled={pending}
           />
           {error ? <FieldError>{error}</FieldError> : null}
