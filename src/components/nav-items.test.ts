@@ -1,8 +1,8 @@
-import { BarChart3, Lock } from 'lucide-react'
+import { BarChart3, Lock, PackageOpen } from 'lucide-react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { buildMembership } from '@/shared/fixtures/domain-builders'
-import { getNavSections, getSearchShortcuts, type NavOrgSignals } from './nav-items'
+import { getNavSections, getSearchShortcuts, navRowExtra, type NavOrgSignals } from './nav-items'
 
 import type { Role } from '@/domain'
 import type { Tier } from '@/domain/billing/tiers'
@@ -144,5 +144,27 @@ describe('getSearchShortcuts', () => {
 
   it('hides them from a member without catalog permission', () => {
     expect(shortcutsFor('receptionist')).toEqual([])
+  })
+})
+
+describe('Notas de compra behind the org flag', () => {
+  const owner = buildMembership('t1', 'u1', NOW, { role: 'owner' })
+  const catalog = {
+    href: '/catalog',
+    label: 'Catálogo',
+    icon: PackageOpen,
+    match: 'prefix' as const,
+  }
+  it('hides the shortcut and the row action without the flag', () => {
+    const hrefs = (inboundNfe: boolean) =>
+      getSearchShortcuts(owner, { usesAgenda: true, inboundNfe }, 'pro').map((item) => item.href)
+    expect(hrefs(false)).not.toContain('/catalog/purchases')
+    expect(hrefs(true)).toContain('/catalog/purchases')
+    const actions = (inboundNfe: boolean) =>
+      (navRowExtra(catalog, { usesAgenda: true, inboundNfe })?.actions ?? []).map(
+        (action) => action.label,
+      )
+    expect(actions(false)).not.toContain('Notas de compra')
+    expect(actions(true)).toContain('Notas de compra')
   })
 })

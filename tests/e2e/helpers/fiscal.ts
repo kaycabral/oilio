@@ -406,3 +406,7 @@ export async function elapseInboundWait(orgId: string, unitId: string): Promise<
       .eq('unit_id', unitId),
   )
 }
+
+export async function flagInboundNfe(orgId: string): Promise<void> {
+  must(await adminDb().from('org_features').upsert({ org_id: orgId, feature: 'inbound_nfe' }))
+}

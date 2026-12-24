@@ -15,6 +15,7 @@ import {
 } from '@/shared/org/membership'
 import { getOrg } from '@/shared/org/org'
 import { OrgProvider } from '@/shared/org/org-context'
+import { listOrgFeatures } from '@/shared/org/org-features'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
@@ -66,6 +67,7 @@ async function SignedInApp({ children }: { children: React.ReactNode }) {
         org,
         membership: ctx.membership,
         tier,
+        features: await listOrgFeatures(ctx.membership.orgId),
         orgs,
         units,
         unitBilling,

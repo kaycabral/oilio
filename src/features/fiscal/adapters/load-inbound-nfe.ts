@@ -10,6 +10,7 @@ import { sessionDb } from '@/shared/db/client'
 import { must } from '@/shared/db/query'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { requireCan } from '@/shared/org/membership'
+import { hasOrgFeature } from '@/shared/org/org-features'
 import 'server-only'
 
 const DOCUMENT_COLUMNS =
@@ -20,6 +21,7 @@ const PAGE_SIZE = 200
 
 export type InboundNfePage =
   | { status: 'forbidden' }
+  | { status: 'off' }
   | { status: 'no-unit' }
   | {
       status: 'ready'
@@ -49,6 +51,7 @@ export async function loadInboundNfePage(): Promise<InboundNfePage> {
   const access = await requireCan('canManageCatalog')
   if (!access.ok) return { status: 'forbidden' }
   const { membership } = access.ctx
+  if (!(await hasOrgFeature(membership.orgId, 'inbound_nfe'))) return { status: 'off' }
   const { units, activeUnitId } = await resolveActiveUnit(membership)
   const unit = units.find((candidate) => candidate.id === activeUnitId)
   if (!unit) return { status: 'no-unit' }

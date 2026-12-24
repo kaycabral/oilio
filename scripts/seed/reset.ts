@@ -36,6 +36,7 @@ const FILTER_COLUMN: {
   inbound_fiscal_documents: 'id',
   inbound_fiscal_events: 'access_key',
   inbound_dfe_state: 'unit_id',
+  org_features: 'org_id',
   fiscal_documents: 'id',
   fiscal_recipients: 'id',
   nfe_documents: 'id',

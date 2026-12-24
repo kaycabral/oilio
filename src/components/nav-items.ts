@@ -33,8 +33,8 @@ type NavCapability =
   | 'canManagePlans'
   | 'canManageSubscriptions'
 
-type NavOrgSignal = 'usesAgenda'
-export type NavOrgSignals = { usesAgenda: boolean }
+type NavOrgSignal = 'usesAgenda' | 'inboundNfe'
+export type NavOrgSignals = { usesAgenda: boolean; inboundNfe?: boolean }
 
 type GatedNavItem = NavItem & {
   requires?: NavCapability
@@ -145,6 +145,7 @@ function hasCapability(membership: Membership, capability: NavCapability): boole
 
 function canSeeItem(membership: Membership, signals: NavOrgSignals, item: GatedNavItem): boolean {
   if (item.requiresOrg === 'usesAgenda' && !signals.usesAgenda) return false
+  if (item.requiresOrg === 'inboundNfe' && signals.inboundNfe !== true) return false
   if (item.requiresFlag !== undefined && !isFeatureEnabled(item.requiresFlag)) return false
   return item.requires === undefined || hasCapability(membership, item.requires)
 }
@@ -186,6 +187,7 @@ const ALL_SEARCH_SHORTCUTS: readonly (GatedNavItem & { keywords: string })[] = [
     match: 'exact',
     keywords: 'nf-e nfe compra fornecedor entrada xml sefaz manifestacao ciencia estoque',
     requires: 'canManageCatalog',
+    requiresOrg: 'inboundNfe',
   },
   {
     href: '/catalog?new=product',
@@ -242,7 +244,7 @@ export function getSearchShortcuts(
   ).map(({ requires: _r, requiresTier: _t, requiresFlag: _f, requiresOrg: _o, ...item }) => item)
 }
 
-export type NavRowAction = { label: string; icon: LucideIcon } & (
+export type NavRowAction = { label: string; icon: LucideIcon; requiresOrg?: NavOrgSignal } & (
   { href: string } | { dialog: ShellDialog }
 )
 export type NavRowExtra = { shortcut?: string; actions: NavRowAction[]; actionsLabel: string }
@@ -268,12 +270,24 @@ const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
       { dialog: 'catalog-item', label: 'Item', icon: Package },
       { dialog: 'category', label: 'Categoria', icon: Tag },
       { href: '/catalog/scan', label: 'Escanear produtos', icon: ScanBarcode },
-      { href: '/catalog/purchases', label: 'Notas de compra', icon: FileText },
+      {
+        href: '/catalog/purchases',
+        label: 'Notas de compra',
+        icon: FileText,
+        requiresOrg: 'inboundNfe',
+      },
     ],
   },
 }
 
-export function navRowExtra(item: NavItem): NavRowExtra | undefined {
+export function navRowExtra(
+  item: NavItem,
+  signals: NavOrgSignals = { usesAgenda: false },
+): NavRowExtra | undefined {
   const found = NAV_ROW_EXTRAS[item.href]
-  return found ? { ...found, actionsLabel: `Novo em ${item.label}` } : undefined
+  if (!found) return undefined
+  const actions = found.actions.filter(
+    (action) => action.requiresOrg !== 'inboundNfe' || signals.inboundNfe === true,
+  )
+  return { ...found, actions, actionsLabel: `Novo em ${item.label}` }
 }

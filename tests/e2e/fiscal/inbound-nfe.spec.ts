@@ -4,8 +4,10 @@ import {
   SEFAZ_ROUNDTRIP,
   elapseInboundWait,
   enableInboundNfe,
+  flagInboundNfe,
   seedFiscalUnit,
 } from '../helpers/fiscal'
+import { expectNotFound } from '../helpers/not-found'
 
 async function syncNow(page: Page) {
   await page.getByRole('button', { name: 'Sincronizar agora' }).click()
@@ -15,6 +17,18 @@ test.describe('Notas de compra contra a SEFAZ fake', () => {
   test.describe.configure({ timeout: 120_000 })
   test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
 
+  test('sem o flag da empresa a página não existe', async ({ org, authedPage }) => {
+    await seedFiscalUnit({
+      orgId: org.orgId,
+      unitId: org.unitIds[0]!,
+      ownerEmail: org.email,
+      ownerPassword: org.password,
+    })
+    await enableInboundNfe(org.orgId, org.unitIds[0]!, { autoCiencia: true })
+    await expectNotFound(authedPage, '/catalog/purchases')
+    await expect(authedPage.getByRole('heading', { name: 'Notas de compra' })).toHaveCount(0)
+  })
+
   test('desligado por padrão: a página não consulta a SEFAZ', async ({ org, authedPage }) => {
     await seedFiscalUnit({
       orgId: org.orgId,
@@ -22,6 +36,7 @@ test.describe('Notas de compra contra a SEFAZ fake', () => {
       ownerEmail: org.email,
       ownerPassword: org.password,
     })
+    await flagInboundNfe(org.orgId)
     await authedPage.goto('/catalog/purchases')
     await expect(authedPage.getByRole('heading', { name: 'Notas de compra' })).toBeVisible()
     await expect(
@@ -38,6 +53,7 @@ test.describe('Notas de compra contra a SEFAZ fake', () => {
       ownerEmail: org.email,
       ownerPassword: org.password,
     })
+    await flagInboundNfe(org.orgId)
     await enableInboundNfe(org.orgId, unitId, { autoCiencia: false })
 
     await authedPage.goto('/catalog/purchases')
@@ -69,6 +85,7 @@ test.describe('Notas de compra contra a SEFAZ fake', () => {
       ownerEmail: org.email,
       ownerPassword: org.password,
     })
+    await flagInboundNfe(org.orgId)
     await enableInboundNfe(org.orgId, unitId, { autoCiencia: true })
 
     await authedPage.goto('/catalog/purchases')
