@@ -198,7 +198,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
   })
 
   test.describe('Cenário 3 — atribuição obrigatória com default', () => {
-    test('serviço-agendamento → pro; produto → operador (editável p/ outro membro); todo item tem dono', async ({
+    test('serviço-agendamento → pro; produto → pro do serviço (#487, editável p/ outro membro); todo item tem dono', async ({
       org,
       authedPage,
     }) => {
@@ -233,7 +233,9 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await agenda.startAttendance(/Cliente Default/)
 
       const serviceRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte' })
-      await expect(serviceRow.getByRole('combobox', { name: 'Executor' })).toBeVisible()
+      const executor = serviceRow.getByRole('combobox', { name: 'Executor' })
+      await expect(executor).toBeVisible()
+      const professional = ((await executor.textContent()) ?? '').trim()
 
       await addCatalogItemToOrder(authedPage, 'Pomada')
       const productSeller = () =>
@@ -241,7 +243,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
           .getByRole('listitem')
           .filter({ hasText: 'Pomada' })
           .getByRole('combobox', { name: 'Vendedor' })
-      await expect(productSeller()).toHaveText('E2E Owner')
+      await expect(productSeller()).toHaveText(professional)
 
       await productSeller().click()
       await authedPage.getByRole('option', { name: 'Gerente Loja' }).click()
