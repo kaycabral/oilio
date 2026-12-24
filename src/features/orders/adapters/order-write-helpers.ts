@@ -32,7 +32,8 @@ import {
   operatesFrontDesk,
 } from '@/shared/org/membership'
 import { resolveCustomerIdForWrite } from '@/shared/org/resolve-customer-for-write'
-import { loadActiveSubscriptionForCustomer, loadOrderById } from './order-financial-read'
+import { loadCoveringSubscription } from './covering-subscription'
+import { loadOrderById } from './order-financial-read'
 
 export function canOperateOpenOrder(membership: Membership, items: readonly OrderItem[]): boolean {
   if (operatesFrontDesk(membership)) return true
@@ -114,7 +115,7 @@ export async function resolveItemCoverageSubscription(
 ): Promise<CoverageResult> {
   const { orgId, order, target, idx, catalogHint } = args
   if (!order.customerId) return { covered: false, reason: 'no_customer' }
-  const sub = await loadActiveSubscriptionForCustomer(orgId, order.customerId)
+  const sub = await loadCoveringSubscription(orgId, order.customerId)
   if (!sub) return { covered: false, reason: 'no_subscription' }
   if (sub.unitId !== order.unitId) {
     return { covered: false, reason: 'not_in_unit' }
@@ -209,7 +210,7 @@ export async function resolveSubscriptionConsumption(
     return { subscriptionToConsume: null, stockDecrements }
   }
   if (!order.customerId) return 'Venda sem cliente não pode consumir assinatura'
-  const sub = await loadActiveSubscriptionForCustomer(orgId, order.customerId)
+  const sub = await loadCoveringSubscription(orgId, order.customerId)
   if (!sub) return 'Cliente não possui assinatura ativa para o consumo marcado'
 
   const coverErr = await validateCoveredItems(

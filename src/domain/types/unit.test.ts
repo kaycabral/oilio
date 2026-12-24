@@ -18,6 +18,7 @@ import {
   isValidUnitSlug,
   MAX_CANCELLATION_NOTICE_MINUTES,
   normalizeCancellationPolicy,
+  orgOffersPlans,
   slugifyUnitName,
   StoredUnit,
   Unit,
@@ -91,6 +92,15 @@ describe('unitUsesAgenda', () => {
     expect(unitUsesAgenda({ agenda: APPOINTMENT_AGENDA })).toBe(true)
     expect(unitUsesAgenda({ agenda: { mode: 'fixed', businessHours: HOURS } })).toBe(false)
     expect(unitUsesAgenda({ agenda: { mode: 'always_open' } })).toBe(false)
+  })
+})
+
+describe('orgOffersPlans', () => {
+  it('is true when any unit schedules appointments', () => {
+    const retail = { agenda: { mode: 'always_open' as const } }
+    expect(orgOffersPlans([retail, { agenda: APPOINTMENT_AGENDA }])).toBe(true)
+    expect(orgOffersPlans([retail])).toBe(false)
+    expect(orgOffersPlans([])).toBe(false)
   })
 })
 

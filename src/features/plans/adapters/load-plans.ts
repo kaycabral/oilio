@@ -17,6 +17,7 @@ import {
   type WithCanDelete,
 } from '@/shared/org/delete-guard'
 import { requireCapabilityPage } from '@/shared/org/membership'
+import { requireOrgOffersPlans } from '@/shared/org/require-plans'
 import {
   getSubscriptionPlanById,
   listSubscriptionPlansForUnit,
@@ -49,6 +50,7 @@ export async function loadPlansPage(
   rawParams: { q?: string; cycle?: string; status?: string } = {},
 ): Promise<PlansPageData> {
   const ctx = await requireCapabilityPage('canManagePlans')
+  await requireOrgOffersPlans(ctx.membership.orgId)
 
   const canManage = ctx.membership.permissions.canManagePlans
   const canDelete = ctx.membership.permissions.canManagePlans
@@ -120,6 +122,7 @@ export type PlanFormPageData = PlanMasterData & { locked: boolean }
 
 export async function loadNewPlanPage(): Promise<PlanFormPageData> {
   const ctx = await requireCapabilityPage('canManagePlans')
+  await requireOrgOffersPlans(ctx.membership.orgId)
   if (await isCapabilityLocked(ctx.membership.orgId, 'plans.recurring')) {
     return { catalogItems: [], categories: [], locked: true }
   }
@@ -133,6 +136,7 @@ export type EditPlanPageData =
 
 export async function loadEditPlanPage(planId: string): Promise<EditPlanPageData> {
   const ctx = await requireCapabilityPage('canManagePlans')
+  await requireOrgOffersPlans(ctx.membership.orgId)
   const orgId = ctx.membership.orgId
   if (await isCapabilityLocked(orgId, 'plans.recurring')) return { locked: true }
   const [plan, { activeUnitId }] = await Promise.all([
