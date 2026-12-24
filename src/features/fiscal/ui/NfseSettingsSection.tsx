@@ -1,5 +1,7 @@
 'use client'
 
+import { useKeptFormAction } from '@/hooks/use-kept-form-action'
+
 import type { NfseSettings } from '@/domain'
 import { lookupIssRate } from '@/features/fiscal/adapters/iss-rate-lookup'
 import { type NfseActionResult, saveNfseSettings } from '@/features/fiscal/adapters/nfse.actions'
@@ -23,7 +25,7 @@ import {
   SettingsGroup,
   Switch,
 } from '@cbrl/design'
-import { useActionState, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 const SPECIAL_REGIMES: { value: string; label: string }[] = [
@@ -54,10 +56,7 @@ export function NfseSettingsSection({
   suggestedCityIbgeCode: string | null
   canManage: boolean
 }) {
-  const [state, action, pending] = useActionState(
-    (_: NfseActionResult, formData: FormData) => saveNfseSettings(formData),
-    IDLE,
-  )
+  const { state, pending, formProps } = useKeptFormAction(saveNfseSettings, IDLE)
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
   }, [state])
@@ -92,7 +91,7 @@ export function NfseSettingsSection({
       }
     >
       <SettingsBlock>
-        <form action={action} className="flex flex-col gap-3">
+        <form {...formProps} className="flex flex-col gap-3">
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || pending} className="contents">
             <div className="flex items-center justify-between gap-3">
@@ -105,7 +104,6 @@ export function NfseSettingsSection({
               <Switch
                 id="nfse-enabled"
                 name="enabled"
-                key={String(settings?.enabled ?? false)}
                 defaultChecked={settings?.enabled ?? false}
                 onCheckedChange={setEnabled}
               />

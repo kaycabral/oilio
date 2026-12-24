@@ -20,6 +20,7 @@ import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-fo
 import { EmissionFields, TechnicalBlock } from '@/features/fiscal/ui/disclosure'
 import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
 import { DerivedNfceFields, Field } from '@/features/fiscal/ui/nfce-fields'
+import { useKeptFormAction } from '@/hooks/use-kept-form-action'
 import { formatCnpj } from '@cbrl/br/tax-id'
 import {
   Badge,
@@ -40,12 +41,6 @@ import { useActionState, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 const IDLE: NfceActionResult = { ok: true }
-
-type SettingsSubmission = {
-  result: NfceActionResult
-  submitted: { enabled: boolean } | null
-  count: number
-}
 
 function useResultToast(state: NfceActionResult) {
   useNotifyOnSuccess(state)
@@ -72,16 +67,11 @@ export function NfceSettingsSection({
     (_: NfceActionResult, formData: FormData) => uploadNfceCertificate(formData),
     IDLE,
   )
-  const [settingsSubmission, settingsAction, settingsPending] = useActionState(
-    async (previous: SettingsSubmission, formData: FormData): Promise<SettingsSubmission> => ({
-      result: await saveNfceSettings(formData),
-      submitted: { enabled: formData.get('enabled') === 'on' },
-      count: previous.count + 1,
-    }),
-    { result: IDLE, submitted: null, count: 0 },
-  )
-  const settingsState = settingsSubmission.result
-  const switches = settingsSubmission.submitted ?? { enabled: settings?.enabled ?? false }
+  const {
+    state: settingsState,
+    pending: settingsPending,
+    formProps: settingsFormProps,
+  } = useKeptFormAction(saveNfceSettings, IDLE)
   const [voidState, voidAction, voidPending] = useActionState(
     (_: NfceActionResult, formData: FormData) => voidNfceNumbers(formData),
     IDLE,
@@ -92,9 +82,7 @@ export function NfceSettingsSection({
     state: NfceActionResult
   } | null>(null)
   const pick = picked?.state === certificateState ? picked : null
-  const [enabledView, setEnabledView] = useState<{ count: number; enabled: boolean } | null>(null)
-  const enabled =
-    enabledView?.count === settingsSubmission.count ? enabledView.enabled : switches.enabled
+  const [enabled, setEnabled] = useState(settings?.enabled ?? false)
   useResultToast(certificateState)
   useResultToast(settingsState)
   useResultToast(voidState)
@@ -167,7 +155,7 @@ export function NfceSettingsSection({
 
       <SettingsGroup title="NFC-e (cupom fiscal)" action={<NfceStatusBadge settings={settings} />}>
         <SettingsBlock asChild>
-          <form action={settingsAction}>
+          <form {...settingsFormProps}>
             <input type="hidden" name="unitId" value={unitId} />
             <fieldset disabled={!canManage || settingsPending} className="contents">
               <div className="flex items-center justify-between gap-3">
@@ -180,11 +168,8 @@ export function NfceSettingsSection({
                 <Switch
                   id="nfce-enabled"
                   name="enabled"
-                  key={`${settingsSubmission.count}-${String(switches.enabled)}`}
-                  defaultChecked={switches.enabled}
-                  onCheckedChange={(checked) =>
-                    setEnabledView({ count: settingsSubmission.count, enabled: checked })
-                  }
+                  defaultChecked={settings?.enabled ?? false}
+                  onCheckedChange={setEnabled}
                 />
               </div>
               <EmissionFields
