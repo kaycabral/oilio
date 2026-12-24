@@ -30,11 +30,8 @@ function doc(patch: Partial<InboundDocument> = {}): InboundDocument {
 
 describe('inboundStatus', () => {
   it('labels each state', () => {
-    expect(inboundStatus(doc()).label).toBe('Resumo')
-    expect(inboundStatus(doc({ manifestStatus: 'pending' })).tone).toBe('pending')
-    expect(inboundStatus(doc({ manifestStatus: 'registered' })).label).toBe(
-      'Ciência registrada · aguardando XML',
-    )
+    expect(inboundStatus(doc()).label).toBe('Baixando XML')
+    expect(inboundStatus(doc({ manifestStatus: 'registered' })).tone).toBe('pending')
     expect(inboundStatus(doc({ manifestStatus: 'rejected' })).tone).toBe('danger')
     expect(inboundStatus(doc({ kind: 'full' })).label).toBe('XML completo')
     expect(inboundStatus(doc({ situation: 'cancelled' })).label).toBe('Cancelada')

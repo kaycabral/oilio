@@ -48,16 +48,8 @@ export function inboundStatus(document: InboundDocument): InboundStatusBadge {
   if (document.situation === 'cancelled') return { label: 'Cancelada', tone: 'danger' }
   if (document.situation === 'denied') return { label: 'Denegada', tone: 'danger' }
   if (document.kind === 'full') return { label: 'XML completo', tone: 'success' }
-  switch (document.manifestStatus) {
-    case 'pending':
-      return { label: 'Registrando ciência', tone: 'pending' }
-    case 'registered':
-      return { label: 'Ciência registrada · aguardando XML', tone: 'pending' }
-    case 'rejected':
-      return { label: 'Ciência recusada', tone: 'danger' }
-    case 'none':
-      return { label: 'Resumo', tone: 'neutral' }
-  }
+  if (document.manifestStatus === 'rejected') return { label: 'Ciência recusada', tone: 'danger' }
+  return { label: 'Baixando XML', tone: 'pending' }
 }
 
 export function syncWaitMs(state: InboundSyncState | null, now: Date): number {

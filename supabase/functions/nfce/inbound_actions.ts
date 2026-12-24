@@ -8,6 +8,7 @@ import {
 } from '@cbrl/dfe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
+  documentRow,
   fakeInboundInvoices,
   type InboundClaim,
   type InboundStore,
@@ -129,7 +130,8 @@ export async function inboundSync(
     )
     if (!outcome.ok || outcome.cstat === DISTRIBUTION_BLOCKED || body.accessKey) return outcome
     const autoCiencia = await autoManifest(service, body.orgId, body.unitId, recipient)
-    return autoCiencia > 0 ? { ...outcome, autoCiencia } : outcome
+    const full = await fetchFull(service, store, body.orgId, body.unitId, recipient)
+    return { ...outcome, documents: outcome.documents + full, autoCiencia }
   } catch (error) {
     if (isTransportFailure(error)) return { ok: false, error: 'sefaz_unavailable' }
     throw error
@@ -179,12 +181,71 @@ async function sendManifest(
 }
 
 const AUTO_BATCHES_PER_RUN = 5
+const FULL_FETCHES_PER_RUN = 20
+
+/**
+ * Brings the full `nfeProc` of keys whose ciência is registered but that are
+ * still summaries, by `consChNFe`, in the same run: one query per key per run
+ * (well under the 20 per hour per key) and at most 20 per run. A 656 stops at
+ * once and waits the hour like the distribution; a key still answered as a
+ * summary is tried again on the next run.
+ */
+async function fetchFull(
+  service: SupabaseClient,
+  store: InboundStore,
+  orgId: string,
+  unitId: string,
+  recipient: Recipient,
+): Promise<number> {
+  const keys = await rpc<string[]>(service, 'inbound_pending_full_keys', {
+    p_org_id: orgId,
+    p_unit_id: unitId,
+    p_limit: FULL_FETCHES_PER_RUN,
+  })
+  if (keys.length === 0) return 0
+  let stored = 0
+  let session: SefazSession | null = null
+  try {
+    session = await openInbound(service, orgId, unitId, recipient)
+    const distribution = new DistributionClient({
+      environment: recipient.environment,
+      fetch: session.fetch,
+      state: recipient.state,
+      cnpj: recipient.cnpj,
+    })
+    for (const key of keys) {
+      const result = await distribution.byAccessKey(key)
+      if (result.code === DISTRIBUTION_BLOCKED) {
+        await store.progress({
+          ultNsu: null,
+          maxNsu: null,
+          cstat: result.code,
+          message: result.message,
+          error: null,
+          wait: true,
+          done: true,
+        })
+        break
+      }
+      const rows = (await Promise.all(result.documents.map(documentRow))).filter(
+        (row): row is Record<string, unknown> => row !== null && row.kind === 'full',
+      )
+      if (rows.length > 0) await store.store(rows)
+      stored += rows.length
+    }
+  } catch (error) {
+    console.error('full download failed', describeError(error))
+  } finally {
+    session?.close()
+  }
+  return stored
+}
 
 /**
  * Registers Ciência da Operação (210210) for new summaries, part of the sync
  * unless the internal `inbound_nfe_auto_ciencia` holds it off: after a sync
- * that was not blocked, in batches of up to 20 keys; the full XMLs
- * come with the next distribution pass. Stops at the first failed batch.
+ * that was not blocked, in batches of up to 20 keys; `fetchFull` then brings
+ * the full XMLs in the same run. Stops at the first failed batch.
  */
 async function autoManifest(
   service: SupabaseClient,
