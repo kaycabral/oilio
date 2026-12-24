@@ -1,7 +1,6 @@
 import {
   type Certificate,
   CertificateError,
-  createDenoFetch,
   createTestCertificate,
   describeError,
   dpsId,
@@ -12,6 +11,7 @@ import {
   type NfseIssueResult,
 } from '@cbrl/dfe'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createFiscalFetch, relayConfig } from '../_shared/fiscal_fetch.ts'
 import { deployedEnvironment, environmentAllowed } from './environment.ts'
 import { createFakeSefin } from './fake.ts'
 import { type IssRateLookup, localDate, lookupIssRate } from './iss_rate.ts'
@@ -39,6 +39,7 @@ import {
 const SOFTWARE = { name: 'Oilio', version: '1.0' }
 const FAKE_SEFIN = Deno.env.get('NFSE_SEFIN_MODE') === 'fake'
 const DEPLOYED_ENVIRONMENT = deployedEnvironment(Deno.env.get('FISCAL_ENVIRONMENT'))
+const RELAY = relayConfig((name) => Deno.env.get(name))
 const CANCEL_REASONS = new Set([1, 2, 9])
 
 type Body =
@@ -287,7 +288,7 @@ async function issRate(
   })
   if (!secrets?.certificate || !secrets.password) return { ok: false, error: 'certificate_missing' }
   const certificate = await readCertificate(secrets.certificate, secrets.password)
-  const fetch = createDenoFetch(certificate)
+  const fetch = createFiscalFetch(certificate, RELAY)
   let lookup: IssRateLookup
   try {
     lookup = await lookupIssRate({
@@ -366,7 +367,7 @@ async function connection(
   })
   if (!secrets?.certificate || !secrets.password) throw new CertificateError('certificate_missing')
   const certificate = await readCertificate(secrets.certificate, secrets.password)
-  const fetch = createDenoFetch(certificate)
+  const fetch = createFiscalFetch(certificate, RELAY)
   return { certificate, fetch, close: () => fetch.close() }
 }
 

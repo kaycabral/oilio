@@ -1,0 +1,76 @@
+# Builds the fiscal relay (services/fiscal-relay) and deploys it to Cloud Run
+# in the cbrl-fiscal-relay project. Authenticates through Workload Identity
+# Federation (no JSON keys); setup in docs/production.md § Fiscal relay. Skips
+# itself until the GCP_* repository variables exist.
+name: Fiscal relay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - services/fiscal-relay/**
+      - .github/workflows/fiscal-relay.yml
+  workflow_dispatch:
+
+concurrency:
+  group: fiscal-relay
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  PROJECT_ID: cbrl-fiscal-relay
+  REGION: southamerica-east1
+  SERVICE: fiscal-relay
+  IMAGE: southamerica-east1-docker.pkg.dev/cbrl-fiscal-relay/fiscal-relay/fiscal-relay
+
+jobs:
+  deploy:
+    name: Deploy (Cloud Run)
+    if: vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: fiscal-relay
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Build and push the image
+        run: |
+          set -euo pipefail
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "${IMAGE}:${GITHUB_SHA}" services/fiscal-relay
+          docker push "${IMAGE}:${GITHUB_SHA}"
+      - name: Deploy
+        env:
+          RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          gcloud run deploy "$SERVICE" \
+            --project="$PROJECT_ID" \
+            --region="$REGION" \
+            --image="${IMAGE}:${GITHUB_SHA}" \
+            --service-account="$RUNTIME_SERVICE_ACCOUNT" \
+            --set-secrets=RELAY_TOKEN=relay-token:latest \
+            --concurrency=40 \
+            --min-instances=0 \
+            --max-instances=3 \
+            --memory=512Mi \
+            --cpu=1 \
+            --timeout=120 \
+            --ingress=all \
+            --allow-unauthenticated \
+            --quiet
+      - name: Health check
+        run: |
+          set -euo pipefail
+          url=$(gcloud run services describe "$SERVICE" --project="$PROJECT_ID" --region="$REGION" --format='value(status.url)')
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "${url}/healthz"

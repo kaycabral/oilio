@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "node scripts/no-eslint-suppressions.mjs && node scripts/no-manual-updated-at.mjs && node scripts/no-legacy-catalog-symbols.mjs && next typegen && eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p services/fiscal-relay",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "tsx scripts/e2e.ts",

@@ -1,13 +1,13 @@
 import {
   type Certificate,
   CertificateError,
-  createDenoFetch,
   createFakeSefaz,
   createTestCertificate,
   type Fetch,
   loadCertificate,
 } from '@cbrl/dfe'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { createFiscalFetch, relayConfig } from '../_shared/fiscal_fetch.ts'
 import { deployedEnvironment, environmentAllowed } from './environment.ts'
 
 export const SOFTWARE = { name: 'Oilio', version: '1.0' }
@@ -20,6 +20,7 @@ export const TECHNICAL_CONTACT = {
 const FAKE_SEFAZ = Deno.env.get('NFCE_SEFAZ_MODE') === 'fake'
 const DEPLOYED_ENVIRONMENT = deployedEnvironment(Deno.env.get('FISCAL_ENVIRONMENT'))
 const FAKE_OUTAGE = Deno.env.get('NFCE_SEFAZ_FAKE_OUTAGE') === 'true'
+const RELAY = relayConfig((name) => Deno.env.get(name))
 
 export type Outcome = Record<string, unknown> & { readonly ok: boolean }
 
@@ -57,7 +58,7 @@ export async function openSefaz(
     }
   }
   const certificate = await loadSecretsCertificate(secrets)
-  const fetch = createDenoFetch(certificate)
+  const fetch = createFiscalFetch(certificate, RELAY)
   return { certificate, fetch, close: () => fetch.close() }
 }
 
