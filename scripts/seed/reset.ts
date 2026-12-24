@@ -39,7 +39,6 @@ const FILTER_COLUMN: {
   inbound_dfe_state: 'unit_id',
   org_features: 'org_id',
   fiscal_documents: 'id',
-  fiscal_recipients: 'id',
   nfe_documents: 'id',
   org_difal_rates: 'org_id',
   nfe_events: 'id',

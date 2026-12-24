@@ -3,7 +3,7 @@
 -- address with the IBGE code found by city name; a company is registered by its CNPJ; the NF-e
 -- snapshots the customer and refuses one with missing data.
 BEGIN;
-SELECT plan(19);
+SELECT plan(20);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -48,13 +48,17 @@ SELECT public.save_unit_nfce_settings('org', 'unit-a', false, '053456785',
   '1302603', 1, 51, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
 SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 1);
 
-SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', NULL, NULL, NULL, 'c-maria')$$,
+SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => 'c-maria')$$,
   'P0001', 'recipient_incomplete', 'a customer without fiscal data cannot receive an NF-e');
 
 SELECT public.update_customer_profile('org', 'c-maria', '', '52998224725',
   pg_temp.address(NULL));
-SELECT is(public.nfe_reserve('org', 'ord-1', NULL, NULL, NULL, 'c-maria') #>> '{recipient,name}',
+SELECT is(public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => 'c-maria') #>> '{recipient,name}',
   'Maria Silva', 'a person goes on the NF-e with the customer name');
+SELECT is(public.nfe_reserve('org', 'ord-1', NULL, NULL, NULL::jsonb, 'c-maria') #>> '{recipient,name}',
+  'Maria Silva', 'the call with the old recipient argument keeps working during the deploy');
 SELECT is((SELECT recipient ->> 'number' FROM public.nfe_documents WHERE order_id = 'ord-1'),
   'S/N', 'a missing street number goes as S/N');
 SELECT is((SELECT recipient ->> 'cityIbgeCode' FROM public.nfe_documents WHERE order_id = 'ord-1'),
@@ -94,7 +98,7 @@ SELECT throws_ok($$SELECT public.update_customer_profile('org', 'c-maria', '', '
   pg_temp.address('10'), 'Outra', 9::smallint, NULL)$$,
   '23505', NULL, 'a tax id belongs to one customer in the org');
 
-SELECT is(public.nfe_reserve('org', 'ord-1', NULL, NULL, NULL,
+SELECT is(public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL, p_customer_id =>
     public.register_fiscal_customer('org', 'unit-a', '', NULL, '11444777000161', NULL, 'Acme Comércio Ltda', 1::smallint, '110042490114'))
   #>> '{recipient,name}', 'Acme Comércio Ltda', 'a company goes on the NF-e with its legal name');
 SELECT is((SELECT recipient ->> 'stateRegistration' FROM public.nfe_documents WHERE order_id = 'ord-1'),
