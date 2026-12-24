@@ -1,11 +1,95 @@
 'use client'
 
 import type { CatalogProductItem } from '@/domain'
-import { Input, Label } from '@cbrl/design'
-import { useId } from 'react'
+import {
+  suggestProductIcms,
+  type IcmsSuggestion,
+} from '@/features/catalog/adapters/tax-review.actions'
+import { formatCest } from '@/features/catalog/core/tax-review'
+import { Button, Input, Label } from '@cbrl/design'
+import { useEffect, useId, useRef, useState, useTransition, type RefObject } from 'react'
+
+function fieldValue(form: HTMLFormElement, name: string): string {
+  const field = form.elements.namedItem(name)
+  return field instanceof HTMLInputElement ? field.value : ''
+}
+
+function setFieldValue(form: HTMLFormElement, name: string, value: string): void {
+  const field = form.elements.namedItem(name)
+  if (field instanceof HTMLInputElement) field.value = value
+}
+
+function IcmsSuggestionNote({
+  suggestion,
+  onApply,
+}: {
+  suggestion: IcmsSuggestion | null
+  onApply: () => void
+}) {
+  if (suggestion === null) return null
+  if (suggestion.status === 'unavailable') {
+    return suggestion.reason ? (
+      <p className="text-caption text-muted-foreground">{suggestion.reason}</p>
+    ) : null
+  }
+  const { classification } = suggestion
+  if (classification.status === 'review') {
+    return (
+      <p className="text-caption text-muted-foreground" role="status">
+        Revisar: {classification.reason}
+      </p>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="status">
+      <span className="text-caption">
+        {`Sugestão: CFOP ${classification.cfop} · CSOSN ${classification.csosn} · CEST ${formatCest(classification.cest)}`}
+      </span>
+      <Button type="button" variant="outline" size="sm" onClick={onApply}>
+        Aplicar
+      </Button>
+    </div>
+  )
+}
+
+function useIcmsSuggestion(fieldset: RefObject<HTMLFieldSetElement | null>) {
+  const [suggestion, setSuggestion] = useState<IcmsSuggestion | null>(null)
+  const [, startTransition] = useTransition()
+  useEffect(() => {
+    const form = fieldset.current?.form
+    const ncm = form?.elements.namedItem('ncm')
+    if (!form || !(ncm instanceof HTMLInputElement)) return
+    const suggest = () => {
+      if (ncm.value.replace(/\D/g, '').length !== 8) return setSuggestion(null)
+      startTransition(async () => {
+        setSuggestion(
+          await suggestProductIcms({
+            ncm: ncm.value,
+            cest: fieldValue(form, 'cest'),
+            name: fieldValue(form, 'name'),
+          }),
+        )
+      })
+    }
+    ncm.addEventListener('change', suggest)
+    return () => ncm.removeEventListener('change', suggest)
+  }, [fieldset])
+  const apply = () => {
+    const form = fieldset.current?.form
+    if (!form || suggestion?.status !== 'ready') return
+    const { cfop, csosn, cest } = suggestion.classification
+    setFieldValue(form, 'fiscalCfop', cfop ?? '')
+    setFieldValue(form, 'fiscalIcmsCode', csosn ?? '')
+    setFieldValue(form, 'cest', cest ?? '')
+    setSuggestion(null)
+  }
+  return { suggestion, apply }
+}
 
 export function ProductFiscalFields({ product }: { product: CatalogProductItem | null }) {
   const uid = useId()
+  const fieldset = useRef<HTMLFieldSetElement>(null)
+  const { suggestion, apply } = useIcmsSuggestion(fieldset)
   const fiscal = product?.fiscal
   const fields: { name: string; label: string; value: string; hint: string; max: number }[] = [
     {
@@ -94,11 +178,12 @@ export function ProductFiscalFields({ product }: { product: CatalogProductItem |
     },
   ]
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset ref={fieldset} className="flex flex-col gap-3">
       <legend className="text-ui font-medium">Tributação</legend>
       <p className="text-caption text-muted-foreground">
         Deixe em branco para usar o padrão da unidade.
       </p>
+      <IcmsSuggestionNote suggestion={suggestion} onApply={apply} />
       <div className="grid gap-3 sm:grid-cols-2">
         {fields.map((field) => (
           <div key={field.name} className="flex flex-col gap-2">

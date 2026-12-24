@@ -208,6 +208,8 @@ const MESSAGES: Record<string, string> = {
   unit_not_company: 'Formalize a unidade com o CNPJ antes de emitir notas.',
   no_products: 'A NFC-e lista produtos; esta comanda não tem nenhum.',
   product_without_ncm: 'Há produto sem NCM. Preencha o NCM no cadastro do produto.',
+  st_item_without_cest:
+    'Há produto com ICMS-ST (CSOSN 500 ou CST 60) sem CEST. Preencha o CEST no cadastro do produto.',
   already_issued: 'Esta comanda já tem NFC-e autorizada ou emitida em contingência.',
   issue_in_progress: 'A nota desta venda já está sendo emitida. Aguarde alguns segundos.',
   cancel_in_progress: 'O cancelamento desta nota já foi enviado. Aguarde alguns segundos.',

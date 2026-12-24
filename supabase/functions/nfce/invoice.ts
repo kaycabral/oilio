@@ -153,6 +153,8 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
     const fiscal = item.fiscal ?? {}
     const simples = taxRegime !== 3
     const ibsCbs = itemIbsCbs(fiscal, settings, taxRegime)
+    const icms = itemIcms(fiscal, settings, simples)
+    if (requiresCest(icms) && !item.cest) throw new InvoiceInputError('st_item_without_cest')
     return {
       code: (item.sku?.trim() || item.code).slice(0, 60),
       description: item.name.slice(0, 120),
@@ -165,7 +167,7 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
       unitPriceCents: item.unitPriceCents,
       discountCents: discounts[index],
       taxUnit: taxUnit(fiscal, item.quantity),
-      icms: itemIcms(fiscal, settings, simples),
+      icms,
       pis: pisCofins(fiscal, settings, 'pis'),
       cofins: pisCofins(fiscal, settings, 'cofins'),
       ibsCbs,
@@ -281,6 +283,15 @@ export function productDiscounts(
     }
   }
   return shares
+}
+
+const ST_CSOSN = new Set(['201', '202', '203', '500'])
+const ST_CST = new Set(['10', '30', '60', '70'])
+
+/** SEFAZ rejects (806) an item taxed by ICMS-ST without its CEST. */
+export function requiresCest(icms: Icms): boolean {
+  if ('csosn' in icms) return ST_CSOSN.has(icms.csosn)
+  return ST_CST.has(icms.cst)
 }
 
 /** ICMS by regime: CSOSN for Simples/MEI, CST for the regular regime. */
