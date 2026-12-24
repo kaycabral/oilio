@@ -312,7 +312,7 @@ async function handleForward(
 export function createRelayServer(config: RelayConfig): Server {
   return createServer((incoming, response) => {
     const path = new URL(incoming.url ?? '/', 'http://relay').pathname
-    if (incoming.method === 'GET' && path === '/healthz') {
+    if (incoming.method === 'GET' && path === '/health') {
       send(response, 200, { ok: true })
       return
     }

@@ -74,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           url=$(gcloud run services describe "$SERVICE" --project="$PROJECT_ID" --region="$REGION" --format='value(status.url)')
-          curl --fail --silent --show-error --retry 5 --retry-delay 3 "${url}/healthz"
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "${url}/health"
       - name: Keep only the latest 2 revisions
         run: |
           set -euo pipefail
