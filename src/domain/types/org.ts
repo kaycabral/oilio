@@ -4,7 +4,7 @@ import { Vertical } from './enums'
 
 export const OrgBranding = z.object({
   logoUrl: z.string().nullable(),
-  receiptLogoUrl: z.string().nullable(),
+  receiptLogoUrl: z.string().nullable().default(null),
   bannerUrl: z.string().nullable(),
   description: z.string().nullable(),
 })
