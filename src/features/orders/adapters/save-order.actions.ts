@@ -18,7 +18,7 @@ import {
 import { loadSubscriptionCoverage } from '@/features/orders/adapters/load-order-detail'
 import { coverageDenialMessage } from '@/features/orders/core/coverage-result'
 import { clampQuantity } from '@/features/orders/core/order-detail-format'
-import { snapshotCatalogItem } from '@/features/orders/core/order-helpers'
+import { orderSellerId, snapshotCatalogItem } from '@/features/orders/core/order-helpers'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
 import { track } from '@/shared/lib/track'
@@ -54,7 +54,6 @@ const SaveOrderInput = z.object({
   updatedItems: z.array(
     z.object({
       id: z.string().min(1),
-      attributedUserId: z.string().min(1).optional(),
       coverage: z.enum(ORDER_COVERAGES).optional(),
       finalPriceCents: z.number().int().min(0).optional(),
       quantity: z.number().positive().max(MAX_ITEM_QUANTITY).optional(),
@@ -65,13 +64,13 @@ const SaveOrderInput = z.object({
       kind: z.enum(['service', 'product']),
       refId: z.string().min(1),
       quantity: z.number().positive().max(MAX_ITEM_QUANTITY),
-      attributedUserId: z.string().min(1),
       displayedPriceCents: z.number().int().min(0),
       finalPriceCents: z.number().int().min(0).optional(),
       coverage: z.enum(ORDER_COVERAGES).optional(),
       soldOffline: z.boolean().optional(),
     }),
   ),
+  sellerUserId: z.string().min(1).nullable().optional(),
   discount: z.object({ mode: z.enum(DISCOUNT_MODES), value: z.string() }).nullable(),
 })
 
@@ -157,18 +156,11 @@ async function checkAttribution(
   return operateError ? { error: operateError } : null
 }
 
-async function updatedItem(
-  ctx: Ctx,
-  order: Order,
+function updatedItem(
   item: OrderItem,
   update: SaveOrderInput['updatedItems'][number] | undefined,
-): Promise<OrderItem | Fail> {
+): OrderItem | Fail {
   let next = item
-  if (update?.attributedUserId && update.attributedUserId !== item.attributedUserId) {
-    const fail = await checkAttribution(ctx, order, update.attributedUserId, item.kind)
-    if (fail) return fail
-    next = { ...next, attributedUserId: update.attributedUserId }
-  }
   if (update?.quantity !== undefined && item.kind === 'product') {
     next = { ...next, quantity: clampQuantity(update.quantity, false, measureUnitOf(item)) }
   }
@@ -177,17 +169,13 @@ async function updatedItem(
   return typeof priced === 'string' ? { error: priced } : priced
 }
 
-async function keptItems(
-  ctx: Ctx,
-  order: Order,
-  input: SaveOrderInput,
-): Promise<OrderItem[] | Fail> {
+function keptItems(order: Order, input: SaveOrderInput): OrderItem[] | Fail {
   const removed = new Set(input.removedItemIds)
   const updates = new Map(input.updatedItems.map((u) => [u.id, u]))
   const items: OrderItem[] = []
   for (const item of order.items) {
     if (removed.has(item.id)) continue
-    const next = await updatedItem(ctx, order, item, updates.get(item.id))
+    const next = updatedItem(item, updates.get(item.id))
     if (isFail(next)) return next
     items.push(next)
   }
@@ -201,13 +189,16 @@ async function newItems(
   ctx: Ctx,
   order: Order,
   added: SaveOrderInput['addedItems'],
+  sellerUserId: string,
 ): Promise<OrderItem[] | Fail> {
   const items: OrderItem[] = []
   for (const parsed of added) {
-    const fail = await checkAttribution(ctx, order, parsed.attributedUserId, parsed.kind)
-    if (fail) return fail
     const catalogItem = await getCatalogItemById(ctx.orgId, parsed.refId)
-    const base = snapshotCatalogItem(catalogItem, parsed, order.unitId)
+    const base = snapshotCatalogItem(
+      catalogItem,
+      { ...parsed, attributedUserId: sellerUserId },
+      order.unitId,
+    )
     if (typeof base === 'string') return { error: base }
     items.push({ id: genItemId(), ...base })
   }
@@ -277,6 +268,23 @@ async function resolveCoverage(
   return { items, notices, autoset }
 }
 
+/** @remarks One professional per sale (#487): a chosen seller goes to every line; new lines get the sale's current one. Lines of an older sale keep their own until the seller is changed. */
+async function saleSeller(
+  ctx: Ctx,
+  order: Order,
+  input: SaveOrderInput,
+  kept: readonly OrderItem[],
+): Promise<{ userId: string; rewrite: boolean } | Fail> {
+  const chosen = input.sellerUserId ?? null
+  const userId = chosen ?? orderSellerId(kept) ?? ctx.uid
+  if (chosen === null && input.addedItems.length === 0) return { userId, rewrite: false }
+  const hasService =
+    kept.some((item) => item.kind === 'service') ||
+    input.addedItems.some((item) => item.kind === 'service')
+  const fail = await checkAttribution(ctx, order, userId, hasService ? 'service' : 'product')
+  return fail ?? { userId, rewrite: chosen !== null }
+}
+
 type ResolvedDiscount = { cents: number; percent: number | null }
 
 const DISCOUNT_ABOVE_SUBTOTAL = 'Desconto não pode ser maior que o subtotal da venda'
@@ -341,9 +349,11 @@ async function buildOrder(
   if (isFail(before)) return before
   const customerId = await resolveCustomer(ctx, before, input.customer)
   if (isFail(customerId)) return customerId
-  const kept = await keptItems(ctx, before, input)
+  const kept = keptItems(before, input)
   if (isFail(kept)) return kept
-  const added = await newItems(ctx, before, input.addedItems)
+  const seller = await saleSeller(ctx, before, input, kept)
+  if (isFail(seller)) return seller
+  const added = await newItems(ctx, before, input.addedItems, seller.userId)
   if (isFail(added)) return added
   if (kept.length + added.length === 0) {
     return {
@@ -352,7 +362,10 @@ async function buildOrder(
         : 'Adicione pelo menos um item',
     }
   }
-  const draft: Order = { ...before, customerId, items: [...kept, ...added] }
+  const keptWithSeller = seller.rewrite
+    ? kept.map((item) => ({ ...item, attributedUserId: seller.userId }))
+    : kept
+  const draft: Order = { ...before, customerId, items: [...keptWithSeller, ...added] }
   const addedCoverage = new Map(added.map((item, i) => [item.id, input.addedItems[i]?.coverage]))
   const coverage = await resolveCoverage(ctx, draft, input, addedCoverage)
   if (isFail(coverage)) return coverage

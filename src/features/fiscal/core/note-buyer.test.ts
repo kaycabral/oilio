@@ -4,6 +4,7 @@ import {
   maskNoteTaxId,
   noteBuyerPlan,
   noteBuyerTaxId,
+  saveOffer,
   type SaleCustomer,
 } from './note-buyer'
 
@@ -61,5 +62,21 @@ describe('noteBuyerPlan', () => {
 
   it('keeps the sale with its customer when the note goes to someone else', () => {
     expect(noteBuyerPlan(maria, '39053344705')).toEqual({ kind: 'none' })
+  })
+})
+
+describe('saveOffer', () => {
+  const plan = noteBuyerPlan(joao, '52998224725')
+
+  it('names the customer the CPF is saved on', () => {
+    expect(saveOffer(plan, joao)).toEqual({
+      taxId: '52998224725',
+      label: 'Salvar CPF no cadastro de João',
+    })
+  })
+
+  it('stays hidden without an offer or a customer', () => {
+    expect(saveOffer({ kind: 'none' }, joao)).toBeNull()
+    expect(saveOffer(plan, null)).toBeNull()
   })
 })

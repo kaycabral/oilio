@@ -18,6 +18,10 @@ const OfflineSaleSchema = z.object({
   cashReceivedCents: z.number().int().min(0).nullable().optional(),
   invoiceNote: z.string().max(MAX_INVOICE_NOTE).nullable().optional(),
   customerId: z.string().min(1).max(64).optional(),
+  buyerTaxId: z
+    .string()
+    .regex(/^(\d{11}|\d{14})$/)
+    .optional(),
   soldAt: z.iso.datetime(),
   totalCents: z.number().int().min(0),
   rejection: z.string().nullable(),
@@ -67,6 +71,7 @@ export function newOfflineSale(input: {
   cashReceivedCents?: number | null
   invoiceNote?: string | null
   customerId?: string | null
+  buyerTaxId?: string | null
   soldAt: Date
   totalCents: number
 }): OfflineSale {
@@ -78,6 +83,7 @@ export function newOfflineSale(input: {
     cashReceivedCents: input.cashReceivedCents ?? null,
     invoiceNote: input.invoiceNote ?? null,
     ...(input.customerId ? { customerId: input.customerId } : {}),
+    ...(input.buyerTaxId ? { buyerTaxId: input.buyerTaxId } : {}),
     soldAt: input.soldAt.toISOString(),
     totalCents: input.totalCents,
     rejection: null,

@@ -8,21 +8,14 @@ import {
   formatQuantity,
   formatQuantityWithUnit,
   parseQuantityInput,
-  type OrderItemKind,
 } from '@/domain'
 import {
   DEFAULT_SCALE_LAYOUT,
   matchScaleLabel,
   type ScaleLabelLayout,
 } from '@/domain/utils/scale-label'
-import {
-  attributionFieldLabel,
-  clampQuantity,
-  type CatalogOption,
-} from '@/features/orders/core/order-detail-format'
+import { clampQuantity, type CatalogOption } from '@/features/orders/core/order-detail-format'
 import type { DraftItem } from '@/features/orders/core/order-draft'
-import { pickAttributedUserId } from '@/features/orders/core/order-helpers'
-import type { OrgMember } from '@/shared/org/membership'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import {
   Button,
@@ -33,11 +26,6 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from '@cbrl/design'
 import { Minus, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -48,36 +36,21 @@ function optionKey(option: Pick<CatalogOption, 'kind' | 'id'>): string {
 
 export function OrderAddItemForm({
   catalogOptions,
-  members,
-  serviceMembers,
-  defaultUserId,
-  productUserId,
+  canAddService,
   onAdd,
   scaleLayout = DEFAULT_SCALE_LAYOUT,
 }: {
   catalogOptions: CatalogOption[]
-  members: OrgMember[]
-  serviceMembers: OrgMember[]
-  defaultUserId: string
-  productUserId?: string
+  canAddService: boolean
   onAdd: (item: DraftItem) => void
   scaleLayout?: ScaleLabelLayout
 }) {
   const [selectedKey, setSelectedKey] = useState('')
-  const [lastKind, setLastKind] = useState<OrderItemKind | null>(null)
-  const [chosenUserId, setChosenUserId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [quantityText, setQuantityText] = useState('1')
   const selected = catalogOptions.find((o) => optionKey(o) === selectedKey) ?? null
   const isService = selected?.kind === 'service'
-  const candidates = isService ? serviceMembers : members
-  const sellerDefault = isService ? defaultUserId : (productUserId ?? defaultUserId)
-  const effectiveAttributedUserId = pickAttributedUserId(candidates, chosenUserId ?? sellerDefault)
   const unit = selected?.measureUnit ?? DEFAULT_MEASURE_UNIT
-  const fieldLabel = attributionFieldLabel(
-    selected?.kind ?? lastKind,
-    catalogOptions.map((o) => o.kind),
-  )
   const effectiveQuantity = clampQuantity(parseQuantityInput(quantityText) ?? 1, isService, unit)
 
   function stepQuantity(delta: number) {
@@ -120,7 +93,7 @@ export function OrderAddItemForm({
       setError('Selecione um item do catálogo')
       return
     }
-    if (!effectiveAttributedUserId) {
+    if (isService && !canAddService) {
       setError('Nenhum profissional desta unidade executa serviços')
       return
     }
@@ -135,13 +108,10 @@ export function OrderAddItemForm({
       priceConfirmed: false,
       quantity: effectiveQuantity,
       measureUnit: selected.kind === 'product' ? selected.measureUnit : null,
-      attributedUserId: effectiveAttributedUserId,
-      ...(selected.kind === 'product' && chosenUserId === null ? { autoSeller: true } : {}),
+      attributedUserId: '',
       coverage: null,
       commission: null,
     })
-    setLastKind(selected.kind)
-    setChosenUserId(null)
     setSelectedKey('')
     setQuantityText('1')
   }
@@ -150,9 +120,9 @@ export function OrderAddItemForm({
     <form
       action={onSubmit}
       aria-label="Adicionar item"
-      className="bg-muted/40 grid gap-3 rounded-lg p-3 sm:grid-cols-[minmax(0,1fr)_10rem_8rem]"
+      className="bg-muted/40 grid gap-3 rounded-lg p-3 sm:grid-cols-[10rem_auto]"
     >
-      <Field className="sm:col-span-3">
+      <Field className="sm:col-span-2">
         <FieldLabel htmlFor="add-item-catalog">Item do catálogo</FieldLabel>
         <SearchCombobox
           id="add-item-catalog"
@@ -165,7 +135,7 @@ export function OrderAddItemForm({
           emptyLabel="Nenhum item encontrado."
         />
       </Field>
-      <Field className="sm:col-span-3">
+      <Field className="sm:col-span-2">
         <FieldLabel htmlFor="add-item-scale">Etiqueta da balança</FieldLabel>
         <Input
           autoComplete="off"
@@ -175,21 +145,6 @@ export function OrderAddItemForm({
           placeholder="Bipe a etiqueta de um produto pesado"
           onChange={(e) => readScaleLabel(e.target.value)}
         />
-      </Field>
-      <Field className="sm:col-span-1">
-        <FieldLabel htmlFor="add-item-attribution">{fieldLabel}</FieldLabel>
-        <Select value={effectiveAttributedUserId} onValueChange={setChosenUserId}>
-          <SelectTrigger id="add-item-attribution" className="w-full">
-            <SelectValue placeholder="Selecione…" />
-          </SelectTrigger>
-          <SelectContent>
-            {candidates.map((m) => (
-              <SelectItem key={m.userId} value={m.userId}>
-                {m.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </Field>
       <Field>
         <FieldLabel htmlFor="add-item-quantity">
@@ -238,7 +193,7 @@ export function OrderAddItemForm({
         <Plus aria-hidden="true" />
         Adicionar item
       </Button>
-      {error ? <FieldError className="sm:col-span-3">{error}</FieldError> : null}
+      {error ? <FieldError className="sm:col-span-2">{error}</FieldError> : null}
     </form>
   )
 }

@@ -1,4 +1,6 @@
+import { z } from 'zod'
 import { expect, test } from '../fixtures'
+import { selectRows } from '../helpers/admin-db'
 import { addCatalogItemToOrder } from '../helpers/orders'
 import { chooseOption, choosePaymentMethod } from '../helpers/select'
 import {
@@ -37,11 +39,10 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Cimento CP-II' })
     await expect(row).toBeVisible()
 
-    const sellerSelect = row.getByRole('combobox', { name: 'Vendedor' })
-    await expect(sellerSelect).toHaveText('E2E Owner')
+    await expect(authedPage.getByRole('combobox', { name: 'Vendedor' })).toHaveText('E2E Owner')
   })
 
-  test('AC-04: edita a atribuição do item pra outro membro', async ({ org, authedPage }) => {
+  test('#487: troca o vendedor da venda inteira, uma vez', async ({ org, authedPage }) => {
     await seedProduct(org.orgId, { name: 'Tinta Branca', priceCents: 5000 })
     await seedMember(org.orgId, { role: 'manager', displayName: 'Gerente Loja' })
 
@@ -50,14 +51,9 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await addCatalogItemToOrder(authedPage, 'Tinta Branca')
 
     const row = authedPage.getByRole('listitem').filter({ hasText: 'Tinta Branca' })
-    await chooseOption(row, 'Vendedor', 'Gerente Loja')
-
-    await expect(
-      authedPage
-        .getByRole('listitem')
-        .filter({ hasText: 'Tinta Branca' })
-        .getByRole('combobox', { name: 'Vendedor' }),
-    ).toHaveText('Gerente Loja')
+    await expect(row.getByRole('combobox')).toHaveCount(0)
+    await chooseOption(authedPage, 'Vendedor', 'Gerente Loja')
+    await expect(authedPage.getByRole('combobox', { name: 'Vendedor' })).toHaveText('Gerente Loja')
   })
 
   test('AC-05: venda de produto pela recepção (sem MemberOperation) atribui e fecha', async ({
@@ -78,14 +74,10 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
     await addCatalogItemToOrder(authedPage, 'Argamassa')
-    const row = authedPage.getByRole('listitem').filter({ hasText: 'Argamassa' })
-    await chooseOption(row, 'Vendedor', 'Recepção Balcão')
-    await expect(
-      authedPage
-        .getByRole('listitem')
-        .filter({ hasText: 'Argamassa' })
-        .getByRole('combobox', { name: 'Vendedor' }),
-    ).toHaveText('Recepção Balcão')
+    await chooseOption(authedPage, 'Vendedor', 'Recepção Balcão')
+    await expect(authedPage.getByRole('combobox', { name: 'Vendedor' })).toHaveText(
+      'Recepção Balcão',
+    )
 
     await choosePaymentMethod(authedPage, 'cash')
     await authedPage.getByRole('button', { name: /Fechar venda/ }).click()
@@ -103,7 +95,7 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await expect(commissionRow.getByText('R$ 15,00')).toBeVisible()
   })
 
-  test('#487: produto numa venda com serviço vai para o profissional do serviço', async ({
+  test('#487: venda com serviço tem um profissional só, o do serviço', async ({
     org,
     authedPage,
   }) => {
@@ -136,14 +128,20 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await agenda.goto('2026-09-08')
     await agenda.startAttendance(/Cliente Agendado/)
 
-    const serviceRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte' })
-    const executor = serviceRow.getByRole('combobox', { name: 'Executor' })
+    const executor = authedPage.getByRole('combobox', { name: 'Executor' })
     await expect(executor).toBeVisible()
     const professional = ((await executor.textContent()) ?? '').trim()
     expect(professional).not.toBe('E2E Owner')
 
     await addCatalogItemToOrder(authedPage, 'Pomada')
-    const productRow = authedPage.getByRole('listitem').filter({ hasText: 'Pomada' })
-    await expect(productRow.getByRole('combobox', { name: 'Vendedor' })).toHaveText(professional)
+    await expect(authedPage.getByRole('listitem').filter({ hasText: 'Pomada' })).toBeVisible()
+    await expect(authedPage.getByRole('combobox')).toHaveCount(3)
+    await expect(executor).toHaveText(professional)
+    await authedPage.getByRole('button', { name: 'Salvar' }).click()
+    await authedPage.waitForURL((url) => url.pathname === '/orders')
+    const [saved] = await selectRows('orders', { org_id: org.orgId })
+    const items = z.array(z.object({ attributedUserId: z.string() })).parse(saved?.items)
+    expect(items).toHaveLength(2)
+    expect(new Set(items.map((i) => i.attributedUserId)).size).toBe(1)
   })
 })

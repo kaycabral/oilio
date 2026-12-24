@@ -201,6 +201,7 @@ export function PosScreen({
       cashReceivedCents: payment.cashReceivedCents,
       invoiceNote: payment.invoiceNote,
       customerId,
+      buyerTaxId,
       soldAt: new Date(),
       totalCents: totals.totalCents,
       lines: snapshot.lines.map((line) => ({

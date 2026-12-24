@@ -4,14 +4,13 @@ import {
   canPerformServices,
   lineCommission,
   openStartingPrice,
+  orderSellerId,
   parseItemForm,
   parsePaymentMethod,
   pickAttributedUserId,
-  productSellerId,
   recalcAndPatch,
   snapshotCatalogItem,
   validateClosableItems,
-  withProductSellers,
   type ParsedItem,
 } from './order-helpers'
 
@@ -396,34 +395,17 @@ describe('lineCommission (#158)', () => {
   })
 })
 
-describe('productSellerId', () => {
-  it('sells the product with the professional of the sale service', () => {
+describe('orderSellerId', () => {
+  it('is who performs the service of the sale', () => {
     const items = [
       { kind: 'product' as const, attributedUserId: 'desk' },
       { kind: 'service' as const, attributedUserId: 'barber' },
     ]
-    expect(productSellerId(items, 'desk')).toBe('barber')
+    expect(orderSellerId(items)).toBe('barber')
   })
 
-  it('falls back to whoever is signed in without a service', () => {
-    expect(productSellerId([{ kind: 'product', attributedUserId: 'x' }], 'desk')).toBe('desk')
-  })
-})
-
-describe('withProductSellers', () => {
-  it('moves default products to the service professional and back when it leaves', () => {
-    const product = { kind: 'product' as const, attributedUserId: 'desk', autoSeller: true }
-    const service = { kind: 'service' as const, attributedUserId: 'barber' }
-    const withService = withProductSellers([product, service], 'desk')
-    expect(withService[0]?.attributedUserId).toBe('barber')
-    expect(withProductSellers([withService[0] ?? product], 'desk')[0]?.attributedUserId).toBe(
-      'desk',
-    )
-  })
-
-  it('keeps a seller picked by hand and the services as they are', () => {
-    const pinned = { kind: 'product' as const, attributedUserId: 'other', autoSeller: false }
-    const service = { kind: 'service' as const, attributedUserId: 'barber' }
-    expect(withProductSellers([pinned, service], 'desk')).toEqual([pinned, service])
+  it('is who sold the first item without a service, and none without items', () => {
+    expect(orderSellerId([{ kind: 'product', attributedUserId: 'desk' }])).toBe('desk')
+    expect(orderSellerId([])).toBeNull()
   })
 })
