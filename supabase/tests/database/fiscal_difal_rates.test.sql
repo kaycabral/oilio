@@ -6,13 +6,14 @@ SELECT plan(10);
 
 SELECT is((SELECT count(DISTINCT uf)::int FROM public.fiscal_difal_rates), 27, 'every UF has a row');
 SELECT is(
-  (SELECT count(*)::int FROM public.fiscal_difal_rates WHERE verified),
-  20,
-  '20 UFs verified against primary sources');
+  (SELECT count(DISTINCT uf)::int FROM public.fiscal_difal_rates WHERE verified),
+  27,
+  'all 27 UFs verified against primary sources');
 SELECT is(
-  (SELECT string_agg(uf, ',' ORDER BY uf) FROM public.fiscal_difal_rates WHERE NOT verified),
-  'MS,MT,RJ,RR,RS,SE,TO',
-  'the unverified UFs stay blocked');
+  (SELECT string_agg(uf || ':' || internal_rate::int || ':' || coalesce(valid_from::text, '-'), ',' ORDER BY valid_from NULLS FIRST)
+     FROM public.fiscal_difal_rates WHERE uf = 'MS'),
+  'MS:17:-,MS:19:2027-03-11',
+  'MS switches from 17% to 19% on 2027-03-11');
 SELECT is(
   (SELECT count(*)::int FROM public.fiscal_difal_rates WHERE base_rule <> 'single'),
   0,
