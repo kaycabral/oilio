@@ -150,10 +150,23 @@ export function parseNfseSettingsForm(formData: FormData): NfseSettingsInput | s
   }
 }
 
-export function parseCustomerTaxId(formData: FormData): string | null | false {
+export interface NfseCustomer {
+  readonly taxId: string
+  readonly name: string
+}
+
+const CUSTOMER_NAME_MIN = 2
+const CUSTOMER_NAME_MAX = 150
+
+export function parseNfseCustomer(formData: FormData): NfseCustomer | null | string {
   const taxId = digits(formData, 'customerTaxId')
   if (taxId === '') return null
-  return taxId.length === 11 || taxId.length === 14 ? taxId : false
+  if (taxId.length !== 11 && taxId.length !== 14) return 'CPF ou CNPJ inválido'
+  const name = field(formData, 'customerName')
+  if (name.length < CUSTOMER_NAME_MIN || name.length > CUSTOMER_NAME_MAX) {
+    return 'Informe o nome ou a razão social do cliente'
+  }
+  return { taxId, name }
 }
 
 function validDescription(description: string): boolean {
@@ -206,6 +219,7 @@ const MESSAGES: Record<string, string> = {
   document_not_found: 'Nota não encontrada.',
   document_not_issued: 'Só uma NFS-e emitida pode ser cancelada ou substituída.',
   tax_regime_not_supported: 'Informe o regime tributário no cadastro fiscal da unidade.',
+  customer_name_missing: 'Informe o nome ou a razão social do cliente.',
   simples_tax_rate_missing: 'Informe a alíquota do Simples Nacional na configuração da NFS-e.',
   mixed_service_codes:
     'Os serviços desta comanda têm códigos de tributação diferentes. Emita uma comanda por código.',

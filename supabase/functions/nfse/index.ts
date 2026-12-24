@@ -48,6 +48,7 @@ type Body =
       readonly orgId: string
       readonly orderId: string
       readonly customerTaxId?: string | null
+      readonly customerName?: string | null
     }
   | {
       readonly action: 'replace'
@@ -123,6 +124,7 @@ async function issue(
     readonly orgId: string
     readonly orderId: string
     readonly customerTaxId?: string | null
+    readonly customerName?: string | null
   },
   replacement: { readonly documentId: string; readonly description: string } | null,
 ): Promise<Outcome> {
@@ -143,7 +145,12 @@ async function issue(
       const recovered = await recover(service, session.client, body.orgId, reservation)
       if (recovered) return recovered
     }
-    const invoice = toServiceInvoice(reservation, now, SOFTWARE)
+    const invoice = toServiceInvoice(
+      reservation,
+      now,
+      SOFTWARE,
+      'customerName' in body ? (body.customerName ?? null) : null,
+    )
     const replaces = reservation.replaces
       ? { accessKey: reservation.replaces.accessKey, reason: '99' as const, description }
       : undefined
