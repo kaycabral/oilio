@@ -7,7 +7,7 @@ import {
 } from '@/domain'
 import { sessionDb } from '@/shared/db/client'
 import { customerFromRow } from '@/shared/db/mappers/customer'
-import { must } from '@/shared/db/query'
+import { must, readAllPages } from '@/shared/db/query'
 import { getUsersByIds } from '@/shared/db/users'
 
 function isBlockedCustomer(c: StoredCustomer): boolean {
@@ -54,7 +54,9 @@ export async function enrichCustomers(
 
 export async function listCustomersForOrg(orgId: string): Promise<Customer[]> {
   const db = await sessionDb()
-  const rows = must(await db.from('customers').select('*').eq('org_id', orgId))
+  const rows = await readAllPages((from, to) =>
+    db.from('customers').select('*').eq('org_id', orgId).order('id').range(from, to),
+  )
   return enrichCustomers(orgId, rows.map(customerFromRow))
 }
 
