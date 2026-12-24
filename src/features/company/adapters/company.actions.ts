@@ -41,8 +41,8 @@ export async function updateCompany(formData: FormData): Promise<UpdateCompanyRe
     const db = await sessionDb()
     if ('branding' in branding) {
       const row = must(await db.from('orgs').select('branding').eq('org_id', orgId).single())
-      const { logoUrl } = normalizeOrgBranding(row.branding)
-      patch.branding = toJsonValue({ ...branding.branding, logoUrl })
+      const { logoUrl, receiptLogoUrl } = normalizeOrgBranding(row.branding)
+      patch.branding = toJsonValue({ ...branding.branding, logoUrl, receiptLogoUrl })
     }
     must(await db.from('orgs').update(patch).eq('org_id', orgId))
   } catch (err) {

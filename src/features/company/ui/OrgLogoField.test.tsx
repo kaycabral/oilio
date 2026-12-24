@@ -22,7 +22,7 @@ function buildOrg(logoUrl: string | null): Org {
     vertical: 'barbershop',
     website: null,
     ownerUserId: 'u1',
-    branding: { logoUrl, bannerUrl: null, description: null },
+    branding: { logoUrl, receiptLogoUrl: null, bannerUrl: null, description: null },
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   }

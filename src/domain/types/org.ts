@@ -4,6 +4,7 @@ import { Vertical } from './enums'
 
 export const OrgBranding = z.object({
   logoUrl: z.string().nullable(),
+  receiptLogoUrl: z.string().nullable(),
   bannerUrl: z.string().nullable(),
   description: z.string().nullable(),
 })
@@ -12,6 +13,7 @@ export type OrgBranding = z.infer<typeof OrgBranding>
 export const ORG_DESCRIPTION_MAX = 280
 export const DEFAULT_ORG_BRANDING: OrgBranding = {
   logoUrl: null,
+  receiptLogoUrl: null,
   bannerUrl: null,
   description: null,
 }
@@ -39,6 +41,7 @@ export function normalizeOrgBranding(raw: unknown): OrgBranding {
       : null
   return {
     logoUrl: isValidPublicHttpUrl(r.logoUrl) ? r.logoUrl : null,
+    receiptLogoUrl: isValidPublicHttpUrl(r.receiptLogoUrl) ? r.receiptLogoUrl : null,
     bannerUrl: isValidPublicHttpUrl(r.bannerUrl) ? r.bannerUrl : null,
     description,
   }
