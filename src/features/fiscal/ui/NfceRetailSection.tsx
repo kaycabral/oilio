@@ -42,6 +42,7 @@ export function NfceRetailSection({
 }) {
   const { state, pending, formProps } = useKeptFormAction(saveNfceRetailSettings, IDLE)
   const [offline, setOffline] = useState(settings?.offlineContingency ?? false)
+  const [autoIssue, setAutoIssue] = useState(settings?.autoIssue ?? false)
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
   }, [state])
@@ -110,6 +111,20 @@ export function NfceRetailSection({
                 name="offlineContingency"
                 checked={offline}
                 onCheckedChange={setOffline}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <FieldLabel
+                htmlFor="nfce-auto-issue"
+                info="Para quem emite nota em toda venda: no Caixa, finalizar a venda já emite a NFC-e, sem perguntar nada ao operador."
+              >
+                Emitir a NFC-e ao finalizar a venda no Caixa
+              </FieldLabel>
+              <Switch
+                id="nfce-auto-issue"
+                name="autoIssue"
+                checked={autoIssue}
+                onCheckedChange={setAutoIssue}
               />
             </div>
             {!state.ok ? <FieldError>{state.error}</FieldError> : null}

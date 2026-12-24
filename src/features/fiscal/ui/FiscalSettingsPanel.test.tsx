@@ -248,6 +248,7 @@ describe('FiscalSettingsPanel', () => {
       scaleCodeLength: 5,
       scaleValue: 'price',
       offlineContingency: false,
+      autoIssue: false,
       registryCheck: { status: 'not_found', checkedAt: '2026-12-16T15:00:00Z' },
     }
     renderPanel({ ...value, unit: { ...value.unit, nfce } })

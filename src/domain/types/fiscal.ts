@@ -133,6 +133,7 @@ export const NfceSettings = z.object({
   scaleCodeLength: ScaleCodeLength,
   scaleValue: ScaleValue,
   offlineContingency: z.boolean(),
+  autoIssue: z.boolean(),
   registryCheck: NfceRegistryCheck.nullable(),
 })
 export type NfceSettings = z.infer<typeof NfceSettings>
