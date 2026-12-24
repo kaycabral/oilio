@@ -1,5 +1,7 @@
 'use client'
 
+import { useKeptFormAction } from '@/hooks/use-kept-form-action'
+
 import type { NfeSettings } from '@/domain'
 import {
   type NfeActionResult,
@@ -28,7 +30,7 @@ import {
   SettingsGroup,
   Switch,
 } from '@cbrl/design'
-import { useActionState, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 const IDLE: NfeActionResult = { ok: true }
@@ -41,12 +43,9 @@ function useResultToast(state: NfeActionResult) {
 }
 
 function useNfeForm(action: (formData: FormData) => Promise<NfeActionResult>) {
-  const [state, run, pending] = useActionState(
-    (_: NfeActionResult, formData: FormData) => action(formData),
-    IDLE,
-  )
+  const { state, pending, formProps } = useKeptFormAction(action, IDLE)
   useResultToast(state)
-  return { state, run, pending }
+  return { state, pending, formProps }
 }
 
 export function NfeSettingsSection({
@@ -97,10 +96,10 @@ function StatusBadge({ settings }: { settings: NfeSettings | null }) {
 type FormProps = { unitId: string; settings: NfeSettings | null; canManage: boolean }
 
 function SettingsForm({ unitId, settings, canManage }: FormProps) {
-  const { state, run, pending } = useNfeForm(saveNfeSettings)
+  const { state, pending, formProps } = useNfeForm(saveNfeSettings)
   const [enabled, setEnabled] = useState(settings?.enabled ?? false)
   return (
-    <form action={run} className="flex flex-col gap-3">
+    <form {...formProps} className="flex flex-col gap-3">
       <input type="hidden" name="unitId" value={unitId} />
       <fieldset disabled={!canManage || pending} className="contents">
         <div className="flex items-center justify-between gap-3">
@@ -113,7 +112,6 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
           <Switch
             id="nfe-enabled"
             name="enabled"
-            key={String(settings?.enabled ?? false)}
             defaultChecked={settings?.enabled ?? false}
             onCheckedChange={setEnabled}
           />
@@ -149,10 +147,10 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
 }
 
 function ContingencyForm({ unitId, settings, canManage }: FormProps & { settings: NfeSettings }) {
-  const { state, run, pending } = useNfeForm(setNfeContingency)
+  const { state, pending, formProps } = useNfeForm(setNfeContingency)
   const active = settings.contingency !== null
   return (
-    <form action={run} className="flex flex-col gap-3">
+    <form {...formProps} className="flex flex-col gap-3">
       <input type="hidden" name="unitId" value={unitId} />
       <fieldset disabled={!canManage || pending} className="contents">
         <div className="flex items-center gap-1">
@@ -206,9 +204,9 @@ function ContingencyForm({ unitId, settings, canManage }: FormProps & { settings
 }
 
 function VoidForm({ unitId, settings, canManage }: FormProps & { settings: NfeSettings }) {
-  const { state, run, pending } = useNfeForm(voidNfeNumbers)
+  const { state, pending, formProps } = useNfeForm(voidNfeNumbers)
   return (
-    <form action={run} className="flex flex-col gap-3">
+    <form {...formProps} className="flex flex-col gap-3">
       <input type="hidden" name="unitId" value={unitId} />
       <fieldset disabled={!canManage || pending} className="contents">
         <p className="text-ui font-medium">Inutilizar numeração da NF-e</p>
