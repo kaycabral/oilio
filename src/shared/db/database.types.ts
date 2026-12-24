@@ -485,6 +485,20 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"fiscal_st_rules": {
+                  Row: {
+                    "cest": string,"description": string,"ncm_prefixes": string[],"reviewed_on": string,"segment": string,"source_url": string,"uf": string,"valid_from": string,"valid_to": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cest": string,"description": string,"ncm_prefixes": string[],"reviewed_on": string,"segment": string,"source_url": string,"uf": string,"valid_from": string,"valid_to"?: string | null
+                  }
+                  Update: {
+                    "cest"?: string,"description"?: string,"ncm_prefixes"?: string[],"reviewed_on"?: string,"segment"?: string,"source_url"?: string,"uf"?: string,"valid_from"?: string,"valid_to"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"free_quotas": {
                   Row: {
                     "max_count": number,"quota": string,"updated_at": string
@@ -1556,6 +1570,9 @@ isOneToOne: false
                            },
 "anonymize_fiscal_recipient":
 { Args: { "p_id": string,"p_org_id": string }; Returns: undefined
+                           },
+"apply_catalog_icms":
+{ Args: { "p_changes": Json,"p_org_id": string }; Returns: number
                            },
 "apply_catalog_import":
 { Args: { "p_branch_id": string,"p_choices": Json,"p_import_id": string,"p_org_id": string }; Returns: Json

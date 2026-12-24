@@ -175,6 +175,7 @@ export type FiscalProductSeed = {
   priceCents: number
   stock: number
   ncm?: string
+  cest?: string
   gtin14?: string
   measureUnit?: MeasureUnit
   fiscal?: ProductFiscal
@@ -185,12 +186,12 @@ export async function seedFiscalProduct(
   unitId: string,
   opts: FiscalProductSeed,
 ): Promise<string> {
-  const { ncm = '25232910', fiscal, ...product } = opts
+  const { ncm = '25232910', cest, fiscal, ...product } = opts
   const id = await seedProduct(orgId, { ...product, unitId })
   must(
     await adminDb()
       .from('catalog_items')
-      .update({ ncm, ...(fiscal ? { fiscal: toJsonValue(fiscal) } : {}) })
+      .update({ ncm, cest: cest ?? null, ...(fiscal ? { fiscal: toJsonValue(fiscal) } : {}) })
       .eq('org_id', orgId)
       .eq('id', id),
   )
@@ -237,7 +238,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     stock: 50,
     ncm: '25051000',
     measureUnit: 'm3',
-    fiscal: SIMPLES_ST,
+    fiscal: SIMPLES_TAXED,
     quantity: 0.5,
   },
   {
@@ -248,6 +249,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     gtin14: '07891738018978',
     measureUnit: 'kg',
     fiscal: SIMPLES_ST,
+    cest: '1005700',
     quantity: 1.25,
   },
   {
@@ -257,6 +259,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     ncm: '85366910',
     gtin14: '07898017623731',
     fiscal: SIMPLES_ST,
+    cest: '1200400',
     quantity: 2,
   },
   {
@@ -266,6 +269,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     ncm: '85365090',
     gtin14: '07898017626763',
     fiscal: SIMPLES_ST,
+    cest: '1200400',
     quantity: 1,
   },
   {
@@ -275,6 +279,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     ncm: '25232910',
     gtin14: '07898265335615',
     fiscal: SIMPLES_ST,
+    cest: '0500100',
     quantity: 3,
   },
 ] as const satisfies readonly (FiscalProductSeed & { quantity: number })[]

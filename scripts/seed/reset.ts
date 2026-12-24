@@ -18,7 +18,8 @@ type TableName = keyof Tables
 // filter, so each table is emptied with `<column> IS NOT NULL`. Typed against
 // the generated schema, so a new table fails typecheck until it is listed here.
 // Configuration seeded by migrations (the Free limits) is never emptied.
-type ConfigTable = 'free_quotas' | 'difal_state_rates' | 'fiscal_difal_rates' | 'ibge_cities'
+type ConfigTable =
+  'free_quotas' | 'difal_state_rates' | 'fiscal_difal_rates' | 'fiscal_st_rules' | 'ibge_cities'
 type DataTable = Exclude<TableName, ConfigTable>
 const FILTER_COLUMN: {
   [T in DataTable]: keyof Tables[T]['Row'] & string
