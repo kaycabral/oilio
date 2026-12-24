@@ -1,4 +1,4 @@
--- Automatic NFC-e at checkout (20270110100000_nfce_auto_issue.sql).
+-- Automatic NFC-e at checkout (20270112100000_nfce_auto_issue.sql).
 BEGIN;
 SELECT plan(6);
 
