@@ -2,6 +2,8 @@
 
 import type { CatalogItem, CatalogItemKind, Category, MemberOperation, StoredUnit } from '@/domain'
 import { createCatalogItem, updateCatalogItem } from '@/features/catalog/adapters/catalog.actions'
+import type { ClassificationPeers } from '@/features/catalog/core/tax-classification'
+import { ApplyClassificationDialog } from '@/features/catalog/ui/ApplyClassificationDialog'
 import {
   CatalogItemFormFields,
   useCatalogItemFormState,
@@ -36,6 +38,7 @@ export function CatalogItemDialog({
   const item = edit?.item
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [peers, setPeers] = useState<ClassificationPeers | null>(null)
   const state = useCatalogItemFormState(item?.kind ?? kind, item, units, memberOperations)
 
   function onSubmit(formData: FormData) {
@@ -44,14 +47,22 @@ export function CatalogItemDialog({
     startTransition(async () => {
       const res = item
         ? await updateCatalogItem(item.id, formData)
-        : await createCatalogItem(formData)
+        : { ...(await createCatalogItem(formData)), peers: undefined }
       if (!res.ok) {
         setError(res.error)
         return
       }
       toast.success(item ? 'Item atualizado' : 'Item criado')
+      if (res.peers) {
+        setPeers(res.peers)
+        return
+      }
       onOpenChange(false)
     })
+  }
+
+  if (peers) {
+    return <ApplyClassificationDialog peers={peers} onDone={() => onOpenChange(false)} />
   }
 
   return (

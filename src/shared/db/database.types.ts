@@ -1571,6 +1571,9 @@ isOneToOne: false
 "anonymize_fiscal_recipient":
 { Args: { "p_id": string,"p_org_id": string }; Returns: undefined
                            },
+"apply_catalog_classification":
+{ Args: { "p_except_id"?: string,"p_from": Json,"p_org_id": string,"p_to": Json }; Returns: number
+                           },
 "apply_catalog_icms":
 { Args: { "p_changes": Json,"p_org_id": string }; Returns: number
                            },

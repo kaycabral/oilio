@@ -23,8 +23,8 @@ SELECT throws_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, pri
 SELECT throws_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, ncm, fiscal, created_at, updated_at)
   VALUES ('org', 'bad2', 'product', 'Bad', 100, 'visible', true, 'B', 'unit-a', false, '25232910', '{"ibsCbs":{"classification":"1"}}', now(), now())$$,
   '23514', NULL, 'a malformed cClassTrib is refused');
-INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, ncm, fiscal, created_at, updated_at) VALUES
-  ('org', 'cimento', 'product', 'Cimento', 3990, 'visible', true, 'CIM', 'unit-a', false, '25232910',
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, ncm, cest, fiscal, created_at, updated_at) VALUES
+  ('org', 'cimento', 'product', 'Cimento', 3990, 'visible', true, 'CIM', 'unit-a', false, '25232910', '0500100',
    '{"origin":"0","cfop":"5405","icms":{"code":"60"},"pisCofins":{"cst":"01","pisRate":0.65,"cofinsRate":3},"ibsCbs":{"cst":"000","classification":"000001"}}', now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_method, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
   ('org', 'ord-1', 'unit-a', 'closed', now(), 'pix', 0, 3990, 3990,

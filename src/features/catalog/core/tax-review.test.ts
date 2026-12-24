@@ -1,9 +1,12 @@
 import type { StRule } from '@/domain/utils/icms-st'
 import { describe, expect, it } from 'vitest'
 import {
+  decisionChanges,
   formatCest,
   icmsChanges,
+  OFF_ST_CHOICE,
   reviewCatalogTaxes,
+  reviewGroups,
   summarizeTaxReview,
   taxApplySummary,
   taxReviewScope,
@@ -120,5 +123,64 @@ describe('formatting', () => {
     expect(taxApplySummary(3, 5)).toBe(
       '3 produtos atualizados. 2 mudaram desde a revisão e ficaram como estavam.',
     )
+  })
+})
+
+describe('review decisions', () => {
+  const ambiguous = [rule('1000100', ['7318'], 'Parafusos'), rule('1000200', ['7318'], 'Porcas')]
+  const rows = reviewCatalogTaxes(
+    [
+      item({ id: 'a', name: 'Item A', ncm: '73181500' }),
+      item({ id: 'b', name: 'Item B', ncm: '73181500', cest: '2800100', fiscal: { cfop: '5102' } }),
+      item({ id: 'c', name: 'Cimento', ncm: '25232910' }),
+      item({ id: 'd', name: 'Item D', ncm: '73181600' }),
+    ],
+    'AM',
+    [...ambiguous, ...rules],
+    '2026-12-24',
+  )
+
+  it('groups the review rows by NCM and reason', () => {
+    const groups = reviewGroups(rows)
+    expect(groups.map((group) => [group.ncm, group.rows.map((row) => row.item.id)])).toEqual([
+      ['73181500', ['a', 'b']],
+      ['73181600', ['d']],
+    ])
+    expect(groups[0]?.candidates.map((candidate) => candidate.cest)).toEqual(['1000100', '1000200'])
+  })
+
+  it('applies a listed CEST to the whole group as ST', () => {
+    const [group] = reviewGroups(rows)
+    expect(decisionChanges(group!, '1000200')).toEqual([
+      {
+        id: 'a',
+        cfop: '5405',
+        csosn: '500',
+        cest: '1000200',
+        expectedFiscal: null,
+        expectedCest: null,
+      },
+      {
+        id: 'b',
+        cfop: '5405',
+        csosn: '500',
+        cest: '1000200',
+        expectedFiscal: { cfop: '5102' },
+        expectedCest: '2800100',
+      },
+    ])
+  })
+
+  it('takes the group off ST keeping each CEST', () => {
+    const [group] = reviewGroups(rows)
+    expect(decisionChanges(group!, OFF_ST_CHOICE)).toMatchObject([
+      { id: 'a', cfop: '5102', csosn: '102', cest: null },
+      { id: 'b', cfop: '5102', csosn: '102', cest: '2800100' },
+    ])
+  })
+
+  it('refuses a CEST that is not a candidate', () => {
+    const [group] = reviewGroups(rows)
+    expect(decisionChanges(group!, '0500100')).toBe('Escolha um CEST da lista ou "fora da ST".')
   })
 })
