@@ -57,8 +57,8 @@ SELECT public.update_customer_profile('org', 'c-maria', '', '52998224725',
 SELECT is(public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
   p_customer_id => 'c-maria') #>> '{recipient,name}',
   'Maria Silva', 'a person goes on the NF-e with the customer name');
-SELECT is(public.nfe_reserve('org', 'ord-1', NULL, NULL, NULL::jsonb, 'c-maria') #>> '{recipient,name}',
-  'Maria Silva', 'the call with the old recipient argument keeps working during the deploy');
+SELECT is((SELECT count(*)::int FROM pg_proc WHERE proname = 'nfe_reserve'), 1,
+  'only the nfe_reserve without the recipient argument exists');
 SELECT is((SELECT recipient ->> 'number' FROM public.nfe_documents WHERE order_id = 'ord-1'),
   'S/N', 'a missing street number goes as S/N');
 SELECT is((SELECT recipient ->> 'cityIbgeCode' FROM public.nfe_documents WHERE order_id = 'ord-1'),

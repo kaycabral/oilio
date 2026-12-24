@@ -1764,8 +1764,6 @@ isOneToOne: false
 { Args: { "p_access_key": string,"p_document_id": string,"p_emission_type": number,"p_org_id": string,"p_total_cents": number,"p_xml": string }; Returns: undefined
                            },
 "nfe_reserve":
-{ Args: { "p_customer_id"?: string,"p_order_id": string,"p_org_id": string,"p_recipient_id": string,"p_return_items"?: Json,"p_returns_document_id": string }; Returns: Json
-                           } |
 { Args: { "p_customer_id"?: string,"p_order_id": string,"p_org_id": string,"p_return_items"?: Json,"p_returns_document_id": string }; Returns: Json
                            },
 "nfse_begin_cancel":
