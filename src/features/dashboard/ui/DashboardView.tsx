@@ -13,6 +13,7 @@ export function DashboardView({
   pendencies,
   unitsById,
   customersById,
+  offersPlans,
 }: DashboardPageProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -29,21 +30,25 @@ export function DashboardView({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <KpiCard
-          label="MRR"
-          formattedValue={formatBRLFromCents(kpis.mrrCents.value)}
-          previousFormatted={null}
-        />
-        <KpiCard
-          label="ARR"
-          formattedValue={formatBRLFromCents(kpis.arrCents.value)}
-          previousFormatted={null}
-        />
-        <KpiCard
-          label="Assinantes ativos"
-          formattedValue={formatCount(kpis.activeSubscribers.value)}
-          previousFormatted={null}
-        />
+        {offersPlans ? (
+          <>
+            <KpiCard
+              label="MRR"
+              formattedValue={formatBRLFromCents(kpis.mrrCents.value)}
+              previousFormatted={null}
+            />
+            <KpiCard
+              label="ARR"
+              formattedValue={formatBRLFromCents(kpis.arrCents.value)}
+              previousFormatted={null}
+            />
+            <KpiCard
+              label="Assinantes ativos"
+              formattedValue={formatCount(kpis.activeSubscribers.value)}
+              previousFormatted={null}
+            />
+          </>
+        ) : null}
         <KpiCard
           label="Faturamento"
           formattedValue={formatBRLFromCents(kpis.revenueCents.value)}

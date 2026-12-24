@@ -144,6 +144,11 @@ export function unitUsesAgenda(unit: { agenda: UnitAgendaConfig }): boolean {
   return unit.agenda.mode === 'appointment'
 }
 
+/** @remarks Customer plans and subscriptions only exist for businesses that schedule appointments (#555). */
+export function orgOffersPlans(units: readonly { agenda: UnitAgendaConfig }[]): boolean {
+  return units.some(unitUsesAgenda)
+}
+
 export function isUnitBookable(unit: { agenda: UnitAgendaConfig }): boolean {
   return unitUsesAgenda(unit)
 }

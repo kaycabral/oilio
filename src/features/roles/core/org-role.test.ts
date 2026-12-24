@@ -10,10 +10,12 @@ import {
   parseRoleForm,
   PERMISSION_GROUPS,
   PERMISSION_KEYS,
+  permissionGroupsFor,
   roleErrorMessage,
   roleKindOf,
   roleSummary,
   roleTag,
+  type PermissionGroup,
 } from './org-role'
 
 const toggle = (id: string) => {
@@ -127,5 +129,22 @@ describe('roleErrorMessage', () => {
     )
     expect(roleErrorMessage({ message: 'other' })).toBeNull()
     expect(roleErrorMessage({})).toBeNull()
+  })
+})
+
+describe('permissionGroupsFor', () => {
+  const toggleIds = (groups: readonly PermissionGroup[]) =>
+    groups.flatMap((g) => g.toggles.map((t) => t.id))
+
+  it('keeps every group for a business with appointments', () => {
+    expect(permissionGroupsFor(true)).toBe(PERMISSION_GROUPS)
+  })
+
+  it('drops the customer plan toggles for a business without appointments', () => {
+    const groups = permissionGroupsFor(false)
+    expect(toggleIds(groups)).not.toContain('subscriptions')
+    expect(toggleIds(groups)).not.toContain('plans')
+    expect(toggleIds(groups)).toContain('catalog')
+    expect(groups.map((g) => g.title)).toContain('Catálogo')
   })
 })

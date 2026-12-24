@@ -6,8 +6,8 @@ import {
 } from '@/features/fiscal/adapters/load-nfce'
 import { loadOrderNfe } from '@/features/fiscal/adapters/load-nfe'
 import { loadOrderNfse } from '@/features/fiscal/adapters/load-nfse'
+import { loadCoveringSubscription } from '@/features/orders/adapters/covering-subscription'
 import {
-  loadActiveSubscriptionForCustomer,
   loadCommissionsForOrder,
   loadOrderById,
 } from '@/features/orders/adapters/order-financial-read'
@@ -57,7 +57,7 @@ export async function loadSubscriptionCoverage(
   customerId: string | null,
 ): Promise<{ remaining: number | null } | null> {
   if (!customerId) return null
-  const activeSub = await loadActiveSubscriptionForCustomer(orgId, customerId)
+  const activeSub = await loadCoveringSubscription(orgId, customerId)
   if (!activeSub) return null
   return {
     remaining:
