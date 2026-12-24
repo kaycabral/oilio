@@ -1592,6 +1592,9 @@ isOneToOne: false
 "authorize_inbound_nfe":
 { Args: { "p_org_id": string,"p_unit_id": string }; Returns: string
                            },
+"cancel_closed_order":
+{ Args: { "p_order_id": string,"p_org_id": string }; Returns: undefined
+                           },
 "cancel_own_appointment":
 { Args: { "p_appointment_id": string,"p_cancelled_by"?: string,"p_org_id": string }; Returns: boolean
                            },

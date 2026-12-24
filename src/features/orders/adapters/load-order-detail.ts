@@ -23,17 +23,25 @@ import {
   hasMembershipCapability,
   listOrgMembers,
 } from '@/shared/org/membership'
+import { getUnitById } from '@/shared/org/unit-read'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import 'server-only'
 
 async function loadOrderFiscal(orgId: string, unitId: string, orderId: string) {
-  const [nfce, nfse, nfe] = await Promise.all([
+  const [nfce, nfse, nfe, unit] = await Promise.all([
     loadOrderNfce(orgId, unitId, orderId),
     loadOrderNfse(orgId, unitId, orderId),
     loadOrderNfe(orgId, unitId, orderId),
+    getUnitById(orgId, unitId),
   ])
-  return { ...nfce, nfse, nfe }
+  return {
+    ...nfce,
+    unitState: unit?.address.state ?? null,
+    timeZone: unit?.timezone ?? 'America/Sao_Paulo',
+    nfse,
+    nfe,
+  }
 }
 
 export async function loadSubscriptionCoverage(

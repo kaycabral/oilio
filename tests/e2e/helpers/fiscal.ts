@@ -379,6 +379,18 @@ export async function readFiscalStatuses(
   return rows.map((row) => row.status)
 }
 
+export async function readOrderStatus(orgId: string, orderId: string): Promise<string | null> {
+  const row = must(
+    await adminDb()
+      .from('orders')
+      .select('status')
+      .eq('org_id', orgId)
+      .eq('id', orderId)
+      .maybeSingle(),
+  )
+  return row?.status ?? null
+}
+
 export async function readUnitStock(
   orgId: string,
   productId: string,

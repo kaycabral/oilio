@@ -28,7 +28,7 @@ import Link from 'next/link'
 import { useId, useMemo, useState, useTransition, type ComponentProps } from 'react'
 import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { OrderAddItemForm } from './OrderAddItemForm'
-import { CancelOrderAction } from './OrderCancelAction'
+import { CancelClosedSaleAction, CancelOrderAction } from './OrderCancelAction'
 import {
   closeReviewDescription,
   OrderClosePanel,
@@ -123,16 +123,21 @@ function OrderStatusRow({
 function ReadonlyFooter({
   order,
   canCancel,
+  hasNfce,
   onDone,
 }: {
   order: Order
   canCancel: boolean
+  hasNfce: boolean
   onDone: () => void
 }) {
   return (
     <DialogFooter>
       {order.status === 'closed' && canCancel ? (
-        <UndoClosePanel orderId={order.id} onDone={onDone} />
+        <>
+          <CancelClosedSaleAction orderId={order.id} hasNfce={hasNfce} onCancelled={onDone} />
+          {hasNfce ? null : <UndoClosePanel orderId={order.id} onDone={onDone} />}
+        </>
       ) : null}
     </DialogFooter>
   )
@@ -169,6 +174,7 @@ function OrderDialogFooter({
   canSubmit,
   canCancel,
   canCharge,
+  hasNfce,
   memberByUserId,
   paymentMethod,
   close,
@@ -186,6 +192,7 @@ function OrderDialogFooter({
   canSubmit: boolean
   canCancel: boolean
   canCharge: boolean
+  hasNfce: boolean
   memberByUserId: Record<string, OrgMember>
   paymentMethod: PaymentMethod | ''
   close: () => void
@@ -194,7 +201,9 @@ function OrderDialogFooter({
   onRefresh: () => void
 }) {
   if (!editable) {
-    return order ? <ReadonlyFooter order={order} canCancel={canCancel} onDone={onRefresh} /> : null
+    return order ? (
+      <ReadonlyFooter order={order} canCancel={canCancel} hasNfce={hasNfce} onDone={onRefresh} />
+    ) : null
   }
   const leading =
     canCancel && order ? (
@@ -429,6 +438,7 @@ export function OrderDialog({
         canSubmit={canSubmit}
         canCancel={canCancel}
         canCharge={props.canCharge}
+        hasNfce={props.nfce?.documents.some((d) => d.status === 'authorized') ?? false}
         memberByUserId={memberByUserId}
         paymentMethod={paymentMethod}
         close={close}
