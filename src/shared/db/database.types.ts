@@ -959,14 +959,14 @@ isOneToOne: false
                   ]
                 },"nfse_documents": {
                   Row: {
-                    "access_key": string | null,"amount_cents": number | null,"cancel_reason": string | null,"cancel_xml": string | null,"cancelled_at": string | null,"created_at": string,"created_by": string | null,"customer_tax_id": string | null,"danfse_url": string | null,"dps_id": string | null,"environment": string,"id": string,"issued_at": string | null,"number": number,"order_id": string,"org_id": string,"replaces_id": string | null,"series": number,"status": string,"status_message": string | null,"unit_id": string,"updated_at": string,"xml": string | null
+                    "access_key": string | null,"amount_cents": number | null,"cancel_reason": string | null,"cancel_xml": string | null,"cancelled_at": string | null,"created_at": string,"created_by": string | null,"customer_name": string | null,"customer_tax_id": string | null,"danfse_url": string | null,"dps_id": string | null,"environment": string,"id": string,"issued_at": string | null,"number": number,"order_id": string,"org_id": string,"replaces_id": string | null,"series": number,"status": string,"status_message": string | null,"unit_id": string,"updated_at": string,"xml": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_key"?: string | null,"amount_cents"?: number | null,"cancel_reason"?: string | null,"cancel_xml"?: string | null,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_tax_id"?: string | null,"danfse_url"?: string | null,"dps_id"?: string | null,"environment": string,"id"?: string,"issued_at"?: string | null,"number": number,"order_id": string,"org_id": string,"replaces_id"?: string | null,"series": number,"status"?: string,"status_message"?: string | null,"unit_id": string,"updated_at"?: string,"xml"?: string | null
+                    "access_key"?: string | null,"amount_cents"?: number | null,"cancel_reason"?: string | null,"cancel_xml"?: string | null,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"customer_tax_id"?: string | null,"danfse_url"?: string | null,"dps_id"?: string | null,"environment": string,"id"?: string,"issued_at"?: string | null,"number": number,"order_id": string,"org_id": string,"replaces_id"?: string | null,"series": number,"status"?: string,"status_message"?: string | null,"unit_id": string,"updated_at"?: string,"xml"?: string | null
                   }
                   Update: {
-                    "access_key"?: string | null,"amount_cents"?: number | null,"cancel_reason"?: string | null,"cancel_xml"?: string | null,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_tax_id"?: string | null,"danfse_url"?: string | null,"dps_id"?: string | null,"environment"?: string,"id"?: string,"issued_at"?: string | null,"number"?: number,"order_id"?: string,"org_id"?: string,"replaces_id"?: string | null,"series"?: number,"status"?: string,"status_message"?: string | null,"unit_id"?: string,"updated_at"?: string,"xml"?: string | null
+                    "access_key"?: string | null,"amount_cents"?: number | null,"cancel_reason"?: string | null,"cancel_xml"?: string | null,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string | null,"customer_tax_id"?: string | null,"danfse_url"?: string | null,"dps_id"?: string | null,"environment"?: string,"id"?: string,"issued_at"?: string | null,"number"?: number,"order_id"?: string,"org_id"?: string,"replaces_id"?: string | null,"series"?: number,"status"?: string,"status_message"?: string | null,"unit_id"?: string,"updated_at"?: string,"xml"?: string | null
                   }
                   Relationships: [
                     {
@@ -1811,7 +1811,7 @@ isOneToOne: false
 { Args: { "p_amount_cents": number,"p_document_id": string,"p_dps_id": string,"p_org_id": string,"p_xml": string }; Returns: undefined
                            },
 "nfse_reserve":
-{ Args: { "p_customer_tax_id": string,"p_order_id": string,"p_org_id": string,"p_replaces_document_id": string }; Returns: Json
+{ Args: { "p_customer_name"?: string,"p_customer_tax_id": string,"p_order_id": string,"p_org_id": string,"p_replaces_document_id": string }; Returns: Json
                            },
 "public_order_quote":
 { Args: { "p_token": string }; Returns: Json

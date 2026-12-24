@@ -182,6 +182,8 @@ export const NfseDocument = z.object({
   cancelledAt: z.string().nullable(),
   danfseUrl: z.string().nullable(),
   replacesId: z.string().nullable(),
+  customerTaxId: z.string().nullable(),
+  customerName: z.string().nullable(),
   amountCents: z.number().int().nullable(),
   createdAt: z.string(),
 })
