@@ -111,7 +111,7 @@ const MESSAGES: Record<string, string> = {
   no_products: 'A NF-e lista produtos; esta comanda não tem nenhum.',
   product_without_ncm: 'Há produto sem NCM. Complete o cadastro do produto.',
   st_item_without_cest:
-    'Há produto com ICMS-ST (CSOSN 500 ou CST 60) sem CEST. Preencha o CEST no cadastro do produto.',
+    'Há produto com substituição tributária (ICMS-ST) sem CEST. Preencha o CEST no cadastro do produto.',
   already_issued: 'Esta comanda já tem NF-e emitida.',
   document_not_found: 'Nota não encontrada.',
   document_not_authorized: 'Só uma NF-e autorizada aceita esse pedido.',

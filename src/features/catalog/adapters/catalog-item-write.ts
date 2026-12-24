@@ -6,8 +6,27 @@ import type { TablesUpdate } from '@/shared/db/database.types'
 import { catalogItemToRow } from '@/shared/db/mappers/catalog-item'
 import { toJsonValue } from '@/shared/db/mappers/json'
 import { must } from '@/shared/db/query'
+import type { z } from 'zod'
 
 const decodeCatalogItem = (value: unknown) => CatalogItem.parse(value)
+
+function customMessage(issues: readonly z.core.$ZodIssue[]): string | null {
+  for (const issue of issues) {
+    if (issue.code === 'custom') return issue.message
+    if (issue.code === 'invalid_union') {
+      const nested = customMessage(issue.errors.flat())
+      if (nested) return nested
+    }
+  }
+  return null
+}
+
+/** @remarks Like {@link toCatalogItem}, but returns the domain's message instead of throwing. */
+export function safeCatalogItem(value: unknown): CatalogItem | string {
+  const parsed = CatalogItem.safeParse(value)
+  if (parsed.success) return parsed.data
+  return customMessage(parsed.error.issues) ?? 'Dados do item inválidos.'
+}
 
 /** @remarks Validates a merged (possibly kind-switched) item before it is written. */
 export function toCatalogItem(value: unknown): CatalogItem {
