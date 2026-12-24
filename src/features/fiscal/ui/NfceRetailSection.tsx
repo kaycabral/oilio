@@ -1,5 +1,7 @@
 'use client'
 
+import { useKeptFormAction } from '@/hooks/use-kept-form-action'
+
 import type { NfceSettings } from '@/domain'
 import {
   type NfceActionResult,
@@ -20,7 +22,7 @@ import {
   SettingsGroup,
   Switch,
 } from '@cbrl/design'
-import { useActionState, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 const IDLE: NfceActionResult = { ok: true }
@@ -38,10 +40,7 @@ export function NfceRetailSection({
   settings: NfceSettings | null
   canManage: boolean
 }) {
-  const [state, action, pending] = useActionState(
-    (_: NfceActionResult, formData: FormData) => saveNfceRetailSettings(formData),
-    IDLE,
-  )
+  const { state, pending, formProps } = useKeptFormAction(saveNfceRetailSettings, IDLE)
   const [offline, setOffline] = useState(settings?.offlineContingency ?? false)
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
@@ -53,7 +52,7 @@ export function NfceRetailSection({
   return (
     <SettingsGroup title="NFC-e no varejo">
       <SettingsBlock>
-        <form action={action} className="flex flex-col gap-3">
+        <form {...formProps} className="flex flex-col gap-3">
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || pending} className="contents">
             <div className="grid gap-3 sm:grid-cols-3">
