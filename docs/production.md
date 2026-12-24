@@ -118,6 +118,81 @@ Se os dois divergem, `nfce`/`nfse` recusam falar com a SEFAZ/Sefin (`fiscal_envi
 
 - **Conferir**: `SELECT environment, updated_at, updated_by FROM private.fiscal_config;` e Supabase → Edge Functions → Secrets.
 
+### Fiscal relay (Cloud Run)
+
+Os endpoints do Ambiente Nacional (`NFeDistribuicaoDFe`, `RecepcaoEvento` AN, SVC-AN) e a Sefin Nacional da NFS-e pedem o certificado do cliente por **renegociação TLS** depois da requisição HTTP. O rustls das Edge Functions não renegocia e a conexão cai (`connection reset by peer`). O `services/fiscal-relay` é um proxy Node (OpenSSL) sem estado: a função manda `POST /forward` com URL, corpo e o certificado A1 (PEM) da unidade; o relay abre o HTTPS com o certificado, confia na raiz ICP-Brasil v10, renegocia e devolve `{ status, headers, bodyBase64 }`.
+
+- **Trava**: bearer `RELAY_TOKEN` (comparação em tempo constante), lista fixa de hosts em `src/relay.ts` (`ALLOWED_HOSTS`), só `GET`/`POST`, corpo ≤ 5 MB, resposta ≤ 20 MB, timeout ≤ 110 s. Não persiste nada; o log tem só host, status, duração e classe do erro (nunca corpo, certificado ou chave).
+- **Quem usa**: `nfce` (DF-e de entrada: distribuição, manifestação e `consChNFe`; eventos e autorização em SVC-AN) e `nfse` (Sefin e ADN), só quando os secrets `FISCAL_RELAY_URL` e `FISCAL_RELAY_TOKEN` existem no projeto Supabase. Sem eles, tudo segue direto. A emissão NFC-e na SEFAZ da UF continua direta.
+- **Deploy**: `.github/workflows/fiscal-relay.yml` (push em `main` que toca `services/fiscal-relay/**`, ou manual), via Workload Identity Federation, no projeto GCP `cbrl-fiscal-relay`, região `southamerica-east1`. Fica inerte enquanto a variável `GCP_WORKLOAD_IDENTITY_PROVIDER` não existir.
+- **Cloud Run**: serviço `fiscal-relay`, concorrência 40, mín. 0 / máx. 3 instâncias, 512 MiB, 1 vCPU, timeout 120 s, ingress `all`, invocação pública no IAM (a autenticação é o token da aplicação), `RELAY_TOKEN` do Secret Manager (`relay-token`).
+- **Testes**: `pnpm test` (projeto `fiscal-relay` do Vitest) prova token, allowlist e limite de corpo, e sobe um servidor TLS 1.2 que só pede o certificado por renegociação depois da requisição; `pnpm typecheck` cobre `services/fiscal-relay`.
+
+Configuração única (dono do projeto GCP, com billing ativo; não rodar do CI):
+
+```bash
+PROJECT_ID=cbrl-fiscal-relay
+REGION=southamerica-east1
+REPO=kaycabral/oilio
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
+
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
+  secretmanager.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
+  --project="$PROJECT_ID"
+
+gcloud artifacts repositories create fiscal-relay --repository-format=docker \
+  --location="$REGION" --project="$PROJECT_ID"
+
+gcloud iam service-accounts create fiscal-relay-deploy --project="$PROJECT_ID" \
+  --display-name="Fiscal relay deploy (GitHub Actions)"
+gcloud iam service-accounts create fiscal-relay-runtime --project="$PROJECT_ID" \
+  --display-name="Fiscal relay runtime (Cloud Run)"
+DEPLOY_SA=fiscal-relay-deploy@$PROJECT_ID.iam.gserviceaccount.com
+RUNTIME_SA=fiscal-relay-runtime@$PROJECT_ID.iam.gserviceaccount.com
+
+for role in roles/run.admin roles/artifactregistry.writer; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:$DEPLOY_SA" --role="$role" --condition=None
+done
+gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" --project="$PROJECT_ID" \
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/iam.serviceAccountUser
+
+openssl rand -base64 48 | tr -d '\n' | gcloud secrets create relay-token \
+  --project="$PROJECT_ID" --replication-policy=user-managed --locations="$REGION" --data-file=-
+for sa in "$RUNTIME_SA" "$DEPLOY_SA"; do
+  gcloud secrets add-iam-policy-binding relay-token --project="$PROJECT_ID" \
+    --member="serviceAccount:$sa" --role=roles/secretmanager.secretAccessor
+done
+
+gcloud iam workload-identity-pools create github --project="$PROJECT_ID" \
+  --location=global --display-name="GitHub Actions"
+gcloud iam workload-identity-pools providers create-oidc oilio --project="$PROJECT_ID" \
+  --location=global --workload-identity-pool=github --display-name="kaycabral/oilio" \
+  --issuer-uri="https://token.actions.githubusercontent.com" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
+  --attribute-condition="assertion.repository == '$REPO' && assertion.ref == 'refs/heads/main'"
+gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --project="$PROJECT_ID" \
+  --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/$REPO"
+
+echo "GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/oilio"
+echo "GCP_DEPLOY_SERVICE_ACCOUNT=$DEPLOY_SA"
+echo "GCP_RUNTIME_SERVICE_ACCOUNT=$RUNTIME_SA"
+```
+
+Se a org `cbrl.dev` aplica _Domain restricted sharing_ (`iam.allowedPolicyMemberDomains`), o `--allow-unauthenticated` falha: liberar a policy só no projeto `cbrl-fiscal-relay`.
+
+Depois do primeiro deploy (Actions → Fiscal relay → Run workflow):
+
+```bash
+URL=$(gcloud run services describe fiscal-relay --project=cbrl-fiscal-relay \
+  --region=southamerica-east1 --format='value(status.url)')
+TOKEN=$(gcloud secrets versions access latest --secret=relay-token --project=cbrl-fiscal-relay)
+supabase secrets set --project-ref <ref> FISCAL_RELAY_URL="$URL" FISCAL_RELAY_TOKEN="$TOKEN"
+```
+
+Trocar o token: nova versão do secret `relay-token`, novo deploy (ou nova revisão) e `supabase secrets set` com o valor novo. Desligar o relay: `supabase secrets unset FISCAL_RELAY_URL FISCAL_RELAY_TOKEN`.
+
 ## Rollback
 
 - **App**: Vercel → Deployments → deploy anterior → _Instant Rollback_. Seguro por causa do expand → contract.
@@ -142,6 +217,7 @@ Se os dois divergem, `nfce`/`nfse` recusam falar com a SEFAZ/Sefin (`fiscal_envi
 - Environment `production`, restrito à branch `main`.
 - Secret de repositório `VERCEL_AUTOMATION_BYPASS_SECRET`: um secret de Protection Bypass for Automation criado na Vercel só pro smoke (label `GitHub Actions smoke`). Fica no repositório, não no environment `production`, porque o `workflow_dispatch` manual roda de qualquer branch; ele só dá leitura aos deploys protegidos.
 - Variável do repo `SUPABASE_PROJECT_REF` (`dpjnbomhozrldkbvwzvo`) e secret do environment `SUPABASE_ACCESS_TOKEN`: token com escopo só neste projeto — Database (leitura e escrita); Project settings, Database config e **Connection pooling** (só leitura; sem esta o CLI não acha rota IPv4). Sem senha de banco: o CLI cria uma role temporária a cada run.
+- Environment `fiscal-relay`, restrito à branch `main`, e variáveis do repo `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT` e `GCP_RUNTIME_SERVICE_ACCOUNT` (saída da configuração do [fiscal relay](#fiscal-relay-cloud-run)); sem chave JSON.
 - Secret do environment `production` `OILIO_ENRICH_TOKEN`: token do despertar do enriquecimento, que o deploy grava no Vault (ver Edge Functions acima).
 
 ### Vercel
