@@ -155,6 +155,15 @@ Deno.test('above the threshold the buyer must be identified', () => {
   assertEquals(toConsumerInvoice(anonymous, new Date()).buyer, undefined)
 })
 
+Deno.test('the consumer is named only when the reservation brings the name', () => {
+  assertEquals(toConsumerInvoice(reservation, new Date()).buyer, { taxId: '12345678909' })
+  const named = { ...reservation, buyerName: 'Maria Silva' }
+  assertEquals(toConsumerInvoice(named, new Date()).buyer, {
+    taxId: '12345678909',
+    name: 'Maria Silva',
+  })
+})
+
 Deno.test('a box sold as one unit is taxed per unit', () => {
   const box = { ...cement, fiscal: { taxUnit: { unit: 'un', factor: 12 } } }
   const invoice = toConsumerInvoice(

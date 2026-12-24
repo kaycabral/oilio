@@ -1677,6 +1677,9 @@ isOneToOne: false
               "created": boolean,"customer_id": string
             }[]
                            },
+"link_order_customer":
+{ Args: { "p_customer_id": string,"p_expected_customer_id": string,"p_order_id": string,"p_org_id": string }; Returns: undefined
+                           },
 "my_appointments":
 { Args: Record<PropertyKey, never>; Returns: {
               "appointment_id": string,"order_discount_cents": number,"order_items": Json,"org_id": string,"org_slug": string,"professional_name": string,"service_active": boolean,"service_category_id": string,"service_name": string,"unit_agenda": Json,"unit_id": string,"unit_name": string,"unit_slug": string,"unit_timezone": string
@@ -1843,6 +1846,12 @@ isOneToOne: false
                            },
 "restore_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: undefined
+                           },
+"sale_customer":
+{ Args: { "p_customer_id": string,"p_org_id": string,"p_tax_id": string,"p_unit_id": string }; Returns: Json
+                           },
+"save_customer_tax_id":
+{ Args: { "p_customer_id": string,"p_org_id": string,"p_tax_id": string }; Returns: undefined
                            },
 "save_org_difal_rate":
 { Args: { "p_fcp_rate": number,"p_internal_rate": number,"p_org_id": string,"p_state": string }; Returns: undefined

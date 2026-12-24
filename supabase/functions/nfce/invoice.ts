@@ -19,6 +19,7 @@ export interface Reservation {
   readonly series: number
   readonly number: number
   readonly buyerTaxId: string | null
+  readonly buyerName?: string | null
   readonly unit: {
     readonly id: string
     readonly name: string
@@ -203,7 +204,12 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
         postalCode: digits(unit.address.postalCode),
       },
     },
-    buyer: reservation.buyerTaxId ? { taxId: reservation.buyerTaxId } : undefined,
+    buyer: reservation.buyerTaxId
+      ? {
+          taxId: reservation.buyerTaxId,
+          ...(reservation.buyerName ? { name: reservation.buyerName } : {}),
+        }
+      : undefined,
     series: reservation.series,
     number: reservation.number,
     issuedAt,

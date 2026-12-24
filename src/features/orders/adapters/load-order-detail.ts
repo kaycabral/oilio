@@ -1,5 +1,9 @@
 import { isCatalogProduct, isCatalogService, type Order } from '@/domain'
-import { loadOrderNfce, loadScaleLayout } from '@/features/fiscal/adapters/load-nfce'
+import {
+  loadOrderNfce,
+  loadSaleCustomer,
+  loadScaleLayout,
+} from '@/features/fiscal/adapters/load-nfce'
 import { loadOrderNfe } from '@/features/fiscal/adapters/load-nfe'
 import { loadOrderNfse } from '@/features/fiscal/adapters/load-nfse'
 import {
@@ -28,15 +32,19 @@ import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import 'server-only'
 
-async function loadOrderFiscal(orgId: string, unitId: string, orderId: string) {
-  const [nfce, nfse, nfe, unit] = await Promise.all([
+async function loadOrderFiscal(orgId: string, unitId: string, order: Order) {
+  const orderId = order.id
+  const [nfce, nfse, nfe, unit, customer] = await Promise.all([
     loadOrderNfce(orgId, unitId, orderId),
     loadOrderNfse(orgId, unitId, orderId),
     loadOrderNfe(orgId, unitId, orderId),
     getUnitById(orgId, unitId),
+    loadSaleCustomer(orgId, unitId, order.customerId),
   ])
   return {
     ...nfce,
+    unitId,
+    customer,
     unitState: unit?.address.state ?? null,
     timeZone: unit?.timezone ?? 'America/Sao_Paulo',
     nfse,
@@ -102,7 +110,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     order?.status === 'closed' ? loadCommissionsForOrder(orgId, order.id) : Promise.resolve([]),
     loadSubscriptionCoverage(orgId, customerId),
     editable ? listActiveCustomersInUnit(orgId, unitId) : Promise.resolve([]),
-    order?.status === 'closed' ? loadOrderFiscal(orgId, unitId, order.id) : Promise.resolve(null),
+    order?.status === 'closed' ? loadOrderFiscal(orgId, unitId, order) : Promise.resolve(null),
     loadScaleLayout(orgId, unitId),
     listMemberOperationStatuses(orgId),
     editable ? listMemberServiceCommissions(orgId) : Promise.resolve([]),
