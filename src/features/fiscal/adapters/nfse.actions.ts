@@ -3,8 +3,8 @@
 import { invokeFiscalFunction } from '@/features/fiscal/adapters/invoke-fiscal-function'
 import {
   nfseErrorMessage,
-  parseCustomerTaxId,
   parseNfseCancelForm,
+  parseNfseCustomer,
   parseNfseReplaceForm,
   parseNfseSettingsForm,
 } from '@/features/fiscal/core/nfse-form'
@@ -59,14 +59,15 @@ export async function issueNfse(formData: FormData): Promise<NfseActionResult> {
   if (!r.ok) return r
   const orderId = formString(formData, 'orderId').trim()
   if (!orderId) return { ok: false, error: 'Comanda não informada' }
-  const customerTaxId = parseCustomerTaxId(formData)
-  if (customerTaxId === false) return { ok: false, error: 'CPF ou CNPJ inválido' }
+  const customer = parseNfseCustomer(formData)
+  if (typeof customer === 'string') return { ok: false, error: customer }
 
   const outcome = await invokeNfse({
     action: 'issue',
     orgId: r.ctx.membership.orgId,
     orderId,
-    customerTaxId,
+    customerTaxId: customer?.taxId ?? null,
+    customerName: customer?.name ?? null,
   })
   revalidatePath(`/orders/${orderId}`)
   return outcome.ok ? { ok: true, message: 'NFS-e emitida' } : failure(outcome)

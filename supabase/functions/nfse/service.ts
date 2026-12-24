@@ -101,6 +101,7 @@ function provider(reservation: Reservation): NfseProvider {
     name: reservation.unit.taxIdentity?.legalName ?? reservation.unit.name,
     municipalRegistration: reservation.settings.municipalRegistration ?? undefined,
     simples,
+    simplesRegime: simples === 3 ? 1 : undefined,
     specialRegime: specialRegime as NfseProvider['specialRegime'],
   }
 }
@@ -153,6 +154,18 @@ function ibsCbs(
   }
 }
 
+const CUSTOMER_NAME_MAX = 150
+
+function taker(
+  taxId: string | null,
+  name: string | null,
+): { readonly taxId: string; readonly name: string } | undefined {
+  if (!taxId) return undefined
+  const trimmed = name?.trim() ?? ''
+  if (trimmed.length < 2) throw new ServiceInputError('customer_name_missing')
+  return { taxId, name: trimmed.slice(0, CUSTOMER_NAME_MAX) }
+}
+
 /**
  * Maps a reserved order to the DPS input. One DPS covers every service of the
  * order, so they must share the national service code; the order discount is
@@ -162,6 +175,7 @@ export function toServiceInvoice(
   reservation: Reservation,
   now: Date,
   software: { readonly name: string; readonly version: string },
+  customerName: string | null = null,
 ): ServiceInvoice {
   const settings = reservation.settings
   const items = reservation.order.items
@@ -178,7 +192,7 @@ export function toServiceInvoice(
   const municipalCode = items[0].fiscal?.service?.municipalCode
   const amountCents = items.reduce((total, item) => total + lineCents(item), 0)
   const discount = discountShare(reservation, amountCents)
-  const customer = reservation.customerTaxId ? { taxId: reservation.customerTaxId } : undefined
+  const customer = taker(reservation.customerTaxId, customerName)
 
   return {
     environment: NFSE_ENVIRONMENTS[reservation.environment],
@@ -193,7 +207,7 @@ export function toServiceInvoice(
     service: { nationalCode, nbs, municipalCode, description: describe(items) },
     amountCents,
     unconditionalDiscountCents: discount || undefined,
-    issRate: prestador.simples === 2 ? undefined : Number(settings.issRate),
+    issRate: prestador.simples === 1 ? Number(settings.issRate) : undefined,
     simplesTaxRate: prestador.simples === 3 ? Number(settings.simplesTaxRate) : undefined,
     ibsCbs: ibsCbs(reservation, prestador.simples),
     software,

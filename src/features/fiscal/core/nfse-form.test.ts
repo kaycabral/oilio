@@ -1,7 +1,7 @@
 import {
   nfseErrorMessage,
-  parseCustomerTaxId,
   parseNfseCancelForm,
+  parseNfseCustomer,
   parseNfseReplaceForm,
   parseNfseSettingsForm,
 } from '@/features/fiscal/core/nfse-form'
@@ -95,11 +95,24 @@ describe('parseNfseSettingsForm', () => {
   })
 })
 
-describe('parseCustomerTaxId', () => {
-  it('accepts CPF, CNPJ or nothing', () => {
-    expect(parseCustomerTaxId(form({ customerTaxId: '123.456.789-09' }))).toBe('12345678909')
-    expect(parseCustomerTaxId(form({}))).toBeNull()
-    expect(parseCustomerTaxId(form({ customerTaxId: '123' }))).toBe(false)
+describe('parseNfseCustomer', () => {
+  it('accepts CPF or CNPJ with the name, or nothing', () => {
+    expect(
+      parseNfseCustomer(form({ customerTaxId: '123.456.789-09', customerName: ' Maria ' })),
+    ).toEqual({ taxId: '12345678909', name: 'Maria' })
+    expect(parseNfseCustomer(form({ customerName: 'Maria' }))).toBeNull()
+    expect(parseNfseCustomer(form({ customerTaxId: '123', customerName: 'Maria' }))).toBe(
+      'CPF ou CNPJ inválido',
+    )
+  })
+
+  it('requires the name with a CPF or CNPJ', () => {
+    expect(parseNfseCustomer(form({ customerTaxId: '00.000.000/0001-91' }))).toBe(
+      'Informe o nome ou a razão social do cliente',
+    )
+    expect(
+      parseNfseCustomer(form({ customerTaxId: '00000000000191', customerName: 'x'.repeat(151) })),
+    ).toBe('Informe o nome ou a razão social do cliente')
   })
 })
 

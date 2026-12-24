@@ -1,6 +1,7 @@
 'use client'
 
 import { issueOrderInvoices } from '@/features/fiscal/adapters/order-invoices.actions'
+import { NfseCustomerNameField } from '@/features/fiscal/ui/NfseCustomerNameField'
 import { Button, FieldError, Input, Label } from '@cbrl/design'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
@@ -63,6 +64,7 @@ export function OrderInvoicesForm({
           Emitir NFC-e e NFS-e
         </Button>
       </div>
+      <NfseCustomerNameField id="order-invoices-name" taxId={taxId} disabled={pending} />
       {buyerRequired ? (
         <p id="order-invoices-tax-id-hint" className="text-caption text-muted-foreground">
           Obrigatório: a venda passa do limite da unidade para nota sem identificação.

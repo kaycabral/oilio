@@ -7,6 +7,7 @@ import {
   NFSE_REASON_MAX,
   NFSE_REASON_MIN,
 } from '@/features/fiscal/core/nfse-form'
+import { NfseCustomerNameField } from '@/features/fiscal/ui/NfseCustomerNameField'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -104,6 +105,7 @@ export function OrderNfsePanel({
 
 function IssueForm({ orderId }: { orderId: string }) {
   const { pending, error, run } = useNfseAction(issueNfse)
+  const [taxId, setTaxId] = useState('')
   return (
     <form action={(formData) => run(formData)} className="flex flex-col gap-2">
       <input type="hidden" name="orderId" value={orderId} />
@@ -114,12 +116,15 @@ function IssueForm({ orderId }: { orderId: string }) {
           id="nfse-customer"
           name="customerTaxId"
           inputMode="numeric"
+          value={taxId}
+          onChange={(event) => setTaxId(event.target.value)}
           disabled={pending}
         />
         <Button type="submit" pending={pending} pendingLabel="Emitindo…">
           Emitir NFS-e
         </Button>
       </div>
+      <NfseCustomerNameField id="nfse-customer-name" taxId={taxId} disabled={pending} />
       {error ? <FieldError>{error}</FieldError> : null}
     </form>
   )
