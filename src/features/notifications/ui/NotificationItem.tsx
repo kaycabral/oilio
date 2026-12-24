@@ -2,6 +2,7 @@
 
 import { isDispatchableType } from '@/domain'
 import { formatRelativeTime } from '@/features/notifications/core/format'
+import { isFeatureEnabled } from '@/shared/flags'
 import { readJson } from '@/shared/http'
 import {
   Button,
@@ -17,6 +18,7 @@ import {
   Check,
   Clock,
   CreditCard,
+  FileWarning,
   MessageCircle,
   MoreHorizontal,
   ShoppingCart,
@@ -45,6 +47,7 @@ const TYPE_CONFIG: Record<string, { icon: typeof Bell; label: string }> = {
   cash_register_open: { icon: CreditCard, label: 'Caixa aberto' },
   new_customer: { icon: UserPlus, label: 'Novo cliente' },
   payment_failure: { icon: AlertTriangle, label: 'Falha no pagamento' },
+  certificate_expiring: { icon: FileWarning, label: 'Certificado A1 vencendo' },
 }
 
 export function NotificationItem({
@@ -56,6 +59,8 @@ export function NotificationItem({
 }) {
   const config = TYPE_CONFIG[notification.type] ?? { icon: Bell, label: notification.type }
   const Icon = config.icon
+  const label = notificationLabel(notification, config.label)
+  const canSnooze = isFeatureEnabled('notifications')
   const canDispatch = isDispatchableType(notification.type)
   const [pending, setPending] = useState(false)
 
@@ -104,7 +109,7 @@ export function NotificationItem({
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-ui font-medium">{config.label}</p>
+        <p className="text-ui font-medium">{label}</p>
         <p className="text-muted-foreground truncate text-xs">
           {notification.createdAt ? formatRelativeTime(notification.createdAt) : ''}
         </p>
@@ -134,21 +139,30 @@ export function NotificationItem({
             <span className="sr-only">Marcar como lida</span>
           </Button>
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" disabled={pending} title="Adiar">
-              <MoreHorizontal className="h-4 w-4" />
-              <span className="sr-only">Adiar</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => void snooze('4h')}>Adiar 4h</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void snooze('tomorrow')}>
-              Adiar pra amanhã
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {canSnooze && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" disabled={pending} title="Adiar">
+                <MoreHorizontal className="h-4 w-4" />
+                <span className="sr-only">Adiar</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => void snooze('4h')}>Adiar 4h</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void snooze('tomorrow')}>
+                Adiar pra amanhã
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
     </li>
   )
+}
+
+function notificationLabel(notification: NotificationSummary, fallback: string): string {
+  if (notification.type !== 'certificate_expiring') return fallback
+  const days = notification.payload.daysLeft
+  if (typeof days !== 'number') return fallback
+  return days === 1 ? 'Certificado A1 vence amanhã' : `Certificado A1 vence em ${days} dias`
 }

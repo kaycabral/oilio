@@ -149,6 +149,7 @@ export {
   MANAGER_ONLY_NOTIFICATION_TYPES,
   allowedNotificationTypesForRole,
   canRoleSeeNotificationType,
+  visibleNotificationTypesForRole,
 } from './types/notification-permissions'
 export {
   DEFAULT_ORG_BRANDING,

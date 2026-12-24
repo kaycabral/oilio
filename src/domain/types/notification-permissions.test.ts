@@ -3,6 +3,7 @@ import {
   MANAGER_ONLY_NOTIFICATION_TYPES,
   allowedNotificationTypesForRole,
   canRoleSeeNotificationType,
+  visibleNotificationTypesForRole,
 } from './notification-permissions'
 
 describe('canRoleSeeNotificationType', () => {
@@ -44,6 +45,24 @@ describe('allowedNotificationTypesForRole', () => {
     const allowed = allowedNotificationTypesForRole('manager')
     expect(allowed).toContain('cash_register_open')
     expect(allowed).toContain('payment_failure')
-    expect(allowed.length).toBe(8)
+    expect(allowed.length).toBe(9)
+  })
+})
+
+describe('visibleNotificationTypesForRole', () => {
+  it('com o flag desligado só o lembrete do certificado chega a quem gerencia', () => {
+    expect(visibleNotificationTypesForRole('owner', false)).toEqual(['certificate_expiring'])
+    expect(visibleNotificationTypesForRole('manager', false)).toEqual(['certificate_expiring'])
+    expect(visibleNotificationTypesForRole('receptionist', false)).toEqual([])
+    expect(visibleNotificationTypesForRole('member_operator', false)).toEqual([])
+  })
+
+  it('com o flag ligado vale a permissão do papel', () => {
+    expect(visibleNotificationTypesForRole('manager', true)).toEqual(
+      allowedNotificationTypesForRole('manager'),
+    )
+    expect(visibleNotificationTypesForRole('receptionist', true)).not.toContain(
+      'certificate_expiring',
+    )
   })
 })
