@@ -81,6 +81,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: kaycabral/toolkit/.github/actions/setup@8526912c3a6b985a42610b1463068b931dfd960a # main
+      # Production applies migrations in file order, so a migration added by a
+      # PR must sort after every migration already on main. The ruleset requires
+      # the branch to be up to date, so this runs against main as of the merge.
+      - name: New migrations sort after main
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/check-migration-order.sh "origin/$BASE_REF"
       - name: Start the local Supabase stack
         run: |
           if ! pnpm db:start; then
