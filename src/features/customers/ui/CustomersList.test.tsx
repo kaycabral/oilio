@@ -61,10 +61,10 @@ vi.mock('@/shared/org/org-context', () => ({
   }),
 }))
 
-function renderList(props: Parameters<typeof CustomersList>[0]) {
+function renderList(props: Omit<Parameters<typeof CustomersList>[0], 'page' | 'pageCount'>) {
   return render(
     <TooltipProvider>
-      <CustomersList {...props} />
+      <CustomersList page={1} pageCount={1} {...props} />
     </TooltipProvider>,
   )
 }

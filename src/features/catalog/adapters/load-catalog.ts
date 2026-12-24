@@ -18,6 +18,7 @@ import {
 } from '@/features/catalog/core/catalog-status'
 import { getCatalogItemById, listCatalogItems } from '@/shared/db/catalog-item-read'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
+import { paginate } from '@/shared/list/paginate'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listCategoriesForOrg } from '@/shared/org/category-read'
 import {
@@ -32,6 +33,8 @@ import 'server-only'
 
 export type CatalogPageData = {
   items: WithCanDelete<CatalogItem & { id: string }>[]
+  page: number
+  pageCount: number
   categories: (Category & { id: string })[]
   categoryLabelById: Map<string, string>
   kindFilter: 'all' | CatalogItemKind
@@ -59,6 +62,7 @@ export async function loadCatalogPage(rawParams: {
   categoryId?: string
   status?: string
   q?: string
+  page?: string
   new?: string
   edit?: string
 }): Promise<CatalogPageData> {
@@ -93,7 +97,8 @@ export async function loadCatalogPage(rawParams: {
       matchesStatus(it, statusFilter, activeUnitId) &&
       matchesSearch(words, catalogSearchFields(it)),
   )
-  const items = await attachCanDelete(filtered, (id) =>
+  const { pageItems, page, pageCount } = paginate(filtered, rawParams.page)
+  const items = await attachCanDelete(pageItems, (id) =>
     catalogItemHasActiveReference(ctx.membership.orgId, id),
   )
 
@@ -110,11 +115,13 @@ export async function loadCatalogPage(rawParams: {
 
   const state = resolveListSurfaceState({
     hasAnyData: allItems.length > 0,
-    visibleCount: items.length,
+    visibleCount: filtered.length,
   })
 
   return {
     items,
+    page,
+    pageCount,
     categories,
     categoryLabelById,
     kindFilter,

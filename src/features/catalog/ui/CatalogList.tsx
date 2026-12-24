@@ -25,7 +25,6 @@ import { CategoryDialog } from '@/features/catalog/ui/CategoryDialog'
 import { CategoryManager } from '@/features/catalog/ui/CategoryManager'
 import { catalogPriceLabel } from '@/shared/catalog-price'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
-import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import type { WithCanDelete } from '@/shared/org/delete-guard'
 import { useOrg } from '@/shared/org/org-context'
@@ -121,7 +120,7 @@ function CatalogSearch({
         key="items"
         value={itemQuery}
         onSearch={onItemSearch}
-        placeholder="Buscar por nome…"
+        placeholder="Buscar por nome, código ou código de barras…"
       />
     )
   }
@@ -210,6 +209,8 @@ export function CatalogList({
   initialTab,
   openNewCategory = false,
   items,
+  page,
+  pageCount,
   categoryLabelById,
   categories,
   kindFilter,
@@ -227,6 +228,8 @@ export function CatalogList({
   initialTab: CatalogTab
   openNewCategory?: boolean
   items: WithCanDelete<CatalogItem>[]
+  page: number
+  pageCount: number
   categoryLabelById: Map<string, string>
   categories: (Category & { id: string })[]
   kindFilter: 'all' | CatalogItemKind
@@ -261,9 +264,7 @@ export function CatalogList({
     setEditing,
     onEditOpenChange,
   } = useItemDialogs(openCreate, editItem, setParams)
-  const { page, pageCount, pageItems, onPageChange } = useClientPagination(items, {
-    resetKey: `${searchQuery}|${kindFilter}|${categoryFilter}|${statusFilter}`,
-  })
+  const onPageChange = (next: number) => setParams({ page: next > 1 ? String(next) : null })
 
   const newItem = createForm ? guardCreate(openCreateDialog) : undefined
   const newCategory = canManage ? guardCategory(openCategoryDialog) : undefined
@@ -361,7 +362,7 @@ export function CatalogList({
         />
       ) : (
         <List
-          items={pageItems}
+          items={items}
           getKey={(it) => it.id}
           isFiltered={isFiltered}
           header={header}

@@ -14,7 +14,6 @@ import {
 import type { CustomerProfile } from '@/features/customers/core/customer-profile'
 import { isBirthdayToday } from '@/shared/birthday'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
-import { useClientPagination } from '@/shared/list/use-client-pagination'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Avatar, AvatarFallback, AvatarImage, List, PageHeader, ToolbarSearch } from '@cbrl/design'
@@ -61,19 +60,21 @@ function initials(name: string): string {
 
 export function CustomersList({
   customers,
+  page,
+  pageCount,
   searchQuery,
   canDelete,
   isFiltered,
 }: {
   customers: Customer[]
+  page: number
+  pageCount: number
   searchQuery: string
   canDelete: boolean
   isFiltered: boolean
 }) {
   const { setParams } = useListUrlControls()
-  const { page, pageCount, pageItems, onPageChange } = useClientPagination(customers, {
-    resetKey: searchQuery,
-  })
+  const onPageChange = (next: number) => setParams({ page: next > 1 ? String(next) : null })
   const [createOpen, setCreateOpen] = useState(false)
   const guardCreate = useQuotaGuard('customers')
   const [editing, setEditing] = useState<{
@@ -103,7 +104,7 @@ export function CustomersList({
           <ToolbarSearch
             value={searchQuery}
             onSearch={(value) => setParams({ q: value || null })}
-            placeholder="Buscar por nome…"
+            placeholder="Buscar por nome ou celular…"
           />
         }
       />
@@ -125,7 +126,7 @@ export function CustomersList({
         />
       ) : null}
       <List
-        items={pageItems}
+        items={customers}
         getKey={(c) => c.id}
         isFiltered={isFiltered}
         header={header}
