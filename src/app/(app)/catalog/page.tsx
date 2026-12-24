@@ -11,6 +11,7 @@ export default async function CatalogPage({
     categoryId?: string
     status?: string
     q?: string
+    page?: string
     new?: string
     edit?: string
     tab?: string
@@ -21,6 +22,8 @@ export default async function CatalogPage({
   const params = await searchParams
   const {
     items,
+    page,
+    pageCount,
     categories,
     categoryLabelById,
     kindFilter,
@@ -42,6 +45,8 @@ export default async function CatalogPage({
         initialTab={params.tab === 'categories' ? 'categories' : 'items'}
         openNewCategory={params.newCategory === '1'}
         items={items}
+        page={page}
+        pageCount={pageCount}
         categoryLabelById={categoryLabelById}
         categories={categories}
         kindFilter={kindFilter}
