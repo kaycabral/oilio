@@ -10,7 +10,7 @@ import {
 } from '@/domain'
 import { createNotification } from '@/features/notifications/adapters/create-notification'
 import type { OilioClient } from '@/shared/db/client'
-import { chunkIds, must, uniqueIds } from '@/shared/db/query'
+import { chunkIds, must, readAllPages, uniqueIds } from '@/shared/db/query'
 import { z } from 'zod'
 
 const decodeAgenda = (value: unknown) => UnitAgendaConfig.parse(value)
@@ -29,7 +29,9 @@ export async function generateDailyNotifications(
   db: OilioClient,
   now: Date = new Date(),
 ): Promise<number> {
-  const orgs = must(await db.from('orgs').select('org_id'))
+  const orgs = await readAllPages((from, to) =>
+    db.from('orgs').select('org_id').order('org_id').range(from, to),
+  )
   let created = 0
 
   for (const { org_id: orgId } of orgs) {
@@ -79,7 +81,9 @@ async function generateBirthdayNotifications(
   today: string,
 ): Promise<number> {
   const monthDay = today.slice(5)
-  const customers = must(await db.from('customers').select('id, user_id').eq('org_id', orgId))
+  const customers = await readAllPages((from, to) =>
+    db.from('customers').select('id, user_id').eq('org_id', orgId).order('id').range(from, to),
+  )
   const userIds = uniqueIds(customers.map((c) => c.user_id))
   if (userIds.length === 0) return 0
   const pages = await Promise.all(
@@ -120,12 +124,14 @@ async function generateSubscriptionTouchNotifications(
   unit: DailyUnit,
   today: string,
 ): Promise<number> {
-  const subscriptions = must(
-    await db
+  const subscriptions = await readAllPages((from, to) =>
+    db
       .from('subscriptions')
       .select('id, customer_id, current_period')
       .eq('org_id', orgId)
-      .in('status', ['active', 'past_due']),
+      .in('status', ['active', 'past_due'])
+      .order('id')
+      .range(from, to),
   )
   const tomorrow = shiftDateInOrgTz(today, 1, unit.timezone)
   const yesterday = shiftDateInOrgTz(today, -1, unit.timezone)

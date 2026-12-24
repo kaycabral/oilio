@@ -8,20 +8,23 @@ import {
 } from '@/features/dashboard/core/trend'
 import { sessionDb } from '@/shared/db/client'
 import { orderFromRow } from '@/shared/db/mappers/order'
-import { must, uniqueIds } from '@/shared/db/query'
+import { chunkIds, readAllPages, uniqueIds } from '@/shared/db/query'
 import 'server-only'
 
 async function loadClosedOrders(orgId: string, filters: DashboardFilters): Promise<Order[]> {
   const db = await sessionDb()
-  let query = db
-    .from('orders')
-    .select('*')
-    .eq('org_id', orgId)
-    .eq('status', 'closed')
-    .gte('closed_at', filters.fromUtc)
-    .lt('closed_at', filters.toUtcExclusive)
-  if (filters.unitId !== null) query = query.eq('unit_id', filters.unitId)
-  return must(await query).map(orderFromRow)
+  const rows = await readAllPages((from, to) => {
+    let query = db
+      .from('orders')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('status', 'closed')
+      .gte('closed_at', filters.fromUtc)
+      .lt('closed_at', filters.toUtcExclusive)
+    if (filters.unitId !== null) query = query.eq('unit_id', filters.unitId)
+    return query.order('id').range(from, to)
+  })
+  return rows.map(orderFromRow)
 }
 
 async function loadSubscriptionsActivatedInWindow(
@@ -29,17 +32,26 @@ async function loadSubscriptionsActivatedInWindow(
   filters: DashboardFilters,
 ): Promise<SubscriptionActivation[]> {
   const db = await sessionDb()
-  let subsQuery = db.from('subscriptions').select('id, created_at').eq('org_id', orgId)
-  if (filters.unitId !== null) subsQuery = subsQuery.eq('unit_id', filters.unitId)
-  const subs = must(await subsQuery)
+  const subs = await readAllPages((from, to) => {
+    let query = db.from('subscriptions').select('id, created_at').eq('org_id', orgId)
+    if (filters.unitId !== null) query = query.eq('unit_id', filters.unitId)
+    return query.order('id').range(from, to)
+  })
   if (subs.length === 0) return []
-  const charges = must(
-    await db
-      .from('charges')
-      .select('subscription_id, period_start_at')
-      .eq('org_id', orgId)
-      .in('subscription_id', uniqueIds(subs.map((s) => s.id))),
+  const chunks = await Promise.all(
+    chunkIds(uniqueIds(subs.map((s) => s.id))).map((ids) =>
+      readAllPages((from, to) =>
+        db
+          .from('charges')
+          .select('subscription_id, period_start_at')
+          .eq('org_id', orgId)
+          .in('subscription_id', ids)
+          .order('id')
+          .range(from, to),
+      ),
+    ),
   )
+  const charges = chunks.flat()
   const firstPeriodBySub = new Map<string, number>()
   for (const charge of charges) {
     const at = Date.parse(charge.period_start_at)

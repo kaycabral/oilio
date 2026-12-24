@@ -23,7 +23,7 @@ import { sessionDb } from '@/shared/db/client'
 import { appointmentFromRow } from '@/shared/db/mappers/appointment'
 import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
 import { getPublicOrgNamesByIds } from '@/shared/db/public-org'
-import { must } from '@/shared/db/query'
+import { readAllPages } from '@/shared/db/query'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
 import { redirect } from 'next/navigation'
 import 'server-only'
@@ -49,13 +49,15 @@ async function loadAppointmentsAcrossOrgs(userId: string): Promise<Appointment[]
   const orgIds = await listLinkedOrgIds(userId)
   if (orgIds.length === 0) return []
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('appointments')
       .select('*')
       .in('org_id', orgIds)
       .eq('customer_user_id', userId)
-      .order('start_at', { ascending: false }),
+      .order('start_at', { ascending: false })
+      .order('id')
+      .range(from, to),
   )
   return rows.map(appointmentFromRow)
 }
@@ -169,8 +171,15 @@ async function loadSubscriptionsAcrossOrgs(userId: string): Promise<Subscription
   const orgIds = await listLinkedOrgIds(userId)
   if (orgIds.length === 0) return []
   const db = await sessionDb()
-  const rows = must(
-    await db.from('subscriptions').select('*').in('org_id', orgIds).eq('customer_user_id', userId),
+  const rows = await readAllPages((from, to) =>
+    db
+      .from('subscriptions')
+      .select('*')
+      .in('org_id', orgIds)
+      .eq('customer_user_id', userId)
+      .order('org_id')
+      .order('id')
+      .range(from, to),
   )
   return rows.map(subscriptionFromRow)
 }

@@ -6,7 +6,7 @@ import { chargeFromRow } from '@/shared/db/mappers/charge'
 import { commissionFromRow } from '@/shared/db/mappers/commission'
 import { orderFromRow } from '@/shared/db/mappers/order'
 import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
-import { must } from '@/shared/db/query'
+import { readAllPages } from '@/shared/db/query'
 import 'server-only'
 
 async function loadClosedOrders(
@@ -15,15 +15,17 @@ async function loadClosedOrders(
   window: GoalPeriodWindow,
 ): Promise<Order[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('orders')
       .select('*')
       .eq('org_id', orgId)
       .eq('status', 'closed')
       .gte('closed_at', window.fromIso)
       .lte('closed_at', window.toIso)
-      .eq('unit_id', unitId),
+      .eq('unit_id', unitId)
+      .order('id')
+      .range(from, to),
   )
   return rows.map(orderFromRow)
 }
@@ -33,13 +35,15 @@ async function loadCommissionsInWindow(
   window: GoalPeriodWindow,
 ): Promise<Commission[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('commissions')
       .select('*')
       .eq('org_id', orgId)
       .gte('created_at', window.fromIso)
-      .lte('created_at', window.toIso),
+      .lte('created_at', window.toIso)
+      .order('id')
+      .range(from, to),
   )
   return rows.map(commissionFromRow)
 }
@@ -50,23 +54,31 @@ async function loadPaidChargesInWindow(
   window: GoalPeriodWindow,
 ): Promise<Charge[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('charges')
       .select('*')
       .eq('org_id', orgId)
       .eq('status', 'paid')
       .gte('paid_at', window.fromIso)
       .lte('paid_at', window.toIso)
-      .eq('unit_id', unitId),
+      .eq('unit_id', unitId)
+      .order('id')
+      .range(from, to),
   )
   return rows.map(chargeFromRow)
 }
 
 async function loadSubscriptionsForUnit(orgId: string, unitId: string): Promise<Subscription[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db.from('subscriptions').select('*').eq('org_id', orgId).eq('unit_id', unitId),
+  const rows = await readAllPages((from, to) =>
+    db
+      .from('subscriptions')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('unit_id', unitId)
+      .order('id')
+      .range(from, to),
   )
   return rows.map(subscriptionFromRow)
 }
