@@ -34,7 +34,6 @@ export type NfeBody =
       readonly action: 'nfe_issue'
       readonly orgId: string
       readonly orderId: string
-      readonly recipientId?: string | null
       readonly customerId?: string | null
       readonly returnsDocumentId?: string | null
       readonly returnItems?: readonly { readonly index: number; readonly quantity: number }[] | null
@@ -100,7 +99,6 @@ async function issue(
   const reservation = await rpc<NfeReservation>(user, 'nfe_reserve', {
     p_org_id: body.orgId,
     p_order_id: body.orderId,
-    p_recipient_id: body.recipientId ?? null,
     p_returns_document_id: body.returnsDocumentId ?? null,
     p_return_items: body.returnItems ?? null,
     p_customer_id: body.customerId ?? null,
