@@ -1,4 +1,5 @@
 import {
+  difalUnverifiedMessage,
   nfeErrorMessage,
   parseNfeCancelForm,
   parseNfeContingencyForm,
@@ -71,22 +72,12 @@ describe('parseNfeIssueForm', () => {
     expect(parseNfeIssueForm(form({ orderId: 'o', customerId: 'c' }))).toEqual({
       orderId: 'o',
       customerId: 'c',
-      difal: null,
     })
-  })
-
-  it('reads the DIFAL rates', () => {
-    expect(
-      parseNfeIssueForm(
-        form({ orderId: 'o', customerId: 'c', difalInternalRate: '18', difalFcpRate: '2' }),
-      ),
-    ).toEqual({ orderId: 'o', customerId: 'c', difal: { internalRate: 18, fcpRate: 2 } })
   })
 
   it.each([
     [{ customerId: 'c' }, 'Comanda não informada'],
     [{ orderId: 'o' }, 'Escolha o cliente da nota'],
-    [{ orderId: 'o', customerId: 'c', difalInternalRate: '120' }, 'Alíquotas vão de 0 a 100%'],
   ])('refuses %o', (values, message) => {
     expect(parseNfeIssueForm(form(values))).toBe(message)
   })
@@ -123,5 +114,16 @@ describe('nfeErrorMessage', () => {
     expect(nfeErrorMessage('contingency_unavailable')).not.toMatch(/ative/)
     expect(nfeErrorMessage('internal_error')).not.toMatch(/SEFAZ/)
     expect(nfeErrorMessage('something_else')).toBe('Não foi possível concluir. Tente de novo.')
+  })
+})
+
+describe('DIFAL refusal', () => {
+  it('names the destination state', () => {
+    expect(nfeErrorMessage('difal_unverified:MS')).toBe(difalUnverifiedMessage('MS'))
+    expect(difalUnverifiedMessage('MS')).toContain('consumidor final de MS')
+  })
+
+  it('keeps the generic message without a state', () => {
+    expect(nfeErrorMessage('difal_unverified')).toContain('validando as alíquotas de DIFAL')
   })
 })

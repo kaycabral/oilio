@@ -53,7 +53,7 @@ export const DifalRate = z.object({
   state: z.string().regex(/^[A-Z]{2}$/),
   internalRate: z.number().min(0).max(100),
   fcpRate: z.number().min(0).max(100),
-  custom: z.boolean(),
+  verified: z.boolean(),
 })
 export type DifalRate = z.infer<typeof DifalRate>
 

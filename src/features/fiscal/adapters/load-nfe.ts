@@ -7,8 +7,8 @@ import type { SoldItem } from '@/features/fiscal/core/nfe-return'
 import { sessionDb } from '@/shared/db/client'
 import type { Json } from '@/shared/db/database.types'
 import {
-  DIFAL_STATE_COLUMNS,
-  difalRatesFrom,
+  DIFAL_RATE_COLUMNS,
+  difalRatesAt,
   NFE_DOCUMENT_COLUMNS,
   NFE_EVENT_COLUMNS,
   NFE_SETTINGS_COLUMNS,
@@ -66,13 +66,11 @@ function soldItemsOf(items: Json): SoldItem[] {
   })
 }
 
-export async function loadDifalRates(orgId: string): Promise<DifalRate[]> {
+export async function loadDifalRates(today: Date = new Date()): Promise<DifalRate[]> {
   const db = await sessionDb()
-  const [defaults, custom] = await Promise.all([
-    db.from('difal_state_rates').select(DIFAL_STATE_COLUMNS).order('state'),
-    db.from('org_difal_rates').select(DIFAL_STATE_COLUMNS).eq('org_id', orgId),
-  ])
-  return difalRatesFrom(must(defaults), must(custom))
+  const rows = must(await db.from('fiscal_difal_rates').select(DIFAL_RATE_COLUMNS))
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(today)
+  return difalRatesAt(rows, date)
 }
 
 const NFE_CUSTOMER_COLUMNS =
@@ -171,7 +169,7 @@ export async function loadOrderNfe(
       .eq('nfe_documents.order_id', orderId),
     loadNfeCustomers(orgId, orderCustomerId),
     db.from('units').select('address').eq('org_id', orgId).eq('id', unitId).maybeSingle(),
-    loadDifalRates(orgId),
+    loadDifalRates(),
   ])
   const eventRows = must(events)
   return {

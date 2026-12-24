@@ -1,4 +1,5 @@
 import type { Icms, Invoice, Item, Recipient } from '@cbrl/dfe'
+import type { DestinationRate } from './difal.ts'
 import {
   InvoiceInputError,
   type Reservation,
@@ -11,7 +12,6 @@ export interface NfeReservation extends Reservation {
   readonly purpose: 'sale' | 'return'
   readonly returnsAccessKey: string | null
   readonly recipient: RecipientSnapshot
-  readonly difal: DifalInput | null
   readonly contingency: {
     readonly type: 'svc-an' | 'svc-rs'
     readonly reason: string
@@ -35,7 +35,7 @@ export interface RecipientSnapshot {
   readonly postalCode: string
 }
 
-/** Destination state rates for DIFAL: the org's table for the state, a product override or the rates typed at issue time. */
+/** DIFAL rates of the destination state: the official table or a product's own exception. */
 export interface DifalInput {
   readonly internalRate: number
   readonly fcpRate?: number
@@ -68,20 +68,13 @@ export function operationCfop(
  * Maps a reserved order to the NF-e input. Items, taxes and the issuer come
  * from the NFC-e mapping; the NF-e adds the recipient, the interstate CFOP and
  * rate, DIFAL for non-contributors in another state, and the return of a sale.
+ * DIFAL uses the destination state's official rate at the issue date and is
+ * refused while that rate is not verified against the state's legislation.
  */
-/**
- * States whose DIFAL rates (internal rate + FCP) were checked against the
- * state's own legislation. Empty until #450: an NF-e that needs DIFAL is
- * refused rather than issued with an unverified rate. Releasing a state is a
- * reviewed code change, never a database edit.
- */
-export const DIFAL_VERIFIED_STATES: ReadonlySet<string> = new Set()
-
 export function toInvoice(
   reservation: NfeReservation,
   issuedAt: Date,
-  difal: DifalInput | null,
-  verifiedStates: ReadonlySet<string> = DIFAL_VERIFIED_STATES,
+  destination: DestinationRate | null,
 ): Invoice {
   const isReturn = reservation.purpose === 'return'
   const order = isReturn
@@ -97,8 +90,13 @@ export function toInvoice(
   const interstate = from !== to
   const finalConsumer = reservation.recipient.ieIndicator === 9
   const needsDifal = interstate && finalConsumer && !isReturn
-  if (needsDifal && !verifiedStates.has(to)) throw new InvoiceInputError('difal_unverified')
-  const stateDifal = difal ?? reservation.difal ?? null
+  if (needsDifal && (destination?.state !== to || !destination.verified)) {
+    throw new InvoiceInputError(`difal_unverified:${to}`)
+  }
+  const stateDifal =
+    needsDifal && destination
+      ? { internalRate: destination.internalRate, fcpRate: destination.fcpRate }
+      : null
   const products = reservation.order.items.filter((item) => item.kind === 'product')
 
   const items = consumer.items.map((item, index) => {
@@ -131,7 +129,7 @@ export function toInvoice(
   }
 }
 
-/** A product's own DIFAL rates win over the state's; typed rates win over both. */
+/** A product's own DIFAL rates win over the state's. */
 export function productDifal(
   fiscal: ReservedItem['fiscal'] | undefined,
   state: DifalInput | null,

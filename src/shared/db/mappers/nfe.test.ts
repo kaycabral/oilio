@@ -1,4 +1,4 @@
-import { nfeDocumentFromRow, nfeSettingsFromRow } from '@/shared/db/mappers/nfe'
+import { difalRatesAt, nfeDocumentFromRow, nfeSettingsFromRow } from '@/shared/db/mappers/nfe'
 import { describe, expect, it } from 'vitest'
 
 const AT = '2026-12-09T15:00:00+00:00'
@@ -84,5 +84,36 @@ describe('nfeSettingsFromRow', () => {
         contingency_since: AT,
       }).contingency,
     ).toBe('svc-an')
+  })
+})
+
+describe('difalRatesAt', () => {
+  const row = {
+    uf: 'AL',
+    internal_rate: 20.5,
+    fcp_rate: 0,
+    base_rule: 'single',
+    valid_from: '2026-04-01',
+    valid_to: null,
+    verified: true,
+  }
+
+  it('keeps the row in force at the date, sorted by state', () => {
+    const rows = [
+      row,
+      { ...row, internal_rate: 19, valid_from: null, valid_to: '2026-04-01' },
+      { ...row, uf: 'AC', internal_rate: 19, valid_from: null },
+      { ...row, uf: 'MS', internal_rate: 17, valid_from: null, verified: false },
+    ]
+    expect(difalRatesAt(rows, '2026-12-24')).toEqual([
+      { state: 'AC', internalRate: 19, fcpRate: 0, verified: true },
+      { state: 'AL', internalRate: 20.5, fcpRate: 0, verified: true },
+      { state: 'MS', internalRate: 17, fcpRate: 0, verified: false },
+    ])
+    expect(difalRatesAt(rows, '2026-03-31')[1]?.internalRate).toBe(19)
+  })
+
+  it('does not release a double base', () => {
+    expect(difalRatesAt([{ ...row, base_rule: 'double' }], '2026-12-24')[0]?.verified).toBe(false)
   })
 })
