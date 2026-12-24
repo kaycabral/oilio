@@ -18,6 +18,7 @@ async function patchOrgBranding(
   const current = storedOrgFromRow(row)
   const nextBranding: OrgBranding = {
     logoUrl: branding.logoUrl ?? current.branding.logoUrl,
+    receiptLogoUrl: current.branding.receiptLogoUrl,
     bannerUrl: branding.bannerUrl ?? current.branding.bannerUrl,
     description: branding.description ?? current.branding.description,
   }

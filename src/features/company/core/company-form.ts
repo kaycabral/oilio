@@ -1,7 +1,8 @@
 import { ORG_DESCRIPTION_MAX, type OrgBranding, isValidPublicHttpUrl } from '@/domain'
 import { formString } from '@/shared/form-data'
 
-export type BrandingUpdate = { branding: Omit<OrgBranding, 'logoUrl'> } | Record<string, never>
+export type BrandingUpdate =
+  { branding: Omit<OrgBranding, 'logoUrl' | 'receiptLogoUrl'> } | Record<string, never>
 
 export type WebsiteUpdate = { website: string | null } | Record<string, never>
 
