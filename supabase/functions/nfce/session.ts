@@ -39,6 +39,8 @@ export async function openSefaz(
   secrets: Secrets,
   environment: 'homologation' | 'production',
   cnpj: () => Promise<string>,
+  fake: (cnpj: string) => Promise<Fetch> | Fetch = () =>
+    FAKE_OUTAGE ? withoutAuthorization(createFakeSefaz()) : createScenarioSefaz(),
 ): Promise<SefazSession> {
   if (!environmentAllowed(environment, DEPLOYED_ENVIRONMENT)) {
     throw new CertificateError('fiscal_environment_mismatch')
@@ -47,9 +49,10 @@ export async function openSefaz(
     if (environment === 'production') {
       throw new CertificateError('fake_sefaz_in_production')
     }
+    const fakeCnpj = await cnpj()
     return {
-      certificate: await createTestCertificate({ cnpj: await cnpj() }),
-      fetch: FAKE_OUTAGE ? withoutAuthorization(createFakeSefaz()) : createScenarioSefaz(),
+      certificate: await createTestCertificate({ cnpj: fakeCnpj }),
+      fetch: await fake(fakeCnpj),
       close: () => {},
     }
   }

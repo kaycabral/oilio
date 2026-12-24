@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CalendarPlus,
   CreditCard,
+  FileText,
   LayoutDashboard,
   Lock,
   Package,
@@ -179,6 +180,14 @@ const ALL_SEARCH_SHORTCUTS: readonly (GatedNavItem & { keywords: string })[] = [
     requires: 'canManageCatalog',
   },
   {
+    href: '/catalog/purchases',
+    label: 'Notas de compra',
+    icon: FileText,
+    match: 'exact',
+    keywords: 'nf-e nfe compra fornecedor entrada xml sefaz manifestacao ciencia estoque',
+    requires: 'canManageCatalog',
+  },
+  {
     href: '/catalog?new=product',
     label: 'Novo produto',
     icon: PackagePlus,
@@ -259,6 +268,7 @@ const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
       { dialog: 'catalog-item', label: 'Item', icon: Package },
       { dialog: 'category', label: 'Categoria', icon: Tag },
       { href: '/catalog/scan', label: 'Escanear produtos', icon: ScanBarcode },
+      { href: '/catalog/purchases', label: 'Notas de compra', icon: FileText },
     ],
   },
 }
