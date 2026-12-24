@@ -175,7 +175,7 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
     slug: `e2e-${orgId}`.toLowerCase(),
     vertical,
     ownerUserId: uid,
-    branding: { logoUrl: null, bannerUrl: null, description: null },
+    branding: { logoUrl: null, receiptLogoUrl: null, bannerUrl: null, description: null },
     createdAt: now,
     updatedAt: now,
   }
@@ -575,7 +575,7 @@ export async function seedAdditionalOrg(
     slug: `e2e-${orgId}`.toLowerCase(),
     vertical: 'barbershop',
     ownerUserId: uid,
-    branding: { logoUrl: null, bannerUrl: null, description: null },
+    branding: { logoUrl: null, receiptLogoUrl: null, bannerUrl: null, description: null },
     createdAt: now,
     updatedAt: now,
   }

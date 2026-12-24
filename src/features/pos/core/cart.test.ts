@@ -4,8 +4,6 @@ import {
   addToCart,
   cartSnapshot,
   cartTotals,
-  cashSuggestionsCents,
-  changeDueCents,
   editLineQuantity,
   EMPTY_CART,
   lineTotalCents,
@@ -211,22 +209,6 @@ describe('cart', () => {
     const cart = addToCart(addToCart(EMPTY_CART, MILK, 3), BREAD, 0.333)
     expect(lineTotalCents(cart.lines[1]!)).toBe(629)
     expect(cartTotals(cart)).toEqual({ totalCents: 3 * 549 + 629, lineCount: 2, itemCount: 4 })
-  })
-})
-
-describe('cash', () => {
-  it('computes the change only once the amount covers the total', () => {
-    expect(changeDueCents(1250, 2000)).toBe(750)
-    expect(changeDueCents(1250, 1250)).toBe(0)
-    expect(changeDueCents(1250, 1000)).toBeNull()
-    expect(changeDueCents(1250, null)).toBeNull()
-  })
-
-  it('suggests the exact amount and the next round notes', () => {
-    expect(cashSuggestionsCents(1250)).toEqual([1250, 1500, 2000, 5000])
-    expect(cashSuggestionsCents(2000)).toEqual([2000, 5000, 10_000, 20_000])
-    expect(cashSuggestionsCents(18_730)).toEqual([18_730, 19_000, 20_000])
-    expect(cashSuggestionsCents(0)).toEqual([])
   })
 })
 

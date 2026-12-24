@@ -2,13 +2,15 @@
 
 import {
   DEFAULT_MEASURE_UNIT,
+  MEASURE_UNIT_SYMBOL,
   ORDER_COVERAGES,
   computeItemLineTotal,
+  formatQuantity,
   formatQuantityWithUnit,
   type ItemCommission,
   type OrderItem,
 } from '@/domain'
-import { attributionLabel } from '@/features/orders/core/order-detail-format'
+import { attributionLabel, typedQuantity } from '@/features/orders/core/order-detail-format'
 import type { DraftItem } from '@/features/orders/core/order-draft'
 import type { OrgMember } from '@/shared/org/membership'
 import {
@@ -115,6 +117,51 @@ function FinalPriceField({
   )
 }
 
+function QuantityField({
+  item,
+  onChange,
+}: {
+  item: DraftItem
+  onChange: (patch: Partial<DraftItem>) => void
+}) {
+  const unit = item.measureUnit ?? DEFAULT_MEASURE_UNIT
+  const [text, setText] = useState(formatQuantity(item.quantity))
+  const id = `quantity-${item.key}`
+  const commit = () => {
+    const quantity = typedQuantity(text, unit)
+    if (quantity === null || quantity === 0) {
+      setText(formatQuantity(item.quantity))
+      return
+    }
+    setText(formatQuantity(quantity))
+    if (quantity !== item.quantity) onChange({ quantity })
+  }
+  return (
+    <div className="flex items-center gap-1.5">
+      <Label htmlFor={id} className="sr-only">
+        Quantidade de {item.name}
+      </Label>
+      <InputGroup className="w-28">
+        <InputGroupInput
+          id={id}
+          autoComplete="off"
+          inputMode="decimal"
+          value={text}
+          className="tabular-nums"
+          onChange={(e) => setText(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            commit()
+          }}
+        />
+        <InputGroupAddon align="inline-end">{MEASURE_UNIT_SYMBOL[unit]}</InputGroupAddon>
+      </InputGroup>
+    </div>
+  )
+}
+
 function LineAmount({
   covered,
   pending,
@@ -203,6 +250,7 @@ function ItemControls({
           ) : null}
         </SelectContent>
       </Select>
+      {item.kind === 'product' ? <QuantityField item={item} onChange={onChange} /> : null}
       {showFinalPrice ? (
         <FinalPriceField
           item={item}

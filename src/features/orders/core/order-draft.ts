@@ -147,6 +147,7 @@ export type DraftChanges = {
     attributedUserId?: string
     coverage?: OrderCoverage
     finalPriceCents?: number
+    quantity?: number
   }[]
   addedItems: {
     kind: OrderItemKind
@@ -176,21 +177,29 @@ export function draftPricePending(draft: OrderDraft): boolean {
   )
 }
 
+function itemChange(
+  id: string,
+  before: DraftItem,
+  after: DraftItem,
+): DraftChanges['updatedItems'][number] | null {
+  const change: DraftChanges['updatedItems'][number] = { id }
+  if (after.attributedUserId !== before.attributedUserId) {
+    change.attributedUserId = after.attributedUserId
+  }
+  if (after.coverage && after.coverage !== before.coverage) change.coverage = after.coverage
+  if (finalPriceChanged(before, after)) change.finalPriceCents = after.unitPriceCents
+  if (after.quantity !== before.quantity) change.quantity = after.quantity
+  return Object.keys(change).length > 1 ? change : null
+}
+
 export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChanges {
   const kept = new Map(next.items.filter((i) => i.persistedId).map((i) => [i.persistedId, i]))
   const updatedItems: DraftChanges['updatedItems'] = []
   for (const before of original.items) {
     const after = before.persistedId ? kept.get(before.persistedId) : undefined
     if (!after || !before.persistedId) continue
-    const change: DraftChanges['updatedItems'][number] = { id: before.persistedId }
-    if (after.attributedUserId !== before.attributedUserId) {
-      change.attributedUserId = after.attributedUserId
-    }
-    if (after.coverage && after.coverage !== before.coverage) change.coverage = after.coverage
-    if (finalPriceChanged(before, after)) change.finalPriceCents = after.unitPriceCents
-    if (change.attributedUserId || change.coverage || change.finalPriceCents !== undefined) {
-      updatedItems.push(change)
-    }
+    const change = itemChange(before.persistedId, before, after)
+    if (change) updatedItems.push(change)
   }
   const discountChanged =
     discountKey(original.discount, original.discountMode) !==

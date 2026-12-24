@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   cashPartCents,
+  cashSuggestionsCents,
+  changeDueCents,
   fitPayments,
   nextPaymentRow,
   normalizeInvoiceNote,
@@ -148,5 +150,21 @@ describe('parseClosePaymentFields', () => {
       ok: false,
       error: 'Valor recebido inválido',
     })
+  })
+})
+
+describe('cash', () => {
+  it('computes the change only once the amount covers the total', () => {
+    expect(changeDueCents(1250, 2000)).toBe(750)
+    expect(changeDueCents(1250, 1250)).toBe(0)
+    expect(changeDueCents(1250, 1000)).toBeNull()
+    expect(changeDueCents(1250, null)).toBeNull()
+  })
+
+  it('suggests the exact amount and the next round notes', () => {
+    expect(cashSuggestionsCents(1250)).toEqual([1250, 1500, 2000, 5000])
+    expect(cashSuggestionsCents(2000)).toEqual([2000, 5000, 10_000, 20_000])
+    expect(cashSuggestionsCents(18_730)).toEqual([18_730, 19_000, 20_000])
+    expect(cashSuggestionsCents(0)).toEqual([])
   })
 })

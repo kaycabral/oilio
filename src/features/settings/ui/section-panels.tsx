@@ -21,6 +21,7 @@ import { NotificationTemplatesForm } from '@/features/settings/ui/NotificationTe
 import { useSettingsReload } from '@/features/settings/ui/settings-modal-context'
 import { InviteDialog } from '@/features/team/ui/InviteDialog'
 import { TeamMembers } from '@/features/team/ui/TeamMembers'
+import { useOrg } from '@/shared/org/org-context'
 import {
   SettingsGroup,
   SettingsStack,
@@ -97,7 +98,18 @@ export function TeamPanel({
 
 export function FiscalPanel({ data }: { data: FiscalSectionData }) {
   const reload = useSettingsReload()
-  return <FiscalSettingsPanel data={data} onChanged={reload ?? noop} />
+  const { org } = useOrg()
+  return (
+    <FiscalSettingsPanel
+      data={data}
+      onChanged={reload ?? noop}
+      receiptLogo={{
+        orgName: org.name,
+        receiptLogoUrl: org.branding.receiptLogoUrl,
+        publicLogoUrl: org.branding.logoUrl,
+      }}
+    />
+  )
 }
 
 function noop() {}

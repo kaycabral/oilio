@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_ORG_BRANDING,
   ORG_DESCRIPTION_MAX,
+  OrgBranding,
   isValidPublicHttpUrl,
   normalizeOrgBranding,
 } from './org'
@@ -60,5 +61,16 @@ describe('normalizeOrgBranding', () => {
   it('returns null description for empty strings', () => {
     expect(normalizeOrgBranding({ description: '   ' }).description).toBeNull()
     expect(normalizeOrgBranding({ description: '' }).description).toBeNull()
+  })
+})
+
+describe('StoredOrg branding', () => {
+  it('accepts branding saved before the receipt logo existed', () => {
+    expect(OrgBranding.parse({ logoUrl: null, bannerUrl: null, description: null })).toEqual({
+      logoUrl: null,
+      receiptLogoUrl: null,
+      bannerUrl: null,
+      description: null,
+    })
   })
 })
