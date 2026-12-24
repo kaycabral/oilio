@@ -24,6 +24,7 @@ import {
   transmit,
 } from './contingency.ts'
 import { type GtinClaim, lookupGtins, validGtins } from './gtin.ts'
+import { inboundSync, type InboundSyncBody } from './inbound_actions.ts'
 import { InvoiceInputError, type Reservation } from './invoice.ts'
 import { nfeAction, type NfeBody } from './nfe.ts'
 import { skippingBurnedNumbers } from './numbering.ts'
@@ -54,7 +55,8 @@ import {
  * `company_registry` (a customer's IE, with the issuing unit's certificate).
  * The `nfe_*` actions handle NF-e (model 55), see nfe.ts. A request with the
  * dispatch token (pg_cron through pg_net) drains the retry queue, see
- * contingency.ts.
+ * contingency.ts. `dfe-sync` downloads purchase invoices
+ * (notas de compra), see inbound.ts.
  */
 
 const QR_CODE_VERSION = Deno.env.get('NFCE_QRCODE_VERSION') === '2' ? 2 : 3
@@ -107,6 +109,7 @@ type Body =
       readonly documentId: string
     }
   | NfeBody
+  | InboundSyncBody
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') {
@@ -154,6 +157,9 @@ Deno.serve(async (request) => {
         const lookup = await lookupCompany(user, service, body)
         return respond(lookup ? { ok: true, lookup } : { ok: false, error: 'unsupported' })
       }
+      case 'dfe-sync':
+        await rpc(user, 'authorize_inbound_nfe', { p_org_id: body.orgId, p_unit_id: body.unitId })
+        return respond(await inboundSync(service, body))
       case 'nfe_issue':
       case 'nfe_correct':
       case 'nfe_cancel':
@@ -618,9 +624,21 @@ async function dispatch(
   const body = (await request.json().catch(() => ({}))) as {
     action?: string
     orgId?: string
+    unitId?: string
     gtins?: unknown
   }
   if (body.action === 'gtin-query') return respond(await gtinQuery(service, body))
+  if (body.action === 'dfe-sync') {
+    if (!body.orgId || !body.unitId) return respond({ ok: false, error: 'invalid_request' }, 400)
+    try {
+      return respond(
+        await inboundSync(service, { action: 'dfe-sync', orgId: body.orgId, unitId: body.unitId }),
+      )
+    } catch (error) {
+      console.error('dfe-sync failed', describeError(error))
+      return respond({ ok: false, error: 'internal_error' }, 500)
+    }
+  }
   return respond(
     await runRetryQueue(storeOf(service), (job) => openJob(service, job), orgLogo(service)),
   )

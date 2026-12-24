@@ -382,3 +382,27 @@ export async function readUnitStock(
   const item = await readCatalogItem(orgId, productId)
   return item?.kind === 'product' ? (item.unitStock[unitId] ?? null) : null
 }
+
+export async function enableInboundNfe(
+  orgId: string,
+  unitId: string,
+  options: { autoCiencia: boolean },
+): Promise<void> {
+  must(
+    await adminDb()
+      .from('unit_nfce_settings')
+      .update({ inbound_nfe_enabled: true, inbound_nfe_auto_ciencia: options.autoCiencia })
+      .eq('org_id', orgId)
+      .eq('unit_id', unitId),
+  )
+}
+
+export async function elapseInboundWait(orgId: string, unitId: string): Promise<void> {
+  must(
+    await adminDb()
+      .from('inbound_dfe_state')
+      .update({ next_allowed_at: new Date(Date.now() - 1000).toISOString() })
+      .eq('org_id', orgId)
+      .eq('unit_id', unitId),
+  )
+}

@@ -7,6 +7,9 @@ export type FiscalFunctionOutcome = {
   skippedNumbers?: number[]
   registry?: string
   lookup?: unknown
+  documents?: number
+  nextAllowedAt?: string
+  results?: unknown
 }
 
 export const FISCAL_FUNCTION_TIMEOUT_MS = 25_000
