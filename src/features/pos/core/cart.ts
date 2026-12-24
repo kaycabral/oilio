@@ -9,7 +9,7 @@ import {
   type MeasureUnit,
 } from '@/domain'
 import { matchScaleLabel, type ScaleLabelLayout } from '@/domain/utils/scale-label'
-import { clampQuantity } from '@/features/orders/core/order-detail-format'
+import { typedQuantity } from '@/features/orders/core/order-detail-format'
 import { validateGtin } from '@/product'
 import { z } from 'zod'
 
@@ -224,10 +224,10 @@ export function setLineQuantity(cart: Cart, index: number, quantity: number): Ca
  */
 export function editLineQuantity(cart: Cart, index: number, raw: string): Cart {
   const line = cart.lines[index]
-  const parsed = parseQuantityInput(raw)
-  if (!line || parsed === null || parsed < 0) return cart
-  if (roundQuantity(parsed) === 0) return removeLine(cart, index)
-  return setLineQuantity(cart, index, clampQuantity(parsed, false, line.measureUnit))
+  const quantity = line ? typedQuantity(raw, line.measureUnit) : null
+  if (quantity === null) return cart
+  if (quantity === 0) return removeLine(cart, index)
+  return setLineQuantity(cart, index, quantity)
 }
 
 export function removeLine(cart: Cart, index: number): Cart {
@@ -256,24 +256,6 @@ export function cartTotals(cart: Cart): CartTotals {
     }),
     { totalCents: 0, lineCount: 0, itemCount: 0 },
   )
-}
-
-/** @remarks Change owed for a cash payment; null while the amount received does not cover the total. */
-export function changeDueCents(totalCents: number, receivedCents: number | null): number | null {
-  if (receivedCents === null || receivedCents < totalCents) return null
-  return receivedCents - totalCents
-}
-
-const ROUND_TO_CENTS = [500, 1000] as const
-const NOTES_CENTS = [2000, 5000, 10000, 20000] as const
-
-/** @remarks Quick-pick amounts for cash: the exact total, then the next round values a customer usually hands over. */
-export function cashSuggestionsCents(totalCents: number, max = 4): number[] {
-  if (totalCents <= 0) return []
-  const rounded = ROUND_TO_CENTS.map((step) => Math.ceil(totalCents / step) * step)
-  const notes = NOTES_CENTS.filter((note) => note > totalCents)
-  const above = [...rounded, ...notes].filter((value) => value > totalCents)
-  return [...new Set([totalCents, ...above])].sort((a, b) => a - b).slice(0, max)
 }
 
 export function cartSnapshot(cart: Cart): string {

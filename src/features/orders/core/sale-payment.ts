@@ -162,3 +162,21 @@ export function parseClosePaymentFields(field: (key: string) => string): ClosePa
     invoiceNote: normalizeInvoiceNote(field('invoiceNote')),
   }
 }
+
+/** @remarks Change owed for a cash payment; null while the amount received does not cover the total. */
+export function changeDueCents(totalCents: number, receivedCents: number | null): number | null {
+  if (receivedCents === null || receivedCents < totalCents) return null
+  return receivedCents - totalCents
+}
+
+const ROUND_TO_CENTS = [500, 1000] as const
+const NOTES_CENTS = [2000, 5000, 10000, 20000] as const
+
+/** @remarks Quick-pick amounts for cash: the exact total, then the next round values a customer usually hands over. */
+export function cashSuggestionsCents(totalCents: number, max = 4): number[] {
+  if (totalCents <= 0) return []
+  const rounded = ROUND_TO_CENTS.map((step) => Math.ceil(totalCents / step) * step)
+  const notes = NOTES_CENTS.filter((note) => note > totalCents)
+  const above = [...rounded, ...notes].filter((value) => value > totalCents)
+  return [...new Set([totalCents, ...above])].sort((a, b) => a - b).slice(0, max)
+}

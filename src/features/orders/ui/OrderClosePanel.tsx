@@ -230,6 +230,7 @@ function ConfirmClose({
               received={received}
               disabled={pending}
               onReceived={setReceived}
+              quickPick
             />
             {problem && problem !== 'short' && problem !== 'over' ? (
               <p className="text-destructive text-sm">{PAYMENT_PROBLEM_MESSAGE[problem]}</p>
