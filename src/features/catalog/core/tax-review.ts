@@ -127,3 +127,48 @@ export function taxApplySummary(applied: number, requested: number): string {
   const base = applied === 1 ? '1 produto atualizado.' : `${applied} produtos atualizados.`
   return skipped > 0 ? `${base} ${skipped} mudaram desde a revisão e ficaram como estavam.` : base
 }
+
+export type ReviewGroup = {
+  key: string
+  ncm: string
+  reason: string
+  rows: TaxReviewRow[]
+  candidates: readonly StRule[]
+}
+
+export const OFF_ST_CHOICE = 'normal'
+
+/** @remarks Review rows sharing NCM and reason: one decision settles them all. */
+export function reviewGroups(rows: readonly TaxReviewRow[]): ReviewGroup[] {
+  const groups = new Map<string, ReviewGroup>()
+  for (const row of rows) {
+    if (row.classification.status !== 'review' || row.item.ncm === null) continue
+    const key = `${row.item.ncm}|${row.classification.reason}`
+    const group = groups.get(key)
+    if (group) group.rows.push(row)
+    else {
+      groups.set(key, {
+        key,
+        ncm: row.item.ncm,
+        reason: row.classification.reason,
+        rows: [row],
+        candidates: row.classification.candidates,
+      })
+    }
+  }
+  return [...groups.values()]
+}
+
+/** @remarks The guarded changes for a decision: a listed CEST (ST) or off the list. */
+export function decisionChanges(group: ReviewGroup, choice: string): IcmsChange[] | string {
+  const rule = group.candidates.find((candidate) => candidate.cest === choice)
+  if (choice !== OFF_ST_CHOICE && !rule) return 'Escolha um CEST da lista ou "fora da ST".'
+  return group.rows.map(({ item }) => ({
+    id: item.id,
+    cfop: rule ? '5405' : '5102',
+    csosn: rule ? '500' : '102',
+    cest: rule ? rule.cest : (item.cest ?? null),
+    expectedFiscal: item.fiscal,
+    expectedCest: item.cest,
+  }))
+}

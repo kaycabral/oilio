@@ -1,11 +1,6 @@
 'use server'
 
 import {
-  type CatalogItem,
-  type CatalogItemKind,
-  type CatalogServiceItem,
-  type MemberOperation,
-  type ProductFiscal,
   MeasureUnit,
   allowsFraction,
   isCatalogProduct,
@@ -14,16 +9,23 @@ import {
   parseQuantityInput,
   roundQuantity,
   withStockAt,
+  type CatalogItem,
+  type CatalogItemKind,
+  type CatalogServiceItem,
+  type MemberOperation,
+  type ProductFiscal,
 } from '@/domain'
 import {
   deleteCatalogItemRow,
   insertCatalogItem,
   patchCatalogItem,
+  safeCatalogItem,
   saveCatalogItem,
   setMemberOperationServices,
   toCatalogItem,
 } from '@/features/catalog/adapters/catalog-item-write'
 import { knownNcmForGtin, orgInvoicesGoods } from '@/features/catalog/adapters/product-invoicing'
+import { countClassificationPeers } from '@/features/catalog/adapters/tax-classification'
 import {
   parseCommissionFromForm,
   priceVisibilityFromForm,
@@ -33,6 +35,11 @@ import {
   parseProductFiscalForm,
   parseServiceFiscalForm,
 } from '@/features/catalog/core/product-fiscal'
+import {
+  classificationChange,
+  classificationOf,
+  type ClassificationPeers,
+} from '@/features/catalog/core/tax-classification'
 import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { isForeignKeyViolation } from '@/shared/db/errors'
@@ -52,6 +59,9 @@ import { catalogGtinFor } from '@/shared/product/product-enrichment'
 import { revalidatePath } from 'next/cache'
 
 export type CatalogItemMutationResult = { ok: true } | { ok: false; error: string }
+
+export type CatalogItemUpdateResult =
+  { ok: true; peers?: ClassificationPeers } | { ok: false; error: string }
 
 async function attempt(write: () => Promise<void>): Promise<CatalogItemMutationResult> {
   try {
@@ -231,10 +241,26 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
   return { ok: true }
 }
 
+async function peersFor(
+  orgId: string,
+  existing: CatalogItem,
+  saved: CatalogItem,
+): Promise<ClassificationPeers | undefined> {
+  if (!isCatalogProduct(existing) || !isCatalogProduct(saved)) return undefined
+  const change = classificationChange(classificationOf(existing), classificationOf(saved))
+  if (!change) return undefined
+  try {
+    const count = await countClassificationPeers(orgId, change.from, saved.id)
+    return count > 0 ? { ...change, count, exceptId: saved.id } : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export async function updateCatalogItem(
   catalogItemId: string,
   formData: FormData,
-): Promise<CatalogItemMutationResult> {
+): Promise<CatalogItemUpdateResult> {
   const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
@@ -266,15 +292,15 @@ export async function updateCatalogItem(
           memberOperationIds,
         )
   if (typeof links === 'string') return { ok: false, error: links }
-  const updated = await attempt(() =>
-    saveCatalogItem(
-      toCatalogItem({ ...existing, ...changes, updatedAt: new Date().toISOString() }),
-    ),
-  )
+  const merged = safeCatalogItem({ ...existing, ...changes, updatedAt: new Date().toISOString() })
+  if (typeof merged === 'string') return { ok: false, error: merged }
+  const updated = await attempt(() => saveCatalogItem(merged))
   if (!updated.ok) return { ok: false, error: updated.error }
   const linked = await applyServiceMemberOperationLinks(orgId, links)
   revalidatePath('/catalog')
-  return linked
+  if (!linked.ok) return linked
+  const peers = await peersFor(orgId, existing, merged)
+  return peers ? { ok: true, peers } : { ok: true }
 }
 
 export async function deleteCatalogItem(catalogItemId: string): Promise<CatalogItemMutationResult> {
