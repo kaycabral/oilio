@@ -120,7 +120,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await addCatalogItemToOrder(authedPage, 'Cimento CP-II')
       const row = authedPage.getByRole('listitem').filter({ hasText: 'Cimento CP-II' })
       await expect(row).toBeVisible()
-      await expect(row.getByRole('combobox', { name: 'Vendedor' })).toHaveText('E2E Owner')
+      await expect(authedPage.getByRole('combobox', { name: 'Vendedor' })).toHaveText('E2E Owner')
 
       await closeWithCash(authedPage)
 
@@ -178,8 +178,10 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await expect(authedPage.getByRole('heading', { name: 'Cliente Agendado' })).toBeVisible()
       await expect(authedPage.getByText('agendamento vinculado')).toBeVisible()
 
-      const serviceRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte Jornada' })
-      await expect(serviceRow.getByRole('combobox', { name: 'Executor' })).toBeVisible()
+      await expect(
+        authedPage.getByRole('listitem').filter({ hasText: 'Corte Jornada' }),
+      ).toBeVisible()
+      await expect(authedPage.getByRole('combobox', { name: 'Executor' })).toBeVisible()
 
       const proUid = `e2e-prof-user-${org.memberOperationIds[0]!}`
       await closeWithCash(authedPage)
@@ -209,7 +211,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
         commission: { kind: 'percentage', value: 50 },
       })
       await seedProduct(org.orgId, { name: 'Pomada', priceCents: 2000 })
-      const gerente = await seedMember(org.orgId, { role: 'manager', displayName: 'Gerente Loja' })
+      await seedMember(org.orgId, { role: 'manager', displayName: 'Gerente Loja' })
       const customerId = await seedCustomer(org.orgId, {
         name: 'Cliente Default',
         mobile: uniqueWhatsapp(),
@@ -232,22 +234,13 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await agenda.goto('2026-09-08')
       await agenda.startAttendance(/Cliente Default/)
 
-      const serviceRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte' })
-      const executor = serviceRow.getByRole('combobox', { name: 'Executor' })
+      const executor = authedPage.getByRole('combobox', { name: 'Executor' })
       await expect(executor).toBeVisible()
       const professional = ((await executor.textContent()) ?? '').trim()
 
       await addCatalogItemToOrder(authedPage, 'Pomada')
-      const productSeller = () =>
-        authedPage
-          .getByRole('listitem')
-          .filter({ hasText: 'Pomada' })
-          .getByRole('combobox', { name: 'Vendedor' })
-      await expect(productSeller()).toHaveText(professional)
-
-      await productSeller().click()
-      await authedPage.getByRole('option', { name: 'Gerente Loja' }).click()
-      await expect(productSeller()).toHaveText('Gerente Loja')
+      await expect(authedPage.getByRole('listitem').filter({ hasText: 'Pomada' })).toBeVisible()
+      await expect(executor).toHaveText(professional)
 
       await authedPage.getByRole('button', { name: 'Salvar' }).click()
       await expect(authedPage).toHaveURL(/\/agenda(\?.*)?$/)
@@ -256,8 +249,7 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       const order = (await readOrders(org.orgId)).find((o) => o.appointmentId != null)
       expect(order).toBeDefined()
       expect(order!.itemAttributions).not.toContain(null)
-      expect(order!.itemAttributions).toContain(proUid)
-      expect(order!.itemAttributions).toContain(gerente.userId)
+      expect(order!.itemAttributions).toEqual([proUid, proUid])
     })
   })
 
@@ -293,24 +285,13 @@ test.describe('Venda multi-vertical — DoD (#1054 · 0030)', () => {
       await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
       await addCatalogItemToOrder(authedPage, 'Argamassa')
-      const argamassaSeller = () =>
-        authedPage
-          .getByRole('listitem')
-          .filter({ hasText: 'Argamassa' })
-          .getByRole('combobox', { name: 'Vendedor' })
-      await argamassaSeller().click()
+      const saleSeller = () => authedPage.getByRole('combobox', { name: 'Vendedor' })
+      await saleSeller().click()
       await authedPage.getByRole('option', { name: 'Recepção Balcão' }).click()
-      await expect(argamassaSeller()).toHaveText('Recepção Balcão')
+      await expect(saleSeller()).toHaveText('Recepção Balcão')
 
       await addCatalogItemToOrder(authedPage, 'Prego Sem Comissao')
-      const pregoSeller = () =>
-        authedPage
-          .getByRole('listitem')
-          .filter({ hasText: 'Prego Sem Comissao' })
-          .getByRole('combobox', { name: 'Vendedor' })
-      await pregoSeller().click()
-      await authedPage.getByRole('option', { name: 'Recepção Balcão' }).click()
-      await expect(pregoSeller()).toHaveText('Recepção Balcão')
+      await expect(saleSeller()).toHaveText('Recepção Balcão')
 
       await closeWithCash(authedPage)
 

@@ -42,22 +42,13 @@ test.describe('Comissão por membro (brief 0030, #1057)', { tag: '@critical' }, 
     await expect(authedPage).toHaveURL(/\/orders\/new$/)
 
     await addCatalogItemToOrder(authedPage, 'Argamassa Comissionada')
-    await chooseOption(
-      authedPage.getByRole('listitem').filter({ hasText: 'Argamassa Comissionada' }),
-      'Vendedor',
+    await chooseOption(authedPage, 'Vendedor', 'Recepção Caixa')
+    await expect(authedPage.getByRole('combobox', { name: 'Vendedor' })).toHaveText(
       'Recepção Caixa',
     )
-    await expect(
-      authedPage
-        .getByRole('listitem')
-        .filter({ hasText: 'Argamassa Comissionada' })
-        .getByRole('combobox', { name: 'Vendedor' }),
-    ).toHaveText('Recepção Caixa')
 
     await addCatalogItemToOrder(authedPage, 'Prego Sem Comissao')
-    await chooseOption(
-      authedPage.getByRole('listitem').filter({ hasText: 'Prego Sem Comissao' }),
-      'Vendedor',
+    await expect(authedPage.getByRole('combobox', { name: 'Vendedor' })).toHaveText(
       'Recepção Caixa',
     )
 

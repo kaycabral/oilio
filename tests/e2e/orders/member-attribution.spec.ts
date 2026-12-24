@@ -135,13 +135,17 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
 
     await addCatalogItemToOrder(authedPage, 'Pomada')
     await expect(authedPage.getByRole('listitem').filter({ hasText: 'Pomada' })).toBeVisible()
-    await expect(authedPage.getByRole('combobox')).toHaveCount(3)
     await expect(executor).toHaveText(professional)
     await authedPage.getByRole('button', { name: 'Salvar' }).click()
-    await authedPage.waitForURL((url) => url.pathname === '/orders')
-    const [saved] = await selectRows('orders', { org_id: org.orgId })
-    const items = z.array(z.object({ attributedUserId: z.string() })).parse(saved?.items)
-    expect(items).toHaveLength(2)
-    expect(new Set(items.map((i) => i.attributedUserId)).size).toBe(1)
+    await expect(authedPage).toHaveURL(/\/agenda(\?.*)?$/)
+    const sellers = async () => {
+      const [saved] = await selectRows('orders', { org_id: org.orgId })
+      return z
+        .array(z.object({ attributedUserId: z.string() }))
+        .parse(saved?.items ?? [])
+        .map((i) => i.attributedUserId)
+    }
+    await expect.poll(async () => (await sellers()).length).toBe(2)
+    expect(new Set(await sellers()).size).toBe(1)
   })
 })

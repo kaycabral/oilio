@@ -65,13 +65,10 @@ test.describe('Order — ciclo de vida event-first (#1018)', { tag: '@critical' 
     await expect(pomadaRow).toBeVisible()
     await expect(authedPage.getByText('R$ 80,00').first()).toBeVisible()
 
-    await chooseOption(pomadaRow, 'Vendedor', 'Profissional 2')
-    await expect(
-      authedPage
-        .getByRole('listitem')
-        .filter({ hasText: 'Pomada' })
-        .getByRole('combobox', { name: 'Vendedor' }),
-    ).toHaveText(/Profissional 2/)
+    await chooseOption(authedPage, 'Executor', 'Profissional 2')
+    await expect(authedPage.getByRole('combobox', { name: 'Executor' })).toHaveText(
+      /Profissional 2/,
+    )
 
     await authedPage.locator('input[name="discount"]').fill('10,00')
     await authedPage.locator('input[name="discount"]').press('Enter')
