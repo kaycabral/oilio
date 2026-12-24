@@ -86,6 +86,12 @@ async function findOwnCustomerId(orgId: string, userId: string): Promise<string 
   return row?.id ?? null
 }
 
+const PLAN_CATEGORY_OUT_OF_SCOPE =
+  'Esse serviço está fora das categorias do seu plano. Fale com a unidade pra combinar essa exceção.'
+
+const PLAN_TIME_OUT_OF_SCOPE =
+  'Esse horário está fora da janela do seu plano. Fale com a unidade pra combinar essa exceção.'
+
 async function checkWizardSubscriptionScope(args: {
   org: { id: string; timezone: string }
   session: Awaited<ReturnType<typeof getSessionUser>>
@@ -99,14 +105,7 @@ async function checkWizardSubscriptionScope(args: {
   if (scope.includedCategoryIds) {
     const covered = service.categoryId !== null && scope.includedCategoryIds.has(service.categoryId)
     if (!covered) {
-      return {
-        error: {
-          ok: false,
-          kind: 'out-of-scope',
-          error:
-            'Esse serviço está fora das categorias do seu plano. Fale com a unidade pra combinar essa exceção.',
-        },
-      }
+      return { error: { ok: false, kind: 'out-of-scope', error: PLAN_CATEGORY_OUT_OF_SCOPE } }
     }
   }
   if (scope.allowedTimeScope) {
@@ -118,14 +117,7 @@ async function checkWizardSubscriptionScope(args: {
       todayInTz,
     )
     if (!inScope) {
-      return {
-        error: {
-          ok: false,
-          kind: 'out-of-scope',
-          error:
-            'Esse horário está fora da janela do seu plano. Fale com a unidade pra combinar essa exceção.',
-        },
-      }
+      return { error: { ok: false, kind: 'out-of-scope', error: PLAN_TIME_OUT_OF_SCOPE } }
     }
   }
   return { bookingLimits: scope.bookingLimits }
@@ -171,6 +163,12 @@ function bookingFailure(error: PostgrestError, onSlotTaken: () => void): WizardB
     return { ok: false, error: SELF_BOOKING_CLOSED }
   }
   if (error.message === 'slot_unavailable') return { ok: false, error: SLOT_GONE }
+  if (error.message === 'plan_category_out_of_scope') {
+    return { ok: false, kind: 'out-of-scope', error: PLAN_CATEGORY_OUT_OF_SCOPE }
+  }
+  if (error.message === 'plan_time_out_of_scope') {
+    return { ok: false, kind: 'out-of-scope', error: PLAN_TIME_OUT_OF_SCOPE }
+  }
   if (!isSlotTaken(error)) throw error
   onSlotTaken()
   return { ok: false, error: SLOT_GONE }

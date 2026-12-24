@@ -30,6 +30,8 @@ const RPC_ERRORS: Record<string, string> = {
   payment_method_required: 'Forma de pagamento é obrigatória para itens de venda',
   subscription_not_active: 'Cliente não possui assinatura ativa para o consumo marcado',
   subscription_balance_insufficient: 'Saldo insuficiente da assinatura no ciclo',
+  subscription_item_not_covered:
+    'Há item marcado como assinatura que não está coberto pelo plano do cliente',
   order_not_closed: 'Só uma venda fechada pode ser desfeita',
   invoice_issued: 'A nota desta venda já foi emitida. Cancele a nota antes de desfazer.',
   commission_already_paid: 'Não é possível reabrir: há comissão já paga vinculada a esta venda',
