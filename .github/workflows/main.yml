@@ -82,7 +82,7 @@ jobs:
             exit 1
           fi
           supabase migration list --remote="$SUPABASE_PROJECT_REF"
-          supabase db push --remote="$SUPABASE_PROJECT_REF" --yes
+          supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes
       # The queues wake the private Edge Functions through pg_net; Vault keeps
       # their base URL (local stack default: kong). Idempotent.
       - name: Point the queues at the Edge Functions
