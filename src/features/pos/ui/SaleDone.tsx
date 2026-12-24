@@ -18,6 +18,7 @@ export type Completed = {
   method: PaymentMethod
   split: boolean
   changeCents: number
+  buyerTaxId?: string
 }
 
 export type SaleInvoiceState =

@@ -52,6 +52,7 @@ async function send(sale: OfflineSale): Promise<Sent> {
       payments: sale.payments,
       cashReceivedCents: sale.cashReceivedCents,
       invoiceNote: sale.invoiceNote,
+      customerId: sale.customerId,
       lines: sale.lines,
     })
     return { outcome: outcomeOf(result), orderId: result.ok ? result.orderId : null }

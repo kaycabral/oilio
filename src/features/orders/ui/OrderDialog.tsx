@@ -20,6 +20,7 @@ import {
   draftTotals,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
+import { productSellerId } from '@/features/orders/core/order-helpers'
 import { formatOrderNumber, quoteSentLabel, sendDisabledReason } from '@/features/orders/core/quote'
 import type { OrgMember } from '@/shared/org/membership'
 import { Badge, Button, DialogFooter, FieldError } from '@cbrl/design'
@@ -394,6 +395,7 @@ export function OrderDialog({
                   members={members}
                   serviceMembers={props.serviceMembers}
                   defaultUserId={props.currentUserId}
+                  productUserId={productSellerId(localDraft.items, props.currentUserId)}
                   onAdd={edit.addItem}
                   scaleLayout={props.scaleLayout}
                 />

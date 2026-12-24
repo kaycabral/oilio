@@ -15,10 +15,10 @@ export function useSaleInvoice(autoIssue: boolean) {
   const [invoice, setInvoice] = useState<SaleInvoiceState>({ kind: 'none' })
   const current = useRef<string | null>(null)
 
-  const issue = useCallback((orderId: string) => {
+  const issue = useCallback((orderId: string, buyerTaxId?: string) => {
     current.current = orderId
     setInvoice({ kind: 'issuing' })
-    void issuePosSaleNfce(orderId)
+    void issuePosSaleNfce(orderId, buyerTaxId)
       .catch(() => null)
       .then((outcome) => {
         if (current.current === orderId) setInvoice(outcome ?? UNREACHABLE)
