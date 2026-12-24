@@ -71,6 +71,7 @@ async function loadProducts(orgId: string): Promise<TaxReviewItem[]> {
         .is('archived_at', null)
         .not('ncm', 'is', null)
         .order('code')
+        .order('id')
         .range(from, from + PAGE_SIZE - 1),
     )
     for (const row of rows) {
