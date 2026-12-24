@@ -5,6 +5,7 @@ import { DEFAULT_SCALE_LAYOUT } from '@/domain/utils/scale-label'
 import { loadNfceSettings } from '@/features/fiscal/adapters/load-nfce'
 import { loadRecentSales, type PosRecentSale } from '@/features/pos/adapters/load-recent-sales'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
+import { listActiveCustomersInUnit } from '@/shared/org/customer-read'
 import { canVoidSales, type RequiredOrgCtx } from '@/shared/org/membership'
 
 export type PosNfce = {
@@ -15,6 +16,12 @@ export type PosNfce = {
   readonly timeZone: string
 }
 
+export type PosCustomerOption = {
+  readonly id: string
+  readonly name: string
+  readonly mobile: string
+}
+
 export type PosData = {
   readonly unitId: string
   readonly unitName: string
@@ -23,6 +30,7 @@ export type PosData = {
   readonly nfce: PosNfce
   readonly canVoidSales: boolean
   readonly recentSales: PosRecentSale[]
+  readonly customers: PosCustomerOption[]
 }
 
 /** @remarks The catalog is not part of the page: the checkout keeps it on the device and syncs it (`syncPosCatalog`). */
@@ -32,9 +40,10 @@ export async function loadPos(ctx: RequiredOrgCtx): Promise<PosData | null> {
   const unit = units.find((u) => u.id === activeUnitId)
   if (!unit) return null
 
-  const [settings, recentSales] = await Promise.all([
+  const [settings, recentSales, customers] = await Promise.all([
     loadNfceSettings(orgId, unit.id),
     loadRecentSales(orgId, unit.id),
+    listActiveCustomersInUnit(orgId, unit.id),
   ])
 
   return {
@@ -53,5 +62,6 @@ export async function loadPos(ctx: RequiredOrgCtx): Promise<PosData | null> {
     },
     canVoidSales: canVoidSales(ctx.membership),
     recentSales,
+    customers: customers.map((c) => ({ id: c.id, name: c.name, mobile: c.mobile })),
   }
 }

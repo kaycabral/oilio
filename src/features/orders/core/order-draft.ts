@@ -31,6 +31,7 @@ export type DraftItem = {
   quantity: number
   measureUnit?: MeasureUnit | null
   attributedUserId: string
+  autoSeller?: boolean
   coverage: OrderCoverage | null
   commission: OrderItem['commission']
 }

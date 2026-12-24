@@ -10,11 +10,13 @@ import { toast } from 'sonner'
 export function OrderInvoicesForm({
   orderId,
   buyerRequired,
+  defaultTaxId = '',
 }: {
   orderId: string
   buyerRequired: boolean
+  defaultTaxId?: string
 }) {
-  const [taxId, setTaxId] = useState('')
+  const [taxId, setTaxId] = useState(defaultTaxId)
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)

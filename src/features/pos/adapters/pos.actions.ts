@@ -39,6 +39,7 @@ const PosSaleInput = z.object({
   payments: z.array(SalePayment).min(2).max(MAX_SALE_PAYMENTS).optional(),
   cashReceivedCents: z.number().int().min(0).nullable().optional(),
   invoiceNote: z.string().max(MAX_INVOICE_NOTE).nullable().optional(),
+  customerId: z.string().min(1).max(64).optional(),
   clientRef: z.string().min(8).max(64).optional(),
   soldOfflineAt: z.iso.datetime().optional(),
 })
@@ -158,7 +159,9 @@ async function closeForm(
 
 /**
  * @remarks One checkout sale = one order opened and closed in the same call,
- * attributed to the signed-in cashier. Prices are re-read from the catalog
+ * attributed to the signed-in cashier (no service in the sale, so the
+ * products go to whoever sells them) and, when one is picked or found by the
+ * CPF on the note, linked to the customer. Prices are re-read from the catalog
  * (the lower of shown and current wins); stock and the cash entry follow
  * `close_order`. A sale that fails to close is cancelled, so no open order is
  * left behind. A sale sent with a `clientRef` (made on the device, possibly
@@ -171,7 +174,7 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
   const access = await requireCan('canCharge')
   if (!access.ok) return { ok: false, error: access.error }
 
-  const { lines, paymentMethod, clientRef, soldOfflineAt } = parsed.data
+  const { lines, paymentMethod, clientRef, soldOfflineAt, customerId } = parsed.data
   const orgId = access.ctx.membership.orgId
   if (clientRef !== undefined) {
     const known = await saleByClientRef(orgId, clientRef)
@@ -180,7 +183,7 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
   }
   const saved = await saveOrder({
     orderId: null,
-    customer: null,
+    customer: customerId === undefined ? null : { mode: 'existing', customerId },
     removedItemIds: [],
     updatedItems: [],
     addedItems: lines.map((line) => ({
@@ -261,11 +264,15 @@ export async function voidPosSale(clientRef: string): Promise<PosVoidResult> {
  * closed whatever happens: a note left in contingency or pending follows the
  * retry queue, and a refused one is issued again from the latest sales.
  */
-export async function issuePosSaleNfce(orderId: string): Promise<PosInvoiceOutcome> {
+export async function issuePosSaleNfce(
+  orderId: string,
+  buyerTaxId?: string,
+): Promise<PosInvoiceOutcome> {
   const id = z.string().min(1).max(64).safeParse(orderId)
   if (!id.success) return invoiceOutcome(null, 'Venda inválida.')
   const form = new FormData()
   form.set('orderId', id.data)
+  if (buyerTaxId) form.set('buyerTaxId', buyerTaxId)
   const issued = await issueNfce(form)
   const access = await requireCan('canCharge')
   if (!access.ok) return invoiceOutcome(null, issued.ok ? null : issued.error)
