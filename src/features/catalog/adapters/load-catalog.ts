@@ -81,7 +81,10 @@ export async function loadCatalogPage(rawParams: {
   const [catalogItems, allCategories, createForm] = await Promise.all([
     activeUnitId === null
       ? Promise.resolve([])
-      : listCatalogItems(ctx.membership.orgId, { unitIds: [activeUnitId] }),
+      : listCatalogItems(ctx.membership.orgId, {
+          unitIds: [activeUnitId],
+          excludeArchived: true,
+        }),
     listCategoriesForOrg(ctx.membership.orgId),
     canManage ? loadCatalogCreateForm(ctx.membership.orgId) : Promise.resolve(null),
   ])
