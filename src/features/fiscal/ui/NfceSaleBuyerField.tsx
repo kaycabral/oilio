@@ -3,13 +3,12 @@
 import { linkSaleCustomer } from '@/features/fiscal/adapters/sale-customer.actions'
 import type { SaleCustomer } from '@/features/fiscal/core/note-buyer'
 import { NoteBuyerField } from '@/features/fiscal/ui/NoteBuyerField'
-import { useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
 export type NoteSale = { unitId: string; customer: SaleCustomer | null }
 
-/** @remarks The note field of a closed sale: a CPF that finds a customer links the sale right away (undo unlinks it). */
+/** @remarks The note field of a closed sale: a CPF that finds a customer links the sale right away (undo unlinks it). The page is not refreshed here, so the notice and its undo stay until the note is issued. */
 export function NfceSaleBuyerField({
   orderId,
   sale,
@@ -29,7 +28,6 @@ export function NfceSaleBuyerField({
   disabled: boolean
   hint: React.ReactNode
 }) {
-  const router = useRouter()
   const [linked, setLinked] = useState<SaleCustomer | null>(null)
   const [undone, setUndone] = useState<string | null>(null)
   const [savedTaxId, setSavedTaxId] = useState<string | null>(null)
@@ -50,10 +48,9 @@ export function NfceSaleBuyerField({
           }
           setUndone(null)
           setLinked(found)
-          router.refresh()
         })
     },
-    [orderId, router],
+    [orderId],
   )
 
   function undo() {
@@ -70,7 +67,6 @@ export function NfceSaleBuyerField({
         }
         setLinked(null)
         setUndone(customerId)
-        router.refresh()
       })
   }
 

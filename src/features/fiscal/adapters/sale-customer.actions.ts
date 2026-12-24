@@ -86,7 +86,7 @@ const LINK_ERRORS: Record<string, string> = {
   order_has_plan_items: 'Venda com item do plano: o cliente não muda aqui.',
 }
 
-/** @remarks Links a closed sale without customer to the customer found by the CPF on the note, or undoes that link (`expectedCustomerId` is the customer the sale has now). */
+/** @remarks Links a closed sale without customer to the customer found by the CPF on the note, or undoes that link (`expectedCustomerId` is the customer the sale has now). The page is not revalidated here: the sale dialog remounts on a new version and would drop the undo; issuing the note refreshes it. */
 export async function linkSaleCustomer(input: {
   orderId: string
   customerId: string | null
@@ -111,6 +111,5 @@ export async function linkSaleCustomer(input: {
     const known = LINK_ERRORS[error.code] ?? LINK_ERRORS[error.message]
     return { ok: false, error: known ?? 'Não foi possível vincular o cliente' }
   }
-  revalidatePath('/orders')
   return { ok: true }
 }
