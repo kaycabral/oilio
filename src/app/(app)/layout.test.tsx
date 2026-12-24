@@ -28,6 +28,9 @@ vi.mock('@/shared/org/membership', () => ({
   hasMembershipCapability: () => true,
 }))
 
+vi.mock('@/shared/org/org-features', () => ({
+  listOrgFeatures: vi.fn(() => Promise.resolve([])),
+}))
 vi.mock('@/shared/org/org', () => ({
   getOrg: mocks.getOrg,
 }))

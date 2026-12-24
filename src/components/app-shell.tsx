@@ -50,14 +50,17 @@ export function AppShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  const { membership, units, tier, switching } = useOrg()
-  const usesAgenda = units.some((u) => unitUsesAgenda(u))
+  const { membership, units, tier, switching, features } = useOrg()
+  const signals = {
+    usesAgenda: units.some((u) => unitUsesAgenda(u)),
+    inboundNfe: features?.includes('inbound_nfe') ?? false,
+  }
   const checkoutMode = membership.permissions.canCharge
   const isMobile = useIsMobile()
-  const baseSections = getNavSections(membership, { usesAgenda }, tier)
+  const baseSections = getNavSections(membership, signals, tier)
   const sections = checkoutMode && isMobile ? withPosRoute(baseSections) : baseSections
   const homeHref = sections[0]?.items[0]?.href ?? '/start'
-  const shortcuts = getSearchShortcuts(membership, { usesAgenda }, tier)
+  const shortcuts = getSearchShortcuts(membership, signals, tier)
   const [searchOpen, setSearchOpen] = useCommandShortcut()
   useSettingsShortcut()
   useNewVersionNotice()
@@ -88,7 +91,7 @@ export function AppShell({
               className="group/nav-row"
             >
               {content}
-              <NavRowExtras extra={navRowExtra(item)} />
+              <NavRowExtras extra={navRowExtra(item, signals)} />
             </Link>
           )}
           notice={banner}

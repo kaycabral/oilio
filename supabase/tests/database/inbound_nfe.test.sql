@@ -4,7 +4,7 @@
 -- go through the service-role functions and ciência is asked by an owner or
 -- manager only.
 BEGIN;
-SELECT plan(39);
+SELECT plan(43);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -32,6 +32,7 @@ INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, join
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, created_at, updated_at) VALUES
   ('org-in', 'unit-in', 'Loja', 'loja', 'America/Manaus', 'fixed', 'company', '{}', '{}', '{}', now(), now()),
   ('org-out', 'unit-out', 'Loja', 'loja', 'America/Manaus', 'fixed', 'company', '{}', '{}', '{}', now(), now());
+INSERT INTO public.org_features (org_id, feature) VALUES ('org-out', 'inbound_nfe');
 INSERT INTO public.unit_nfce_settings (org_id, unit_id, certificate_secret_id) VALUES
   ('org-in', 'unit-in', gen_random_uuid()),
   ('org-out', 'unit-out', NULL);
@@ -53,6 +54,15 @@ SELECT throws_ok($$ SELECT public.set_inbound_nfe_enabled('org-out', 'unit-out',
 SELECT pg_temp.as_user('owner-in');
 SELECT throws_ok($$ SELECT public.authorize_inbound_nfe('org-in', 'unit-in') $$,
   'P0001', 'inbound_nfe_disabled', 'no manual sync while the switch is off');
+SELECT throws_ok($$ SELECT public.set_inbound_nfe_enabled('org-in', 'unit-in', true) $$,
+  'P0001', 'feature_disabled', 'not without the org feature flag');
+SELECT throws_ok($$ INSERT INTO public.org_features (org_id, feature) VALUES ('org-in', 'inbound_nfe') $$,
+  '42501', NULL, 'users cannot flag their own org');
+RESET ROLE;
+INSERT INTO public.org_features (org_id, feature) VALUES ('org-in', 'inbound_nfe');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('owner-in');
+SELECT is((SELECT count(*)::int FROM public.org_features), 1, 'members read their org flags');
 SELECT lives_ok($$ SELECT public.set_inbound_nfe_enabled('org-in', 'unit-in', true) $$,
   'the owner switches it on');
 SELECT throws_ok($$ SELECT public.inbound_dfe_claim('org-in', 'unit-in', '11222333000181') $$,
@@ -169,6 +179,10 @@ SELECT is((SELECT manifest_requested_by FROM public.inbound_fiscal_documents
   'recorded as automatic');
 SELECT is(public.inbound_auto_manifest_claim('org-in', 'unit-in'), '{}'::text[],
   'a pending key is not taken again');
+
+DELETE FROM public.org_features WHERE org_id = 'org-in';
+SELECT is(public.inbound_dfe_claim('org-in', 'unit-in', '11222333000181')->>'status', 'disabled',
+  'removing the org flag stops the sync even with the unit switch on');
 
 SELECT * FROM finish();
 ROLLBACK;

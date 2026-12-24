@@ -1079,6 +1079,26 @@ isOneToOne: false
       referencedColumns: ["state"]
     }
                   ]
+                },"org_features": {
+                  Row: {
+                    "created_at": string,"enabled_at": string,"feature": string,"org_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"enabled_at"?: string,"feature": string,"org_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"enabled_at"?: string,"feature"?: string,"org_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "org_features_org_fk"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["org_id"]
+    }
+                  ]
                 },"org_links": {
                   Row: {
                     "linked_at": string,"org_id": string,"user_id": string

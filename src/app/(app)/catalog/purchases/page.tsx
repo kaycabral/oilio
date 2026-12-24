@@ -3,12 +3,13 @@ import { syncWaitMs } from '@/features/fiscal/core/inbound-nfe'
 import { InboundNfeList } from '@/features/fiscal/ui/InboundNfeList'
 import { toRoute } from '@/shared/routes'
 import { Main, PageHeader } from '@cbrl/design'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { connection } from 'next/server'
 
 export default async function PurchaseInvoicesPage() {
   await connection()
   const page = await loadInboundNfePage()
+  if (page.status === 'off') notFound()
   if (page.status === 'forbidden') redirect(toRoute('/catalog'))
   if (page.status === 'no-unit') redirect(toRoute('/select-unit'))
   return (

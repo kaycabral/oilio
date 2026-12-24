@@ -68,6 +68,7 @@ export function formatWait(ms: number): string {
 
 const ERRORS: Record<string, string> = {
   not_allowed: 'Só o dono ou um gerente pode fazer isso.',
+  feature_disabled: 'Notas de compra ainda não estão disponíveis para esta empresa.',
   inbound_nfe_disabled: 'O download de notas de compra está desligado nesta unidade.',
   unit_fiscal_incomplete: 'Complete o CNPJ e o endereço da unidade.',
   certificate_missing: 'Envie o certificado digital da unidade.',

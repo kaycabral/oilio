@@ -25,6 +25,7 @@ export type OrgContextValue = {
   org: Org
   membership: Membership
   tier: Tier
+  features?: readonly string[]
   orgs: OrgOption[]
   units: Unit[]
   unitBilling?: Readonly<Record<string, UnitBillingBadge>>
