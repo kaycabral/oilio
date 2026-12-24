@@ -347,6 +347,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"fiscal_difal_rates": {
+                  Row: {
+                    "base_rule": string,"fcp_rate": number,"fcp_source_url": string | null,"id": number,"internal_rate": number,"note": string | null,"reviewed_on": string,"source_url": string | null,"uf": string,"valid_from": string | null,"valid_to": string | null,"verified": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_rule"?: string,"fcp_rate"?: number,"fcp_source_url"?: string | null,"id"?: never,"internal_rate": number,"note"?: string | null,"reviewed_on": string,"source_url"?: string | null,"uf": string,"valid_from"?: string | null,"valid_to"?: string | null,"verified"?: boolean
+                  }
+                  Update: {
+                    "base_rule"?: string,"fcp_rate"?: number,"fcp_source_url"?: string | null,"id"?: never,"internal_rate"?: number,"note"?: string | null,"reviewed_on"?: string,"source_url"?: string | null,"uf"?: string,"valid_from"?: string | null,"valid_to"?: string | null,"verified"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"fiscal_documents": {
                   Row: {
                     "access_key": string | null,"attempt_started_at": string | null,"authorized_at": string | null,"buyer_tax_id": string | null,"cancel_protocol": string | null,"cancel_reason": string | null,"cancel_started_at": string | null,"cancel_xml": string | null,"cancelled_at": string | null,"contingency_rejected_at": string | null,"contingency_since": string | null,"created_at": string,"created_by": string | null,"danfe_html": string | null,"emission_type": number,"environment": string,"id": string,"model": number,"next_retry_at": string | null,"number": number,"number_burned_at": string | null,"order_id": string,"org_id": string,"original_access_key": string | null,"original_xml": string | null,"protocol": string | null,"retry_attempts": number,"series": number,"status": string,"status_code": number | null,"status_message": string | null,"total_cents": number | null,"unit_id": string,"updated_at": string,"xml": string | null

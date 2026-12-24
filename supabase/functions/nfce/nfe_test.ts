@@ -1,8 +1,8 @@
 import { createFakeSefaz, createTestCertificate, NfeClient, renderDanfeA4 } from '@cbrl/dfe'
 import { assert, assertEquals, assertThrows } from '@std/assert'
+import { type DestinationRate, difalAmounts } from './difal.ts'
 import { InvoiceInputError } from './invoice.ts'
 import {
-  DIFAL_VERIFIED_STATES,
   interstateRate,
   type NfeReservation,
   operationCfop,
@@ -27,7 +27,7 @@ const company: RecipientSnapshot = {
   postalCode: '69005000',
 }
 
-const VERIFIED: ReadonlySet<string> = new Set(['SP'])
+const SP: DestinationRate = { state: 'SP', internalRate: 18, fcpRate: 2, verified: true }
 
 const person: RecipientSnapshot = {
   ...company,
@@ -52,7 +52,6 @@ function reservation(overrides: Partial<NfeReservation> = {}): NfeReservation {
     purpose: 'sale',
     returnsAccessKey: null,
     recipient: company,
-    difal: null,
     contingency: null,
     unit: {
       id: 'unit-a',
@@ -138,18 +137,8 @@ Deno.test('a sale inside the state keeps the CFOP and the internal rate', () => 
   assertEquals(invoice.finalConsumer, false)
 })
 
-Deno.test('a sale to a non-contributor in another state needs and carries DIFAL', () => {
-  assertThrows(
-    () => toInvoice(reservation({ recipient: person }), NOW, null, VERIFIED),
-    InvoiceInputError,
-    'difal_rates_missing',
-  )
-  const invoice = toInvoice(
-    reservation({ recipient: person }),
-    NOW,
-    { internalRate: 18, fcpRate: 2 },
-    VERIFIED,
-  )
+Deno.test('a sale to a non-contributor in another state carries the official DIFAL', () => {
+  const invoice = toInvoice(reservation({ recipient: person }), NOW, SP)
   assertEquals(invoice.items[0].cfop, '6102')
   assertEquals(invoice.items[0].icms, { origin: 0, cst: '00', rate: 12 })
   assertEquals(invoice.items[0].destinationIcms, {
@@ -160,29 +149,56 @@ Deno.test('a sale to a non-contributor in another state needs and carries DIFAL'
   assertEquals(invoice.finalConsumer, true)
 })
 
-Deno.test('DIFAL is refused while the destination state is not verified', () => {
-  assertEquals(DIFAL_VERIFIED_STATES.size, 0)
+Deno.test('DIFAL is refused while the destination rate is missing or not verified', () => {
   assertThrows(
-    () => toInvoice(reservation({ recipient: person }), NOW, { internalRate: 18, fcpRate: 2 }),
+    () => toInvoice(reservation({ recipient: person }), NOW, null),
     InvoiceInputError,
-    'difal_unverified',
+    'difal_unverified:SP',
+  )
+  assertThrows(
+    () => toInvoice(reservation({ recipient: person }), NOW, { ...SP, verified: false }),
+    InvoiceInputError,
+    'difal_unverified:SP',
+  )
+  assertThrows(
+    () => toInvoice(reservation({ recipient: person }), NOW, { ...SP, state: 'RJ' }),
+    InvoiceInputError,
+    'difal_unverified:SP',
   )
   assertEquals(toInvoice(reservation(), NOW, null).items[0].cfop, '5102')
+  assertEquals(
+    toInvoice(reservation({ recipient: { ...person, ieIndicator: 1 } }), NOW, null).items[0]
+      .destinationIcms,
+    undefined,
+  )
 })
 
-Deno.test('DIFAL falls back to the state table and a product overrides it', () => {
-  const fromTable = toInvoice(
-    reservation({ recipient: person, difal: { internalRate: 18, fcpRate: 0 } }),
-    NOW,
-    null,
-    VERIFIED,
-  )
-  assertEquals(fromTable.items[0].destinationIcms?.internalRate, 18)
+Deno.test('a product exception overrides the state rate', () => {
   assertEquals(productDifal({ difal: { internalRate: 20 } }, { internalRate: 18, fcpRate: 2 }), {
     internalRate: 20,
     fcpRate: 2,
   })
   assertEquals(productDifal(null, null), null)
+})
+
+Deno.test('the built NF-e carries the DIFAL amounts of the base única', async () => {
+  const client = new NfeClient({
+    state: 'AM',
+    environment: 'homologation',
+    certificate: await createTestCertificate({ cnpj: '11222333000181' }),
+    fetch: createFakeSefaz(),
+    software: { name: 'Oilio', version: '1.0' },
+  })
+  const built = await client.build(toInvoice(reservation({ recipient: person }), NOW, SP))
+  const expected = difalAmounts(3000, { internalRate: 18, interstateRate: 12, fcpRate: 2 })
+  assert(built.xml.includes('<vBCUFDest>30.00</vBCUFDest>'))
+  assert(
+    built.xml.includes(
+      `<vICMSUFDest>${(expected.destinationCents / 100).toFixed(2)}</vICMSUFDest>`,
+    ),
+  )
+  assert(built.xml.includes(`<vFCPUFDest>${(expected.fcpCents / 100).toFixed(2)}</vFCPUFDest>`))
+  assert(built.xml.includes('<vICMSUFRemet>0.00</vICMSUFRemet>'))
 })
 
 Deno.test('a return references the sale and comes in without payment', () => {

@@ -104,7 +104,6 @@ export async function issueNfe(formData: FormData): Promise<NfeActionResult> {
     orgId: r.ctx.membership.orgId,
     orderId: parsed.orderId,
     customerId: parsed.customerId,
-    difal: parsed.difal,
   })
   revalidatePath(`/orders/${parsed.orderId}`)
   return issued(outcome, 'NF-e autorizada')

@@ -5,6 +5,7 @@ import { formatCustomerTaxId, nfeMissingFields } from '@/features/customers/core
 import { CustomerFiscalDialog } from '@/features/customers/ui/CustomerFiscalDialog'
 import type { NfeCustomer } from '@/features/fiscal/adapters/load-nfe'
 import { issueNfe } from '@/features/fiscal/adapters/nfe.actions'
+import { difalUnverifiedMessage } from '@/features/fiscal/core/nfe-form'
 import {
   returnableLines,
   type ReturnableLine,
@@ -16,7 +17,6 @@ import { useNfeAction } from '@/features/fiscal/ui/use-nfe-action'
 import {
   Badge,
   Button,
-  Input,
   Label,
   Select,
   SelectContent,
@@ -127,6 +127,7 @@ function IssueForm({
     customer.profile.ieIndicator === 9 &&
     recipientState !== unitState
   const stateRate = difalRates.find((rate) => rate.state === recipientState)
+  const difalBlocked = needsDifal && !stateRate?.verified
 
   return (
     <form action={(formData) => run(formData)} className="flex flex-col gap-3">
@@ -183,34 +184,12 @@ function IssueForm({
           </div>
         </div>
       ) : null}
-      {needsDifal ? (
-        <div key={recipientState} className="grid gap-3 sm:grid-cols-2">
-          <p className="text-caption text-muted-foreground sm:col-span-2">
-            Consumidor final de outro estado: o DIFAL usa as alíquotas de {recipientState} da tabela
-            em Cadastros fiscais. Produtos com alíquota própria usam a deles; altere aqui só para
-            esta nota.
-          </p>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="nfe-difal-rate">Alíquota interna do destino (%)</Label>
-            <Input
-              autoComplete="off"
-              id="nfe-difal-rate"
-              name="difalInternalRate"
-              inputMode="decimal"
-              placeholder={stateRate ? String(stateRate.internalRate) : undefined}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="nfe-difal-fcp">Fundo de pobreza (%)</Label>
-            <Input
-              autoComplete="off"
-              id="nfe-difal-fcp"
-              name="difalFcpRate"
-              inputMode="decimal"
-              placeholder={stateRate ? String(stateRate.fcpRate) : undefined}
-            />
-          </div>
-        </div>
+      {needsDifal && recipientState ? (
+        <p className="text-caption text-muted-foreground">
+          {stateRate?.verified
+            ? `Consumidor final de ${recipientState}: o DIFAL usa a alíquota interna oficial de ${recipientState} (${percent(stateRate.internalRate)}${stateRate.fcpRate > 0 ? ` + ${percent(stateRate.fcpRate)} de fundo de pobreza` : ''}). Produtos com alíquota própria usam a deles.`
+            : difalUnverifiedMessage(recipientState)}
+        </p>
       ) : null}
       <IssueAttemptFeedback error={error} lastAttempt={lastAttempt} />
       <div>
@@ -218,7 +197,7 @@ function IssueForm({
           type="submit"
           pending={pending}
           pendingLabel="Emitindo…"
-          disabled={customer === undefined || missing.length > 0}
+          disabled={customer === undefined || missing.length > 0 || difalBlocked}
         >
           Emitir NF-e
         </Button>
@@ -302,4 +281,8 @@ function IssuedNfe({
       </div>
     </div>
   )
+}
+
+function percent(value: number): string {
+  return `${value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`
 }
