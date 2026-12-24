@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@cbrl/design'
-import { Package, Plus, ScanBarcode, Tag } from 'lucide-react'
+import { Package, Plus, Receipt, ScanBarcode, Tag } from 'lucide-react'
 
 type CreateEntry = { label: string; icon: typeof Package; onSelect: () => void }
 
@@ -18,10 +18,12 @@ export function CatalogCreateMenu({
   onNewItem,
   onNewCategory,
   onScan,
+  onTaxReview,
 }: {
   onNewItem?: () => void
   onNewCategory?: () => void
   onScan?: () => void
+  onTaxReview?: () => void
 }) {
   const entries: CreateEntry[] = []
   if (onNewItem) entries.push({ label: 'Item', icon: Package, onSelect: onNewItem })
@@ -44,6 +46,12 @@ export function CatalogCreateMenu({
             Escanear produtos
           </DropdownMenuItem>
         </>
+      ) : null}
+      {onTaxReview ? (
+        <DropdownMenuItem onSelect={onTaxReview}>
+          <Receipt aria-hidden />
+          Revisar tributação
+        </DropdownMenuItem>
       ) : null}
     </DropdownMenuContent>
   )

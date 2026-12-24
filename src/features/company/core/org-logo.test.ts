@@ -6,7 +6,8 @@ import {
   isOrgLogoMime,
   orgLogoPath,
   orgLogoPathFromUrl,
-  orgPrintLogoPath,
+  parseOrgLogoKind,
+  receiptLogoStatus,
   toPrintLogo,
 } from './org-logo'
 
@@ -49,6 +50,7 @@ describe('checkOrgLogoInput', () => {
 describe('orgLogoPath', () => {
   it('puts the logo under the org folder with the mime extension', () => {
     expect(orgLogoPath('org-1', 'image/jpeg', 42)).toBe('org-1/logo-42.jpg')
+    expect(orgLogoPath('org-1', 'image/png', 42, 'receipt')).toBe('org-1/receipt-42.png')
     expect(isOrgLogoMime('image/gif')).toBe(false)
   })
 })
@@ -87,8 +89,10 @@ describe('print logo', () => {
   }
   const inside = (x: number, y: number) => x >= 1 && x <= 2 && y >= 1 && y <= 2
 
-  it('names the print version after the logo', () => {
-    expect(orgPrintLogoPath('org/logo-1.webp')).toBe('org/logo-1-print.png')
+  it('reads the logo kind, defaulting to the public one', () => {
+    expect(parseOrgLogoKind('receipt')).toBe('receipt')
+    expect(parseOrgLogoKind('public')).toBe('public')
+    expect(parseOrgLogoKind(null)).toBe('public')
   })
 
   it('keeps a dark mark on a light background as black ink, cropped', () => {
@@ -113,5 +117,15 @@ describe('print logo', () => {
       2,
     )
     expect(print.box).toBeNull()
+  })
+})
+
+describe('receiptLogoStatus', () => {
+  it('explains which logo the receipt prints', () => {
+    const none = { receiptLogoUrl: null, publicLogoUrl: null }
+    expect(receiptLogoStatus({ ...none, drafting: true })).toMatch(/Prévia/)
+    expect(receiptLogoStatus({ ...none, drafting: false, receiptLogoUrl: 'u' })).toMatch(/própria/)
+    expect(receiptLogoStatus({ ...none, drafting: false, publicLogoUrl: 'u' })).toMatch(/negócio/)
+    expect(receiptLogoStatus({ ...none, drafting: false })).toMatch(/Sem logo/)
   })
 })

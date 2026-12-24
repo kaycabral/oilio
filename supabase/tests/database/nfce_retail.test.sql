@@ -41,9 +41,9 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 
   '053456785', '1302603', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
-SELECT throws_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 20000, 5::smallint, 'price', true)$$,
+SELECT throws_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 20000, 5::smallint, 'price', true, false)$$,
   'P0001', 'csc_required', 'offline contingency needs the CSC for its QR Code');
-SELECT lives_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 20000, 6::smallint, 'weight', false)$$,
+SELECT lives_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 20000, 6::smallint, 'weight', false, false)$$,
   'the owner saves the retail settings');
 SELECT is((SELECT scale_code_length::int FROM public.unit_nfce_settings), 6,
   'members read the scale layout');
@@ -55,7 +55,7 @@ SELECT is((SELECT count(*)::int FROM public.fiscal_documents WHERE order_id = 'o
   'and keeps its reserved number');
 
 SELECT pg_temp.act_as('clerk');
-SELECT throws_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 0, 5::smallint, 'price', false)$$,
+SELECT throws_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 0, 5::smallint, 'price', false, false)$$,
   '42501', NULL, 'only who manages the unit changes retail settings');
 SELECT throws_ok($$SELECT * FROM public.nfce_retry_take(10)$$,
   '42501', NULL, 'the queue belongs to the service');

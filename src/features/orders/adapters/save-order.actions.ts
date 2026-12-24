@@ -5,6 +5,7 @@ import {
   coverageOf,
   DISCOUNT_MODES,
   MAX_ITEM_QUANTITY,
+  measureUnitOf,
   ORDER_COVERAGES,
   parsePercentInput,
   percentDiscountCents,
@@ -16,6 +17,7 @@ import {
 } from '@/domain'
 import { loadSubscriptionCoverage } from '@/features/orders/adapters/load-order-detail'
 import { coverageDenialMessage } from '@/features/orders/core/coverage-result'
+import { clampQuantity } from '@/features/orders/core/order-detail-format'
 import { snapshotCatalogItem } from '@/features/orders/core/order-helpers'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
@@ -55,6 +57,7 @@ const SaveOrderInput = z.object({
       attributedUserId: z.string().min(1).optional(),
       coverage: z.enum(ORDER_COVERAGES).optional(),
       finalPriceCents: z.number().int().min(0).optional(),
+      quantity: z.number().positive().max(MAX_ITEM_QUANTITY).optional(),
     }),
   ),
   addedItems: z.array(
@@ -166,6 +169,9 @@ async function updatedItem(
     if (fail) return fail
     next = { ...next, attributedUserId: update.attributedUserId }
   }
+  if (update?.quantity !== undefined && item.kind === 'product') {
+    next = { ...next, quantity: clampQuantity(update.quantity, false, measureUnitOf(item)) }
+  }
   if (update?.finalPriceCents === undefined) return next
   const priced = withFinalPrice(next, update.finalPriceCents)
   return typeof priced === 'string' ? { error: priced } : priced
@@ -213,13 +219,16 @@ type Coverage = { items: OrderItem[]; notices: string[]; autoset: OrderItem[] }
 type Wanted = OrderCoverage | 'auto' | undefined
 
 function wantedCoverage(
-  id: string,
+  item: OrderItem,
   input: SaveOrderInput,
   added: Map<string, SaveOrderInput['addedItems'][number]['coverage']>,
 ): Wanted {
-  if (added.has(id)) return added.get(id) ?? 'auto'
-  const explicit = input.updatedItems.find((u) => u.id === id)?.coverage
-  return explicit ?? (input.customer !== null ? 'auto' : undefined)
+  if (added.has(item.id)) return added.get(item.id) ?? 'auto'
+  const update = input.updatedItems.find((u) => u.id === item.id)
+  if (update?.coverage) return update.coverage
+  if (input.customer !== null) return 'auto'
+  const recheck = update?.quantity !== undefined && coverageOf(item) === 'subscription'
+  return recheck ? 'subscription' : undefined
 }
 
 async function coverItem(
@@ -256,7 +265,7 @@ async function resolveCoverage(
   const autoset: OrderItem[] = []
   for (let idx = 0; idx < items.length; idx++) {
     const id = items[idx]!.id
-    const wanted = wantedCoverage(id, input, added)
+    const wanted = wantedCoverage(items[idx]!, input, added)
     if (!wanted) continue
     const result = await coverItem(ctx, { ...order, items }, idx, wanted)
     if (isFail(result)) return result

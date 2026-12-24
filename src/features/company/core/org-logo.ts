@@ -33,8 +33,24 @@ export function checkOrgLogoInput(file: { type: string; size: number }): string 
   return null
 }
 
-export function orgLogoPath(orgId: string, mime: OrgLogoMime, now: number): string {
-  return `${orgId}/logo-${now}.${EXTENSIONS[mime]}`
+export type OrgLogoKind = 'public' | 'receipt'
+
+export const ORG_LOGO_FIELDS = {
+  public: 'logoUrl',
+  receipt: 'receiptLogoUrl',
+} as const satisfies Record<OrgLogoKind, string>
+
+export function parseOrgLogoKind(value: unknown): OrgLogoKind {
+  return value === 'receipt' ? 'receipt' : 'public'
+}
+
+export function orgLogoPath(
+  orgId: string,
+  mime: OrgLogoMime,
+  now: number,
+  kind: OrgLogoKind = 'public',
+): string {
+  return `${orgId}/${kind === 'receipt' ? 'receipt' : 'logo'}-${now}.${EXTENSIONS[mime]}`
 }
 
 export function fitWithin(
@@ -56,10 +72,6 @@ export function orgLogoPathFromUrl(url: string | null, orgId: string): string | 
   if (at < 0) return null
   const path = decodeURIComponent(url.slice(at + marker.length).split('?')[0] ?? '')
   return path.startsWith(`${orgId}/`) && !path.includes('..') ? path : null
-}
-
-export function orgPrintLogoPath(path: string): string {
-  return `${path.replace(/\.[a-z]+$/, '')}-print.png`
 }
 
 const PRINT_THRESHOLD = 140
@@ -115,4 +127,15 @@ export function toPrintLogo(rgba: Uint8ClampedArray, width: number, height: numb
   const box =
     maxX < 0 ? null : { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 }
   return { pixels, box }
+}
+
+export function receiptLogoStatus(input: {
+  drafting: boolean
+  receiptLogoUrl: string | null
+  publicLogoUrl: string | null
+}): string {
+  if (input.drafting) return 'Prévia de como sai no cupom. Confira antes de salvar.'
+  if (input.receiptLogoUrl) return 'Logo própria do cupom, impressa em tons de cinza.'
+  if (input.publicLogoUrl) return 'Usando a logo do negócio, impressa em tons de cinza.'
+  return 'Sem logo no cupom. Envie uma, se quiser.'
 }

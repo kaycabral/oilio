@@ -84,6 +84,14 @@ describe('parseProductFiscalForm', () => {
     [{ fiscalIbsCbsCst: '00' }, 'O CST do IBS/CBS tem 3 dígitos'],
     [{ fiscalClassification: '1' }, 'A classificação tributária tem 6 dígitos'],
     [{ fiscalDifalRate: '120' }, 'Alíquotas do DIFAL vão de 0 a 100%'],
+    [
+      { fiscalIcmsCode: '500' },
+      'Produto com substituição tributária (CSOSN 500) precisa do CEST de 7 dígitos.',
+    ],
+    [
+      { fiscalIcmsCode: '60' },
+      'Produto com substituição tributária (CST 60) precisa do CEST de 7 dígitos.',
+    ],
   ])('refuses %o', (values, error) => {
     expect(parseProductFiscalForm(form(values))).toBe(error)
   })

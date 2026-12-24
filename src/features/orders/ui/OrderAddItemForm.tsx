@@ -51,6 +51,7 @@ export function OrderAddItemForm({
   members,
   serviceMembers,
   defaultUserId,
+  productUserId,
   onAdd,
   scaleLayout = DEFAULT_SCALE_LAYOUT,
 }: {
@@ -58,18 +59,20 @@ export function OrderAddItemForm({
   members: OrgMember[]
   serviceMembers: OrgMember[]
   defaultUserId: string
+  productUserId?: string
   onAdd: (item: DraftItem) => void
   scaleLayout?: ScaleLabelLayout
 }) {
   const [selectedKey, setSelectedKey] = useState('')
   const [lastKind, setLastKind] = useState<OrderItemKind | null>(null)
-  const [attributedUserId, setAttributedUserId] = useState(defaultUserId)
+  const [chosenUserId, setChosenUserId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [quantityText, setQuantityText] = useState('1')
   const selected = catalogOptions.find((o) => optionKey(o) === selectedKey) ?? null
   const isService = selected?.kind === 'service'
   const candidates = isService ? serviceMembers : members
-  const effectiveAttributedUserId = pickAttributedUserId(candidates, attributedUserId)
+  const sellerDefault = isService ? defaultUserId : (productUserId ?? defaultUserId)
+  const effectiveAttributedUserId = pickAttributedUserId(candidates, chosenUserId ?? sellerDefault)
   const unit = selected?.measureUnit ?? DEFAULT_MEASURE_UNIT
   const fieldLabel = attributionFieldLabel(
     selected?.kind ?? lastKind,
@@ -133,10 +136,12 @@ export function OrderAddItemForm({
       quantity: effectiveQuantity,
       measureUnit: selected.kind === 'product' ? selected.measureUnit : null,
       attributedUserId: effectiveAttributedUserId,
+      ...(selected.kind === 'product' && chosenUserId === null ? { autoSeller: true } : {}),
       coverage: null,
       commission: null,
     })
     setLastKind(selected.kind)
+    setChosenUserId(null)
     setSelectedKey('')
     setQuantityText('1')
   }
@@ -173,7 +178,7 @@ export function OrderAddItemForm({
       </Field>
       <Field className="sm:col-span-1">
         <FieldLabel htmlFor="add-item-attribution">{fieldLabel}</FieldLabel>
-        <Select value={effectiveAttributedUserId} onValueChange={setAttributedUserId}>
+        <Select value={effectiveAttributedUserId} onValueChange={setChosenUserId}>
           <SelectTrigger id="add-item-attribution" className="w-full">
             <SelectValue placeholder="Selecione…" />
           </SelectTrigger>

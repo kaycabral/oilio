@@ -5,6 +5,7 @@ import {
   type NfceCsosn,
   type NfceIcmsCst,
 } from '@/domain'
+import { isIcmsStCode } from '@/domain/utils/icms-cest'
 import {
   isValidStateRegistrationFor,
   STATE_REGISTRATION_STATES,
@@ -52,6 +53,9 @@ function field(formData: FormData, name: string): string {
 function digits(value: string): string {
   return value.replace(/\D/g, '')
 }
+
+const DEFAULT_ST_ERROR =
+  'O padrão da unidade não pode ser de substituição tributária: cada produto na ST precisa do próprio CEST.'
 
 function isCsosn(value: string): value is NfceCsosn {
   return (NFCE_CSOSN as readonly string[]).includes(value)
@@ -106,6 +110,7 @@ export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | s
 
   const defaultIcmsCst = field(formData, 'defaultIcmsCst')
   if (!isIcmsCst(defaultIcmsCst)) return 'CST do ICMS inválido'
+  if (isIcmsStCode(defaultCsosn) || isIcmsStCode(defaultIcmsCst)) return DEFAULT_ST_ERROR
 
   const defaultIcmsRate = rate(formData, 'defaultIcmsRate')
   const defaultPisRate = rate(formData, 'defaultPisRate')
@@ -166,6 +171,7 @@ export type NfceRetailInput = {
   scaleCodeLength: 4 | 5 | 6
   scaleValue: 'price' | 'weight'
   offlineContingency: boolean
+  autoIssue: boolean
 }
 
 const SCALE_CODE_LENGTH: Record<string, 4 | 5 | 6> = { '4': 4, '5': 5, '6': 6 }
@@ -193,6 +199,7 @@ export function parseNfceRetailForm(formData: FormData): NfceRetailInput | strin
     scaleCodeLength,
     scaleValue,
     offlineContingency: formData.get('offlineContingency') === 'on',
+    autoIssue: formData.get('autoIssue') === 'on',
   }
 }
 
@@ -208,6 +215,8 @@ const MESSAGES: Record<string, string> = {
   unit_not_company: 'Formalize a unidade com o CNPJ antes de emitir notas.',
   no_products: 'A NFC-e lista produtos; esta comanda não tem nenhum.',
   product_without_ncm: 'Há produto sem NCM. Preencha o NCM no cadastro do produto.',
+  st_item_without_cest:
+    'Há produto com substituição tributária (ICMS-ST) sem CEST. Preencha o CEST no cadastro do produto.',
   already_issued: 'Esta comanda já tem NFC-e autorizada ou emitida em contingência.',
   issue_in_progress: 'A nota desta venda já está sendo emitida. Aguarde alguns segundos.',
   cancel_in_progress: 'O cancelamento desta nota já foi enviado. Aguarde alguns segundos.',

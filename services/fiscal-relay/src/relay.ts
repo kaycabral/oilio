@@ -256,9 +256,10 @@ function send(response: ServerResponse, status: number, payload: unknown): void 
 }
 
 function defaultLog(entry: LogEntry): void {
-  process.stdout.write(
-    `${JSON.stringify({ severity: entry.status >= 500 ? 'ERROR' : 'INFO', ...entry })}\n`,
-  )
+  let severity = 'INFO'
+  if (entry.status >= 400) severity = 'WARNING'
+  if (entry.status >= 500) severity = 'ERROR'
+  process.stdout.write(`${JSON.stringify({ severity, ...entry })}\n`)
 }
 
 async function handleForward(
@@ -311,7 +312,7 @@ async function handleForward(
 export function createRelayServer(config: RelayConfig): Server {
   return createServer((incoming, response) => {
     const path = new URL(incoming.url ?? '/', 'http://relay').pathname
-    if (incoming.method === 'GET' && path === '/healthz') {
+    if (incoming.method === 'GET' && path === '/health') {
       send(response, 200, { ok: true })
       return
     }

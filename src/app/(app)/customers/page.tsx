@@ -6,15 +6,19 @@ import { connection } from 'next/server'
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>
+  searchParams: Promise<{ q?: string; page?: string }>
 }) {
   await connection()
-  const { customers, searchQuery, canDelete, state } = await loadCustomersPage(await searchParams)
+  const { customers, page, pageCount, searchQuery, canDelete, state } = await loadCustomersPage(
+    await searchParams,
+  )
 
   return (
     <Main width="default">
       <CustomersList
         customers={customers}
+        page={page}
+        pageCount={pageCount}
         searchQuery={searchQuery}
         canDelete={canDelete}
         isFiltered={state === 'filtered-empty'}

@@ -153,6 +153,7 @@ export async function saveNfceRetailSettings(formData: FormData): Promise<NfceAc
     p_scale_code_length: parsed.scaleCodeLength,
     p_scale_value: parsed.scaleValue,
     p_offline_contingency: parsed.offlineContingency,
+    p_auto_issue: parsed.autoIssue,
   })
   if (error) return { ok: false, error: nfceErrorMessage(rpcCode(error.message)) }
   return { ok: true, message: 'Configuração de varejo salva' }

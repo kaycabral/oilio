@@ -29,6 +29,20 @@ describe('offline sales queue', () => {
     expect(offlineSalesKey('u1')).toBe('oilio:pos:offline-sales:u1')
   })
 
+  it('keeps the customer of the sale, never the CPF typed for the note', () => {
+    const withCustomer = newOfflineSale({
+      clientRef: 'ref-00009',
+      lines: [{ productId: 'p1', quantity: 1, displayedPriceCents: 150 }],
+      paymentMethod: 'pix',
+      customerId: 'c1',
+      soldAt: new Date('2026-12-12T13:00:00.000Z'),
+      totalCents: 150,
+    })
+    expect(withCustomer.customerId).toBe('c1')
+    expect(parseQueue(serializeQueue([withCustomer]))[0]?.customerId).toBe('c1')
+    expect(sale('ref-00010')).not.toHaveProperty('customerId')
+  })
+
   it('round-trips through storage', () => {
     const queue = enqueue([], sale('ref-00001'))
     expect(parseQueue(serializeQueue(queue))).toEqual(queue)

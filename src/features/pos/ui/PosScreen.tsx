@@ -2,85 +2,49 @@
 
 import { formatQuantityWithUnit, type PaymentMethod } from '@/domain'
 import type { ScaleLabelLayout } from '@/domain/utils/scale-label'
+import { noteBuyerTaxId } from '@/features/fiscal/core/note-buyer'
 import { type PaymentRow } from '@/features/orders/core/sale-payment'
 import { StockWarning, useStockShortages } from '@/features/orders/ui/SalePaymentFields'
+import type { PosCustomerOption, PosNfce } from '@/features/pos/adapters/load-pos'
+import type { PosRecentSale } from '@/features/pos/adapters/load-recent-sales'
 import { completePosSale, type PosSaleResult } from '@/features/pos/adapters/pos.actions'
 import {
   addToCart,
-  cartSnapshot,
   cartTotals,
   editLineQuantity,
   EMPTY_CART,
   nextScanStep,
   removeLine,
   resolveScan,
-  restoreCart,
   searchProducts,
   setLineQuantity,
-  type Cart,
   type PosProduct,
 } from '@/features/pos/core/cart'
 import { checkoutChangeCents, checkoutPayment } from '@/features/pos/core/checkout-payment'
 import { newOfflineSale } from '@/features/pos/core/offline-sales'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  Button,
-  cn,
-  Kbd,
-} from '@cbrl/design'
+import { Button, cn, Kbd } from '@cbrl/design'
 import { CircleAlert, CircleCheck, ScanBarcode } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { CatalogNotice } from './CatalogNotice'
+import { ClearSaleDialog } from './ClearSaleDialog'
 import { OfflineSalesNotice } from './OfflineSalesNotice'
 import { PosCart } from './PosCart'
+import { NO_SALE_CUSTOMER, PosCustomer, type PosSaleCustomer } from './PosCustomer'
 import { PosHeader } from './PosHeader'
 import { PosPayment } from './PosPayment'
 import { PosSearchResults } from './PosSearchResults'
+import { printDanfe } from './print-danfe'
+import { RecentSales } from './RecentSales'
 import { SaleDone, type Completed } from './SaleDone'
 import { useCheckoutShortcuts } from './use-checkout-shortcuts'
+import { useKeptCart } from './use-kept-cart'
 import { useOfflineSales } from './use-offline-sales'
 import { usePosCatalog } from './use-pos-catalog'
 import { usePosPreferences } from './use-pos-preferences'
+import { useSaleInvoice } from './use-sale-invoice'
 
 type Feedback = { tone: 'ok' | 'error'; text: string } | null
-
-function cartKey(unitId: string): string {
-  return `oilio:pos-cart:${unitId}`
-}
-
-function useKeptCart(unitId: string, products: readonly PosProduct[]) {
-  const [cart, setCart] = useState<Cart>(EMPTY_CART)
-  const restored = useRef(false)
-
-  useEffect(() => {
-    try {
-      setCart(restoreCart(window.localStorage.getItem(cartKey(unitId)), products))
-    } catch {
-      setCart(EMPTY_CART)
-    }
-    restored.current = true
-  }, [unitId, products])
-
-  useEffect(() => {
-    if (!restored.current) return
-    try {
-      if (cart.lines.length === 0) window.localStorage.removeItem(cartKey(unitId))
-      else window.localStorage.setItem(cartKey(unitId), cartSnapshot(cart))
-    } catch {
-      return
-    }
-  }, [cart, unitId])
-
-  return [cart, setCart] as const
-}
 
 /**
  * @remarks Supermarket-style checkout: the scan field always holds focus, so a
@@ -93,11 +57,19 @@ export function PosScreen({
   unitName,
   operatorName,
   scaleLayout,
+  nfce,
+  canVoidSales,
+  recentSales,
+  customers,
 }: {
   unitId: string
   unitName: string
   operatorName: string
   scaleLayout: ScaleLabelLayout
+  nfce: PosNfce
+  canVoidSales: boolean
+  recentSales: readonly PosRecentSale[]
+  customers: readonly PosCustomerOption[]
 }) {
   const catalog = usePosCatalog(unitId)
   const products = catalog.products
@@ -109,13 +81,17 @@ export function PosScreen({
   const [received, setReceived] = useState('')
   const [split, setSplit] = useState<PaymentRow[] | null>(null)
   const [note, setNote] = useState('')
+  const [saleCustomer, setSaleCustomer] = useState<PosSaleCustomer>(NO_SALE_CUSTOMER)
   const [completed, setCompleted] = useState<Completed | null>(null)
+  const [recentOpen, setRecentOpen] = useState(false)
+  const [selectedSale, setSelectedSale] = useState<string | null>(null)
   const [highlight, setHighlight] = useState(0)
   const [confirmClear, setConfirmClear] = useState(false)
   const [pending, startTransition] = useTransition()
   const scanRef = useRef<HTMLInputElement>(null)
   const prefs = usePosPreferences()
-  const offline = useOfflineSales(unitId)
+  const saleNote = useSaleInvoice(nfce.autoIssue)
+  const offline = useOfflineSales(unitId, saleNote.onRecorded)
   const ids = { scan: useId(), results: useId() }
 
   const totals = cartTotals(cart)
@@ -152,8 +128,23 @@ export function PosScreen({
     setHighlight(0)
   }, [query])
 
+  function nextSale() {
+    saleNote.reset()
+    setCompleted(null)
+    setFeedback(null)
+    focusScan()
+  }
+
+  function openRecent(orderId: string | null) {
+    setSelectedSale(orderId)
+    setRecentOpen(true)
+  }
+
   function add(product: PosProduct, quantity: number) {
-    if (completed) setCompleted(null)
+    if (completed) {
+      saleNote.reset()
+      setCompleted(null)
+    }
     setCart((current) => addToCart(current, product, quantity))
     setFlash((n) => n + 1)
     setQuery('')
@@ -200,6 +191,8 @@ export function PosScreen({
   function finish() {
     if (!ready || payment === null || pending) return
     const isSplit = payment.payments !== undefined
+    const customerId = saleCustomer.customer?.id
+    const buyerTaxId = nfce.enabled ? (noteBuyerTaxId(saleCustomer.buyer) ?? undefined) : undefined
     const snapshot = cart
     const sale = newOfflineSale({
       clientRef: crypto.randomUUID(),
@@ -207,6 +200,7 @@ export function PosScreen({
       payments: payment.payments,
       cashReceivedCents: payment.cashReceivedCents,
       invoiceNote: payment.invoiceNote,
+      customerId,
       soldAt: new Date(),
       totalCents: totals.totalCents,
       lines: snapshot.lines.map((line) => ({
@@ -226,6 +220,7 @@ export function PosScreen({
             payments: sale.payments,
             cashReceivedCents: sale.cashReceivedCents,
             invoiceNote: sale.invoiceNote,
+            customerId,
             lines: sale.lines,
           })
         } catch {
@@ -236,6 +231,7 @@ export function PosScreen({
         fail(result.error)
         return
       }
+      saleNote.reset()
       if (result === null || !result.ok) {
         offline.keep(sale)
         setCompleted({
@@ -254,13 +250,16 @@ export function PosScreen({
           method: result.paymentMethod,
           split: isSplit,
           changeCents: changeOf(result.totalCents),
+          buyerTaxId,
         })
+        if (nfce.autoIssue) saleNote.issue(result.orderId, buyerTaxId)
       }
       setCart(EMPTY_CART)
       setMethod(null)
       setReceived('')
       setSplit(null)
       setNote('')
+      setSaleCustomer(NO_SALE_CUSTOMER)
       setFeedback(null)
       prefs.play('done')
       focusScan()
@@ -273,6 +272,7 @@ export function PosScreen({
     setReceived('')
     setSplit(null)
     setNote('')
+    setSaleCustomer(NO_SALE_CUSTOMER)
     setFeedback(null)
     setConfirmClear(false)
     focusScan()
@@ -307,6 +307,7 @@ export function PosScreen({
             scanRef.current?.blur()
             focusScan()
           }}
+          onRecentSales={() => openRecent(null)}
         />
 
         <div className="relative shrink-0 px-4 pt-4 pb-2 sm:px-6">
@@ -388,7 +389,14 @@ export function PosScreen({
           {completed && cart.lines.length === 0 ? (
             <SaleDone
               completed={completed}
-              onNext={focusScan}
+              nfce={nfce}
+              invoice={saleNote.invoice}
+              onIssue={() =>
+                completed.orderId && saleNote.issue(completed.orderId, completed.buyerTaxId)
+              }
+              onPrint={(documentId) => void printDanfe(documentId)}
+              onOpenSale={openRecent}
+              onNext={nextSale}
               onUndo={() => {
                 offline.undo(completed.clientRef)
                 setCompleted(null)
@@ -430,6 +438,15 @@ export function PosScreen({
             {formatBRLFromCents(totals.totalCents)}
           </p>
         </div>
+
+        <PosCustomer
+          unitId={unitId}
+          customers={customers}
+          noteEnabled={nfce.enabled}
+          value={saleCustomer}
+          onChange={setSaleCustomer}
+          disabled={pending || totals.lineCount === 0}
+        />
 
         <PosPayment
           totalCents={totals.totalCents}
@@ -478,23 +495,26 @@ export function PosScreen({
         </div>
       </aside>
 
-      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancelar esta venda?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Os {totals.lineCount} itens lidos saem da tela. Nada foi cobrado nem baixado do
-              estoque.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={clearSale}>
-              Cancelar venda
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <RecentSales
+        open={recentOpen}
+        onOpenChange={(next) => {
+          setRecentOpen(next)
+          if (!next) focusScan()
+        }}
+        sales={recentSales}
+        selectedId={selectedSale}
+        onSelect={setSelectedSale}
+        nfce={nfce}
+        canVoidSales={canVoidSales}
+        onPrint={(documentId) => void printDanfe(documentId)}
+      />
+
+      <ClearSaleDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        lineCount={totals.lineCount}
+        onConfirm={clearSale}
+      />
     </div>
   )
 }

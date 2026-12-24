@@ -31,7 +31,10 @@ CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
 $$;
 
 CREATE FUNCTION pg_temp.recipient() RETURNS text LANGUAGE sql AS $$
-  SELECT id FROM public.fiscal_recipients LIMIT 1
+  SELECT public.register_fiscal_customer('org', 'unit-a', '', NULL, '11222333000181',
+    jsonb_build_object('postalCode', '01001000', 'state', 'SP', 'city', 'São Paulo',
+      'neighborhood', 'Centro', 'street', 'Rua B', 'number', '10', 'complement', NULL),
+    'Cliente Ltda', 1::smallint, '110042490114')
 $$;
 
 SET LOCAL ROLE service_role;
@@ -43,8 +46,6 @@ SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', true, '053456785',
   '1302603', 1, 3, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
 SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 3);
-SELECT public.save_fiscal_recipient('org', NULL, '11222333000181', 'Cliente Ltda', '110042490114',
-  1::smallint, NULL, 'Rua B', '10', NULL, 'Centro', '3550308', 'São Paulo', 'sp', '01001-000');
 SELECT is((public.nfce_reserve('org', 'ord-1', NULL) ->> 'number')::int, 3,
   'the NFC-e takes the configured next number');
 SELECT throws_ok($$SELECT public.nfce_burn_number('org', (SELECT id FROM public.fiscal_documents WHERE org_id = 'org'))$$,
@@ -78,7 +79,8 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT is((public.nfce_reserve('org', 'ord-1', NULL) ->> 'number')::int, 4,
   'any other rejection still retries with the same number');
-SELECT is((public.nfe_reserve('org', 'ord-1', pg_temp.recipient(), NULL) ->> 'number')::int, 3,
+SELECT is((public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => pg_temp.recipient()) ->> 'number')::int, 3,
   'the NF-e takes its own next number');
 SELECT throws_ok($$SELECT public.nfe_burn_number('org', (SELECT id FROM public.nfe_documents WHERE org_id = 'org'))$$,
   '42501', NULL, 'members cannot burn an NF-e number');
@@ -92,7 +94,8 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT is((public.nfe_reserve('org', 'ord-1', pg_temp.recipient(), NULL) ->> 'number')::int, 4,
+SELECT is((public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => pg_temp.recipient()) ->> 'number')::int, 4,
   'after a burned NF-e number the retry reserves the next one');
 SELECT isnt((SELECT number_burned_at FROM public.nfe_documents WHERE org_id = 'org' AND number = 3), NULL,
   'members see the burned NF-e number');

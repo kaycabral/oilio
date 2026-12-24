@@ -4,6 +4,7 @@ import {
   FAKE_SEFAZ_SERIES,
   HARDWARE_STORE_PRODUCTS,
   readFiscalStatuses,
+  readOrderStatus,
   seedFiscalProduct,
   seedFiscalSale,
   seedFiscalUnit,
@@ -99,6 +100,37 @@ test.describe('NFC-e pela tela contra a SEFAZ fake (#407)', () => {
     await expect(panel.getByText(/^Protocolo 9\d{14}$/)).toBeVisible(SEFAZ_ROUNDTRIP)
     await expect(authedPage.getByText(/Fechada em/)).toBeVisible()
     expect(await readFiscalStatuses('fiscal_documents', org.orgId, orderId)).toEqual(['cancelled'])
+  })
+
+  test('cancelar a venda cancela a NFC-e junto, dentro do prazo da UF (#497, #473)', async ({
+    org,
+    authedPage,
+  }) => {
+    const unitId = org.unitIds[0]!
+    await seedFiscalUnit({
+      orgId: org.orgId,
+      unitId,
+      ownerEmail: org.email,
+      ownerPassword: org.password,
+    })
+    const orderId = await seedSale(org, 'Tinta acrílica 18L')
+    await authedPage.goto(`/orders/${orderId}`)
+    await issueNfce(authedPage)
+    const panel = nfcePanel(authedPage)
+    await expect(panel.getByText('Autorizada', { exact: true })).toBeVisible(SEFAZ_ROUNDTRIP)
+    await expect(
+      panel.getByText(/^Pode ser cancelada até \d{2}\/\d{2}, \d{2}:\d{2}\.$/),
+    ).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: /Desfazer fechamento/ })).toHaveCount(0)
+
+    await authedPage.getByRole('button', { name: 'Cancelar venda' }).click()
+    const dialog = authedPage.getByRole('alertdialog', { name: 'Cancelar esta venda?' })
+    await expect(dialog.getByText(/A NFC-e é cancelada na SEFAZ/)).toBeVisible()
+    await dialog.getByRole('button', { name: 'Cancelar venda' }).click()
+    await expect(dialog).toBeHidden(SEFAZ_ROUNDTRIP)
+    await expect(authedPage.getByText('Venda e NFC-e canceladas')).toBeVisible()
+    expect(await readFiscalStatuses('fiscal_documents', org.orgId, orderId)).toEqual(['cancelled'])
+    await expect.poll(() => readOrderStatus(org.orgId, orderId)).toBe('cancelled')
   })
 
   test('pagamento dividido com troco e observação sai na NFC-e, com aviso de estoque', async ({

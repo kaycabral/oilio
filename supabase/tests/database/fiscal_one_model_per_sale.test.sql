@@ -28,6 +28,13 @@ INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_metho
   ('org', 'ord-2', 'unit-a', 'closed', now(), 'pix', 0, 3000, 3000,
    '[{"id":"i1","kind":"product","refId":"pomada","name":"Pomada","quantity":1,"unitPriceCents":3000}]', now(), now());
 
+CREATE FUNCTION pg_temp.customer() RETURNS text LANGUAGE sql AS $$
+  SELECT public.register_fiscal_customer('org', 'unit-a', '', NULL, '11222333000181',
+    jsonb_build_object('postalCode', '01001000', 'state', 'SP', 'city', 'São Paulo',
+      'neighborhood', 'Centro', 'street', 'Rua B', 'number', '10', 'complement', NULL),
+    'Cliente Ltda', 1::smallint, '110042490114')
+$$;
+
 CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated', 'app_metadata', json_build_object('oilio_uid', uid))::text, true);
 $$;
@@ -41,9 +48,8 @@ SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', true,
   '053456785', '1302603', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
 SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 1);
-SELECT public.save_fiscal_recipient('org', NULL, '11222333000181', 'Cliente Ltda', '110042490114', 1::smallint,
-  NULL, 'Rua B', '10', NULL, 'Centro', '3550308', 'São Paulo', 'sp', '01001-000');
-SELECT public.nfe_reserve('org', 'ord-1', (SELECT id FROM public.fiscal_recipients LIMIT 1), NULL);
+SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => pg_temp.customer());
 SELECT public.nfce_reserve('org', 'ord-2', NULL);
 RESET ROLE;
 
@@ -64,11 +70,12 @@ SELECT throws_ok($$SELECT public.nfce_reserve('org', 'ord-1', NULL)$$,
   'P0001', 'nfe_already_issued', 'a sale with an authorized NF-e refuses an NFC-e');
 SELECT is((SELECT count(*)::int FROM public.fiscal_documents WHERE order_id = 'ord-1'), 0,
   'no NFC-e number is spent on the refused sale');
-SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-2', (SELECT id FROM public.fiscal_recipients LIMIT 1), NULL)$$,
+SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-2', p_returns_document_id => NULL,
+  p_customer_id => pg_temp.customer())$$,
   'P0001', 'nfce_already_issued', 'a sale with an authorized NFC-e refuses an NF-e');
 SELECT is((SELECT count(*)::int FROM public.nfe_documents WHERE order_id = 'ord-2'), 0,
   'no NF-e number is spent on the refused sale');
-SELECT lives_ok($$SELECT public.nfe_reserve('org', 'ord-1', NULL, (SELECT id FROM public.nfe_documents WHERE order_id = 'ord-1' AND purpose = 'sale'))$$,
+SELECT lives_ok($$SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => (SELECT id FROM public.nfe_documents WHERE order_id = 'ord-1' AND purpose = 'sale'))$$,
   'the return of the authorized NF-e is still reserved');
 RESET ROLE;
 

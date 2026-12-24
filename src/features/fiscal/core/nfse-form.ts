@@ -150,10 +150,23 @@ export function parseNfseSettingsForm(formData: FormData): NfseSettingsInput | s
   }
 }
 
-export function parseCustomerTaxId(formData: FormData): string | null | false {
+export interface NfseCustomer {
+  readonly taxId: string
+  readonly name: string
+}
+
+const CUSTOMER_NAME_MIN = 2
+const CUSTOMER_NAME_MAX = 150
+
+export function parseNfseCustomer(formData: FormData): NfseCustomer | null | string {
   const taxId = digits(formData, 'customerTaxId')
   if (taxId === '') return null
-  return taxId.length === 11 || taxId.length === 14 ? taxId : false
+  if (taxId.length !== 11 && taxId.length !== 14) return 'CPF ou CNPJ inválido'
+  const name = field(formData, 'customerName')
+  if (name.length < CUSTOMER_NAME_MIN || name.length > CUSTOMER_NAME_MAX) {
+    return 'Informe o nome ou a razão social do cliente'
+  }
+  return { taxId, name }
 }
 
 function validDescription(description: string): boolean {
@@ -173,9 +186,15 @@ export function parseNfseCancelForm(formData: FormData): NfseCancelInput | strin
   return { orderId, documentId, reason, description }
 }
 
-export function parseNfseReplaceForm(
-  formData: FormData,
-): { orderId: string; documentId: string; description: string } | string {
+export function parseNfseReplaceForm(formData: FormData):
+  | {
+      orderId: string
+      documentId: string
+      description: string
+      customerTaxId: string | null
+      customerName: string | null
+    }
+  | string {
   const orderId = field(formData, 'orderId')
   const documentId = field(formData, 'documentId')
   if (!orderId || !documentId) return 'Nota não informada'
@@ -183,7 +202,15 @@ export function parseNfseReplaceForm(
   if (!validDescription(description)) {
     return `Descreva o motivo com ${NFSE_REASON_MIN} a ${NFSE_REASON_MAX} caracteres`
   }
-  return { orderId, documentId, description }
+  const customer = parseNfseCustomer(formData)
+  if (typeof customer === 'string') return customer
+  return {
+    orderId,
+    documentId,
+    description,
+    customerTaxId: customer?.taxId ?? null,
+    customerName: customer?.name ?? null,
+  }
 }
 
 const MESSAGES: Record<string, string> = {
@@ -206,6 +233,7 @@ const MESSAGES: Record<string, string> = {
   document_not_found: 'Nota não encontrada.',
   document_not_issued: 'Só uma NFS-e emitida pode ser cancelada ou substituída.',
   tax_regime_not_supported: 'Informe o regime tributário no cadastro fiscal da unidade.',
+  customer_name_missing: 'Informe o nome ou a razão social do cliente.',
   simples_tax_rate_missing: 'Informe a alíquota do Simples Nacional na configuração da NFS-e.',
   mixed_service_codes:
     'Os serviços desta comanda têm códigos de tributação diferentes. Emita uma comanda por código.',

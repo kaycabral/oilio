@@ -1,5 +1,7 @@
 'use client'
 
+import { useKeptFormAction } from '@/hooks/use-kept-form-action'
+
 import type { NfceSettings } from '@/domain'
 import {
   type NfceActionResult,
@@ -20,7 +22,7 @@ import {
   SettingsGroup,
   Switch,
 } from '@cbrl/design'
-import { useActionState, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 const IDLE: NfceActionResult = { ok: true }
@@ -38,11 +40,9 @@ export function NfceRetailSection({
   settings: NfceSettings | null
   canManage: boolean
 }) {
-  const [state, action, pending] = useActionState(
-    (_: NfceActionResult, formData: FormData) => saveNfceRetailSettings(formData),
-    IDLE,
-  )
+  const { state, pending, formProps } = useKeptFormAction(saveNfceRetailSettings, IDLE)
   const [offline, setOffline] = useState(settings?.offlineContingency ?? false)
+  const [autoIssue, setAutoIssue] = useState(settings?.autoIssue ?? false)
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message)
   }, [state])
@@ -53,7 +53,7 @@ export function NfceRetailSection({
   return (
     <SettingsGroup title="NFC-e no varejo">
       <SettingsBlock>
-        <form action={action} className="flex flex-col gap-3">
+        <form {...formProps} className="flex flex-col gap-3">
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || pending} className="contents">
             <div className="grid gap-3 sm:grid-cols-3">
@@ -111,6 +111,20 @@ export function NfceRetailSection({
                 name="offlineContingency"
                 checked={offline}
                 onCheckedChange={setOffline}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <FieldLabel
+                htmlFor="nfce-auto-issue"
+                info="Para quem emite nota em toda venda: no Caixa, finalizar a venda já emite a NFC-e, sem perguntar nada ao operador."
+              >
+                Emitir a NFC-e ao finalizar a venda no Caixa
+              </FieldLabel>
+              <Switch
+                id="nfce-auto-issue"
+                name="autoIssue"
+                checked={autoIssue}
+                onCheckedChange={setAutoIssue}
               />
             </div>
             {!state.ok ? <FieldError>{state.error}</FieldError> : null}

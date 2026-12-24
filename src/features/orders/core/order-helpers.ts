@@ -195,6 +195,31 @@ export function canPerformServices(
   return operationalStatus !== undefined && isOperational(operationalStatus)
 }
 
+/**
+ * @remarks Who sells a product by default (#487, one professional per sale):
+ * the professional of the sale's service when there is one (the barber who
+ * recommended it, even if the front desk closes the sale), otherwise whoever
+ * is signed in. A service is sold by who performs it.
+ */
+export function productSellerId(
+  items: readonly { kind: OrderItemKind; attributedUserId: string }[],
+  currentUserId: string,
+): string {
+  return items.find((item) => item.kind === 'service')?.attributedUserId ?? currentUserId
+}
+
+/** @remarks Products still on the default seller follow `productSellerId` as services come and go; one picked by hand stays. */
+export function withProductSellers<
+  T extends { kind: OrderItemKind; attributedUserId: string; autoSeller?: boolean },
+>(items: readonly T[], currentUserId: string): T[] {
+  const seller = productSellerId(items, currentUserId)
+  return items.map((item) =>
+    item.kind === 'product' && item.autoSeller === true && item.attributedUserId !== seller
+      ? { ...item, attributedUserId: seller }
+      : item,
+  )
+}
+
 /** @remarks Keeps the preferred member when they are a candidate, else the first candidate (`''` when none). */
 export function pickAttributedUserId(
   candidates: readonly { userId: string }[],

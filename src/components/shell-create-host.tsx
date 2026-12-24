@@ -135,7 +135,12 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
       {open === 'customer' ? <CustomerDialog key={key} open onOpenChange={onOpenChange} /> : null}
       {open === 'category' ? <CategoryDialog key={key} open onOpenChange={onOpenChange} /> : null}
       {open === 'order' && orderDetail ? (
-        <ShellOrderDialog key={key} detail={orderDetail} onOpenChange={onOpenChange} />
+        <ShellOrderDialog
+          key={key}
+          detail={orderDetail}
+          onOpenChange={onOpenChange}
+          onLeave={() => setOpen(null)}
+        />
       ) : null}
       {open === 'plan' && planForm ? (
         <PlanDialog key={key} data={planForm} onOpenChange={onOpenChange} />

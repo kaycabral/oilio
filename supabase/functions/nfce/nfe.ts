@@ -7,8 +7,9 @@ import {
   renderDanfeA4,
 } from '@cbrl/dfe'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { type DestinationRate, loadDestinationRate } from './difal.ts'
 import { InvoiceInputError } from './invoice.ts'
-import { type DifalInput, type NfeReservation, toInvoice } from './nfe_invoice.ts'
+import { type NfeReservation, toInvoice } from './nfe_invoice.ts'
 import { skippingBurnedNumbers } from './numbering.ts'
 import {
   openSefaz,
@@ -33,11 +34,9 @@ export type NfeBody =
       readonly action: 'nfe_issue'
       readonly orgId: string
       readonly orderId: string
-      readonly recipientId?: string | null
       readonly customerId?: string | null
       readonly returnsDocumentId?: string | null
       readonly returnItems?: readonly { readonly index: number; readonly quantity: number }[] | null
-      readonly difal?: DifalInput | null
     }
   | {
       readonly action: 'nfe_correct'
@@ -100,7 +99,6 @@ async function issue(
   const reservation = await rpc<NfeReservation>(user, 'nfe_reserve', {
     p_org_id: body.orgId,
     p_order_id: body.orderId,
-    p_recipient_id: body.recipientId ?? null,
     p_returns_document_id: body.returnsDocumentId ?? null,
     p_return_items: body.returnItems ?? null,
     p_customer_id: body.customerId ?? null,
@@ -112,7 +110,13 @@ async function issue(
     contingency: reservation.contingency,
   })
   try {
-    const built = await build(client.nfe, reservation, body.difal ?? null)
+    const issuedAt = new Date()
+    const destination = await loadDestinationRate(
+      service,
+      reservation.recipient.state.toUpperCase(),
+      issuedAt,
+    )
+    const built = await build(client.nfe, reservation, issuedAt, destination)
     await rpc(service, 'nfe_record_attempt', {
       p_org_id: body.orgId,
       p_document_id: reservation.documentId,
@@ -135,8 +139,13 @@ async function issue(
   }
 }
 
-async function build(client: NfeClient, reservation: NfeReservation, difal: DifalInput | null) {
-  const invoice = toInvoice(reservation, new Date(), difal)
+async function build(
+  client: NfeClient,
+  reservation: NfeReservation,
+  issuedAt: Date,
+  destination: DestinationRate | null,
+) {
+  const invoice = toInvoice(reservation, issuedAt, destination)
   try {
     return await client.build(invoice)
   } catch (error) {

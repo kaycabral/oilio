@@ -1,8 +1,8 @@
--- NF-e (20261220100000_nfe.sql): recipients (PII, who reads and writes),
--- unit setup and contingency, numbering without gaps on rejection, one live
+-- NF-e (20261220100000_nfe.sql): the customer as recipient, unit setup and
+-- contingency, numbering without gaps on rejection, one live
 -- sale per order, returns, correction letters, cancellation and voiding.
 BEGIN;
-SELECT plan(26);
+SELECT plan(19);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -30,36 +30,14 @@ CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated', 'app_metadata', json_build_object('oilio_uid', uid))::text, true);
 $$;
 
-CREATE FUNCTION pg_temp.save_recipient(p_org text, p_tax_id text, p_ie text, p_indicator smallint) RETURNS text
-LANGUAGE sql AS $$
-  SELECT public.save_fiscal_recipient(p_org, NULL, p_tax_id, 'Cliente Ltda', p_ie, p_indicator,
-    NULL, 'Rua B', '10', NULL, 'Centro', '3550308', 'São Paulo', 'sp', '01001-000')
+CREATE FUNCTION pg_temp.customer() RETURNS text LANGUAGE sql AS $$
+  SELECT public.register_fiscal_customer('org', 'unit-a', '', NULL, '11222333000181',
+    jsonb_build_object('postalCode', '01001000', 'state', 'SP', 'city', 'São Paulo',
+      'neighborhood', 'Centro', 'street', 'Rua B', 'number', '10', 'complement', NULL),
+    'Cliente Ltda', 1::smallint, '110042490114')
 $$;
 
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.act_as('pro');
-SELECT throws_ok($$SELECT pg_temp.save_recipient('org', '11222333000181', NULL, 9::smallint)$$,
-  '42501', NULL, 'who does not charge cannot register recipients');
-
-SELECT pg_temp.act_as('owner');
-SELECT throws_ok($$SELECT pg_temp.save_recipient('org', '123', NULL, 9::smallint)$$,
-  '23514', NULL, 'a malformed CNPJ/CPF is refused');
-SELECT throws_ok($$SELECT pg_temp.save_recipient('org', '11222333000181', NULL, 1::smallint)$$,
-  '23514', NULL, 'an ICMS contributor needs a state registration');
-SELECT lives_ok($$SELECT pg_temp.save_recipient('org', '11.222.333/0001-81', '110042490114', 1::smallint)$$,
-  'the owner registers a company recipient');
-SELECT is((SELECT state || postal_code FROM public.fiscal_recipients WHERE tax_id = '11222333000181'),
-  'SP01001000', 'the recipient keeps the state in capitals and the CEP digits');
-SELECT throws_ok($$SELECT pg_temp.save_recipient('org', '11222333000181', NULL, 9::smallint)$$,
-  '23505', NULL, 'one recipient per CNPJ in the org');
-
-SELECT pg_temp.act_as('outsider');
-SELECT is((SELECT count(*)::int FROM public.fiscal_recipients), 0,
-  'recipients of another org stay hidden');
-SELECT pg_temp.act_as('pro');
-SELECT is((SELECT count(*)::int FROM public.fiscal_recipients), 0,
-  'recipients stay hidden from who does not charge');
-
 SELECT pg_temp.act_as('owner');
 SELECT throws_ok($$SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 1)$$,
   'P0001', 'nfce_not_configured', 'NF-e needs the certificate and state registration');
@@ -84,7 +62,10 @@ SELECT throws_ok($$SELECT public.set_nfe_contingency('org', 'unit-a', 'svc-an', 
 SELECT lives_ok($$SELECT public.set_nfe_contingency('org', 'unit-a', 'svc-an', 'SEFAZ do Amazonas fora do ar')$$,
   'the owner turns on SVC contingency');
 
-SELECT is(public.nfe_reserve('org', 'ord-1', (SELECT id FROM public.fiscal_recipients LIMIT 1), NULL) #>> '{contingency,type}',
+SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL)$$,
+  'P0002', 'recipient_not_found', 'a sale needs a customer as recipient');
+SELECT is(public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => pg_temp.customer()) #>> '{contingency,type}',
   'svc-an', 'the reservation carries the contingency');
 SELECT is((SELECT recipient ->> 'name' FROM public.nfe_documents WHERE order_id = 'ord-1'),
   'Cliente Ltda', 'the document keeps a snapshot of the recipient');
@@ -100,7 +81,8 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT is(public.nfe_reserve('org', 'ord-1', (SELECT id FROM public.fiscal_recipients LIMIT 1), NULL) ->> 'number',
+SELECT is(public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => pg_temp.customer()) ->> 'number',
   '1', 'a rejected attempt is retried with the same number');
 RESET ROLE;
 
@@ -113,7 +95,8 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', (SELECT id FROM public.fiscal_recipients LIMIT 1), NULL)$$,
+SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => pg_temp.customer())$$,
   '23505', 'already_issued', 'an order has one live NF-e of sale');
 SELECT throws_ok($$SELECT public.nfe_begin_void('org', 'unit-a', 1, 1, 1)$$,
   '23505', 'number_in_use', 'an issued number cannot be voided');
@@ -121,7 +104,8 @@ SELECT is(public.nfe_begin_event('org', (SELECT id FROM public.nfe_documents WHE
   '1', 'the first correction letter takes sequence 1');
 SELECT throws_ok($$SELECT xml FROM public.nfe_documents$$,
   '42501', NULL, 'the legal XML stays with the service');
-SELECT is(public.nfe_reserve('org', 'ord-1', NULL, (SELECT id FROM public.nfe_documents WHERE number = 1)) ->> 'purpose',
+SELECT is(public.nfe_reserve('org', 'ord-1',
+  p_returns_document_id => (SELECT id FROM public.nfe_documents WHERE number = 1)) ->> 'purpose',
   'return', 'a return of the authorized sale is reserved');
 SELECT is((SELECT number FROM public.nfe_documents WHERE purpose = 'return'), 2,
   'the return takes the next number');

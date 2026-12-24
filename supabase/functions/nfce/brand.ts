@@ -54,8 +54,10 @@ export function logoPath(url: unknown, orgId: string): string | null {
   return path.startsWith(`${orgId}/`) && !path.includes('..') ? path : null
 }
 
-export function printLogoPath(path: string): string {
-  return `${path.replace(/\.[a-z]+$/, '')}-print.png`
+export function receiptLogoPath(branding: unknown, orgId: string): string | null {
+  if (typeof branding !== 'object' || branding === null) return null
+  const { receiptLogoUrl, logoUrl } = branding as { receiptLogoUrl?: unknown; logoUrl?: unknown }
+  return logoPath(receiptLogoUrl, orgId) ?? logoPath(logoUrl, orgId)
 }
 
 export function toDataUri(type: string, bytes: Uint8Array): string | null {
@@ -75,13 +77,10 @@ export function orgLogo(service: SupabaseClient): LogoSource {
         .select('name, slug, branding')
         .eq('org_id', orgId)
         .maybeSingle()
-      const branding = (org?.branding ?? {}) as { logoUrl?: unknown }
       const slug = typeof org?.slug === 'string' ? org.slug : undefined
-      const path = logoPath(branding.logoUrl, orgId)
+      const path = receiptLogoPath(org?.branding, orgId)
       if (!path) return { slug }
-      const bucket = service.storage.from(LOGO_BUCKET)
-      const { data: printFile } = await bucket.download(printLogoPath(path))
-      const file = printFile ?? (await bucket.download(path)).data
+      const { data: file } = await service.storage.from(LOGO_BUCKET).download(path)
       if (!file) return { slug }
       const src = toDataUri(file.type, new Uint8Array(await file.arrayBuffer()))
       return src ? { slug, logo: { src, alt: String(org?.name ?? '') } } : { slug }

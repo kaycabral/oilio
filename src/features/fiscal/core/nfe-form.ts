@@ -17,7 +17,6 @@ export type NfeContingencyInput = {
 export type NfeIssueInput = {
   orderId: string
   customerId: string
-  difal: { internalRate: number; fcpRate?: number } | null
 }
 
 export type NfeEventInput = { orderId: string; documentId: string; text: string }
@@ -65,26 +64,12 @@ export function parseNfeContingencyForm(formData: FormData): NfeContingencyInput
   return { unitId, type, reason }
 }
 
-function rate(formData: FormData, name: string): number | null | undefined {
-  const raw = field(formData, name).replace(',', '.')
-  if (raw === '') return undefined
-  const value = Number(raw)
-  return Number.isFinite(value) && value >= 0 && value <= 100 ? value : null
-}
-
 export function parseNfeIssueForm(formData: FormData): NfeIssueInput | string {
   const orderId = field(formData, 'orderId')
   if (!orderId) return 'Comanda não informada'
   const customerId = field(formData, 'customerId')
   if (!customerId) return 'Escolha o cliente da nota'
-  const internalRate = rate(formData, 'difalInternalRate')
-  const fcpRate = rate(formData, 'difalFcpRate')
-  if (internalRate === null || fcpRate === null) return 'Alíquotas vão de 0 a 100%'
-  return {
-    orderId,
-    customerId,
-    difal: internalRate === undefined ? null : { internalRate, fcpRate },
-  }
+  return { orderId, customerId }
 }
 
 function parseEvent(formData: FormData, name: string, max: number): NfeEventInput | string {
@@ -125,6 +110,8 @@ const MESSAGES: Record<string, string> = {
   recipient_incomplete: 'Faltam dados do cliente para a NF-e. Complete o cadastro dele.',
   no_products: 'A NF-e lista produtos; esta comanda não tem nenhum.',
   product_without_ncm: 'Há produto sem NCM. Complete o cadastro do produto.',
+  st_item_without_cest:
+    'Há produto com substituição tributária (ICMS-ST) sem CEST. Preencha o CEST no cadastro do produto.',
   already_issued: 'Esta comanda já tem NF-e emitida.',
   document_not_found: 'Nota não encontrada.',
   document_not_authorized: 'Só uma NF-e autorizada aceita esse pedido.',
@@ -133,8 +120,6 @@ const MESSAGES: Record<string, string> = {
   nothing_to_return: 'Todos os produtos desta nota já foram devolvidos.',
   difal_unverified:
     'Venda para consumidor final de outro estado ainda não está disponível: estamos validando as alíquotas de DIFAL com a legislação de cada estado.',
-  difal_rates_missing:
-    'Venda para consumidor de outro estado: informe a alíquota interna do estado de destino (DIFAL).',
   tax_regime_not_supported: 'Informe o regime tributário no cadastro fiscal da unidade.',
   invalid_state_registration: 'Inscrição Estadual da unidade inválida.',
   invalid_csosn: 'CSOSN inválido no produto ou na unidade.',
@@ -163,5 +148,11 @@ export function nfeErrorMessage(error: string, sefazMessage?: string | null): st
     const prefix = error === 'denied' ? 'Uso denegado pela SEFAZ' : 'NF-e rejeitada pela SEFAZ'
     return sefazMessage ? `${prefix}: ${sefazMessage}` : `${prefix}.`
   }
+  const [code, state] = error.split(':')
+  if (code === 'difal_unverified' && state) return difalUnverifiedMessage(state)
   return MESSAGES[error] ?? sefazMessage ?? 'Não foi possível concluir. Tente de novo.'
+}
+
+export function difalUnverifiedMessage(state: string): string {
+  return `Venda para consumidor final de ${state} ainda não está liberada: a alíquota de DIFAL de ${state} ainda não foi conferida na legislação do estado. Emita para consumidor de outro estado ou aguarde a liberação.`
 }

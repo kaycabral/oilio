@@ -84,21 +84,30 @@ function returnedLines(value: Json | null): ReturnedLine[] {
   return parsed.success ? parsed.data : []
 }
 
-export const DIFAL_STATE_COLUMNS = 'state, internal_rate, fcp_rate' as const
+export const DIFAL_RATE_COLUMNS =
+  'uf, internal_rate, fcp_rate, base_rule, valid_from, valid_to, verified' as const
 
-type DifalRow = { state: string; internal_rate: number; fcp_rate: number }
+type DifalRow = Pick<
+  Tables<'fiscal_difal_rates'>,
+  'uf' | 'internal_rate' | 'fcp_rate' | 'base_rule' | 'valid_from' | 'valid_to' | 'verified'
+>
 
-export function difalRatesFrom(defaults: DifalRow[], custom: DifalRow[]): DifalRate[] {
-  return defaults.map((row) => {
-    const own = custom.find((entry) => entry.state === row.state)
-    const source = own ?? row
-    return DifalRate.parse({
-      state: row.state,
-      internalRate: Number(source.internal_rate),
-      fcpRate: Number(source.fcp_rate),
-      custom: own !== undefined,
-    })
-  })
+export function difalRatesAt(rows: DifalRow[], date: string): DifalRate[] {
+  return rows
+    .filter(
+      (row) =>
+        (row.valid_from === null || row.valid_from <= date) &&
+        (row.valid_to === null || date < row.valid_to),
+    )
+    .map((row) =>
+      DifalRate.parse({
+        state: row.uf,
+        internalRate: Number(row.internal_rate),
+        fcpRate: Number(row.fcp_rate),
+        verified: row.verified && row.base_rule === 'single',
+      }),
+    )
+    .sort((a, b) => a.state.localeCompare(b.state))
 }
 
 export function nfeDocumentFromRow(row: NfeDocumentRow, events: NfeEventRow[]): NfeDocument {

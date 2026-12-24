@@ -5,6 +5,7 @@ import { loadStockShortages } from '@/features/orders/adapters/stock.actions'
 import { PAYMENT_LABEL } from '@/features/orders/core/order-detail-format'
 import {
   cashPartCents,
+  cashSuggestionsCents,
   MAX_INVOICE_NOTE,
   nextPaymentRow,
   remainingCents,
@@ -133,11 +134,13 @@ export function CashReceivedField({
   received,
   disabled,
   onReceived,
+  quickPick = false,
 }: {
   rows: readonly PaymentRow[]
   received: string
   disabled?: boolean
   onReceived: (value: string) => void
+  quickPick?: boolean
 }) {
   const id = useId()
   const payments = rowsToPayments(rows)
@@ -147,29 +150,48 @@ export function CashReceivedField({
   const change = splitChangeCents(payments, receivedCents)
   const short = receivedCents !== null && receivedCents < cash
   return (
-    <div className="flex items-end gap-3">
-      <div className="flex flex-1 flex-col gap-1.5">
-        <Label htmlFor={id}>Valor recebido em dinheiro</Label>
-        <Input
-          id={id}
-          value={received}
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder={formatBRLFromCents(cash)}
-          disabled={disabled}
-          aria-invalid={short || undefined}
-          className="tabular-nums"
-          onChange={(event) => onReceived(maskBRLInput(event.target.value))}
-        />
+    <div className="flex flex-col gap-2">
+      <div className="flex items-end gap-3">
+        <div className="flex flex-1 flex-col gap-1.5">
+          <Label htmlFor={id}>Valor recebido em dinheiro</Label>
+          <Input
+            id={id}
+            value={received}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder={formatBRLFromCents(cash)}
+            disabled={disabled}
+            aria-invalid={short || undefined}
+            className="tabular-nums"
+            onChange={(event) => onReceived(maskBRLInput(event.target.value))}
+          />
+        </div>
+        <div className="text-right" aria-live="polite">
+          <p className="text-muted-foreground text-sm">Troco</p>
+          <p className={cn('font-semibold tabular-nums', short && 'text-destructive')}>
+            {short
+              ? `Faltam ${formatBRLFromCents(cash - (receivedCents ?? 0))}`
+              : formatBRLFromCents(change ?? 0)}
+          </p>
+        </div>
       </div>
-      <div className="text-right" aria-live="polite">
-        <p className="text-muted-foreground text-sm">Troco</p>
-        <p className={cn('font-semibold tabular-nums', short && 'text-destructive')}>
-          {short
-            ? `Faltam ${formatBRLFromCents(cash - (receivedCents ?? 0))}`
-            : formatBRLFromCents(change ?? 0)}
-        </p>
-      </div>
+      {quickPick ? (
+        <div className="flex flex-wrap gap-1.5">
+          {cashSuggestionsCents(cash).map((cents) => (
+            <Button
+              key={cents}
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={disabled}
+              className="tabular-nums"
+              onClick={() => onReceived(maskBRLInput(String(cents)))}
+            >
+              {cents === cash ? 'Exato' : formatBRLFromCents(cents)}
+            </Button>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }

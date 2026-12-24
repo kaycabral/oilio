@@ -5,6 +5,7 @@ import {
   buildCatalogOptions,
   clampQuantity,
   statusLine,
+  typedQuantity,
 } from './order-detail-format'
 
 describe('attributionLabel', () => {
@@ -134,5 +135,15 @@ describe('clampQuantity', () => {
 
   it('falls back to 1 for a non-finite input', () => {
     expect(clampQuantity(Number.NaN, false, 'kg')).toBe(1)
+  })
+})
+
+describe('typedQuantity', () => {
+  it('reads comma decimals for fractional units and whole numbers otherwise', () => {
+    expect(typedQuantity('1,25', 'kg')).toBe(1.25)
+    expect(typedQuantity('3,6', 'un')).toBe(4)
+    expect(typedQuantity('0', 'un')).toBe(0)
+    expect(typedQuantity('abc', 'un')).toBeNull()
+    expect(typedQuantity('-2', 'un')).toBeNull()
   })
 })

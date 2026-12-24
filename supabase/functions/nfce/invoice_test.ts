@@ -4,6 +4,7 @@ import { cement, reservation, service } from './fixtures_test_data.ts'
 import {
   InvoiceInputError,
   productDiscounts,
+  requiresCest,
   type Reservation,
   toConsumerInvoice,
 } from './invoice.ts'
@@ -86,6 +87,7 @@ Deno.test('regular regime: unit defaults and product overrides, with IBS/CBS', (
         {
           ...cement,
           refId: 'tinta',
+          cest: '2400100',
           fiscal: { origin: '1', cfop: '5405', icms: { code: '60' }, pisCofins: { cst: '04' } },
         },
       ],
@@ -151,6 +153,15 @@ Deno.test('above the threshold the buyer must be identified', () => {
   const strict = { ...anonymous, settings: { ...anonymous.settings, buyerIdThresholdCents: 5000 } }
   assertThrows(() => toConsumerInvoice(strict, new Date()), InvoiceInputError, 'buyer_required')
   assertEquals(toConsumerInvoice(anonymous, new Date()).buyer, undefined)
+})
+
+Deno.test('the consumer is named only when the reservation brings the name', () => {
+  assertEquals(toConsumerInvoice(reservation, new Date()).buyer, { taxId: '12345678909' })
+  const named = { ...reservation, buyerName: 'Maria Silva' }
+  assertEquals(toConsumerInvoice(named, new Date()).buyer, {
+    taxId: '12345678909',
+    name: 'Maria Silva',
+  })
 })
 
 Deno.test('a box sold as one unit is taxed per unit', () => {
@@ -242,4 +253,24 @@ Deno.test('no note, no change: plain single payment', () => {
   const invoice = toConsumerInvoice(reservation, new Date('2026-12-08T14:00:00Z'))
   assertEquals(invoice.changeCents, undefined)
   assertEquals(invoice.additionalInfo, undefined)
+})
+
+Deno.test('refuses an ICMS-ST item without CEST before transmitting', () => {
+  const at = new Date('2026-12-08T14:00:00Z')
+  const st = { ...cement, fiscal: { cfop: '5405', icms: { code: '500' } } }
+  const sale = (item: typeof cement) => ({
+    ...reservation,
+    order: { ...reservation.order, items: [item] },
+  })
+  assertThrows(() => toConsumerInvoice(sale(st), at), InvoiceInputError, 'st_item_without_cest')
+  const invoice = toConsumerInvoice(sale({ ...st, cest: '0500100' }), at)
+  assertEquals(invoice.items[0].cest, '0500100')
+  assertEquals(toConsumerInvoice(sale(cement), at).items[0].cest, undefined)
+})
+
+Deno.test('flags the ICMS-ST situations that need a CEST', () => {
+  assertEquals(requiresCest({ origin: 0, csosn: '500' }), true)
+  assertEquals(requiresCest({ origin: 0, csosn: '102' }), false)
+  assertEquals(requiresCest({ origin: 0, cst: '60' }), true)
+  assertEquals(requiresCest({ origin: 0, cst: '00', rate: 20 }), false)
 })

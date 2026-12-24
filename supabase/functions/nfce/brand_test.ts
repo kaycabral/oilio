@@ -1,5 +1,5 @@
 import { assertEquals } from '@std/assert'
-import { danfeOptions, logoPath, printLogoPath, toDataUri } from './brand.ts'
+import { danfeOptions, logoPath, receiptLogoPath, toDataUri } from './brand.ts'
 
 Deno.test('logoPath accepts only this org logo in the org-logos bucket', () => {
   const base = 'https://p.supabase.co/storage/v1/object/public/org-logos/'
@@ -8,6 +8,22 @@ Deno.test('logoPath accepts only this org logo in the org-logos bucket', () => {
   assertEquals(logoPath(`${base}org-1/../org-2/x.webp`, 'org-1'), null)
   assertEquals(logoPath('https://example.com/logo.png', 'org-1'), null)
   assertEquals(logoPath(null, 'org-1'), null)
+})
+
+Deno.test('receiptLogoPath prefers the receipt logo and falls back to the public one', () => {
+  const base = 'https://p.supabase.co/storage/v1/object/public/org-logos/'
+  assertEquals(
+    receiptLogoPath(
+      { logoUrl: `${base}org-1/logo-1.webp`, receiptLogoUrl: `${base}org-1/receipt-2.png` },
+      'org-1',
+    ),
+    'org-1/receipt-2.png',
+  )
+  assertEquals(
+    receiptLogoPath({ logoUrl: `${base}org-1/logo-1.webp`, receiptLogoUrl: null }, 'org-1'),
+    'org-1/logo-1.webp',
+  )
+  assertEquals(receiptLogoPath(null, 'org-1'), null)
 })
 
 Deno.test('toDataUri encodes allowed images and refuses the rest', () => {
@@ -43,8 +59,4 @@ Deno.test('the lead QR carries the fiscal document reference', () => {
     danfeOptions({ slug: 'tj-ferragem' }, 'bad id/../x').promo?.url,
     'https://oilio.com.br/n/tj-ferragem',
   )
-})
-
-Deno.test('printLogoPath points at the print version of the logo', () => {
-  assertEquals(printLogoPath('org/logo-1.webp'), 'org/logo-1-print.png')
 })

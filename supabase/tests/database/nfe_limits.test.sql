@@ -1,9 +1,9 @@
 -- NF-e limits (20261222100000_nfe_limits.sql): DIFAL rates per state (org
 -- overrides closed in 20270101600000), partial returns capped by what was sold, stock back on return,
--- recipient edits and anonymization without touching issued snapshots, and
+-- customer edits without touching issued snapshots, and
 -- the warning flag on an offline-contingency NFC-e rejected on transmission.
 BEGIN;
-SELECT plan(17);
+SELECT plan(15);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -32,6 +32,11 @@ CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated', 'app_metadata', json_build_object('oilio_uid', uid))::text, true);
 $$;
 
+CREATE FUNCTION pg_temp.customer() RETURNS text LANGUAGE sql AS $$
+  SELECT c.id FROM public.customers c JOIN public.users u ON u.uid = c.user_id
+  WHERE c.org_id = 'org' AND u.tax_identity ->> 'taxId' = '52998224725'
+$$;
+
 CREATE FUNCTION pg_temp.sale() RETURNS text LANGUAGE sql AS $$
   SELECT id FROM public.nfe_documents WHERE purpose = 'sale' AND status = 'authorized'
 $$;
@@ -51,19 +56,22 @@ SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', false, '053456785',
   '1302603', 1, 51, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
 SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 1);
-SELECT public.save_fiscal_recipient('org', 'r1', '52998224725', 'Maria Silva', NULL, 9::smallint,
-  NULL, 'Rua B', '10', NULL, 'Centro', '3550308', 'São Paulo', 'SP', '01001000');
+SELECT public.register_fiscal_customer('org', 'unit-a', 'Maria Silva', NULL, '52998224725',
+  jsonb_build_object('postalCode', '01001000', 'state', 'SP', 'city', 'São Paulo',
+    'neighborhood', 'Centro', 'street', 'Rua B', 'number', '10', 'complement', NULL));
 
 SELECT is((SELECT count(*)::int FROM public.difal_state_rates), 27,
   'every state has a default DIFAL rate');
-SELECT is((public.nfe_reserve('org', 'ord-1', 'r1', NULL) #>> '{difal,internalRate}')::numeric, 18::numeric,
+SELECT is((public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => pg_temp.customer()) #>> '{difal,internalRate}')::numeric, 18::numeric,
   'the reservation brings the default internal rate of the destination');
 
 SELECT throws_ok($$SELECT public.save_org_difal_rate('org', 'SP', 19, 0)$$,
   '42501', NULL, 'DIFAL rates are maintained data: no org overrides them');
 SELECT throws_ok($$SELECT public.reset_org_difal_rate('org', 'SP')$$,
   '42501', NULL, 'nor resets them');
-SELECT is((public.nfe_reserve('org', 'ord-1', 'r1', NULL) #>> '{difal,fcpRate}')::numeric, 0::numeric,
+SELECT is((public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
+  p_customer_id => pg_temp.customer()) #>> '{difal,fcpRate}')::numeric, 0::numeric,
   'the reservation keeps the maintained FCP of the destination');
 RESET ROLE;
 
@@ -73,16 +81,18 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT public.save_fiscal_recipient('org', 'r1', '52998224725', 'Maria Souza', NULL, 9::smallint,
-  NULL, 'Rua B', '10', NULL, 'Centro', '3550308', 'São Paulo', 'SP', '01001000');
+SELECT public.update_customer('org', pg_temp.customer(), 'Maria Souza', '');
 SELECT is((SELECT recipient ->> 'name' FROM public.nfe_documents WHERE id = pg_temp.sale()),
   'Maria Silva', 'editing the recipient keeps the snapshot of issued notes');
 
-SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', NULL, pg_temp.sale(), '[{"index":1,"quantity":1}]')$$,
+SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => pg_temp.sale(),
+  p_return_items => '[{"index":1,"quantity":1}]')$$,
   '22023', 'invalid_return_items', 'only sold products can be returned');
-SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', NULL, pg_temp.sale(), '[{"index":0,"quantity":4}]')$$,
+SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => pg_temp.sale(),
+  p_return_items => '[{"index":0,"quantity":4}]')$$,
   '23514', 'return_exceeds_sold', 'a return cannot exceed what was sold');
-SELECT is(public.nfe_reserve('org', 'ord-1', NULL, pg_temp.sale(), '[{"index":0,"quantity":1}]') #>> '{order,items,0,quantity}',
+SELECT is(public.nfe_reserve('org', 'ord-1', p_returns_document_id => pg_temp.sale(),
+  p_return_items => '[{"index":0,"quantity":1}]') #>> '{order,items,0,quantity}',
   '1', 'a partial return carries only the returned quantity');
 RESET ROLE;
 
@@ -94,9 +104,11 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT is((SELECT (unit_stock ->> 'unit-a')::numeric FROM public.catalog_items WHERE id = 'pomada'), 11::numeric,
   'an authorized return puts only the returned quantity back in stock');
-SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', NULL, pg_temp.sale(), '[{"index":0,"quantity":3}]')$$,
+SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => pg_temp.sale(),
+  p_return_items => '[{"index":0,"quantity":3}]')$$,
   '23514', 'return_exceeds_sold', 'returns add up against what was sold');
-SELECT is(public.nfe_reserve('org', 'ord-1', NULL, pg_temp.sale(), NULL) #>> '{order,items,0,quantity}',
+SELECT is(public.nfe_reserve('org', 'ord-1', p_returns_document_id => pg_temp.sale(),
+  p_return_items => NULL) #>> '{order,items,0,quantity}',
   '2', 'a full return takes what is left');
 RESET ROLE;
 
@@ -106,14 +118,10 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', NULL, pg_temp.sale(), NULL)$$,
+SELECT throws_ok($$SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => pg_temp.sale(),
+  p_return_items => NULL)$$,
   'P0001', 'nothing_to_return', 'nothing is left to return');
 
-SELECT public.anonymize_fiscal_recipient('org', 'r1');
-SELECT is((SELECT tax_id FROM public.fiscal_recipients WHERE id = 'r1'), NULL,
-  'anonymizing clears the PII of the recipient');
-SELECT is((SELECT recipient ->> 'taxId' FROM public.nfe_documents WHERE id = pg_temp.sale()),
-  '52998224725', 'issued notes keep their legal copy of the recipient');
 RESET ROLE;
 
 SET LOCAL ROLE service_role;

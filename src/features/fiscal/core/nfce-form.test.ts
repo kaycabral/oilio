@@ -72,6 +72,16 @@ describe('parseNfceSettingsForm', () => {
     ['nextNumber', '0', 'Próximo número inválido'],
     ['defaultCfop', '510', 'CFOP inválido'],
     ['defaultCsosn', '104', 'CSOSN inválido'],
+    [
+      'defaultCsosn',
+      '500',
+      'O padrão da unidade não pode ser de substituição tributária: cada produto na ST precisa do próprio CEST.',
+    ],
+    [
+      'defaultIcmsCst',
+      '60',
+      'O padrão da unidade não pode ser de substituição tributária: cada produto na ST precisa do próprio CEST.',
+    ],
     ['defaultIcmsCst', '10', 'CST do ICMS inválido'],
     ['defaultIcmsRate', '101', 'Alíquotas vão de 0 a 100%'],
     ['defaultIbsCbsCst', '00', 'O CST do IBS/CBS tem 3 dígitos'],
@@ -128,6 +138,13 @@ describe('parseNfceRetailForm', () => {
       scaleCodeLength: 5,
       scaleValue: 'price',
       offlineContingency: true,
+      autoIssue: false,
+    })
+  })
+
+  it('reads the automatic issue at checkout', () => {
+    expect(parseNfceRetailForm(form({ ...retail, autoIssue: 'on' }))).toMatchObject({
+      autoIssue: true,
     })
   })
 

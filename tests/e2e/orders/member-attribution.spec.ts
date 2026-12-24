@@ -103,7 +103,7 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await expect(commissionRow.getByText('R$ 15,00')).toBeVisible()
   })
 
-  test('AC-04: produto numa venda de agendamento default-atribui ao operador', async ({
+  test('#487: produto numa venda com serviço vai para o profissional do serviço', async ({
     org,
     authedPage,
   }) => {
@@ -137,10 +137,13 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
     await agenda.startAttendance(/Cliente Agendado/)
 
     const serviceRow = authedPage.getByRole('listitem').filter({ hasText: 'Corte' })
-    await expect(serviceRow.getByRole('combobox', { name: 'Executor' })).toBeVisible()
+    const executor = serviceRow.getByRole('combobox', { name: 'Executor' })
+    await expect(executor).toBeVisible()
+    const professional = ((await executor.textContent()) ?? '').trim()
+    expect(professional).not.toBe('E2E Owner')
 
     await addCatalogItemToOrder(authedPage, 'Pomada')
     const productRow = authedPage.getByRole('listitem').filter({ hasText: 'Pomada' })
-    await expect(productRow.getByRole('combobox', { name: 'Vendedor' })).toHaveText('E2E Owner')
+    await expect(productRow.getByRole('combobox', { name: 'Vendedor' })).toHaveText(professional)
   })
 })

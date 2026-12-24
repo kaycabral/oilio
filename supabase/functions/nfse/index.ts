@@ -48,6 +48,7 @@ type Body =
       readonly orgId: string
       readonly orderId: string
       readonly customerTaxId?: string | null
+      readonly customerName?: string | null
     }
   | {
       readonly action: 'replace'
@@ -55,6 +56,8 @@ type Body =
       readonly orderId: string
       readonly documentId: string
       readonly description: string
+      readonly customerTaxId?: string | null
+      readonly customerName?: string | null
     }
   | {
       readonly action: 'cancel'
@@ -123,6 +126,7 @@ async function issue(
     readonly orgId: string
     readonly orderId: string
     readonly customerTaxId?: string | null
+    readonly customerName?: string | null
   },
   replacement: { readonly documentId: string; readonly description: string } | null,
 ): Promise<Outcome> {
@@ -135,6 +139,7 @@ async function issue(
     p_order_id: body.orderId,
     p_customer_tax_id: body.customerTaxId ?? null,
     p_replaces_document_id: replacement?.documentId ?? null,
+    p_customer_name: body.customerName ?? null,
   })
   const now = new Date()
   const session = await openSefin(service, body.orgId, reservation.unit.id, reservation, now)

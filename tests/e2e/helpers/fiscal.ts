@@ -31,6 +31,7 @@ export type FiscalUnitInput = {
   nfceSeries?: number
   nfceNextNumber?: number
   offlineContingency?: boolean
+  autoIssue?: boolean
   nfe?: boolean
   nfse?: boolean
 }
@@ -127,7 +128,7 @@ export async function seedFiscalUnit(input: FiscalUnitInput): Promise<{ cnpj: st
       p_simples_ibs_cbs: false,
     }),
   )
-  if (input.offlineContingency) {
+  if (input.offlineContingency || input.autoIssue) {
     must(
       await owner.rpc('save_unit_nfce_retail', {
         p_org_id: input.orgId,
@@ -135,7 +136,8 @@ export async function seedFiscalUnit(input: FiscalUnitInput): Promise<{ cnpj: st
         p_buyer_id_threshold_cents: 1_000_000,
         p_scale_code_length: 5,
         p_scale_value: 'price',
-        p_offline_contingency: true,
+        p_offline_contingency: input.offlineContingency ?? false,
+        p_auto_issue: input.autoIssue ?? false,
       }),
     )
   }
@@ -175,6 +177,7 @@ export type FiscalProductSeed = {
   priceCents: number
   stock: number
   ncm?: string
+  cest?: string
   gtin14?: string
   measureUnit?: MeasureUnit
   fiscal?: ProductFiscal
@@ -185,12 +188,12 @@ export async function seedFiscalProduct(
   unitId: string,
   opts: FiscalProductSeed,
 ): Promise<string> {
-  const { ncm = '25232910', fiscal, ...product } = opts
+  const { ncm = '25232910', cest, fiscal, ...product } = opts
   const id = await seedProduct(orgId, { ...product, unitId })
   must(
     await adminDb()
       .from('catalog_items')
-      .update({ ncm, ...(fiscal ? { fiscal: toJsonValue(fiscal) } : {}) })
+      .update({ ncm, cest: cest ?? null, ...(fiscal ? { fiscal: toJsonValue(fiscal) } : {}) })
       .eq('org_id', orgId)
       .eq('id', id),
   )
@@ -237,7 +240,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     stock: 50,
     ncm: '25051000',
     measureUnit: 'm3',
-    fiscal: SIMPLES_ST,
+    fiscal: SIMPLES_TAXED,
     quantity: 0.5,
   },
   {
@@ -248,6 +251,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     gtin14: '07891738018978',
     measureUnit: 'kg',
     fiscal: SIMPLES_ST,
+    cest: '1005700',
     quantity: 1.25,
   },
   {
@@ -257,6 +261,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     ncm: '85366910',
     gtin14: '07898017623731',
     fiscal: SIMPLES_ST,
+    cest: '1200400',
     quantity: 2,
   },
   {
@@ -266,6 +271,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     ncm: '85365090',
     gtin14: '07898017626763',
     fiscal: SIMPLES_ST,
+    cest: '1200400',
     quantity: 1,
   },
   {
@@ -275,6 +281,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     ncm: '25232910',
     gtin14: '07898265335615',
     fiscal: SIMPLES_ST,
+    cest: '0500100',
     quantity: 3,
   },
 ] as const satisfies readonly (FiscalProductSeed & { quantity: number })[]
@@ -372,6 +379,18 @@ export async function readFiscalStatuses(
     await adminDb().from(table).select('status').eq('org_id', orgId).eq('order_id', orderId),
   )
   return rows.map((row) => row.status)
+}
+
+export async function readOrderStatus(orgId: string, orderId: string): Promise<string | null> {
+  const row = must(
+    await adminDb()
+      .from('orders')
+      .select('status')
+      .eq('org_id', orgId)
+      .eq('id', orderId)
+      .maybeSingle(),
+  )
+  return row?.status ?? null
 }
 
 export async function readUnitStock(

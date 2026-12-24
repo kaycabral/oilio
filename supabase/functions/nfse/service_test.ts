@@ -18,7 +18,7 @@ function reservation(overrides: Partial<Reservation> = {}): Reservation {
     environment: 'homologation',
     series: 1,
     number: 7,
-    customerTaxId: '12345678909',
+    customerTaxId: null,
     replaces: null,
     unit: {
       id: 'unit-a',
@@ -63,9 +63,42 @@ Deno.test('one DPS covers every service with its share of the discount', () => {
   assertEquals(invoice.service.nationalCode, '060101')
   assertEquals(invoice.provider.taxId, '11222333000181')
   assertEquals(invoice.provider.simples, 3)
+  assertEquals(invoice.provider.simplesRegime, 1)
+  assertEquals(invoice.issRate, undefined)
   assertEquals(invoice.simplesTaxRate, 6)
   assertEquals(invoice.utcOffsetMinutes, -240)
   assertEquals(invoice.ibsCbs, undefined)
+})
+
+Deno.test('a taker with CPF/CNPJ carries the name the Sefin requires (E0233)', () => {
+  const taker = reservation({ customerTaxId: '12345678909', customerName: '  Maria da Silva ' })
+  assertEquals(toServiceInvoice(taker, NOW, SOFTWARE).customer, {
+    taxId: '12345678909',
+    name: 'Maria da Silva',
+  })
+  assertThrows(
+    () => toServiceInvoice({ ...taker, customerName: ' ' }, NOW, SOFTWARE),
+    Error,
+    'customer_name_missing',
+  )
+  assertThrows(
+    () => toServiceInvoice({ ...taker, customerName: null }, NOW, SOFTWARE),
+    Error,
+    'customer_name_missing',
+  )
+  assertEquals(toServiceInvoice(reservation(), NOW, SOFTWARE).customer, undefined)
+})
+
+Deno.test('a replacement issues to the taker the reservation inherited', () => {
+  const replacement = reservation({
+    customerTaxId: '00000000000191',
+    customerName: 'Empresa Teste',
+    replaces: { documentId: 'doc-0', accessKey: '1'.repeat(50) },
+  })
+  assertEquals(toServiceInvoice(replacement, NOW, SOFTWARE).customer, {
+    taxId: '00000000000191',
+    name: 'Empresa Teste',
+  })
 })
 
 Deno.test('IBS/CBS goes out when enabled, with the service classification', () => {
@@ -97,6 +130,21 @@ Deno.test('IBS/CBS goes out when enabled, with the service classification', () =
   })
 })
 
+Deno.test('only a company outside the Simples informs the ISS rate (E0625)', () => {
+  const base = reservation()
+  const invoice = toServiceInvoice(
+    reservation({
+      unit: {
+        ...base.unit,
+        fiscal: { taxId: '11222333000181', companyProfile: { taxRegime: 'other' } },
+      },
+    }),
+    NOW,
+    SOFTWARE,
+  )
+  assertEquals(invoice.issRate, 2)
+})
+
 Deno.test('MEI never informs IBS/CBS nor ISS rate', () => {
   const base = reservation()
   const invoice = toServiceInvoice(
@@ -112,6 +160,7 @@ Deno.test('MEI never informs IBS/CBS nor ISS rate', () => {
   )
   assertEquals(invoice.ibsCbs, undefined)
   assertEquals(invoice.issRate, undefined)
+  assertEquals(invoice.provider.simplesRegime, undefined)
 })
 
 Deno.test('refuses what the Sefin would reject', () => {

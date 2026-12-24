@@ -133,6 +133,7 @@ export const NfceSettings = z.object({
   scaleCodeLength: ScaleCodeLength,
   scaleValue: ScaleValue,
   offlineContingency: z.boolean(),
+  autoIssue: z.boolean(),
   registryCheck: NfceRegistryCheck.nullable(),
 })
 export type NfceSettings = z.infer<typeof NfceSettings>
@@ -182,6 +183,8 @@ export const NfseDocument = z.object({
   cancelledAt: z.string().nullable(),
   danfseUrl: z.string().nullable(),
   replacesId: z.string().nullable(),
+  customerTaxId: z.string().nullable(),
+  customerName: z.string().nullable(),
   amountCents: z.number().int().nullable(),
   createdAt: z.string(),
 })

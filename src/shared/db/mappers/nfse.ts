@@ -47,7 +47,7 @@ export function nfseSettingsFromRow(row: NfseSettingsRow): NfseSettings {
 }
 
 export const NFSE_DOCUMENT_COLUMNS =
-  'id, order_id, environment, series, number, status, access_key, status_message, issued_at, cancelled_at, danfse_url, replaces_id, amount_cents, created_at' as const
+  'id, order_id, environment, series, number, status, access_key, status_message, issued_at, cancelled_at, danfse_url, replaces_id, customer_tax_id, customer_name, amount_cents, created_at' as const
 
 type NfseDocumentRow = Pick<
   Tables<'nfse_documents'>,
@@ -63,6 +63,8 @@ type NfseDocumentRow = Pick<
   | 'cancelled_at'
   | 'danfse_url'
   | 'replaces_id'
+  | 'customer_tax_id'
+  | 'customer_name'
   | 'amount_cents'
   | 'created_at'
 >
@@ -81,6 +83,8 @@ export function nfseDocumentFromRow(row: NfseDocumentRow): NfseDocument {
     cancelledAt: isoOrNull(row.cancelled_at),
     danfseUrl: row.danfse_url,
     replacesId: row.replaces_id,
+    customerTaxId: row.customer_tax_id,
+    customerName: row.customer_name,
     amountCents: row.amount_cents,
     createdAt: iso(row.created_at),
   })

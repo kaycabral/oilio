@@ -293,6 +293,14 @@ describe('"a partir de" lines (#173)', () => {
     expect(draftPricePending(original)).toBe(true)
   })
 
+  it('saves a new quantity of a kept line', () => {
+    const next: OrderDraft = {
+      ...original,
+      items: [{ ...original.items[0]!, quantity: 3 }],
+    }
+    expect(draftChanges(original, next).updatedItems).toEqual([{ id: 'i1', quantity: 3 }])
+  })
+
   it('saves the final value once it is confirmed', () => {
     const next: OrderDraft = {
       ...original,
