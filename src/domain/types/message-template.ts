@@ -11,6 +11,7 @@ const NotificationTypeSchema = z.literal([
   'cash_register_open',
   'new_customer',
   'payment_failure',
+  'certificate_expiring',
 ])
 type _ProofNotificationType = [
   z.infer<typeof NotificationTypeSchema> extends NotificationType ? true : false,

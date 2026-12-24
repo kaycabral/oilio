@@ -3,7 +3,16 @@
 import type { NotificationView } from '@/features/notifications/core/notification-list'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { Badge, FilterMenu, List } from '@cbrl/design'
-import { AlertTriangle, Bell, Cake, Clock, CreditCard, ShoppingCart, UserPlus } from 'lucide-react'
+import {
+  AlertTriangle,
+  Bell,
+  Cake,
+  Clock,
+  CreditCard,
+  FileWarning,
+  ShoppingCart,
+  UserPlus,
+} from 'lucide-react'
 
 type Props = {
   notifications: NotificationView[]
@@ -19,6 +28,7 @@ const TYPE_CONFIG: Record<string, { icon: typeof Bell; label: string }> = {
   cash_register_open: { icon: CreditCard, label: 'Caixa aberto' },
   new_customer: { icon: UserPlus, label: 'Novo cliente' },
   payment_failure: { icon: AlertTriangle, label: 'Falha pagamento' },
+  certificate_expiring: { icon: FileWarning, label: 'Certificado A1' },
 }
 
 function formatDate(iso: string | null): string {

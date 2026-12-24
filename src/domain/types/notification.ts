@@ -9,6 +9,7 @@ export const NotificationType = z.literal([
   'cash_register_open',
   'new_customer',
   'payment_failure',
+  'certificate_expiring',
 ])
 export type NotificationType = z.infer<typeof NotificationType>
 

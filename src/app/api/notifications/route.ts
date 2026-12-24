@@ -1,6 +1,6 @@
-import { allowedNotificationTypesForRole } from '@/domain'
-import { flagNotFound } from '@/shared/api-flags'
+import { visibleNotificationTypesForRole } from '@/domain'
 import { getSessionUser } from '@/shared/auth/session'
+import { isFeatureEnabled } from '@/shared/flags'
 import { getActiveOrgContext } from '@/shared/org/membership'
 import { fetchUnreadNotificationsForUnit } from '@/shared/org/notification-read'
 import { withRequestContext } from '@cbrl/log'
@@ -8,9 +8,6 @@ import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
 async function getHandler(request: NextRequest) {
-  const disabled = flagNotFound('notifications')
-  if (disabled) return disabled
-
   const session = await getSessionUser()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -22,7 +19,10 @@ async function getHandler(request: NextRequest) {
 
   const limit = Math.min(Number(request.nextUrl.searchParams.get('limit') ?? '10'), 50)
 
-  const allowedTypes = allowedNotificationTypesForRole(ctx.membership.role)
+  const allowedTypes = visibleNotificationTypesForRole(
+    ctx.membership.role,
+    isFeatureEnabled('notifications'),
+  )
   const result = await fetchUnreadNotificationsForUnit({
     orgId: ctx.membership.orgId,
     unitId,
