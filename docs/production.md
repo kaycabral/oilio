@@ -187,7 +187,7 @@ gcloud logging sinks update _Default --project=cbrl-fiscal-relay \
   --add-exclusion=name=health,filter='resource.type="cloud_run_revision" AND httpRequest.requestUrl:"/health"'
 ```
 
-Se a org `cbrl.dev` aplica _Domain restricted sharing_ (`iam.allowedPolicyMemberDomains`), o `--allow-unauthenticated` falha: liberar a policy só no projeto `cbrl-fiscal-relay`.
+A org `cbrl.dev` aplica _Domain restricted sharing_ (`iam.allowedPolicyMemberDomains`), que bloqueia `allUsers`: por isso o deploy usa `--no-invoker-iam-check` (sem checagem IAM no Cloud Run; a autenticação é o token do relay), sem mexer na policy da org.
 
 Depois do primeiro deploy (Actions → Fiscal relay → Run workflow):
 

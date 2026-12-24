@@ -68,7 +68,7 @@ jobs:
             --cpu-throttling \
             --no-cpu-boost \
             --ingress=all \
-            --allow-unauthenticated \
+            --no-invoker-iam-check \
             --quiet
       - name: Health check
         run: |
