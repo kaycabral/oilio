@@ -161,7 +161,7 @@ describe('server', () => {
   })
 
   test('answers the health check', async () => {
-    const response = await fetch(`${base}/healthz`)
+    const response = await fetch(`${base}/health`)
     expect(response.status).toBe(200)
   })
 

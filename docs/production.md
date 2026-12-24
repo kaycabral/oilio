@@ -180,11 +180,11 @@ echo "GCP_RUNTIME_SERVICE_ACCOUNT=$RUNTIME_SA"
 
 Já existem (não recriar): repositório Docker `fiscal-relay` no Artifact Registry com a política de limpeza, retenção de 3 dias no bucket `_Default` de logs, Cloud Build desligado e o alerta de orçamento.
 
-Opcional: não guardar os logs de requisição do `/healthz`:
+Opcional: não guardar os logs de requisição do `/health`:
 
 ```bash
 gcloud logging sinks update _Default --project=cbrl-fiscal-relay \
-  --add-exclusion=name=healthz,filter='resource.type="cloud_run_revision" AND httpRequest.requestUrl:"/healthz"'
+  --add-exclusion=name=health,filter='resource.type="cloud_run_revision" AND httpRequest.requestUrl:"/health"'
 ```
 
 Se a org `cbrl.dev` aplica _Domain restricted sharing_ (`iam.allowedPolicyMemberDomains`), o `--allow-unauthenticated` falha: liberar a policy só no projeto `cbrl-fiscal-relay`.
