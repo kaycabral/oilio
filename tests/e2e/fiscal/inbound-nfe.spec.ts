@@ -30,7 +30,7 @@ test.describe('Notas de compra contra a SEFAZ fake', () => {
     await expect(authedPage.getByRole('button', { name: 'Sincronizar agora' })).toHaveCount(0)
   })
 
-  test('com a ciência automática suspensa só os resumos chegam', async ({ org, authedPage }) => {
+  test('com a ciência automática suspensa as notas ficam baixando', async ({ org, authedPage }) => {
     const unitId = org.unitIds[0]!
     await seedFiscalUnit({
       orgId: org.orgId,
@@ -43,7 +43,7 @@ test.describe('Notas de compra contra a SEFAZ fake', () => {
     await authedPage.goto('/catalog/purchases')
     await syncNow(authedPage)
     const list = authedPage.getByRole('list', { name: 'Notas de compra' })
-    await expect(list.getByText('Resumo', { exact: true })).toHaveCount(2, SEFAZ_ROUNDTRIP)
+    await expect(list.getByText('Baixando XML', { exact: true })).toHaveCount(2, SEFAZ_ROUNDTRIP)
     await expect(list.getByRole('listitem').filter({ hasText: /503,40/ })).toBeVisible()
     await expect(authedPage.getByRole('button', { name: 'Sincronizar agora' })).toBeDisabled()
     await expect(authedPage.getByText(/Próxima consulta em/)).toBeVisible()
@@ -54,11 +54,11 @@ test.describe('Notas de compra contra a SEFAZ fake', () => {
     await expect(authedPage.getByRole('button', { name: 'Sincronizar agora' })).toBeDisabled(
       SEFAZ_ROUNDTRIP,
     )
-    await expect(list.getByText('Resumo', { exact: true })).toHaveCount(2)
-    await expect(list.getByText(/Ciência/)).toHaveCount(0)
+    await expect(list.getByText('Baixando XML', { exact: true })).toHaveCount(2)
+    await expect(list.getByText('XML completo')).toHaveCount(0)
   })
 
-  test('registra a ciência sozinho e a sincronização seguinte traz o XML com os itens', async ({
+  test('uma sincronização registra a ciência e já traz o XML com os itens', async ({
     org,
     authedPage,
   }) => {
@@ -77,14 +77,6 @@ test.describe('Notas de compra contra a SEFAZ fake', () => {
     ).toBeVisible()
     await syncNow(authedPage)
     const list = authedPage.getByRole('list', { name: 'Notas de compra' })
-    await expect(list.getByText('Ciência registrada · aguardando XML')).toHaveCount(
-      2,
-      SEFAZ_ROUNDTRIP,
-    )
-
-    await elapseInboundWait(org.orgId, unitId)
-    await authedPage.reload()
-    await syncNow(authedPage)
     await expect(list.getByText('XML completo')).toHaveCount(2, SEFAZ_ROUNDTRIP)
     const bigger = list
       .getByRole('listitem')

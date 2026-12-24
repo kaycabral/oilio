@@ -4,7 +4,7 @@
 -- go through the service-role functions and ciência is asked by an owner or
 -- manager only.
 BEGIN;
-SELECT plan(37);
+SELECT plan(39);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -125,6 +125,8 @@ SELECT is(public.inbound_auto_manifest_claim('org-in', 'unit-in'), '{}'::text[],
 SELECT public.inbound_manifest_finish('org-in', jsonb_build_array(jsonb_build_object(
   'access_key', '13261299999999000191550010000001231000001235', 'status', 'registered',
   'code', 135, 'message', 'Evento registrado', 'protocol', '991000000000001')));
+SELECT is(public.inbound_pending_full_keys('org-in', 'unit-in', 20), ARRAY['13261299999999000191550010000001231000001235'],
+  'a key with ciência and no XML yet is pending download');
 SELECT is(public.inbound_manifested_keys('org-in', 'unit-in'),
   ARRAY['13261299999999000191550010000001231000001235'], 'the registered key is listed');
 
@@ -146,6 +148,8 @@ SELECT public.inbound_dfe_store('org-in', 'unit-in', jsonb_build_array(
 SELECT is((SELECT kind || ':' || issuer_name FROM public.inbound_fiscal_documents
   WHERE access_key = '13261299999999000191550010000001231000001235'), 'full:Fornecedor Ltda',
   'a full document never goes back to a summary');
+SELECT is(public.inbound_pending_full_keys('org-in', 'unit-in', 20), '{}'::text[],
+  'nothing pending once the XML is in');
 SELECT is((SELECT array_agg(coalesce(gtin, '-') ORDER BY line) FROM public.inbound_fiscal_document_items WHERE org_id = 'org-in'),
   ARRAY['7891234567895', '-'], 'items keep only valid GTINs');
 
