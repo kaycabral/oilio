@@ -36,7 +36,6 @@ import {
   type CustomerPlanSummary,
 } from '@/features/agenda/core/customer-plan'
 import { filterGridByBlocks } from '@/features/agenda/core/grid-slot'
-import { startAttendance } from '@/features/orders/adapters/orders.actions'
 import { useFormValidity } from '@/hooks/use-form-validity'
 import { formatBrazilPhone } from '@cbrl/br/phone'
 import { Button, Dialog, DialogFooter, Input, Label, SheetDialogContent } from '@cbrl/design'
@@ -335,18 +334,12 @@ export function AppointmentDialog({
           checkout.onOpenSale(finished.orderId)
           return
         }
-      } else if (!editMode && typeof createdId === 'string' && isRetroactive()) {
-        const order = await startAttendance(createdId)
-        if (order.ok) {
-          router.push(`/orders/${order.orderId}`)
-          return
-        }
       }
       router.refresh()
     })
   }
 
-  /** @remarks A booking logged after the fact goes straight to its comanda so payment and commission are recorded. */
+  /** @remarks A booking logged after the fact is finished at once and, when the user can charge, opens its sale so payment and commission are recorded. */
   function isRetroactive(): boolean {
     if (!startTime) return false
     const min = hhmmToMinutes(startTime)

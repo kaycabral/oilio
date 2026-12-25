@@ -2,6 +2,8 @@
 
 import type { AppointmentFormData } from '@/features/agenda/adapters/appointment-form.action'
 import { AppointmentDialog } from '@/features/agenda/ui/AppointmentDialog'
+import type { AppointmentCheckout } from '@/features/agenda/ui/AppointmentStatusActions'
+import { useRouter } from 'next/navigation'
 
 export function ShellAppointmentDialog({
   data,
@@ -10,6 +12,14 @@ export function ShellAppointmentDialog({
   data: AppointmentFormData
   onOpenChange: (open: boolean) => void
 }) {
+  const router = useRouter()
+  const checkout: AppointmentCheckout = {
+    state: 'scheduled',
+    orderId: null,
+    canCharge: data.canCharge,
+    onOpenSale: (orderId) => router.push(`/orders/${orderId}`),
+    onSettled: () => undefined,
+  }
   const active = data.units.find((u) => u.id === data.activeUnitId)
   const appointmentGrid =
     active?.agenda.mode === 'appointment'
@@ -39,6 +49,7 @@ export function ShellAppointmentDialog({
       confirmationTemplate={data.confirmationTemplate}
       selfMemberOperationId={data.selfMemberOperationId}
       canRegisterCustomer={data.canManageCustomers}
+      checkout={checkout}
     />
   )
 }

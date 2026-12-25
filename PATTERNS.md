@@ -77,36 +77,45 @@ Violar = pipeline vermelho, não code review.
 
 ### Pattern A — mutation que redireciona em sucesso
 
-Exemplo: "Iniciar atendimento" navega pra `/orders/{id}`.
+Exemplo: "Aceitar convite" (`src/features/invites`) navega pra `/dashboard` ou `/agenda`; a recusa volta como resultado e aparece no form.
 
 ```ts
 // 'use server'
-export async function startAttendanceFormAction(formData: FormData): Promise<void> {
-  const id = formData.get('appointmentId')
-  if (typeof id !== 'string') throw new Error('appointment not informed')
-  const res = await startAttendance(id)
-  if (!res.ok) throw new Error(res.error)
-  redirect(`/orders/${res.comandaId}` as Route)
+export async function acceptInvite(formData: FormData): Promise<AcceptInviteResult> {
+  const inviteId = formString(formData, 'inviteId')
+  const token = formString(formData, 'token')
+  const orgId = formString(formData, 'orgId')
+  if (!inviteId || !token || !orgId) return { ok: false, error: 'Missing invite parameters' }
+  // ... rpc('accept_invite'); recusa => return { ok: false, error }
+  redirect(canManageOrg(role) ? '/dashboard' : '/agenda')
 }
 ```
 
 ```tsx
-// Componente client — plain <form>, useFormStatus pro pending
-function StartAttendanceForm({ appointmentId }: { appointmentId: string }) {
-  return (
-    <form action={startAttendanceFormAction}>
-      <input type="hidden" name="appointmentId" value={appointmentId} />
-      <SubmitButton>Iniciar atendimento</SubmitButton>
-    </form>
-  )
-}
+// Componente client — <form action>, transition só pra pending/erro
+export function AcceptInviteForm({ orgId, inviteId, token }: Props) {
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
 
-function SubmitButton({ children }: { children: React.ReactNode }) {
-  const { pending } = useFormStatus()
+  function onSubmit(formData: FormData) {
+    if (pending) return
+    setError(null)
+    startTransition(async () => {
+      const res = await acceptInvite(formData)
+      if (!res.ok) setError(res.error)
+    })
+  }
+
   return (
-    <Button type="submit" disabled={pending}>
-      {children}
-    </Button>
+    <form action={onSubmit}>
+      <input type="hidden" name="orgId" value={orgId} />
+      <input type="hidden" name="inviteId" value={inviteId} />
+      <input type="hidden" name="token" value={token} />
+      <Button type="submit" pending={pending}>
+        Aceitar convite
+      </Button>
+      {error ? <p className="text-destructive">{error}</p> : null}
+    </form>
   )
 }
 ```

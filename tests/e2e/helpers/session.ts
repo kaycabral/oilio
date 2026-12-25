@@ -16,6 +16,7 @@ export type SeedOrgInput = {
   vertical?: 'barbershop' | 'auto_wash' | 'auto_detailing' | 'other'
   cancellationPolicy?: { enabled: boolean; minNoticeMinutes: number }
   tier?: 'free' | 'pro'
+  allowRetroactiveAppointments?: boolean
 }
 
 export type SeededOrg = {
@@ -145,6 +146,7 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
     vertical = 'barbershop',
     cancellationPolicy,
     tier = 'pro',
+    allowRetroactiveAppointments,
   } = input
 
   const password = 'E2E12345!'
@@ -229,6 +231,7 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
         mode: 'appointment',
         businessHours,
         slotMinutes,
+        ...(allowRetroactiveAppointments ? { allowRetroactiveAppointments } : {}),
         cancellationPolicy: {
           enabled: cancellationPolicy?.enabled ?? false,
           minNoticeMinutes: cancellationPolicy?.minNoticeMinutes ?? 120,

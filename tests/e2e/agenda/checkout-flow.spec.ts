@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures'
-import { nextBusinessDay } from '../helpers/date'
+import { addDays, nextBusinessDay, nextWeekday } from '../helpers/date'
+import { chooseOption, chooseOptionByIndex } from '../helpers/select'
 import {
   seedAppointment,
   seedCustomer,
@@ -99,5 +100,52 @@ test.describe('Agenda — atender e cobrar sem sair da agenda', () => {
     const again = await agenda.openAppointmentDialog(/Cliente Recepcao/)
     await expect(again.getByText(/aguardando cobrança/)).toBeVisible()
     await expect(again.getByRole('button', { name: 'Cobrar', exact: true })).toHaveCount(0)
+  })
+})
+
+test.describe('Atalho global — agendamento retroativo', () => {
+  test.use({
+    orgInput: {
+      unitCount: 1,
+      memberOperationCount: 1,
+      memberOperationOperationalStatus: 'operational',
+      hasBusinessHours: true,
+      slotMinutes: 30,
+      allowRetroactiveAppointments: true,
+    },
+  })
+
+  test('agendamento passado criado pelo atalho global vai pra finalizar e cobrar', async ({
+    org,
+    authedPage,
+  }) => {
+    await seedService(org.orgId, {
+      name: 'Corte Retroativo',
+      durationMinutes: 30,
+      priceCents: 5000,
+    })
+    const customerName = `Cliente Retroativo ${Date.now()}`
+    await seedCustomer(org.orgId, { name: customerName, mobile: uniqueWhatsapp() })
+    const day = addDays(nextWeekday('Wed'), -14)
+
+    const agenda = new AgendaPage(authedPage)
+    await agenda.goto()
+    await authedPage.getByRole('button', { name: 'Novo em Agenda' }).click()
+    const dialog = agenda.newAppointmentDialog()
+    await expect(dialog).toBeVisible()
+
+    await chooseOption(dialog, 'Serviço', 'Corte Retroativo')
+    await chooseOptionByIndex(dialog, 'Profissional', 0)
+    await chooseOption(dialog, 'Cliente', customerName)
+    await dialog.locator('input[name="date"]').fill(day)
+    await chooseOption(dialog, 'Início', '10:00')
+    await dialog.getByRole('button', { name: /^Agendar$/ }).click()
+
+    await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
+    await expect(authedPage.getByRole('heading', { name: customerName })).toBeVisible()
+
+    await authedPage.keyboard.press('Escape')
+    await agenda.goto(day)
+    await agenda.openWithAction(customerName, 'Cobrar')
   })
 })
