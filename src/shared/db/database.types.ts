@@ -1563,6 +1563,9 @@ isOneToOne: false
 "cancel_own_appointment":
 { Args: { "p_appointment_id": string,"p_cancelled_by"?: string,"p_org_id": string }; Returns: boolean
                            },
+"cancel_own_future_appointments":
+{ Args: { "p_org_id": string }; Returns: number
+                           },
 "cancel_own_subscription":
 { Args: { "p_org_id": string,"p_subscription_id": string }; Returns: boolean
                            },
@@ -1601,6 +1604,11 @@ isOneToOne: false
 "end_own_subscriptions":
 { Args: { "p_org_id": string }; Returns: {
               "cancelled_charges": number,"cancelled_subscriptions": number,"had_active": boolean
+            }[]
+                           },
+"erase_customer_cascade":
+{ Args: { "p_actor_uid"?: string,"p_org_id": string,"p_user_id": string }; Returns: {
+              "cancelled_appointments": number,"cancelled_charges": number,"cancelled_subscriptions": number,"had_active": boolean
             }[]
                            },
 "erase_owned_org":
