@@ -72,7 +72,7 @@ function MemberBlocksBody({
       orgTimezone={result.data.orgTimezone}
       canManage={result.data.canManage}
       title={displayName}
-      description="Ausências recorrentes (folga) ou pontuais. Bloqueiam só a coluna deste profissional na agenda."
+      description="Folgas e ausências. Bloqueiam só a agenda deste profissional."
       onChanged={onChanged}
     />
   )

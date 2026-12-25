@@ -38,8 +38,7 @@ export function UnitBookingSettings({ unit }: { unit: Unit }) {
           <span className="inline-flex items-center gap-1">
             Agendamento online
             <FieldInfo label="Sobre o agendamento online">
-              Assim que os requisitos abaixo forem atendidos, a agenda fica visível aos clientes
-              automaticamente, sem botão de publicar. Some sozinha do público se faltar algum.
+              Fica visível aos clientes enquanto os requisitos abaixo estiverem completos.
             </FieldInfo>
           </span>
         }
@@ -76,9 +75,7 @@ export function UnitBookingSettings({ unit }: { unit: Unit }) {
             <span className="inline-flex items-center gap-1">
               QR pra agendamento
               <FieldInfo label="Sobre o QR pra agendamento">
-                Cole no balcão, no Instagram ou em um flyer. Quem escaneia entra na agenda desta
-                unidade: escolhe serviço, horário, faz login e confirma. O cadastro acontece
-                automaticamente.
+                Cole no balcão, no Instagram ou em flyers para o cliente agendar nesta unidade.
               </FieldInfo>
             </span>
           }

@@ -60,7 +60,7 @@ export function NfceRetailSection({
               <div className="flex flex-col gap-1.5">
                 <FieldLabel
                   htmlFor="nfce-buyer-threshold"
-                  info="Acima deste valor a nota pede o CPF do cliente. Confira o limite do seu estado."
+                  info="Acima deste valor, a venda pede o CPF do cliente. Use o limite do seu estado."
                 >
                   Exigir CPF a partir de (R$)
                 </FieldLabel>
@@ -102,7 +102,7 @@ export function NfceRetailSection({
             <div className="flex items-center justify-between gap-3">
               <FieldLabel
                 htmlFor="nfce-offline"
-                info="Quando a SEFAZ não responder, a nota sai em contingência offline e é enviada depois. Exige o CSC."
+                info="Ligue para a nota sair mesmo sem resposta da SEFAZ; ela é enviada depois. Exige o CSC."
               >
                 Emitir offline quando a SEFAZ não responder
               </FieldLabel>
@@ -116,7 +116,7 @@ export function NfceRetailSection({
             <div className="flex items-center justify-between gap-3">
               <FieldLabel
                 htmlFor="nfce-auto-issue"
-                info="Para quem emite nota em toda venda: no Caixa, finalizar a venda já emite a NFC-e, sem perguntar nada ao operador."
+                info="Ligue se emite nota em toda venda: finalizar no Caixa já emite a NFC-e."
               >
                 Emitir a NFC-e ao finalizar a venda no Caixa
               </FieldLabel>

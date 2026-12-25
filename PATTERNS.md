@@ -212,3 +212,15 @@ function userPath(id: string): Route {
      ### Exemplo
      ### Anti-patterns banidos
 -->
+
+---
+
+## UI copy: dicas, tooltips e textos de apoio
+
+Vale para `hint`, `info`, `<FieldInfo>`, `<FieldDescription>`, `description` de empty-state e o texto curto sob um campo.
+
+- **Ação, não explicação.** Diga o que preencher e quando mudar (`Deixe 1. Se outro sistema ainda emite NFC-e nesta empresa, use uma série diferente.`), não por que o campo existe.
+- **Curta.** Alvo de até ~90 caracteres, uma frase quando der; no máximo duas.
+- **Mínimo de exposição.** Sem rationale técnico, nome de fornecedor, detalhe de infraestrutura (criptografia, filas, sincronização) nem estratégia. O repo é público e o texto chega a quem não precisa disso.
+- **Tom.** pt-BR, segunda pessoa implícita, verbo no imperativo (`Ligue`, `Deixe`, `Peça à contabilidade`). Sem "nós/nosso" quando der para evitar.
+- **Sem repetir o rótulo.** A dica complementa o label; se não acrescenta ação, remova.
