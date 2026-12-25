@@ -1,7 +1,7 @@
 import { isCatalogProduct } from '@/domain'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { sessionDb } from '@/shared/db/client'
-import { must } from '@/shared/db/query'
+import { chunkIds, must } from '@/shared/db/query'
 import 'server-only'
 
 /** @remarks True when any unit of the org the member can see issues NFC-e or NF-e. */
@@ -39,9 +39,12 @@ export async function countProductsWithoutNcm(orgId: string, unitId: string): Pr
   ]
   if (gtins.length === 0) return missing.length
   const db = await sessionDb()
-  const known = must(
-    await db.from('products').select('gtin14').in('gtin14', gtins).not('ncm', 'is', null),
+  const pages = await Promise.all(
+    chunkIds(gtins).map(async (ids) =>
+      must(await db.from('products').select('gtin14').in('gtin14', ids).not('ncm', 'is', null)),
+    ),
   )
+  const known = pages.flat()
   const covered = new Set(known.map((row) => row.gtin14))
   return missing.filter((it) => !(isCatalogProduct(it) && it.gtin14 && covered.has(it.gtin14)))
     .length

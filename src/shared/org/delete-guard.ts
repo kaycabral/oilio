@@ -8,7 +8,7 @@ import {
 import { sessionDb } from '@/shared/db/client'
 import { appointmentFromRow } from '@/shared/db/mappers/appointment'
 import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
-import { must } from '@/shared/db/query'
+import { must, readAllPages } from '@/shared/db/query'
 import {
   countMemberOperationsWithUnit,
   getMemberOperationUserId,
@@ -21,13 +21,15 @@ async function readScheduledAppointments(
   id: string,
 ): Promise<Appointment[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('appointments')
       .select('*')
       .eq('org_id', orgId)
       .eq(column, id)
-      .in('status', ['scheduled', 'in_service']),
+      .in('status', ['scheduled', 'in_service'])
+      .order('id')
+      .range(from, to),
   )
   return rows.map(appointmentFromRow)
 }
@@ -42,12 +44,14 @@ async function readSubscriptions(
   filter: SubscriptionFilter,
 ): Promise<Subscription[]> {
   const db = await sessionDb()
-  let query = db.from('subscriptions').select('*').eq('org_id', orgId)
-  if ('planId' in filter) query = query.eq('plan->>planId', filter.planId)
-  else if ('includedItemId' in filter) {
-    query = query.contains('plan->includedItemIds', JSON.stringify([filter.includedItemId]))
-  } else query = query.eq('customer_id', filter.customerId)
-  const rows = must(await query)
+  const rows = await readAllPages((from, to) => {
+    let query = db.from('subscriptions').select('*').eq('org_id', orgId)
+    if ('planId' in filter) query = query.eq('plan->>planId', filter.planId)
+    else if ('includedItemId' in filter) {
+      query = query.contains('plan->includedItemIds', JSON.stringify([filter.includedItemId]))
+    } else query = query.eq('customer_id', filter.customerId)
+    return query.order('id').range(from, to)
+  })
   return rows.map(subscriptionFromRow)
 }
 
@@ -165,10 +169,17 @@ export async function getCustomerDeletionImpact(
   customerId: string,
 ): Promise<CustomerDeletionImpact> {
   const db = await sessionDb()
-  const orderStatuses = must(
-    await db.from('orders').select('status').eq('org_id', orgId).eq('customer_id', customerId),
-  )
-  const openComandas = orderStatuses.filter((o) => o.status === 'open').length
+  const [openOrders, anyOrder] = await Promise.all([
+    db
+      .from('orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('org_id', orgId)
+      .eq('customer_id', customerId)
+      .eq('status', 'open'),
+    db.from('orders').select('id').eq('org_id', orgId).eq('customer_id', customerId).limit(1),
+  ])
+  if (openOrders.error) throw openOrders.error
+  const openComandas = openOrders.count ?? 0
 
   const subs = await readSubscriptions(orgId, { customerId })
   const activeSub = subs.find((s) => isActiveSubscriptionStatus(s.status))
@@ -181,7 +192,7 @@ export async function getCustomerDeletionImpact(
     isFutureScheduledAppointment(data),
   ).length
 
-  let hasFootprint = orderStatuses.length > 0 || subs.length > 0 || scheduledAppts.length > 0
+  let hasFootprint = must(anyOrder).length > 0 || subs.length > 0 || scheduledAppts.length > 0
   if (!hasFootprint) {
     const anyAppt = must(
       await db

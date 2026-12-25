@@ -3,12 +3,20 @@ import { sessionDb } from '@/shared/db/client'
 import { commissionFromRow } from '@/shared/db/mappers/commission'
 import { orderFromRow } from '@/shared/db/mappers/order'
 import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
-import { must } from '@/shared/db/query'
+import { must, readAllPages } from '@/shared/db/query'
 import 'server-only'
 
 export async function loadOpenOrdersForOrg(orgId: string): Promise<Order[]> {
   const db = await sessionDb()
-  const rows = must(await db.from('orders').select('*').eq('org_id', orgId).eq('status', 'open'))
+  const rows = await readAllPages((from, to) =>
+    db
+      .from('orders')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('status', 'open')
+      .order('id')
+      .range(from, to),
+  )
   return rows.map(orderFromRow)
 }
 
@@ -38,33 +46,19 @@ export async function findOpenOrderIdForAppointment(
   return row?.id ?? null
 }
 
-export async function loadClosedOrdersByAppointmentForOrg(
-  orgId: string,
-): Promise<Map<string, Order>> {
-  const db = await sessionDb()
-  const rows = must(
-    await db
-      .from('orders')
-      .select('*')
-      .eq('org_id', orgId)
-      .eq('status', 'closed')
-      .not('appointment_id', 'is', null),
-  )
-  const byAppointment = new Map<string, Order>()
-  for (const row of rows) {
-    const order = orderFromRow(row)
-    if (order.appointmentId) byAppointment.set(order.appointmentId, order)
-  }
-  return byAppointment
-}
-
 export async function loadCommissionsForOrder(
   orgId: string,
   orderId: string,
 ): Promise<Commission[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db.from('commissions').select('*').eq('org_id', orgId).eq('order_id', orderId),
+  const rows = await readAllPages((from, to) =>
+    db
+      .from('commissions')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('order_id', orderId)
+      .order('id')
+      .range(from, to),
   )
   return rows.map(commissionFromRow)
 }
