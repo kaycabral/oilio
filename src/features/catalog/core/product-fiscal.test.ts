@@ -1,8 +1,10 @@
 import {
+  fiscalFieldsForMode,
   NCM_REQUIRED_ERROR,
   ncmRequiredError,
   parseProductFiscalForm,
   parseServiceFiscalForm,
+  productFiscalMode,
 } from '@/features/catalog/core/product-fiscal'
 import { describe, expect, it } from 'vitest'
 
@@ -152,5 +154,63 @@ describe('ncmRequiredError', () => {
   it('lets a product without NCM be saved inactive, out of sale', () => {
     expect(ncmRequiredError(null, true, null, false)).toBeNull()
     expect(ncmRequiredError(null, true, null, true)).toBe(NCM_REQUIRED_ERROR)
+  })
+})
+
+describe('productFiscalMode', () => {
+  it('hides the section from stores that issue no goods invoice and for base products', () => {
+    expect(
+      productFiscalMode({ invoicesGoods: false, knownInBase: false, derivesTaxation: true }),
+    ).toBe('hidden')
+    expect(
+      productFiscalMode({ invoicesGoods: true, knownInBase: true, derivesTaxation: false }),
+    ).toBe('hidden')
+  })
+
+  it('shows only identification when the taxation is derived, everything otherwise', () => {
+    expect(
+      productFiscalMode({ invoicesGoods: true, knownInBase: false, derivesTaxation: true }),
+    ).toBe('identification')
+    expect(
+      productFiscalMode({ invoicesGoods: true, knownInBase: false, derivesTaxation: false }),
+    ).toBe('full')
+  })
+})
+
+describe('fiscalFieldsForMode', () => {
+  const existing = {
+    ncm: '84713012',
+    cest: null,
+    fiscal: { cfop: '5405', origin: '1' as const, icms: { code: '500' } },
+  }
+  const typed = {
+    ncm: '32081010',
+    cest: '1000100',
+    fiscal: { cfop: '5102', origin: '2' as const, taxUnit: { unit: 'L', factor: 2 } },
+  }
+
+  it('keeps the stored data when the section is hidden and takes the form when full', () => {
+    expect(fiscalFieldsForMode('hidden', typed, existing)).toBe(existing)
+    expect(fiscalFieldsForMode('full', typed, existing)).toBe(typed)
+  })
+
+  it('takes only the identification and keeps the stored taxation', () => {
+    expect(fiscalFieldsForMode('identification', typed, existing)).toEqual({
+      ncm: '32081010',
+      cest: '1000100',
+      fiscal: {
+        cfop: '5405',
+        icms: { code: '500' },
+        origin: '2',
+        taxUnit: { unit: 'L', factor: 2 },
+      },
+    })
+    expect(
+      fiscalFieldsForMode(
+        'identification',
+        { ncm: null, cest: null, fiscal: null },
+        { ncm: null, cest: null, fiscal: null },
+      ),
+    ).toEqual({ ncm: null, cest: null, fiscal: null })
   })
 })

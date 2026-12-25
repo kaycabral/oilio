@@ -2,6 +2,7 @@
 
 import type { CatalogItem, CatalogItemKind, Category, MemberOperation, StoredUnit } from '@/domain'
 import { createCatalogItem, updateCatalogItem } from '@/features/catalog/adapters/catalog.actions'
+import type { ProductFiscalMode } from '@/features/catalog/core/product-fiscal'
 import type { ClassificationPeers } from '@/features/catalog/core/tax-classification'
 import { ApplyClassificationDialog } from '@/features/catalog/ui/ApplyClassificationDialog'
 import {
@@ -25,6 +26,7 @@ export function CatalogItemDialog({
   categories,
   memberOperations,
   ncmRequired = false,
+  fiscalMode = 'full',
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -34,6 +36,7 @@ export function CatalogItemDialog({
   categories: Category[]
   memberOperations: readonly MemberOperation[]
   ncmRequired?: boolean
+  fiscalMode?: ProductFiscalMode
 }) {
   const item = edit?.item
   const [pending, startTransition] = useTransition()
@@ -83,6 +86,7 @@ export function CatalogItemDialog({
         memberOperations={memberOperations}
         refresh={() => undefined}
         ncmRequired={ncmRequired}
+        fiscalMode={fiscalMode}
       />
       {error ? <FieldError>{error}</FieldError> : null}
     </CreateDialog>

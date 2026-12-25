@@ -3,7 +3,7 @@
 -- the regime, the UF and the ST list, takes NCM/CEST/tax unit from the base
 -- and records what it used on the document.
 BEGIN;
-SELECT plan(24);
+SELECT plan(25);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -93,6 +93,8 @@ SELECT is((SELECT taxation FROM public.fiscal_documents WHERE order_id = 'ord-of
 
 SELECT lives_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-a', true, NULL)$$,
   'a Simples unit turns the switch on without the normal regime');
+SELECT lives_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-a', true)$$,
+  'the normal regime may be left out');
 SELECT is((public.nfce_reserve('org', 'ord-on', NULL) #> '{order,items,0}') - '{measureUnit,unitPriceCents,quantity,refId,name,sku,code,kind}'::text[],
   '{"gtin14":"07891234567895","ncm":"32081010","cest":"1000100","fiscal":{"origin":"1","cfop":"5405","icms":{"code":"500"},"pisCofins":{"cst":"49"},"ibsCbs":{"cst":"000","classification":"000001"},"taxUnit":{"unit":"L","factor":5}}}'::jsonb,
   'on: a base item takes NCM/CEST/unit from the base and the rule taxation');

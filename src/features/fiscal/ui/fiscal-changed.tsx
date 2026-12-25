@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext, useEffect, useRef } from 'react'
 
 const FiscalChangedContext = createContext<(() => void) | null>(null)
 
@@ -13,9 +13,13 @@ export function useFiscalChanged(): () => void {
 
 export function useNotifyOnSuccess(state: { ok: boolean; message?: string }): void {
   const notify = useFiscalChanged()
+  const latest = useRef(notify)
   useEffect(() => {
-    if (state.ok && state.message) notify()
-  }, [state, notify])
+    latest.current = notify
+  })
+  useEffect(() => {
+    if (state.ok && state.message) latest.current()
+  }, [state])
 }
 
 function noop() {}

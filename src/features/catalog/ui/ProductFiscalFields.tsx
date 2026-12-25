@@ -5,7 +5,9 @@ import {
   suggestProductIcms,
   type IcmsSuggestion,
 } from '@/features/catalog/adapters/tax-review.actions'
+import type { ProductFiscalMode } from '@/features/catalog/core/product-fiscal'
 import { formatCest } from '@/features/catalog/core/tax-review'
+import { FIELD_SOURCE_LABEL } from '@/features/fiscal/core/derived-taxation'
 import { Button, Input, Label } from '@cbrl/design'
 import { useEffect, useId, useRef, useState, useTransition, type RefObject } from 'react'
 
@@ -86,7 +88,15 @@ function useIcmsSuggestion(fieldset: RefObject<HTMLFieldSetElement | null>) {
   return { suggestion, apply }
 }
 
-export function ProductFiscalFields({ product }: { product: CatalogProductItem | null }) {
+const IDENTIFICATION_FIELDS = new Set(['cest', 'fiscalOrigin', 'fiscalTaxUnit', 'fiscalTaxFactor'])
+
+export function ProductFiscalFields({
+  product,
+  mode = 'full',
+}: {
+  product: CatalogProductItem | null
+  mode?: Exclude<ProductFiscalMode, 'hidden'>
+}) {
   const uid = useId()
   const fieldset = useRef<HTMLFieldSetElement>(null)
   const { suggestion, apply } = useIcmsSuggestion(fieldset)
@@ -177,15 +187,29 @@ export function ProductFiscalFields({ product }: { product: CatalogProductItem |
       max: 8,
     },
   ]
+  const identification = mode === 'identification'
+  const shown = identification
+    ? fields.filter((field) => IDENTIFICATION_FIELDS.has(field.name))
+    : fields
   return (
     <fieldset ref={fieldset} className="flex flex-col gap-3">
-      <legend className="text-ui font-medium">Tributação</legend>
-      <p className="text-caption text-muted-foreground">
-        Deixe em branco para usar o padrão da unidade.
-      </p>
-      <IcmsSuggestionNote suggestion={suggestion} onApply={apply} />
+      <legend className="text-ui font-medium">
+        {identification ? 'Identificação fiscal' : 'Tributação'}
+      </legend>
+      {identification ? (
+        <p className="text-caption text-muted-foreground">
+          {`NCM, CEST, origem e unidade tributável: ${FIELD_SOURCE_LABEL.store}. CFOP, CST/CSOSN, ICMS, PIS/COFINS e DIFAL: ${FIELD_SOURCE_LABEL.rule}, na emissão.`}
+        </p>
+      ) : (
+        <>
+          <p className="text-caption text-muted-foreground">
+            Deixe em branco para usar o padrão da unidade.
+          </p>
+          <IcmsSuggestionNote suggestion={suggestion} onApply={apply} />
+        </>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        {fields.map((field) => (
+        {shown.map((field) => (
           <div key={field.name} className="flex flex-col gap-2">
             <Label htmlFor={`${uid}-${field.name}`}>{field.label}</Label>
             <Input

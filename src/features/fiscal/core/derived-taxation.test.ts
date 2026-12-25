@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   derivationRegime,
   deriveItemTaxation,
+  parseDerivedTaxationForm,
   resolveSt,
   type DerivationInput,
 } from './derived-taxation'
@@ -211,5 +212,43 @@ describe('deriveItemTaxation', () => {
     expect(
       deriveItemTaxation(input({ item: { ncm: '32091000', cest: null, fiscal: null } })),
     ).toEqual({ ok: false, error: 'item_cest_required', candidates: ['1000200', '1000300'] })
+  })
+})
+
+describe('parseDerivedTaxationForm', () => {
+  function form(values: Record<string, string>): FormData {
+    const data = new FormData()
+    for (const [key, value] of Object.entries(values)) data.set(key, value)
+    return data
+  }
+
+  it('reads the switch and drops the normal regime for Simples', () => {
+    expect(
+      parseDerivedTaxationForm(
+        form({ unitId: 'u', derivedTaxation: 'on', normalRegime: 'real' }),
+        'mei',
+      ),
+    ).toEqual({ unitId: 'u', enabled: true, normalRegime: null })
+    expect(parseDerivedTaxationForm(form({ unitId: 'u' }), 'other')).toEqual({
+      unitId: 'u',
+      enabled: false,
+      normalRegime: null,
+    })
+    expect(
+      parseDerivedTaxationForm(
+        form({ unitId: 'u', derivedTaxation: 'on', normalRegime: 'presumido' }),
+        'other',
+      ),
+    ).toEqual({ unitId: 'u', enabled: true, normalRegime: 'presumido' })
+  })
+
+  it('refuses a missing unit, an unknown regime or a normal unit without regime', () => {
+    expect(parseDerivedTaxationForm(form({}), 'mei')).toBe('Unidade não informada')
+    expect(parseDerivedTaxationForm(form({ unitId: 'u', normalRegime: 'x' }), null)).toBe(
+      'Regime tributário inválido',
+    )
+    expect(parseDerivedTaxationForm(form({ unitId: 'u', derivedTaxation: 'on' }), null)).toMatch(
+      /Lucro Presumido/,
+    )
   })
 })

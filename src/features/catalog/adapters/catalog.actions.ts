@@ -24,16 +24,22 @@ import {
   setMemberOperationServices,
   toCatalogItem,
 } from '@/features/catalog/adapters/catalog-item-write'
-import { knownNcmForGtin, orgInvoicesGoods } from '@/features/catalog/adapters/product-invoicing'
+import {
+  knownNcmForGtin,
+  orgInvoicesGoods,
+  productFiscalModeFor,
+} from '@/features/catalog/adapters/product-invoicing'
 import { countClassificationPeers } from '@/features/catalog/adapters/tax-classification'
 import {
   parseCommissionFromForm,
   priceVisibilityFromForm,
 } from '@/features/catalog/core/catalog-item-form'
 import {
+  fiscalFieldsForMode,
   ncmRequiredError,
   parseProductFiscalForm,
   parseServiceFiscalForm,
+  type ProductFiscalFields,
 } from '@/features/catalog/core/product-fiscal'
 import {
   classificationChange,
@@ -91,7 +97,10 @@ type UnitScope = {
   unitId: string
   baseStock: Record<string, number>
   gtin14: string | null
+  fiscal: ProductFiscalFields
 }
+
+const NO_FISCAL: ProductFiscalFields = { ncm: null, cest: null, fiscal: null }
 
 function parseServiceFields(formData: FormData): ServiceFields | string {
   const duration = Number(formData.get('durationMinutes'))
@@ -149,10 +158,8 @@ async function parseCatalogItemForm(
   }
 
   const sku = formString(formData, 'sku').trim() || null
-  const fiscalFields = parseProductFiscalForm(formData)
+  const fiscalFields = await productFiscalFieldsFrom(orgId, formData, scope, active)
   if (typeof fiscalFields === 'string') return fiscalFields
-  const ncmError = await missingNcmError(orgId, fiscalFields.ncm, scope.gtin14, active)
-  if (ncmError) return ncmError
   const measureUnitParsed = MeasureUnit.safeParse(formString(formData, 'measureUnit') || 'un')
   if (!measureUnitParsed.success) return 'Unidade de medida inválida'
   const measureUnit = measureUnitParsed.data
@@ -170,6 +177,20 @@ async function parseCatalogItemForm(
     measureUnit,
     gtin14: null,
   }
+}
+
+async function productFiscalFieldsFrom(
+  orgId: string,
+  formData: FormData,
+  scope: UnitScope,
+  active: boolean,
+): Promise<ProductFiscalFields | string> {
+  const typed = parseProductFiscalForm(formData)
+  if (typeof typed === 'string') return typed
+  const mode = await productFiscalModeFor(orgId, scope.gtin14)
+  const fields = fiscalFieldsForMode(mode, typed, scope.fiscal)
+  if (mode === 'hidden') return fields
+  return (await missingNcmError(orgId, fields.ncm, scope.gtin14, active)) ?? fields
 }
 
 async function missingNcmError(
@@ -211,6 +232,7 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
     unitId: activeUnitId,
     baseStock: {},
     gtin14,
+    fiscal: NO_FISCAL,
   })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
@@ -276,6 +298,9 @@ export async function updateCatalogItem(
     unitId: existing.unitId,
     baseStock: isCatalogProduct(existing) ? existing.unitStock : {},
     gtin14: isCatalogProduct(existing) ? existing.gtin14 : null,
+    fiscal: isCatalogProduct(existing)
+      ? { ncm: existing.ncm ?? null, cest: existing.cest ?? null, fiscal: existing.fiscal ?? null }
+      : NO_FISCAL,
   })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
