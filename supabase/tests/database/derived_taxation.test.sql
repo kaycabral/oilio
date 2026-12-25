@@ -1,0 +1,123 @@
+-- Derived taxation (20270119100000_derived_taxation.sql): the switch is off by
+-- default and keeps the stored taxation; on, the reservation derives it from
+-- the regime, the UF and the ST list, takes NCM/CEST/tax unit from the base
+-- and records what it used on the document.
+BEGIN;
+SELECT plan(24);
+
+INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
+  ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
+  ('clerk', 'c@t', 'Clerk', true, true, now(), now(), now());
+INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
+  ('org', 'org', 'Org', 'org', 'barbershop', 'owner', '{}', now(), now());
+INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+  ('org', 'org_owner', 'owner', 'owner', 'active', now(), private.default_permissions('owner'), now()),
+  ('org', 'org_clerk', 'clerk', 'receptionist', 'active', now(), private.default_permissions('receptionist'), now());
+INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, created_at, updated_at) VALUES
+  ('org', 'unit-a', 'Loja', 'loja', 'America/Rio_Branco', 'fixed', 'company',
+   '{"postalCode":"69900000","state":"AC","city":"Rio Branco","neighborhood":"Centro","street":"Rua A","number":"1","complement":null}',
+   '{}', '{"taxId":"11222333000181","companyProfile":{"taxRegime":"simples_nacional"}}', now(), now()),
+  ('org', 'unit-b', 'Matriz', 'matriz', 'America/Rio_Branco', 'fixed', 'company',
+   '{"postalCode":"69900000","state":"AC","city":"Rio Branco","neighborhood":"Centro","street":"Rua B","number":"2","complement":null}',
+   '{}', '{"taxId":"11222333000262","companyProfile":{"taxRegime":"other"}}', now(), now());
+INSERT INTO public.fiscal_st_rules (uf, segment, cest, ncm_prefixes, description, valid_from, valid_to, source_url, reviewed_on) VALUES
+  ('AC', '10', '1000100', '{32081010}', 'Tintas', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
+  ('AC', '10', '1000200', '{3209}', 'Vernizes', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
+  ('AC', '10', '1000300', '{3209}', 'Esmaltes', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
+  ('AC', '28', '2800100', '{3304}', 'Porta a porta', '2020-01-01', NULL, 'https://example.test', '2026-12-25');
+INSERT INTO public.products (gtin14, name, ncm, cest, utrib, source) VALUES
+  ('07891234567895', 'Tinta acrilica 18L', '32081010', '1000100', 'L', 'official');
+INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, gtin14, ncm, cest, fiscal, created_at, updated_at) VALUES
+  ('org', 'tinta', 'product', 'Tinta', 30000, 'visible', true, 'T', 'unit-a', false, '07891234567895', '84713012', NULL,
+   '{"cfop":"5102","icms":{"code":"102"},"origin":"1","taxUnit":{"unit":"GL","factor":5}}', now(), now()),
+  ('org', 'caneca', 'product', 'Caneca da loja', 2000, 'visible', true, 'C', 'unit-a', false, NULL, '69120000', '2100100',
+   '{"cfop":"5405","icms":{"code":"500"}}', now(), now()),
+  ('org', 'verniz', 'product', 'Verniz', 5000, 'visible', true, 'V', 'unit-a', false, NULL, '32091000', NULL, NULL, now(), now());
+INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_method, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
+  ('org', 'ord-off', 'unit-a', 'closed', now(), 'pix', 0, 32000, 32000,
+   '[{"id":"i1","kind":"product","refId":"tinta","name":"Tinta","quantity":1,"unitPriceCents":30000},{"id":"i2","kind":"product","refId":"caneca","name":"Caneca da loja","quantity":1,"unitPriceCents":2000}]', now(), now()),
+  ('org', 'ord-on', 'unit-a', 'closed', now(), 'pix', 0, 32000, 32000,
+   '[{"id":"i1","kind":"product","refId":"tinta","name":"Tinta","quantity":1,"unitPriceCents":30000},{"id":"i2","kind":"product","refId":"caneca","name":"Caneca da loja","quantity":1,"unitPriceCents":2000}]', now(), now()),
+  ('org', 'ord-verniz', 'unit-a', 'closed', now(), 'pix', 0, 5000, 5000,
+   '[{"id":"i1","kind":"product","refId":"verniz","name":"Verniz","quantity":1,"unitPriceCents":5000}]', now(), now());
+INSERT INTO public.unit_billing_holds (org_id, unit_id) VALUES ('org', 'unit-a');
+
+CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated', 'app_metadata', json_build_object('oilio_uid', uid))::text, true);
+$$;
+
+SELECT is(private.resolve_st('AC', '84713012', NULL, '2026-12-25'), '{"kind":"normal"}'::jsonb,
+  'off the list is normal');
+SELECT is(private.resolve_st('AC', '33041000', NULL, '2026-12-25'), '{"kind":"normal"}'::jsonb,
+  'channel segments do not count');
+SELECT is(private.resolve_st('AC', '32081010', NULL, '2026-12-25') ->> 'cest', '1000100',
+  'a single CEST in context settles ST');
+SELECT is(private.resolve_st('AC', '32091000', NULL, '2026-12-25'),
+  '{"kind":"ambiguous","candidates":["1000200","1000300"]}'::jsonb, 'two CESTs ask the store');
+SELECT is(private.resolve_st('AC', '32091000', '1000300', '2026-12-25') ->> 'cest', '1000300',
+  'the item CEST picks among them');
+SELECT is(private.derive_item_taxation('other', NULL, 'AC', 19, '2026-12-25', NULL, NULL, NULL,
+  '84713012', NULL, NULL) ->> 'error', 'normal_regime_required', 'the normal regime must be told');
+SELECT is(private.derive_item_taxation('other', 'presumido', 'AC', 19, '2026-12-25', NULL, NULL, NULL,
+  '84713012', NULL, '{"origin":"2"}') -> 'fiscal',
+  '{"origin":"2","cfop":"5102","icms":{"code":"00","rate":19},"pisCofins":{"cst":"01","pisRate":0.65,"cofinsRate":3},"ibsCbs":{"cst":"000","classification":"000001"}}'::jsonb,
+  'Lucro Presumido: CST 00 at the internal rate and cumulative PIS/COFINS');
+SELECT is(private.derive_item_taxation('other', 'real', 'AC', 19, '2026-12-25', NULL, NULL, NULL,
+  '32081010', NULL, NULL) -> 'fiscal' -> 'pisCofins',
+  '{"cst":"01","pisRate":1.65,"cofinsRate":7.6}'::jsonb, 'Lucro Real: non-cumulative PIS/COFINS');
+SELECT is(private.derive_item_taxation('other', 'real', 'AC', 19, '2026-12-25', NULL, NULL, NULL,
+  '32081010', NULL, NULL) -> 'fiscal' ->> 'cfop', '5405', 'an ST item goes out as 5405');
+SELECT is(private.derive_item_taxation('mei', NULL, 'AC', 19, '2026-12-25', NULL, NULL, NULL,
+  '1', NULL, NULL) ->> 'error', 'product_without_ncm', 'no NCM, no derivation');
+SELECT is(private.derive_item_taxation('mei', NULL, 'AC', 19, '2026-12-25', NULL, NULL, NULL,
+  '32081010', NULL, NULL) -> 'sources', '{"ncm":"store","cest":"rule","taxation":"rule"}'::jsonb,
+  'each field says where it came from');
+
+SET LOCAL ROLE service_role;
+SELECT public.nfce_store_certificate('org', 'unit-a', 'UEZY', 'pass', '11222333000181', now() + interval '1 year');
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act_as('owner');
+SELECT public.save_unit_nfce_settings('org', 'unit-a', true,
+  '0100000000110', '1200401', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
+SELECT is((SELECT derived_taxation FROM public.unit_nfce_settings WHERE unit_id = 'unit-a'), false,
+  'the switch is off by default');
+SELECT is(public.nfce_reserve('org', 'ord-off', NULL) #> '{order,items,0,fiscal}',
+  '{"cfop":"5102","icms":{"code":"102"},"origin":"1","taxUnit":{"unit":"GL","factor":5}}'::jsonb,
+  'off: the stored taxation is used as is');
+SELECT is(public.nfce_reserve('org', 'ord-off', NULL) #>> '{order,items,0,ncm}', '84713012',
+  'off: the item NCM still wins');
+SELECT is((SELECT taxation FROM public.fiscal_documents WHERE order_id = 'ord-off'), NULL,
+  'off: nothing derived is recorded');
+
+SELECT lives_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-a', true, NULL)$$,
+  'a Simples unit turns the switch on without the normal regime');
+SELECT is((public.nfce_reserve('org', 'ord-on', NULL) #> '{order,items,0}') - '{measureUnit,unitPriceCents,quantity,refId,name,sku,code,kind}'::text[],
+  '{"gtin14":"07891234567895","ncm":"32081010","cest":"1000100","fiscal":{"origin":"1","cfop":"5405","icms":{"code":"500"},"pisCofins":{"cst":"49"},"ibsCbs":{"cst":"000","classification":"000001"},"taxUnit":{"unit":"L","factor":5}}}'::jsonb,
+  'on: a base item takes NCM/CEST/unit from the base and the rule taxation');
+SELECT is(public.nfce_reserve('org', 'ord-on', NULL) #> '{order,items,1,fiscal}',
+  '{"origin":"0","cfop":"5102","icms":{"code":"102"},"pisCofins":{"cst":"49"},"ibsCbs":{"cst":"000","classification":"000001"}}'::jsonb,
+  'on: a store item keeps its NCM and the stored ST code gives way to the rule');
+SELECT is((SELECT taxation #> '{items,0,sources}' FROM public.fiscal_documents WHERE order_id = 'ord-on'),
+  '{"ncm":"base","cest":"base","taxation":"rule"}'::jsonb, 'on: the document records what was used');
+SELECT is((SELECT taxation ->> 'ruleVersion' FROM public.fiscal_documents WHERE order_id = 'ord-on'),
+  '2026-12-25', 'with the rule version');
+SELECT throws_ok($$SELECT public.nfce_reserve('org', 'ord-verniz', NULL)$$,
+  'P0001', 'item_cest_required', 'on: an ambiguous ST item needs its CEST');
+
+SELECT throws_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-b', true, 'real')$$,
+  'P0002', NULL, 'a unit without NFC-e settings has no switch');
+SELECT pg_temp.act_as('clerk');
+SELECT throws_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-a', false, NULL)$$,
+  '42501', NULL, 'only who configures the unit flips the switch');
+RESET ROLE;
+UPDATE public.units SET fiscal = jsonb_set(fiscal, '{companyProfile,taxRegime}', '"other"') WHERE id = 'unit-a';
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act_as('owner');
+SELECT throws_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-a', true, NULL)$$,
+  'P0001', 'normal_regime_required', 'outside the Simples the regime is asked once');
+RESET ROLE;
+
+SELECT * FROM finish();
+ROLLBACK;
