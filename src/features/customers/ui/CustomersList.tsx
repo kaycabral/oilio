@@ -12,11 +12,25 @@ import {
   getCustomerProfile,
 } from '@/features/customers/adapters/customers.actions'
 import type { CustomerProfile } from '@/features/customers/core/customer-profile'
+import {
+  PROFILE_GAP_LABELS,
+  PROFILE_GAPS,
+  serializeProfileGaps,
+  type ProfileGap,
+} from '@/features/customers/core/profile-gaps'
 import { isBirthdayToday } from '@/shared/birthday'
 import { PAGINATION_LABELS_PTBR } from '@/shared/list/pagination-labels'
 import { useListUrlControls } from '@/shared/list/use-list-url-controls'
 import { formatBrazilPhone } from '@cbrl/br/phone'
-import { Avatar, AvatarFallback, AvatarImage, List, PageHeader, ToolbarSearch } from '@cbrl/design'
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  FilterMenu,
+  List,
+  PageHeader,
+  ToolbarSearch,
+} from '@cbrl/design'
 import { UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -63,6 +77,8 @@ export function CustomersList({
   page,
   pageCount,
   searchQuery,
+  gapFilter,
+  gapCounts,
   canDelete,
   isFiltered,
 }: {
@@ -70,6 +86,8 @@ export function CustomersList({
   page: number
   pageCount: number
   searchQuery: string
+  gapFilter: ProfileGap[]
+  gapCounts: Record<ProfileGap, number>
   canDelete: boolean
   isFiltered: boolean
 }) {
@@ -101,11 +119,33 @@ export function CustomersList({
           onSelect: guardCreate(() => setCreateOpen(true)),
         }}
         toolbar={
-          <ToolbarSearch
-            value={searchQuery}
-            onSearch={(value) => setParams({ q: value || null })}
-            placeholder="Buscar por nome ou celular…"
-          />
+          <>
+            <ToolbarSearch
+              value={searchQuery}
+              onSearch={(value) => setParams({ q: value || null })}
+              placeholder="Buscar por nome ou celular…"
+            />
+            <FilterMenu
+              layout="flat"
+              activeCount={gapFilter.length > 0 ? 1 : 0}
+              onClear={() => setParams({ missing: null })}
+              filters={[
+                {
+                  key: 'missing',
+                  kind: 'multi',
+                  label: 'Cadastro incompleto',
+                  values: gapFilter,
+                  options: PROFILE_GAPS.map((gap) => ({
+                    value: gap,
+                    label: PROFILE_GAP_LABELS[gap],
+                    count: gapCounts[gap],
+                  })),
+                  onChange: (values: string[]) =>
+                    setParams({ missing: serializeProfileGaps(values) }),
+                },
+              ]}
+            />
+          </>
         }
       />
     </>
@@ -139,7 +179,10 @@ export function CustomersList({
         }}
         filteredEmpty={{
           title: 'Nenhum cliente corresponde a essa busca.',
-          action: { label: 'Limpar busca', onClick: () => setParams({ q: null }) },
+          action: {
+            label: 'Limpar busca e filtros',
+            onClick: () => setParams({ q: null, missing: null }),
+          },
         }}
         renderItem={(c) => {
           const actions: RowAction[] = []
