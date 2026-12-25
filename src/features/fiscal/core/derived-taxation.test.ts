@@ -29,6 +29,10 @@ const RULES: StRule[] = [
   rule('2800100', ['3304']),
   rule('1700100', ['1905']),
   rule('1000400', ['7318'], { validTo: '2024-01-01' }),
+  rule('1006200', ['73269090']),
+  rule('1000600', ['39173']),
+  rule('1001000', ['3919']),
+  rule('1001100', ['3919']),
 ]
 
 function input(over: Partial<DerivationInput> = {}): DerivationInput {
@@ -46,45 +50,34 @@ function input(over: Partial<DerivationInput> = {}): DerivationInput {
 }
 
 describe('resolveSt', () => {
-  it('is normal off the list, out of force or only in channel/other segments', () => {
-    expect(resolveSt({ uf: 'AM', ncm: '84713012', cest: null, on: '2026-12-25' }, RULES)).toEqual({
-      kind: 'normal',
-    })
-    expect(resolveSt({ uf: 'AM', ncm: '73181500', cest: null, on: '2026-12-25' }, RULES)).toEqual({
-      kind: 'normal',
-    })
-    expect(resolveSt({ uf: 'AM', ncm: '33041000', cest: null, on: '2026-12-25' }, RULES)).toEqual({
-      kind: 'normal',
-    })
-    expect(resolveSt({ uf: 'AM', ncm: '19053100', cest: null, on: '2026-12-25' }, RULES)).toEqual({
-      kind: 'normal',
-    })
-    expect(resolveSt({ uf: 'SP', ncm: '32081010', cest: null, on: '2026-12-25' }, RULES)).toEqual({
-      kind: 'normal',
-    })
+  const on = '2026-12-25'
+
+  it('is normal without a CEST, whatever the NCM', () => {
+    for (const ncm of ['84713012', '73269090', '39173290', '39191090', '32081010']) {
+      expect(resolveSt({ uf: 'AM', ncm, cest: null, on }, RULES)).toEqual({
+        kind: 'normal',
+        warning: null,
+      })
+    }
   })
 
-  it('settles by CEST, by the single in-context CEST, or asks', () => {
-    expect(
-      resolveSt({ uf: 'AM', ncm: '19053100', cest: '1700100', on: '2026-12-25' }, RULES),
-    ).toEqual({
+  it('is ST when the CEST is listed for the UF and the NCM on the date', () => {
+    expect(resolveSt({ uf: 'AM', ncm: '19053100', cest: '1700100', on }, RULES)).toEqual({
       kind: 'st',
       cest: '1700100',
     })
-    expect(resolveSt({ uf: 'AM', ncm: '32081010', cest: null, on: '2026-12-25' }, RULES)).toEqual({
+    expect(resolveSt({ uf: 'AM', ncm: '39191090', cest: '1001100', on }, RULES)).toEqual({
       kind: 'st',
-      cest: '1000100',
+      cest: '1001100',
     })
-    expect(resolveSt({ uf: 'AM', ncm: '32091000', cest: null, on: '2026-12-25' }, RULES)).toEqual({
-      kind: 'ambiguous',
-      candidates: ['1000200', '1000300'],
-    })
-    expect(
-      resolveSt({ uf: 'AM', ncm: '32091000', cest: '1000300', on: '2026-12-25' }, RULES),
-    ).toEqual({
-      kind: 'st',
-      cest: '1000300',
-    })
+  })
+
+  it('warns and stays normal when the CEST is not listed for the UF, the NCM or the date', () => {
+    const warned = { kind: 'normal', warning: 'cest_not_listed' }
+    expect(resolveSt({ uf: 'SP', ncm: '32081010', cest: '1000100', on }, RULES)).toEqual(warned)
+    expect(resolveSt({ uf: 'AM', ncm: '84713012', cest: '1000100', on }, RULES)).toEqual(warned)
+    expect(resolveSt({ uf: 'AM', ncm: '73181500', cest: '1000400', on }, RULES)).toEqual(warned)
+    expect(resolveSt({ uf: 'AM', ncm: '33041000', cest: '2800100', on }, RULES)).toEqual(warned)
   })
 })
 
@@ -115,6 +108,7 @@ describe('deriveItemTaxation', () => {
           pisCofins: { cst: '49' },
           ibsCbs: { cst: '000', classification: '000001' },
         },
+        warning: null,
         sources: { ncm: 'store', cest: null, taxation: 'rule' },
       },
     })
@@ -151,26 +145,47 @@ describe('deriveItemTaxation', () => {
     })
   })
 
-  it('marks a CEST found by the rule and keeps the store tax unit without base unit', () => {
-    const result = deriveItemTaxation(
-      input({
-        base: { ncm: null, cest: null, utrib: null },
-        item: { ncm: '32081010', cest: null, fiscal: { taxUnit: { unit: 'UN', factor: 2 } } },
-      }),
-    )
-    expect(result.ok && result.value.sources).toEqual({
-      ncm: 'store',
-      cest: 'rule',
-      taxation: 'rule',
-    })
-    expect(result.ok && result.value.fiscal.taxUnit).toEqual({ unit: 'UN', factor: 2 })
+  it('keeps the production examples normal without a CEST and the store tax unit', () => {
+    for (const ncm of ['7326.90.90', '3917.32.90', '3919.10.90']) {
+      const result = deriveItemTaxation(
+        input({
+          base: { ncm: null, cest: null, utrib: null },
+          item: { ncm, cest: null, fiscal: { taxUnit: { unit: 'UN', factor: 2 } } },
+        }),
+      )
+      expect(result.ok && result.value).toMatchObject({
+        cest: null,
+        st: false,
+        warning: null,
+        fiscal: { cfop: '5102', icms: { code: '102' }, taxUnit: { unit: 'UN', factor: 2 } },
+        sources: { ncm: 'store', cest: null, taxation: 'rule' },
+      })
+    }
   })
 
-  it('keeps a store CEST off the list as informed', () => {
+  it('makes a store CEST listed for the NCM an ST item', () => {
+    const result = deriveItemTaxation(
+      input({ item: { ncm: '39191090', cest: '10.011.00', fiscal: null } }),
+    )
+    expect(result.ok && result.value).toMatchObject({
+      cest: '1001100',
+      st: true,
+      warning: null,
+      fiscal: { cfop: '5405', icms: { code: '500' } },
+      sources: { cest: 'store' },
+    })
+  })
+
+  it('keeps a store CEST off the list as informed, normal and warned', () => {
     const result = deriveItemTaxation(
       input({ item: { ncm: '84713012', cest: '2100100', fiscal: null } }),
     )
-    expect(result.ok && result.value.sources.cest).toBe('store')
+    expect(result.ok && result.value).toMatchObject({
+      cest: '2100100',
+      st: false,
+      warning: 'cest_not_listed',
+      sources: { cest: 'store' },
+    })
   })
 
   it('uses CST and the regime PIS/COFINS rates for the normal regime', () => {
@@ -184,7 +199,7 @@ describe('deriveItemTaxation', () => {
         regime: 'other',
         normalRegime: 'real',
         internalIcmsRate: null,
-        item: { ncm: '32081010', cest: null, fiscal: null },
+        item: { ncm: '32081010', cest: '1000100', fiscal: null },
       }),
     )
     expect(real.ok && real.value.fiscal).toMatchObject({
@@ -198,20 +213,15 @@ describe('deriveItemTaxation', () => {
     expect(unknownRate.ok && unknownRate.value.fiscal.icms).toEqual({ code: '00', rate: 0 })
   })
 
-  it('fails without the normal regime, without NCM or with an ambiguous CEST', () => {
+  it('fails without the normal regime or without NCM', () => {
     expect(deriveItemTaxation(input({ regime: 'other' }))).toEqual({
       ok: false,
       error: 'normal_regime_required',
-      candidates: [],
     })
     expect(deriveItemTaxation(input({ item: { ncm: '123', cest: null, fiscal: null } }))).toEqual({
       ok: false,
       error: 'product_without_ncm',
-      candidates: [],
     })
-    expect(
-      deriveItemTaxation(input({ item: { ncm: '32091000', cest: null, fiscal: null } })),
-    ).toEqual({ ok: false, error: 'item_cest_required', candidates: ['1000200', '1000300'] })
   })
 })
 

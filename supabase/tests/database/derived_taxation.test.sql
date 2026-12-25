@@ -3,7 +3,7 @@
 -- the regime, the UF and the ST list, takes NCM/CEST/tax unit from the base
 -- and records what it used on the document.
 BEGIN;
-SELECT plan(25);
+SELECT plan(30);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -24,6 +24,10 @@ INSERT INTO public.fiscal_st_rules (uf, segment, cest, ncm_prefixes, description
   ('AC', '10', '1000100', '{32081010}', 'Tintas', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
   ('AC', '10', '1000200', '{3209}', 'Vernizes', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
   ('AC', '10', '1000300', '{3209}', 'Esmaltes', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
+  ('AC', '10', '1006200', '{73269090}', 'Abracadeiras', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
+  ('AC', '10', '1000600', '{39173}', 'Tubos e mangueiras', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
+  ('AC', '10', '1001000', '{3919}', 'Fitas veda rosca', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
+  ('AC', '10', '1001100', '{3919}', 'Fitas isolantes', '2020-01-01', NULL, 'https://example.test', '2026-12-25'),
   ('AC', '28', '2800100', '{3304}', 'Porta a porta', '2020-01-01', NULL, 'https://example.test', '2026-12-25');
 INSERT INTO public.products (gtin14, name, ncm, cest, utrib, source) VALUES
   ('07891234567895', 'Tinta acrilica 18L', '32081010', '1000100', 'L', 'official');
@@ -46,16 +50,27 @@ CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated', 'app_metadata', json_build_object('oilio_uid', uid))::text, true);
 $$;
 
-SELECT is(private.resolve_st('AC', '84713012', NULL, '2026-12-25'), '{"kind":"normal"}'::jsonb,
+SELECT is(private.resolve_st('AC', '84713012', NULL, '2026-12-25'), '{"kind":"normal","warning":null}'::jsonb,
   'off the list is normal');
-SELECT is(private.resolve_st('AC', '33041000', NULL, '2026-12-25'), '{"kind":"normal"}'::jsonb,
+SELECT is(private.resolve_st('AC', '33041000', NULL, '2026-12-25'), '{"kind":"normal","warning":null}'::jsonb,
   'channel segments do not count');
-SELECT is(private.resolve_st('AC', '32081010', NULL, '2026-12-25') ->> 'cest', '1000100',
-  'a single CEST in context settles ST');
-SELECT is(private.resolve_st('AC', '32091000', NULL, '2026-12-25'),
-  '{"kind":"ambiguous","candidates":["1000200","1000300"]}'::jsonb, 'two CESTs ask the store');
-SELECT is(private.resolve_st('AC', '32091000', '1000300', '2026-12-25') ->> 'cest', '1000300',
-  'the item CEST picks among them');
+SELECT is(private.resolve_st('AC', '32081010', NULL, '2026-12-25'),
+  '{"kind":"normal","warning":null}'::jsonb, 'a listed NCM without CEST is normal');
+SELECT is(private.resolve_st('AC', '32091000', '1000300', '2026-12-25'),
+  '{"kind":"st","cest":"1000300"}'::jsonb, 'a CEST listed for the NCM is ST');
+SELECT is(private.resolve_st('AC', '32091000', '1000100', '2026-12-25'),
+  '{"kind":"normal","warning":"cest_not_listed"}'::jsonb, 'a CEST off the NCM list is normal and warned');
+SELECT is(private.derive_item_taxation('simples_nacional', NULL, 'AC', 19, '2026-12-25', NULL, NULL, NULL,
+  '73269090', NULL, NULL) - 'fiscal' - 'sources',
+  '{"ok":true,"ncm":"73269090","cest":null,"st":false,"warning":null}'::jsonb,
+  'a wall bracket under 7326.90.90 is not forced into the clamps CEST');
+SELECT is(private.derive_item_taxation('simples_nacional', NULL, 'AC', 19, '2026-12-25', NULL, NULL, NULL,
+  '39173290', NULL, NULL) - 'fiscal' - 'sources',
+  '{"ok":true,"ncm":"39173290","cest":null,"st":false,"warning":null}'::jsonb,
+  'a gas hose under 3917.32.90 is not forced into a CEST');
+SELECT is(private.derive_item_taxation('simples_nacional', NULL, 'AC', 19, '2026-12-25', NULL, NULL, NULL,
+  '39191090', NULL, NULL) #>> '{fiscal,cfop}', '5102',
+  'a double-sided tape under 3919.10.90 is normal, not blocked');
 SELECT is(private.derive_item_taxation('other', NULL, 'AC', 19, '2026-12-25', NULL, NULL, NULL,
   '84713012', NULL, NULL) ->> 'error', 'normal_regime_required', 'the normal regime must be told');
 SELECT is(private.derive_item_taxation('other', 'presumido', 'AC', 19, '2026-12-25', NULL, NULL, NULL,
@@ -66,11 +81,11 @@ SELECT is(private.derive_item_taxation('other', 'real', 'AC', 19, '2026-12-25', 
   '32081010', NULL, NULL) -> 'fiscal' -> 'pisCofins',
   '{"cst":"01","pisRate":1.65,"cofinsRate":7.6}'::jsonb, 'Lucro Real: non-cumulative PIS/COFINS');
 SELECT is(private.derive_item_taxation('other', 'real', 'AC', 19, '2026-12-25', NULL, NULL, NULL,
-  '32081010', NULL, NULL) -> 'fiscal' ->> 'cfop', '5405', 'an ST item goes out as 5405');
+  '32081010', '10.001.00', NULL) -> 'fiscal' ->> 'cfop', '5405', 'an ST item goes out as 5405');
 SELECT is(private.derive_item_taxation('mei', NULL, 'AC', 19, '2026-12-25', NULL, NULL, NULL,
   '1', NULL, NULL) ->> 'error', 'product_without_ncm', 'no NCM, no derivation');
 SELECT is(private.derive_item_taxation('mei', NULL, 'AC', 19, '2026-12-25', NULL, NULL, NULL,
-  '32081010', NULL, NULL) -> 'sources', '{"ncm":"store","cest":"rule","taxation":"rule"}'::jsonb,
+  '32081010', '1000100', NULL) -> 'sources', '{"ncm":"store","cest":"store","taxation":"rule"}'::jsonb,
   'each field says where it came from');
 
 SET LOCAL ROLE service_role;
@@ -104,9 +119,14 @@ SELECT is(public.nfce_reserve('org', 'ord-on', NULL) #> '{order,items,1,fiscal}'
 SELECT is((SELECT taxation #> '{items,0,sources}' FROM public.fiscal_documents WHERE order_id = 'ord-on'),
   '{"ncm":"base","cest":"base","taxation":"rule"}'::jsonb, 'on: the document records what was used');
 SELECT is((SELECT taxation ->> 'ruleVersion' FROM public.fiscal_documents WHERE order_id = 'ord-on'),
-  '2026-12-25', 'with the rule version');
-SELECT throws_ok($$SELECT public.nfce_reserve('org', 'ord-verniz', NULL)$$,
-  'P0001', 'item_cest_required', 'on: an ambiguous ST item needs its CEST');
+  '2026-12-26', 'with the rule version');
+SELECT is((SELECT (taxation #> '{items,0}') - 'fiscal' - 'sources' FROM public.fiscal_documents WHERE order_id = 'ord-on'),
+  '{"index":0,"ncm":"32081010","cest":"1000100","st":true,"warning":null}'::jsonb,
+  'on: the base CEST makes the item ST');
+SELECT is((SELECT taxation #>> '{items,1,warning}' FROM public.fiscal_documents WHERE order_id = 'ord-on'),
+  'cest_not_listed', 'on: a store CEST off the list is recorded as a warning');
+SELECT is(public.nfce_reserve('org', 'ord-verniz', NULL) #>> '{order,items,0,fiscal,cfop}', '5102',
+  'on: a listed NCM without CEST goes out normal instead of blocking');
 
 SELECT throws_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-b', true, 'real')$$,
   'P0002', NULL, 'a unit without NFC-e settings has no switch');
