@@ -1,5 +1,5 @@
 import { FISCAL_ORIGINS, type ProductFiscal } from '@/domain'
-import { icmsStCestError } from '@/domain/utils/icms-cest'
+import { cfopIcmsError, icmsCodeError, icmsStCestError } from '@/domain/utils/icms-cest'
 import { cestForNcm } from '@/features/catalog/core/cest'
 
 export type ProductFiscalFields = {
@@ -100,7 +100,10 @@ export function parseProductFiscalForm(formData: FormData): ProductFiscalFields 
   const difal = parseDifal(formData)
   if (typeof difal === 'string') return difal
   const { ncm, cest, ...rest } = codes
-  const stError = icmsStCestError(taxes.icms?.code, cest)
+  const stError =
+    icmsCodeError(taxes.icms?.code) ??
+    cfopIcmsError(rest.cfop, taxes.icms?.code) ??
+    icmsStCestError(taxes.icms?.code, cest)
   if (stError) return stError
   const fiscal = compact<ProductFiscal>({ ...rest, ...taxes, taxUnit, difal })
   return { ncm, cest, fiscal: fiscal ?? null }
