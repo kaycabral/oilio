@@ -2,7 +2,7 @@ import { type CashMovement, type CashMovementTotals, computeMovementTotals } fro
 import type { CashReportRange } from '@/features/cash/core/range'
 import { sessionDb } from '@/shared/db/client'
 import { cashMovementFromRow } from '@/shared/db/mappers/cash-movement'
-import { must } from '@/shared/db/query'
+import { readAllPages } from '@/shared/db/query'
 import { listUnitsForOrg } from '@/shared/org/unit-read'
 import 'server-only'
 
@@ -11,14 +11,16 @@ async function loadMovementsInWindow(
   range: CashReportRange,
 ): Promise<CashMovement[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('cash_movements')
       .select('*')
       .eq('org_id', orgId)
       .gte('created_at', range.fromIso)
       .lte('created_at', range.toIso)
-      .order('created_at'),
+      .order('created_at')
+      .order('id')
+      .range(from, to),
   )
   return rows.map(cashMovementFromRow)
 }

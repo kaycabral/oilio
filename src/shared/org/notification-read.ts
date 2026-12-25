@@ -1,7 +1,7 @@
 import type { Notification } from '@/domain'
 import { sessionDb } from '@/shared/db/client'
 import { notificationFromRow } from '@/shared/db/mappers/notification'
-import { must } from '@/shared/db/query'
+import { must, readAllPages } from '@/shared/db/query'
 
 function isSnoozedAt(snoozedUntil: string | null, now: Date): boolean {
   if (!snoozedUntil) return false
@@ -54,14 +54,16 @@ export async function fetchUnreadNotificationsForUnit({
   allowedTypes?: readonly string[]
 }): Promise<UnitNotificationsResult> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('notifications')
       .select('*')
       .eq('org_id', orgId)
       .eq('unit_id', unitId)
       .is('read_at', null)
-      .is('dispatched_at', null),
+      .is('dispatched_at', null)
+      .order('id')
+      .range(from, to),
   )
 
   const allowed = allowedTypes ? new Set(allowedTypes) : null

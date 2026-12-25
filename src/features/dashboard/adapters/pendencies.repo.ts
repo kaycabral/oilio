@@ -6,15 +6,18 @@ import {
 } from '@/features/dashboard/core/pendencies'
 import { sessionDb } from '@/shared/db/client'
 import { orderFromRow } from '@/shared/db/mappers/order'
-import { must } from '@/shared/db/query'
+import { readAllPages } from '@/shared/db/query'
 import { listActiveCustomersInUnit } from '@/shared/org/customer-read'
 import 'server-only'
 
 async function loadOpenOrders(orgId: string, unitId: string | null): Promise<Order[]> {
   const db = await sessionDb()
-  let query = db.from('orders').select('*').eq('org_id', orgId).eq('status', 'open')
-  if (unitId) query = query.eq('unit_id', unitId)
-  return must(await query).map(orderFromRow)
+  const rows = await readAllPages((from, to) => {
+    let query = db.from('orders').select('*').eq('org_id', orgId).eq('status', 'open')
+    if (unitId) query = query.eq('unit_id', unitId)
+    return query.order('id').range(from, to)
+  })
+  return rows.map(orderFromRow)
 }
 
 export async function loadDashboardPendencies(

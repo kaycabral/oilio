@@ -10,7 +10,7 @@ import { sessionDb } from '@/shared/db/client'
 import { appointmentFromRow } from '@/shared/db/mappers/appointment'
 import { orderFromRow } from '@/shared/db/mappers/order'
 import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
-import { must } from '@/shared/db/query'
+import { readAllPages } from '@/shared/db/query'
 import 'server-only'
 
 async function loadSubscriptionsByStatus(
@@ -19,9 +19,12 @@ async function loadSubscriptionsByStatus(
   unitId: string | null,
 ): Promise<Subscription[]> {
   const db = await sessionDb()
-  let query = db.from('subscriptions').select('*').eq('org_id', orgId).eq('status', status)
-  if (unitId !== null) query = query.eq('unit_id', unitId)
-  return must(await query).map(subscriptionFromRow)
+  const rows = await readAllPages((from, to) => {
+    let query = db.from('subscriptions').select('*').eq('org_id', orgId).eq('status', status)
+    if (unitId !== null) query = query.eq('unit_id', unitId)
+    return query.order('id').range(from, to)
+  })
+  return rows.map(subscriptionFromRow)
 }
 
 type QueryWindow = {
@@ -32,27 +35,33 @@ type QueryWindow = {
 
 async function loadClosedOrdersInWindow(orgId: string, win: QueryWindow): Promise<Order[]> {
   const db = await sessionDb()
-  let query = db
-    .from('orders')
-    .select('*')
-    .eq('org_id', orgId)
-    .eq('status', 'closed')
-    .gte('closed_at', win.fromUtc)
-    .lt('closed_at', win.toUtcExclusive)
-  if (win.unitId !== null) query = query.eq('unit_id', win.unitId)
-  return must(await query).map(orderFromRow)
+  const rows = await readAllPages((from, to) => {
+    let query = db
+      .from('orders')
+      .select('*')
+      .eq('org_id', orgId)
+      .eq('status', 'closed')
+      .gte('closed_at', win.fromUtc)
+      .lt('closed_at', win.toUtcExclusive)
+    if (win.unitId !== null) query = query.eq('unit_id', win.unitId)
+    return query.order('id').range(from, to)
+  })
+  return rows.map(orderFromRow)
 }
 
 async function loadAppointmentsInWindow(orgId: string, win: QueryWindow): Promise<Appointment[]> {
   const db = await sessionDb()
-  let query = db
-    .from('appointments')
-    .select('*')
-    .eq('org_id', orgId)
-    .gte('start_at', win.fromUtc)
-    .lt('start_at', win.toUtcExclusive)
-  if (win.unitId !== null) query = query.eq('unit_id', win.unitId)
-  return must(await query).map(appointmentFromRow)
+  const rows = await readAllPages((from, to) => {
+    let query = db
+      .from('appointments')
+      .select('*')
+      .eq('org_id', orgId)
+      .gte('start_at', win.fromUtc)
+      .lt('start_at', win.toUtcExclusive)
+    if (win.unitId !== null) query = query.eq('unit_id', win.unitId)
+    return query.order('id').range(from, to)
+  })
+  return rows.map(appointmentFromRow)
 }
 
 export async function loadDashboardKpis(

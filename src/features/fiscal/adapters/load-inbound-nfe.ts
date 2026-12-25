@@ -7,7 +7,7 @@ import type {
   InboundSyncState,
 } from '@/features/fiscal/core/inbound-nfe'
 import { sessionDb } from '@/shared/db/client'
-import { must } from '@/shared/db/query'
+import { chunkIds, must, readAllPages } from '@/shared/db/query'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { requireCan } from '@/shared/org/membership'
 import { hasOrgFeature } from '@/shared/org/org-features'
@@ -85,14 +85,22 @@ export async function loadInboundNfePage(): Promise<InboundNfePage> {
   const itemRows =
     fullIds.length === 0
       ? []
-      : must(
-          await db
-            .from('inbound_fiscal_document_items')
-            .select(ITEM_COLUMNS)
-            .eq('org_id', orgId)
-            .in('document_id', fullIds)
-            .order('line'),
-        )
+      : (
+          await Promise.all(
+            chunkIds(fullIds).map((ids) =>
+              readAllPages((from, to) =>
+                db
+                  .from('inbound_fiscal_document_items')
+                  .select(ITEM_COLUMNS)
+                  .eq('org_id', orgId)
+                  .in('document_id', ids)
+                  .order('document_id')
+                  .order('line')
+                  .range(from, to),
+              ),
+            ),
+          )
+        ).flat()
   const itemsByDocument = new Map<string, InboundItem[]>()
   for (const row of itemRows) {
     const list = itemsByDocument.get(row.document_id) ?? []

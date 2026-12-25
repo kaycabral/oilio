@@ -67,7 +67,9 @@ export async function listActiveCustomersForOrg(orgId: string): Promise<Customer
 
 export async function listCustomerIdsInUnit(orgId: string, unitId: string): Promise<Set<string>> {
   const db = await sessionDb()
-  const ids = must(await db.rpc('customer_ids_in_unit', { p_org_id: orgId, p_unit_id: unitId }))
+  const ids = await readAllPages((from, to) =>
+    db.rpc('customer_ids_in_unit', { p_org_id: orgId, p_unit_id: unitId }).range(from, to),
+  )
   return new Set(ids)
 }
 
