@@ -105,7 +105,7 @@ function SettingsForm({ unitId, settings, canManage }: FormProps) {
         <div className="flex items-center justify-between gap-3">
           <FieldLabel
             htmlFor="nfe-enabled"
-            info="Para vender a empresas ou para fora do estado. Usa o certificado, a Inscrição Estadual e os padrões de tributação da NFC-e. Os dados fiscais do cliente (CPF ou CNPJ, endereço) ficam no cadastro de Clientes; as alíquotas do DIFAL de cada estado já vêm prontas."
+            info="Usa os dados da NFC-e. CPF ou CNPJ e endereço do cliente vêm de Clientes."
           >
             Emitir NF-e nesta unidade
           </FieldLabel>
@@ -156,8 +156,7 @@ function ContingencyForm({ unitId, settings, canManage }: FormProps & { settings
         <div className="flex items-center gap-1">
           <p className="text-ui font-medium">Contingência (SVC)</p>
           <FieldInfo label="Sobre a contingência">
-            Quando a SEFAZ do estado estiver fora do ar, as NF-e saem pelo ambiente de contingência
-            nacional.
+            Se a SEFAZ do estado sair do ar, as NF-e continuam saindo. Não precisa fazer nada.
           </FieldInfo>
         </div>
         {active ? (

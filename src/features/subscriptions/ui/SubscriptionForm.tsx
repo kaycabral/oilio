@@ -152,7 +152,7 @@ export function SubscriptionForm({
           </SelectContent>
         </Select>
         <span className="text-muted-foreground text-xs">
-          Define o intervalo entre cobranças. Pode diferir do ciclo padrão do plano.
+          Intervalo entre cobranças. Pode ser diferente do ciclo do plano.
         </span>
       </div>
 

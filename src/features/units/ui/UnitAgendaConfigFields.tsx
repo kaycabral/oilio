@@ -76,7 +76,7 @@ export function UnitAgendaConfigFields({
         <div className="flex flex-col gap-1">
           <FieldLabel
             htmlFor={`${uid}-allowRetroactiveAppointments`}
-            info="Permite que a equipe registre atendimentos em horários que já passaram. A comanda abre em seguida para registrar o pagamento."
+            info="Ligue para registrar atendimentos já passados e cobrar em seguida."
           >
             Lançar agendamentos retroativos
           </FieldLabel>

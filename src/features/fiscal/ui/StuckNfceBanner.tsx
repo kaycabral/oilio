@@ -12,8 +12,7 @@ export function StuckNfceBanner({ orderIds }: { orderIds: readonly string[] }) {
           : `${orderIds.length} notas fiscais não foram confirmadas pela SEFAZ`}
       </BannerTitle>
       <BannerDescription>
-        As tentativas automáticas acabaram. Abra a venda e emita a nota de novo: o Oilio confere com
-        a SEFAZ antes, sem duplicar.
+        Abra a venda e emita a nota de novo. Ela não sai duplicada.
       </BannerDescription>
       <BannerDescription className="flex flex-wrap gap-3">
         {orderIds.map((id, index) => (

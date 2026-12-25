@@ -57,14 +57,13 @@ function ReceitaAddressOffer({
     <div className="flex flex-col gap-2">
       {differs ? (
         <p className="bg-warning-muted text-warning-muted-foreground text-ui rounded-md px-3 py-2">
-          O endereço desta unidade não é do mesmo município e UF do CNPJ. A nota fiscal usa a UF da
-          unidade para o emitente e para validar a Inscrição Estadual.
+          O endereço desta unidade não é do mesmo município e UF do CNPJ. Confira antes de seguir.
         </p>
       ) : null}
       <div className="flex items-center justify-between gap-3">
         <FieldLabel
           htmlFor="formalize-use-receita-address"
-          info="Deixe desligado se esta unidade fica em outro endereço (filial ou ponto de venda diferente da sede)."
+          info="Desligue se esta unidade fica em outro endereço, como uma filial."
         >
           Usar o endereço da Receita nesta unidade
         </FieldLabel>
@@ -206,7 +205,7 @@ export function FormalizeFlow({
         <div className="flex flex-col gap-2">
           <FieldLabel
             htmlFor="formalize-cnpj"
-            info="Anexa a identidade fiscal a esta unidade. Buscamos os dados na Receita e você confirma antes de formalizar."
+            info="O CNPJ desta unidade. Buscamos os dados na Receita para você confirmar."
           >
             CNPJ
           </FieldLabel>

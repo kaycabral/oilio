@@ -89,9 +89,7 @@ test.describe('Notas de compra contra a SEFAZ fake', () => {
     await enableInboundNfe(org.orgId, unitId, { autoCiencia: true })
 
     await authedPage.goto('/catalog/purchases')
-    await expect(
-      authedPage.getByText(/registra automaticamente a ciência da operação/),
-    ).toBeVisible()
+    await expect(authedPage.getByText(/registramos a ciência da operação/)).toBeVisible()
     await syncNow(authedPage)
     const list = authedPage.getByRole('list', { name: 'Notas de compra' })
     await expect(list.getByText('XML completo')).toHaveCount(2, SEFAZ_ROUNDTRIP)

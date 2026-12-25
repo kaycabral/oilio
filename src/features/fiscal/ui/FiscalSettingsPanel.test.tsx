@@ -193,7 +193,7 @@ describe('FiscalSettingsPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }))
     expect(password).toHaveAttribute('type', 'text')
     expect(screen.getByLabelText('Inscrição Estadual')).toHaveAccessibleDescription(
-      'Está no cadastro da empresa na SEFAZ; a contabilidade sabe o número.',
+      'A Inscrição Estadual da empresa. Peça à contabilidade se não souber.',
     )
   })
 

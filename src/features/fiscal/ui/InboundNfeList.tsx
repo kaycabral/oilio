@@ -55,9 +55,8 @@ export function InboundNfeList(props: Props) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground">
-        As NF-e emitidas para o CNPJ desta unidade são baixadas da SEFAZ de hora em hora. Para
-        receber o XML completo de cada nota, a empresa registra automaticamente a ciência da
-        operação, que só informa que a nota existe e não confirma a compra.
+        As NF-e do CNPJ desta unidade chegam de hora em hora. Para baixar o XML, registramos a
+        ciência da operação.
       </p>
       {!props.enabled ? (
         <Banner tone="info">
@@ -78,7 +77,7 @@ export function InboundNfeList(props: Props) {
         <EmptyState
           icon={<FileText />}
           title="Nenhuma nota de compra"
-          description="As NF-e emitidas para o CNPJ desta unidade aparecem aqui depois da sincronização com a SEFAZ."
+          description="As NF-e emitidas para o CNPJ desta unidade aparecem aqui."
         />
       ) : (
         <ul className="flex flex-col divide-y rounded-lg border" aria-label="Notas de compra">

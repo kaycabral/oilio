@@ -44,7 +44,7 @@ export function DerivedNfceFields({
         <Field
           label="Código IBGE do município"
           htmlFor="nfce-city"
-          hint="Não achamos o município pelo endereço da unidade. São 7 dígitos; a contabilidade sabe."
+          hint="Os 7 dígitos do município da unidade. Peça à contabilidade se não souber."
         >
           <Input
             autoComplete="off"
