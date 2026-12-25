@@ -1,4 +1,4 @@
--- Base locks (20270121100000_catalog_base_locks.sql): an item whose barcode is
+-- Base locks (20270122100000_catalog_base_locks.sql): an item whose barcode is
 -- in the product base keeps its gtin14 and measure_unit against the store;
 -- service_role still writes them, and an insert takes the base unit.
 BEGIN;
