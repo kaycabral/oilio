@@ -1,11 +1,9 @@
 import { isCatalogProduct, stockAt, type CatalogItem } from '@/domain'
-import { isPlaceholderName } from '@/features/catalog/core/scan'
 
 export const CATALOG_STATUS_FILTERS = [
   'active',
   'inactive',
   'unpriced',
-  'unnamed',
   'out-of-stock',
   'negative-stock',
   'no-barcode',
@@ -18,7 +16,6 @@ export const CATALOG_STATUS_LABELS: Record<CatalogStatusFilter, string> = {
   active: 'Ativos',
   inactive: 'Inativos',
   unpriced: 'Sem preço',
-  unnamed: 'Sem nome (aguardando)',
   'out-of-stock': 'Sem estoque',
   'negative-stock': 'Estoque a conferir',
   'no-barcode': 'Sem código de barras',
@@ -30,8 +27,7 @@ export function normalizeStatusFilter(value: string | undefined): CatalogStatusF
 }
 
 /**
- * @remarks "Sem nome" is a scanned product still carrying its placeholder name;
- * stock and barcode filters only match products, since services have neither.
+ * @remarks Stock and barcode filters only match products, since services have neither.
  * Stock is the unit's (`null` = every unit); a negative count is a count to check.
  */
 export function matchesStatus(
@@ -48,10 +44,6 @@ export function matchesStatus(
       return !item.active
     case 'unpriced':
       return item.priceCents === 0
-    case 'unnamed':
-      return (
-        isCatalogProduct(item) && item.gtin14 !== null && isPlaceholderName(item.name, item.gtin14)
-      )
     case 'out-of-stock':
       return isCatalogProduct(item) && stockAt(item, unitId) <= 0
     case 'negative-stock':

@@ -27,6 +27,7 @@ export function CatalogItemDialog({
   memberOperations,
   ncmRequired = false,
   fiscalMode = 'full',
+  measureUnitLocked = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -37,6 +38,7 @@ export function CatalogItemDialog({
   memberOperations: readonly MemberOperation[]
   ncmRequired?: boolean
   fiscalMode?: ProductFiscalMode
+  measureUnitLocked?: boolean
 }) {
   const item = edit?.item
   const [pending, startTransition] = useTransition()
@@ -87,6 +89,7 @@ export function CatalogItemDialog({
         refresh={() => undefined}
         ncmRequired={ncmRequired}
         fiscalMode={fiscalMode}
+        measureUnitLocked={measureUnitLocked}
       />
       {error ? <FieldError>{error}</FieldError> : null}
     </CreateDialog>

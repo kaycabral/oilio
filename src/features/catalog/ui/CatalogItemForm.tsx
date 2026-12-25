@@ -22,6 +22,7 @@ import {
   ResourcesOrSkuField,
   VisibilityFieldset,
 } from '@/features/catalog/ui/CatalogItemFields'
+import { ProductBarcodeField } from '@/features/catalog/ui/ProductBarcodeField'
 import { ProductFiscalFields } from '@/features/catalog/ui/ProductFiscalFields'
 import { ServiceFiscalFields } from '@/features/catalog/ui/ServiceFiscalFields'
 import { ServiceProfessionalsField } from '@/features/catalog/ui/ServiceProfessionalsField'
@@ -84,6 +85,7 @@ export function CatalogItemFormFields({
   refresh,
   ncmRequired = false,
   fiscalMode = 'full',
+  measureUnitLocked = false,
 }: {
   state: CatalogItemFormState
   item?: CatalogItem
@@ -93,6 +95,7 @@ export function CatalogItemFormFields({
   refresh: () => void
   ncmRequired?: boolean
   fiscalMode?: ProductFiscalMode
+  measureUnitLocked?: boolean
 }) {
   const { autofill, selectedKind } = state
   const { activeUnitId } = useOrg()
@@ -124,6 +127,8 @@ export function CatalogItemFormFields({
         autofill={autofill}
       />
 
+      {productItem?.gtin14 ? <ProductBarcodeField gtin14={productItem.gtin14} /> : null}
+
       <CategoryPicker categories={categories} initialCategoryId={item?.categoryId ?? null} />
 
       <PriceAndKindFields
@@ -131,6 +136,7 @@ export function CatalogItemFormFields({
         durationDefault={serviceItem?.durationMinutes ?? 30}
         stockDefault={productItem ? stockAt(productItem, productItem.unitId) : 0}
         measureUnitDefault={productItem ? measureUnitOf(productItem) : undefined}
+        measureUnitLocked={measureUnitLocked}
         initialPrice={item != null ? formatCents(item.priceCents) : ''}
         startingPrice={startingPrice}
         onStartingPriceChange={setStartingPrice}

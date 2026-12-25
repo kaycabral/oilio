@@ -5,8 +5,10 @@ import {
   CatalogNameField,
   CategoryPicker,
   CommissionFieldset,
+  PriceAndKindFields,
   VisibilityFieldset,
 } from './CatalogItemFields'
+import { ProductBarcodeField } from './ProductBarcodeField'
 
 describe('CatalogNameField', () => {
   it('idle: editável e required', () => {
@@ -146,5 +148,50 @@ describe('VisibilityFieldset', () => {
     expect(screen.getByText(/ativo \(disponível para venda\)/i)).toBeInTheDocument()
     expect(screen.getByText(/exibir no catálogo público/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/sob consulta/i)).toBeInTheDocument()
+  })
+})
+
+describe('ProductBarcodeField', () => {
+  it('mostra o GTIN formatado, só leitura', () => {
+    render(<ProductBarcodeField gtin14="07891234567895" />)
+    const barcode = screen.getByLabelText(/código de barras/i)
+    expect(barcode).toHaveValue('7891234567895')
+    expect(barcode).toHaveAttribute('readonly')
+    expect(barcode).not.toHaveAttribute('name')
+  })
+})
+
+describe('PriceAndKindFields', () => {
+  it('"Vendido por" travado pela base: só leitura e enviado escondido', () => {
+    render(
+      <form aria-label="item">
+        <PriceAndKindFields
+          isService={false}
+          durationDefault={30}
+          stockDefault={0}
+          measureUnitDefault="kg"
+          measureUnitLocked
+          initialPrice=""
+        />
+      </form>,
+    )
+    const form = screen.getByRole('form', { name: 'item' })
+    if (!(form instanceof HTMLFormElement)) throw new Error('form expected')
+    expect(screen.getByLabelText(/vendido por/i)).toHaveAttribute('readonly')
+    expect(screen.getByText(/definido pela base de produtos/i)).toBeInTheDocument()
+    expect(new FormData(form).get('measureUnit')).toBe('kg')
+  })
+
+  it('"Vendido por" livre sem trava', () => {
+    render(
+      <PriceAndKindFields
+        isService={false}
+        durationDefault={30}
+        stockDefault={0}
+        initialPrice=""
+      />,
+    )
+    expect(screen.getByLabelText(/vendido por/i)).not.toHaveAttribute('readonly')
+    expect(screen.queryByText(/definido pela base de produtos/i)).not.toBeInTheDocument()
   })
 })

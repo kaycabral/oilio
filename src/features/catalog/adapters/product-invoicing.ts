@@ -67,15 +67,25 @@ export async function orgDerivesTaxation(orgId: string): Promise<boolean> {
 
 /** @remarks The barcodes among `gtins` whose NCM the product base already knows. */
 export async function gtinsKnownInBase(gtins: readonly (string | null)[]): Promise<string[]> {
+  return gtinsInProductBase(gtins, true)
+}
+
+export async function gtinsInBase(gtins: readonly (string | null)[]): Promise<string[]> {
+  return gtinsInProductBase(gtins, false)
+}
+
+async function gtinsInProductBase(
+  gtins: readonly (string | null)[],
+  withNcm: boolean,
+): Promise<string[]> {
   const wanted = [...new Set(gtins.filter((gtin): gtin is string => gtin !== null))]
   if (wanted.length === 0) return []
   const db = await sessionDb()
   const found = await Promise.all(
-    chunkIds(wanted).map(async (chunk) =>
-      must(
-        await db.from('products').select('gtin14').in('gtin14', chunk).not('ncm', 'is', null),
-      ).map((row) => row.gtin14),
-    ),
+    chunkIds(wanted).map(async (chunk) => {
+      const query = db.from('products').select('gtin14').in('gtin14', chunk)
+      return must(await (withNcm ? query.not('ncm', 'is', null) : query)).map((row) => row.gtin14)
+    }),
   )
   return found.flat()
 }
