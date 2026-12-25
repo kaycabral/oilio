@@ -314,6 +314,7 @@ export function PriceAndKindFields({
   durationDefault,
   stockDefault,
   measureUnitDefault = DEFAULT_MEASURE_UNIT,
+  measureUnitLocked = false,
   initialPrice,
   startingPrice = false,
   onStartingPriceChange,
@@ -322,6 +323,7 @@ export function PriceAndKindFields({
   durationDefault: number
   stockDefault: number
   measureUnitDefault?: MeasureUnit
+  measureUnitLocked?: boolean
   initialPrice: string
   startingPrice?: boolean
   onStartingPriceChange?: (startingPrice: boolean) => void
@@ -378,18 +380,34 @@ export function PriceAndKindFields({
       {priceLabel}
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${uid}-catalog-measureUnit`}>Vendido por</Label>
-        <Select name="measureUnit" defaultValue={measureUnitDefault} required>
-          <SelectTrigger id={`${uid}-catalog-measureUnit`}>
-            <SelectValue placeholder="Selecione…" />
-          </SelectTrigger>
-          <SelectContent>
-            {MEASURE_UNITS.map((u) => (
-              <SelectItem key={u} value={u}>
-                {MEASURE_UNIT_NAME[u]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {measureUnitLocked ? (
+          <>
+            <input type="hidden" name="measureUnit" value={measureUnitDefault} />
+            <Input
+              autoComplete="off"
+              id={`${uid}-catalog-measureUnit`}
+              value={MEASURE_UNIT_NAME[measureUnitDefault]}
+              readOnly
+              aria-describedby={`${uid}-catalog-measureUnit-hint`}
+            />
+            <span id={`${uid}-catalog-measureUnit-hint`} className="text-muted-foreground text-xs">
+              Definido pela base de produtos.
+            </span>
+          </>
+        ) : (
+          <Select name="measureUnit" defaultValue={measureUnitDefault} required>
+            <SelectTrigger id={`${uid}-catalog-measureUnit`}>
+              <SelectValue placeholder="Selecione…" />
+            </SelectTrigger>
+            <SelectContent>
+              {MEASURE_UNITS.map((u) => (
+                <SelectItem key={u} value={u}>
+                  {MEASURE_UNIT_NAME[u]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${uid}-catalog-stock`}>Estoque atual</Label>

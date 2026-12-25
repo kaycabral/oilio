@@ -69,13 +69,6 @@ describe('matchesStatus', () => {
     expect(matchesStatus(product(), 'unpriced')).toBe(false)
   })
 
-  it('sem nome é o produto bipado com o nome provisório', () => {
-    expect(matchesStatus(product({ name: 'Produto 7891234567895' }), 'unnamed')).toBe(true)
-    expect(matchesStatus(product(), 'unnamed')).toBe(false)
-    expect(matchesStatus(product({ gtin14: null }), 'unnamed')).toBe(false)
-    expect(matchesStatus(service, 'unnamed')).toBe(false)
-  })
-
   it('estoque e código de barras só valem para produto', () => {
     expect(matchesStatus(product({ unitStock: {} }), 'out-of-stock')).toBe(true)
     expect(matchesStatus(product(), 'out-of-stock')).toBe(false)

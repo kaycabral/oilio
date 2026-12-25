@@ -23,6 +23,7 @@ import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
 import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-catalog'
 import { catalogItemDeleteDescription } from '@/features/catalog/core/catalog-item-format'
 import { productFiscalMode } from '@/features/catalog/core/product-fiscal'
+import { displayCode } from '@/features/catalog/core/scan'
 import { CatalogCreateMenu } from '@/features/catalog/ui/CatalogCreateMenu'
 import { CatalogItemDialog } from '@/features/catalog/ui/CatalogItemDialog'
 import { CategoryDialog } from '@/features/catalog/ui/CategoryDialog'
@@ -361,6 +362,11 @@ export function CatalogList({
               editing.gtin14 !== null &&
               createForm.baseGtins.includes(editing.gtin14),
           })}
+          measureUnitLocked={
+            isCatalogProduct(editing) &&
+            editing.gtin14 !== null &&
+            createForm.lockedGtins.includes(editing.gtin14)
+          }
         />
       ) : null}
       {tab === 'categories' ? (
@@ -421,7 +427,13 @@ export function CatalogList({
               icon: isService ? <Handshake /> : <Package />,
               title: it.name,
               badge: it.active ? undefined : <Badge variant="secondary">Inativo</Badge>,
-              description: categoryLabel === '—' ? detail : `${categoryLabel} · ${detail}`,
+              description: [
+                categoryLabel === '—' ? null : categoryLabel,
+                detail,
+                isCatalogProduct(it) && it.gtin14 !== null ? displayCode(it.gtin14) : null,
+              ]
+                .filter((part) => part !== null)
+                .join(' · '),
               trailing:
                 !isService && it.priceCents === 0 ? (
                   <Badge variant="outline">Sem preço</Badge>

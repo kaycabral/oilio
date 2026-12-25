@@ -5,12 +5,14 @@ import {
   allowsFraction,
   isCatalogProduct,
   isCatalogService,
+  measureUnitOf,
   normalizeCatalogItemKind,
   parseQuantityInput,
   roundQuantity,
   withStockAt,
   type CatalogItem,
   type CatalogItemKind,
+  type CatalogProductItem,
   type CatalogServiceItem,
   type MemberOperation,
   type ProductFiscal,
@@ -25,6 +27,7 @@ import {
   toCatalogItem,
 } from '@/features/catalog/adapters/catalog-item-write'
 import {
+  gtinsInBase,
   knownNcmForGtin,
   orgInvoicesGoods,
   productFiscalModeFor,
@@ -214,6 +217,21 @@ function omitGtinFields(
   return rest
 }
 
+async function changesFor(
+  parsed: CatalogItemPayload,
+  existing: CatalogItem,
+): Promise<Partial<CatalogItemPayload>> {
+  if (parsed.kind !== 'product' || !isCatalogProduct(existing)) return parsed
+  return { ...omitGtinFields(parsed), ...(await baseLockedUnit(existing)) }
+}
+
+async function baseLockedUnit(
+  existing: CatalogProductItem,
+): Promise<{ measureUnit: MeasureUnit } | Record<never, never>> {
+  const locked = existing.gtin14 !== null && (await gtinsInBase([existing.gtin14])).length > 0
+  return locked ? { measureUnit: measureUnitOf(existing) } : {}
+}
+
 export async function createCatalogItem(formData: FormData): Promise<CatalogItemMutationResult> {
   const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
@@ -304,7 +322,7 @@ export async function updateCatalogItem(
   })
   if (typeof parsed === 'string') return { ok: false, error: parsed }
 
-  const changes = parsed.kind === 'product' ? omitGtinFields(parsed) : parsed
+  const changes = await changesFor(parsed, existing)
   const memberOperationIds =
     parsed.kind === 'service' && isCatalogService(existing)
       ? memberOperationIdsFromForm(formData)

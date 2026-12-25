@@ -216,14 +216,6 @@ const ALL_SEARCH_SHORTCUTS: readonly (GatedNavItem & { keywords: string })[] = [
     requires: 'canManageCatalog',
   },
   {
-    href: '/catalog?status=unnamed',
-    label: 'Itens sem nome',
-    icon: PackageOpen,
-    match: 'exact',
-    keywords: 'catalogo bipados aguardando nome produtos',
-    requires: 'canManageCatalog',
-  },
-  {
     href: '/catalog?status=inactive',
     label: 'Itens inativos',
     icon: PackageOpen,

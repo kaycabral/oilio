@@ -11,6 +11,7 @@ import {
   type StoredUnit,
 } from '@/domain'
 import {
+  gtinsInBase,
   gtinsKnownInBase,
   orgDerivesTaxation,
   orgInvoicesGoods,
@@ -62,6 +63,7 @@ export type CatalogCreateFormData = {
   invoicesGoods: boolean
   derivesTaxation: boolean
   baseGtins: string[]
+  lockedGtins: string[]
 }
 
 export async function loadCatalogPage(rawParams: {
@@ -123,13 +125,12 @@ export async function loadCatalogPage(rawParams: {
       ? await loadEditableItem(ctx.membership.orgId, rawParams.edit, activeUnitId)
       : null
 
-  const baseGtins = createForm
-    ? await gtinsKnownInBase(
-        [...pageItems, ...(editItem ? [editItem] : [])].map((it) =>
-          isCatalogProduct(it) ? it.gtin14 : null,
-        ),
-      )
-    : []
+  const listedGtins = [...pageItems, ...(editItem ? [editItem] : [])].map((it) =>
+    isCatalogProduct(it) ? it.gtin14 : null,
+  )
+  const [baseGtins, lockedGtins] = createForm
+    ? await Promise.all([gtinsKnownInBase(listedGtins), gtinsInBase(listedGtins)])
+    : [[], []]
 
   const state = resolveListSurfaceState({
     hasAnyData: allItems.length > 0,
@@ -150,7 +151,7 @@ export async function loadCatalogPage(rawParams: {
     canManage,
     canDelete,
     state,
-    createForm: createForm ? { ...createForm, baseGtins } : null,
+    createForm: createForm ? { ...createForm, baseGtins, lockedGtins } : null,
     openCreate,
     editItem,
   }
@@ -189,5 +190,13 @@ export async function loadCatalogCreateForm(orgId: string): Promise<CatalogCreat
       orgInvoicesGoods(orgId),
       orgDerivesTaxation(orgId),
     ])
-  return { units, categories, memberOperations, invoicesGoods, derivesTaxation, baseGtins: [] }
+  return {
+    units,
+    categories,
+    memberOperations,
+    invoicesGoods,
+    derivesTaxation,
+    baseGtins: [],
+    lockedGtins: [],
+  }
 }
