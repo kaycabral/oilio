@@ -65,7 +65,7 @@ SELECT is(public.apply_catalog_import('org', 'imp1', 'b1', '[
     {"entity":"service","externalId":"22","action":"skip"},
     {"entity":"product","externalId":"30","action":"create"}
   ]'),
-  '{"created":3,"linked":2,"skipped":1,"overQuota":0}'::jsonb, 'applying reports what was done');
+  '{"created":3,"linked":2,"skipped":1,"overQuota":0,"pendingNcm":0}'::jsonb, 'applying reports what was done');
 RESET ROLE;
 
 SELECT is((SELECT count(*)::int FROM public.categories WHERE org_id = 'org'), 2,
@@ -95,7 +95,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT is(public.apply_catalog_import('org', 'imp2', 'b1',
   '[{"entity":"service","externalId":"40","action":"create"}]'),
-  '{"created":0,"linked":0,"skipped":0,"overQuota":1}'::jsonb, 'past the Free limit the item is left out');
+  '{"created":0,"linked":0,"skipped":0,"overQuota":1,"pendingNcm":0}'::jsonb, 'past the Free limit the item is left out');
 SELECT throws_ok($$SELECT public.apply_catalog_import('org', 'imp2', 'b1', '[]')$$,
   '55000', NULL, 'an applied import cannot be applied again');
 RESET ROLE;

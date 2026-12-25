@@ -156,6 +156,12 @@ export function CatalogAppliedStep({
           No Pro, importe de novo para trazer o restante.
         </p>
       ) : null}
+      {applied.pendingNcm > 0 ? (
+        <p className="text-ui text-muted-foreground">
+          {plural(applied.pendingNcm, 'produto entrou inativo', 'produtos entraram inativos')}, sem
+          NCM. Informe o NCM para vender: abra o produto no catálogo e ative.
+        </p>
+      ) : null}
     </>
   )
 }

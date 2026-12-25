@@ -148,4 +148,9 @@ describe('ncmRequiredError', () => {
     expect(ncmRequiredError('73181500', true, null)).toBeNull()
     expect(ncmRequiredError(null, false, null)).toBeNull()
   })
+
+  it('lets a product without NCM be saved inactive, out of sale', () => {
+    expect(ncmRequiredError(null, true, null, false)).toBeNull()
+    expect(ncmRequiredError(null, true, null, true)).toBe(NCM_REQUIRED_ERROR)
+  })
 })

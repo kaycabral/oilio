@@ -1,7 +1,8 @@
 -- Catalog fiscal guards (20270117100000_catalog_fiscal_guards.sql): known ICMS
 -- code, CFOP 5405 only with ST, and NCM required once the org invoices goods.
+-- Since 20270118100000_ncm_guard_active_only.sql only active products need it.
 BEGIN;
-SELECT plan(12);
+SELECT plan(16);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -52,6 +53,13 @@ SELECT throws_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind,
   VALUES ('org-g', 'unit-g', 'n2', 'product', 'X', 100, 'visible', true, false, NULL, NULL, NULL, now(), now()) $$,
   '23514', 'product_without_ncm', 'an invoicing org cannot store a product without NCM');
 SELECT lives_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
+  VALUES ('org-g', 'unit-g', 'i1', 'product', 'X', 100, 'visible', false, false, NULL, NULL, NULL, now(), now()) $$,
+  'an inactive product without NCM is stored, out of sale');
+SELECT throws_ok($$ UPDATE public.catalog_items SET active = true WHERE id = 'i1' $$,
+  '23514', 'product_without_ncm', 'activating it without NCM is refused');
+SELECT lives_ok($$ UPDATE public.catalog_items SET ncm = '33051000', active = true WHERE id = 'i1' $$,
+  'filling the NCM lets it be activated');
+SELECT lives_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
   VALUES ('org-g', 'unit-g', 'n3', 'product', 'X', 100, 'visible', true, false, NULL, '07899000000048', NULL, now(), now()) $$,
   'the product base NCM of the barcode is enough');
 SELECT lives_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
@@ -72,6 +80,18 @@ SELECT pg_temp.as_user('owner-g');
 SELECT throws_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
   VALUES ('org-g', 'unit-g', 'n5', 'product', 'X', 100, 'visible', true, false, NULL, NULL, NULL, now(), now()) $$,
   '23514', 'product_without_ncm', 'the Data API path is guarded too');
+
+RESET ROLE;
+INSERT INTO public.data_imports (org_id, id, source, entity, status, plan, summary, home_unit_id, created_by)
+  VALUES ('org-g', 'imp-g', 'cashbarber', 'catalog', 'preview',
+    '[{"entity":"product","externalId":"p1","name":"Sem NCM","categoryExternalId":null,"priceCents":100,"active":true,"publicVisible":false,"sku":null,"gtin14":null,"stockByBranch":{}},
+      {"entity":"product","externalId":"p2","name":"Conhecido","categoryExternalId":null,"priceCents":100,"active":true,"publicVisible":false,"sku":null,"gtin14":"07899000000048","stockByBranch":{}}]',
+    '{}', 'unit-g', 'owner-g');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('owner-g');
+SELECT is(public.apply_catalog_import('org-g', 'imp-g', 'none',
+    '[{"entity":"product","externalId":"p1","action":"create"},{"entity":"product","externalId":"p2","action":"create"}]') ->> 'pendingNcm',
+  '1', 'an import lands products without NCM inactive, without breaking the batch');
 
 SELECT * FROM finish();
 ROLLBACK;

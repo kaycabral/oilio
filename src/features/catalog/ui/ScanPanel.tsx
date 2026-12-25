@@ -22,6 +22,12 @@ import { useFormStatus } from 'react-dom'
 const REFRESH_EVERY_MS = 4000
 const REFRESH_ROUNDS = 15
 
+function entryBadge(entry: ScanSessionEntry) {
+  if (entry.pendingNcm) return <Badge variant="outline">Sem NCM</Badge>
+  if (entry.priced) return undefined
+  return <Badge variant="outline">Sem preço</Badge>
+}
+
 function SubmitButton({ label, busy }: { label: string; busy: string }) {
   const { pending } = useFormStatus()
   return (
@@ -250,6 +256,11 @@ export function ScanPanel() {
                 <>
                   {entry.code} · estoque {formatQuantity(entry.stock)}
                   {entry.created ? ' · novo' : ''}
+                  {entry.pendingNcm ? (
+                    <span className="block">
+                      Informe o NCM para vender: o produto ficou inativo.
+                    </span>
+                  ) : null}
                   {placeholder ? (
                     <>
                       <span className="block">Buscando nome… ou dê um nome agora:</span>
@@ -258,7 +269,7 @@ export function ScanPanel() {
                   ) : null}
                 </>
               ),
-              trailing: entry.priced ? undefined : <Badge variant="outline">Sem preço</Badge>,
+              trailing: entryBadge(entry),
               actions: <UndoForm gtin14={entry.gtin14} onDone={onUndone} />,
             }
           }}

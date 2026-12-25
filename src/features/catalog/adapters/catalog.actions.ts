@@ -151,7 +151,7 @@ async function parseCatalogItemForm(
   const sku = formString(formData, 'sku').trim() || null
   const fiscalFields = parseProductFiscalForm(formData)
   if (typeof fiscalFields === 'string') return fiscalFields
-  const ncmError = await missingNcmError(orgId, fiscalFields.ncm, scope.gtin14)
+  const ncmError = await missingNcmError(orgId, fiscalFields.ncm, scope.gtin14, active)
   if (ncmError) return ncmError
   const measureUnitParsed = MeasureUnit.safeParse(formString(formData, 'measureUnit') || 'un')
   if (!measureUnitParsed.success) return 'Unidade de medida inválida'
@@ -176,13 +176,14 @@ async function missingNcmError(
   orgId: string,
   ncm: string | null,
   gtin14: string | null,
+  active: boolean,
 ): Promise<string | null> {
-  if (ncm !== null) return null
+  if (ncm !== null || !active) return null
   const [invoicesGoods, knownNcm] = await Promise.all([
     orgInvoicesGoods(orgId),
     knownNcmForGtin(gtin14),
   ])
-  return ncmRequiredError(ncm, invoicesGoods, knownNcm)
+  return ncmRequiredError(ncm, invoicesGoods, knownNcm, active)
 }
 
 function omitGtinFields(

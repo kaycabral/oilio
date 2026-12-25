@@ -37,9 +37,7 @@ test.describe('NCM obrigatório quando a empresa emite nota', () => {
     await authedPage.locator('input[name="priceCents"]').fill('10,00')
     await fillCatalogName(authedPage, 'Parafuso novo')
     await authedPage.getByRole('button', { name: 'Criar' }).click()
-    await expect(
-      authedPage.getByText('Informe o NCM: esta empresa emite nota fiscal de produtos'),
-    ).toBeVisible()
+    await expect(authedPage.getByText(/Informe o NCM para vender/)).toBeVisible()
 
     await authedPage.locator('input[name="ncm"]').fill('73181500')
     await authedPage.getByRole('button', { name: 'Criar' }).click()

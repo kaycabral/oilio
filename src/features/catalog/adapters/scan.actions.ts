@@ -2,6 +2,7 @@
 
 import { withStockAt } from '@/domain'
 import { insertCatalogItem, toCatalogItem } from '@/features/catalog/adapters/catalog-item-write'
+import { knownNcmForGtin, orgInvoicesGoods } from '@/features/catalog/adapters/product-invoicing'
 import { parseScanInput, placeholderName, type ScanResult } from '@/features/catalog/core/scan'
 import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { sessionDb } from '@/shared/db/client'
@@ -22,7 +23,8 @@ import { z } from 'zod'
  * @remarks One scan of the "Escanear produtos" mode: an item the org already has
  * gets the quantity added to its stock (and the price, when typed); a new code
  * becomes a product named from the shared base, or a placeholder while the base
- * looks it up. Without a price the new item stays inactive, out of sale.
+ * looks it up. Without a price, or without an NCM in an org that invoices goods,
+ * the item stays inactive, out of sale.
  */
 export async function scanProductAction(
   _previous: ScanResult | null,
@@ -47,8 +49,10 @@ export async function scanProductAction(
     if (activeUnitId === null) {
       return fail('Cadastre ao menos uma unidade antes de escanear produtos.')
     }
+    const needsNcm = await ncmMissingFor(orgId, gtin14)
     const counted = await countIn(db, {
       orgId,
+      needsNcm,
       unitId: activeUnitId,
       gtin14,
       quantity,
@@ -68,6 +72,7 @@ export async function scanProductAction(
         name: existing.name,
         stock,
         priced: priceCents !== null,
+        pendingNcm: counted.pendingNcm,
         quantity,
       }
     }
@@ -90,7 +95,7 @@ export async function scanProductAction(
         unitId: activeUnitId,
         publicVisible: false,
         priceVisibility: 'visible',
-        active: priceCents !== null,
+        active: priceCents !== null && !needsNcm,
         sku: null,
         unitStock: { [activeUnitId]: quantity },
         measureUnit: 'un',
@@ -110,12 +115,21 @@ export async function scanProductAction(
       name,
       stock: quantity,
       priced: priceCents !== null,
+      pendingNcm: needsNcm,
       quantity,
     }
   } catch (err) {
     logger.error('scan failed', { scope: 'scanProductAction', err })
     return fail(messageForCategory(classifyError(err)))
   }
+}
+
+async function ncmMissingFor(orgId: string, gtin14: string): Promise<boolean> {
+  const [invoicesGoods, knownNcm] = await Promise.all([
+    orgInvoicesGoods(orgId),
+    knownNcmForGtin(gtin14),
+  ])
+  return invoicesGoods && knownNcm === null
 }
 
 const UnitStock = z.record(z.string(), z.number())
@@ -156,7 +170,7 @@ async function readScanned(db: Db, orgId: string, unitId: string, gtin14: string
   return must(
     await db
       .from('catalog_items')
-      .select('id, name, unit_stock, updated_at')
+      .select('id, name, ncm, unit_stock, updated_at')
       .eq('org_id', orgId)
       .eq('unit_id', unitId)
       .eq('kind', 'product')
@@ -192,18 +206,22 @@ async function countIn(
     gtin14: string
     quantity: number
     priceCents: number | null
+    needsNcm: boolean
   },
-): Promise<{ name: string; stock: number } | 'missing' | 'busy'> {
+): Promise<{ name: string; stock: number; pendingNcm: boolean } | 'missing' | 'busy'> {
   for (let attempt = 0; attempt < STOCK_WRITE_ATTEMPTS; attempt++) {
     const item = await readScanned(db, input.orgId, input.unitId, input.gtin14)
     if (item === undefined) return 'missing'
     const unitStock = UnitStock.parse(item.unit_stock)
     const stock = (unitStock[input.unitId] ?? 0) + input.quantity
-    const written = await writeIfUnchanged(db, input.orgId, item, {
+    const pendingNcm = item.ncm === null && input.needsNcm
+    const patch: TablesUpdate<'catalog_items'> = {
       unit_stock: withStockAt(unitStock, input.unitId, stock),
-      ...(input.priceCents === null ? {} : { price_cents: input.priceCents, active: true }),
-    })
-    if (written) return { name: item.name, stock }
+    }
+    if (input.priceCents !== null) patch.price_cents = input.priceCents
+    if (input.priceCents !== null && !pendingNcm) patch.active = true
+    const written = await writeIfUnchanged(db, input.orgId, item, patch)
+    if (written) return { name: item.name, stock, pendingNcm }
   }
   return 'busy'
 }
