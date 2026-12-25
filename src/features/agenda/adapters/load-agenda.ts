@@ -30,7 +30,7 @@ import { getSessionUser } from '@/shared/auth/session'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { sessionDb } from '@/shared/db/client'
 import { subscriptionFromRow } from '@/shared/db/mappers/subscription'
-import { must } from '@/shared/db/query'
+import { readAllPages } from '@/shared/db/query'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { listAgendaBlocksForUnit } from '@/shared/org/agenda-block-read'
 import { listOrderLinksForAppointments } from '@/shared/org/appointment-order-read'
@@ -52,12 +52,14 @@ import 'server-only'
 
 async function loadCustomerPlans(orgId: string): Promise<Record<string, CustomerPlanSummary>> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('subscriptions')
       .select('*')
       .eq('org_id', orgId)
-      .in('status', ['active', 'past_due']),
+      .in('status', ['active', 'past_due'])
+      .order('id')
+      .range(from, to),
   )
   return summarizeCustomerPlans(rows.map(subscriptionFromRow))
 }

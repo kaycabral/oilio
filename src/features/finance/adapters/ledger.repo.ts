@@ -10,7 +10,7 @@ import { sessionDb } from '@/shared/db/client'
 import { chargeFromRow } from '@/shared/db/mappers/charge'
 import { commissionFromRow } from '@/shared/db/mappers/commission'
 import { orderFromRow } from '@/shared/db/mappers/order'
-import { must } from '@/shared/db/query'
+import { readAllPages } from '@/shared/db/query'
 import { listUnitTimezones } from '@/shared/org/unit-read'
 
 export type LedgerWindow = {
@@ -21,14 +21,16 @@ export type LedgerWindow = {
 
 async function readOrderFacts(window: LedgerWindow): Promise<LedgerFact[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('orders')
       .select('*')
       .eq('org_id', window.orgId)
       .eq('status', 'closed')
       .gte('closed_at', window.fromIso)
-      .lt('closed_at', window.toIso),
+      .lt('closed_at', window.toIso)
+      .order('id')
+      .range(from, to),
   )
   const facts: LedgerFact[] = []
   for (const order of rows.map(orderFromRow)) {
@@ -49,13 +51,15 @@ async function readOrderFacts(window: LedgerWindow): Promise<LedgerFact[]> {
 
 async function readCommissionFacts(window: LedgerWindow): Promise<LedgerFact[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('commissions')
       .select('*')
       .eq('org_id', window.orgId)
       .gte('created_at', window.fromIso)
-      .lt('created_at', window.toIso),
+      .lt('created_at', window.toIso)
+      .order('id')
+      .range(from, to),
   )
   return rows.map((row) => ({ kind: 'commission', commission: commissionFromRow(row) }))
 }
@@ -63,27 +67,35 @@ async function readCommissionFacts(window: LedgerWindow): Promise<LedgerFact[]> 
 async function readChargeFacts(window: LedgerWindow): Promise<LedgerFact[]> {
   const db = await sessionDb()
   const [paid, refunded] = await Promise.all([
-    db
-      .from('charges')
-      .select('*')
-      .eq('org_id', window.orgId)
-      .in('status', ['paid', 'refunded'])
-      .gte('paid_at', window.fromIso)
-      .lt('paid_at', window.toIso),
-    db
-      .from('charges')
-      .select('*')
-      .eq('org_id', window.orgId)
-      .eq('status', 'refunded')
-      .gte('refunded_at', window.fromIso)
-      .lt('refunded_at', window.toIso),
+    readAllPages((from, to) =>
+      db
+        .from('charges')
+        .select('*')
+        .eq('org_id', window.orgId)
+        .in('status', ['paid', 'refunded'])
+        .gte('paid_at', window.fromIso)
+        .lt('paid_at', window.toIso)
+        .order('id')
+        .range(from, to),
+    ),
+    readAllPages((from, to) =>
+      db
+        .from('charges')
+        .select('*')
+        .eq('org_id', window.orgId)
+        .eq('status', 'refunded')
+        .gte('refunded_at', window.fromIso)
+        .lt('refunded_at', window.toIso)
+        .order('id')
+        .range(from, to),
+    ),
   ])
   return [
-    ...must(paid).map((row): LedgerFact => ({
+    ...paid.map((row): LedgerFact => ({
       kind: 'charge_succeeded',
       charge: chargeFromRow(row),
     })),
-    ...must(refunded).map((row): LedgerFact => ({
+    ...refunded.map((row): LedgerFact => ({
       kind: 'charge_refunded',
       charge: chargeFromRow(row),
     })),

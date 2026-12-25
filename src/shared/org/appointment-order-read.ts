@@ -1,6 +1,6 @@
 import { OrderStatus } from '@/domain'
 import { sessionDb } from '@/shared/db/client'
-import { must } from '@/shared/db/query'
+import { chunkIds, must, readAllPages, uniqueIds } from '@/shared/db/query'
 import 'server-only'
 
 export type AppointmentOrderLinkRow = { orderId: string; status: OrderStatus }
@@ -12,14 +12,21 @@ export async function listOrderLinksForAppointments(
 ): Promise<Record<string, AppointmentOrderLinkRow>> {
   if (appointmentIds.length === 0) return {}
   const db = await sessionDb()
-  const rows = must(
-    await db
-      .from('orders')
-      .select('id, appointment_id, status')
-      .eq('org_id', orgId)
-      .in('appointment_id', [...appointmentIds])
-      .in('status', ['open', 'closed']),
+  const chunks = await Promise.all(
+    chunkIds(uniqueIds(appointmentIds)).map((ids) =>
+      readAllPages((from, to) =>
+        db
+          .from('orders')
+          .select('id, appointment_id, status')
+          .eq('org_id', orgId)
+          .in('appointment_id', ids)
+          .in('status', ['open', 'closed'])
+          .order('id')
+          .range(from, to),
+      ),
+    ),
   )
+  const rows = chunks.flat()
   const links: Record<string, AppointmentOrderLinkRow> = {}
   for (const row of rows) {
     if (!row.appointment_id) continue

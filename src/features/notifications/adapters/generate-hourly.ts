@@ -1,6 +1,6 @@
 import { createNotification } from '@/features/notifications/adapters/create-notification'
 import type { OilioClient } from '@/shared/db/client'
-import { must, uniqueIds } from '@/shared/db/query'
+import { chunkIds, must, readAllPages, uniqueIds } from '@/shared/db/query'
 
 const DEFAULT_ORDER_STALE_THRESHOLD_MS = 2 * 60 * 60 * 1000
 
@@ -10,23 +10,30 @@ async function generateOrderStaleNotifications(
   unitIds: ReadonlySet<string>,
   now: Date,
 ): Promise<number> {
-  const orders = must(
-    await db
+  const orders = await readAllPages((from, to) =>
+    db
       .from('orders')
       .select('id, appointment_id')
       .eq('org_id', orgId)
       .eq('status', 'open')
-      .not('appointment_id', 'is', null),
+      .not('appointment_id', 'is', null)
+      .order('id')
+      .range(from, to),
   )
   const appointmentIds = uniqueIds(orders.map((o) => o.appointment_id))
   if (appointmentIds.length === 0) return 0
-  const appointments = must(
-    await db
-      .from('appointments')
-      .select('id, unit_id, start_at, service_duration_minutes_snapshot')
-      .eq('org_id', orgId)
-      .in('id', appointmentIds),
+  const pages = await Promise.all(
+    chunkIds(appointmentIds).map(async (ids) =>
+      must(
+        await db
+          .from('appointments')
+          .select('id, unit_id, start_at, service_duration_minutes_snapshot')
+          .eq('org_id', orgId)
+          .in('id', ids),
+      ),
+    ),
   )
+  const appointments = pages.flat()
   const byId = new Map(appointments.map((a) => [a.id, a] as const))
 
   let created = 0
@@ -64,7 +71,9 @@ export async function generateHourlyNotifications(
   db: OilioClient,
   now: Date = new Date(),
 ): Promise<number> {
-  const orgs = must(await db.from('orgs').select('org_id'))
+  const orgs = await readAllPages((from, to) =>
+    db.from('orgs').select('org_id').order('org_id').range(from, to),
+  )
   let created = 0
   for (const { org_id: orgId } of orgs) {
     const units = must(await db.from('units').select('id').eq('org_id', orgId))

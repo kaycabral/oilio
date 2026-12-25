@@ -4,7 +4,7 @@ import { type Commission, liquidationStatusOf } from '@/domain'
 import { hasCapability } from '@/domain/billing/capabilities'
 import { sessionDb } from '@/shared/db/client'
 import { commissionFromRow } from '@/shared/db/mappers/commission'
-import { must } from '@/shared/db/query'
+import { must, readAllPages } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { getCurrentTier } from '@/shared/org/billing-read'
@@ -31,14 +31,16 @@ async function loadMemberCommissionsInWindow(
   toIso: string,
 ): Promise<Commission[]> {
   const db = await sessionDb()
-  const rows = must(
-    await db
+  const rows = await readAllPages((from, to) =>
+    db
       .from('commissions')
       .select('*')
       .eq('org_id', orgId)
       .eq('attributed_user_id', attributedUserId)
       .gte('created_at', fromIso)
-      .lte('created_at', toIso),
+      .lte('created_at', toIso)
+      .order('id')
+      .range(from, to),
   )
   return rows.map(commissionFromRow)
 }
