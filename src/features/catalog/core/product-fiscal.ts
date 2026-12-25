@@ -135,17 +135,20 @@ export function parseServiceFiscalForm(formData: FormData): ProductFiscal | null
   return fiscal ?? null
 }
 
-export const NCM_REQUIRED_ERROR = 'Informe o NCM: esta empresa emite nota fiscal de produtos'
+export const NCM_REQUIRED_ERROR =
+  'Informe o NCM para vender. Sem NCM, o produto só pode ser salvo inativo.'
 
 /**
- * @remarks Once a unit issues NFC-e or NF-e, a product can no longer be saved without an NCM,
- * unless the global product base already knows the NCM for its barcode (used at issue time).
+ * @remarks Once a unit issues NFC-e or NF-e, an active product needs an NCM, unless the global
+ * product base already knows the NCM for its barcode (used at issue time). Without it the product
+ * can still be saved inactive, out of sale, until the NCM is filled.
  */
 export function ncmRequiredError(
   ncm: string | null,
   invoicesGoods: boolean,
   knownNcm: string | null,
+  active = true,
 ): string | null {
-  if (!invoicesGoods || ncm !== null || knownNcm !== null) return null
+  if (!active || !invoicesGoods || ncm !== null || knownNcm !== null) return null
   return NCM_REQUIRED_ERROR
 }

@@ -22,13 +22,21 @@ export type ImportStartState =
 export type CatalogApplyState =
   | { status: 'idle' }
   | { status: 'error'; error: string }
-  | { status: 'applied'; created: number; linked: number; skipped: number; overQuota: number }
+  | {
+      status: 'applied'
+      created: number
+      linked: number
+      skipped: number
+      overQuota: number
+      pendingNcm: number
+    }
 
 const CatalogAppliedCounts = z.object({
   created: z.number(),
   linked: z.number(),
   skipped: z.number(),
   overQuota: z.number(),
+  pendingNcm: z.number(),
 })
 
 export type ImportApplyState =

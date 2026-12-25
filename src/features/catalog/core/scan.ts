@@ -22,6 +22,7 @@ export type ScanResult =
       readonly name: string
       readonly stock: number
       readonly priced: boolean
+      readonly pendingNcm: boolean
       readonly quantity: number
     }
   | { readonly ok: false; readonly code: string; readonly error: string }
@@ -70,6 +71,7 @@ export interface ScanSessionEntry {
   readonly sessionQuantity: number
   readonly created: boolean
   readonly priced: boolean
+  readonly pendingNcm: boolean
   readonly flash: number
 }
 
@@ -92,6 +94,7 @@ export function mergeScan(
     sessionQuantity: (previous?.sessionQuantity ?? 0) + result.quantity,
     created: (previous?.created ?? false) || result.outcome === 'created',
     priced: result.priced || (previous?.priced ?? false),
+    pendingNcm: result.pendingNcm,
     flash,
   }
   return [merged, ...entries.filter((entry) => entry.gtin14 !== result.gtin14)]

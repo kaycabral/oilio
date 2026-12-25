@@ -67,8 +67,17 @@ describe('scan session', () => {
     name: placeholderName(gtin14),
     stock: 1,
     priced: false,
+    pendingNcm: false,
     quantity: 1,
     ...extra,
+  })
+
+  it('flags the row while the product waits for its NCM, following the latest scan', () => {
+    const pending = mergeScan([], scan('07890000000001', { pendingNcm: true }), 1)
+    expect(pending[0]).toMatchObject({ pendingNcm: true })
+    expect(mergeScan(pending, scan('07890000000001', { outcome: 'counted' }), 2)[0]).toMatchObject({
+      pendingNcm: false,
+    })
   })
 
   it('keeps one row per product, summing the session count on top', () => {
