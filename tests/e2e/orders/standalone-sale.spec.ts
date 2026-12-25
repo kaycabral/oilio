@@ -101,7 +101,7 @@ test.describe('Venda avulsa — cliente opcional (brief 0030, #1055)', { tag: '@
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.startAttendance(/Cliente Agendado/)
+    await agenda.finishAndCharge(/Cliente Agendado/)
 
     await expect(authedPage).toHaveURL(/\/orders\/(?!new\b)[^/?]+/)
     await expect(authedPage.getByRole('heading', { name: 'Cliente Agendado' })).toBeVisible()

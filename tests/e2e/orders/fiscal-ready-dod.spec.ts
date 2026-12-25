@@ -66,7 +66,7 @@ async function seedServiceFor(
 async function startOrderFor(authedPage: Page, customerName: string): Promise<void> {
   const agenda = new AgendaPage(authedPage)
   await agenda.goto('2026-09-08')
-  await agenda.startAttendance(new RegExp(customerName))
+  await agenda.finishAndCharge(new RegExp(customerName))
 }
 
 async function confirmClose(authedPage: Page): Promise<void> {

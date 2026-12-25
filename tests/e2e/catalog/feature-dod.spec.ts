@@ -146,7 +146,7 @@ test.describe('Feature 0023 — Definition of Done (catálogo unificado)', () =>
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.startAttendance(new RegExp(customerName))
+    await agenda.finishAndCharge(new RegExp(customerName))
     await addCatalogItemToOrder(authedPage, 'Pomada Cons')
 
     await expect(authedPage.getByText('R$ 80,00').first()).toBeVisible()
