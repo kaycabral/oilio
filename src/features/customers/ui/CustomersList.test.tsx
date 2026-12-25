@@ -61,10 +61,21 @@ vi.mock('@/shared/org/org-context', () => ({
   }),
 }))
 
-function renderList(props: Omit<Parameters<typeof CustomersList>[0], 'page' | 'pageCount'>) {
+function renderList(
+  props: Omit<
+    Parameters<typeof CustomersList>[0],
+    'page' | 'pageCount' | 'gapFilter' | 'gapCounts'
+  >,
+) {
   return render(
     <TooltipProvider>
-      <CustomersList page={1} pageCount={1} {...props} />
+      <CustomersList
+        page={1}
+        pageCount={1}
+        gapFilter={[]}
+        gapCounts={{ taxId: 0, mobile: 0, address: 0, email: 0, birthDate: 0 }}
+        {...props}
+      />
     </TooltipProvider>,
   )
 }
