@@ -414,6 +414,7 @@ export function ResourcesOrSkuField({
   codeDefault,
   ncmDefault = '',
   ncmRequired = false,
+  showNcm = true,
 }: {
   isService: boolean
   requiredResourcesDefault: string
@@ -421,6 +422,7 @@ export function ResourcesOrSkuField({
   codeDefault?: string
   ncmDefault?: string
   ncmRequired?: boolean
+  showNcm?: boolean
 }) {
   const uid = useId()
   if (isService) {
@@ -449,20 +451,22 @@ export function ResourcesOrSkuField({
           placeholder={codeDefault ? `Sem SKU, a nota usa o código ${codeDefault}` : 'Opcional'}
         />
       </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={`${uid}-catalog-ncm`}>NCM</Label>
-        <Input
-          autoComplete="off"
-          id={`${uid}-catalog-ncm`}
-          name="ncm"
-          inputMode="numeric"
-          maxLength={10}
-          defaultValue={ncmDefault}
-          placeholder={
-            ncmRequired ? 'Obrigatório: a empresa emite nota fiscal' : 'Para a nota fiscal'
-          }
-        />
-      </div>
+      {showNcm ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${uid}-catalog-ncm`}>NCM</Label>
+          <Input
+            autoComplete="off"
+            id={`${uid}-catalog-ncm`}
+            name="ncm"
+            inputMode="numeric"
+            maxLength={10}
+            defaultValue={ncmDefault}
+            placeholder={
+              ncmRequired ? 'Obrigatório: a empresa emite nota fiscal' : 'Para a nota fiscal'
+            }
+          />
+        </div>
+      ) : null}
     </div>
   )
 }

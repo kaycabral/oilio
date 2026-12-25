@@ -1,4 +1,5 @@
 import { isCatalogProduct } from '@/domain'
+import { productFiscalMode, type ProductFiscalMode } from '@/features/catalog/core/product-fiscal'
 import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { sessionDb } from '@/shared/db/client'
 import { chunkIds, must } from '@/shared/db/query'
@@ -48,4 +49,45 @@ export async function countProductsWithoutNcm(orgId: string, unitId: string): Pr
   const covered = new Set(known.map((row) => row.gtin14))
   return missing.filter((it) => !(isCatalogProduct(it) && it.gtin14 && covered.has(it.gtin14)))
     .length
+}
+
+/** @remarks True when any unit of the org derives the taxation at issue time (#568). */
+export async function orgDerivesTaxation(orgId: string): Promise<boolean> {
+  const db = await sessionDb()
+  const rows = must(
+    await db
+      .from('unit_nfce_settings')
+      .select('unit_id')
+      .eq('org_id', orgId)
+      .eq('derived_taxation', true)
+      .limit(1),
+  )
+  return rows.length > 0
+}
+
+/** @remarks The barcodes among `gtins` whose NCM the product base already knows. */
+export async function gtinsKnownInBase(gtins: readonly (string | null)[]): Promise<string[]> {
+  const wanted = [...new Set(gtins.filter((gtin): gtin is string => gtin !== null))]
+  if (wanted.length === 0) return []
+  const db = await sessionDb()
+  const found = await Promise.all(
+    chunkIds(wanted).map(async (chunk) =>
+      must(
+        await db.from('products').select('gtin14').in('gtin14', chunk).not('ncm', 'is', null),
+      ).map((row) => row.gtin14),
+    ),
+  )
+  return found.flat()
+}
+
+export async function productFiscalModeFor(
+  orgId: string,
+  gtin14: string | null,
+): Promise<ProductFiscalMode> {
+  const [invoicesGoods, knownNcm, derivesTaxation] = await Promise.all([
+    orgInvoicesGoods(orgId),
+    knownNcmForGtin(gtin14),
+    orgDerivesTaxation(orgId),
+  ])
+  return productFiscalMode({ invoicesGoods, knownInBase: knownNcm !== null, derivesTaxation })
 }

@@ -8,6 +8,7 @@ import { ShellAppointmentDialog } from '@/features/agenda/ui/ShellAppointmentDia
 import { useQuotaGuard } from '@/features/billing/ui/QuotaGate'
 import { loadCatalogCreateFormAction } from '@/features/catalog/adapters/catalog-create-form.action'
 import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-catalog'
+import { productFiscalMode } from '@/features/catalog/core/product-fiscal'
 import { CatalogItemDialog } from '@/features/catalog/ui/CatalogItemDialog'
 import { CategoryDialog } from '@/features/catalog/ui/CategoryDialog'
 import { CustomerDialog } from '@/features/customers/ui/CustomerDialog'
@@ -169,6 +170,7 @@ export function ShellCreateHost({ children }: { children: ReactNode }) {
           categories={itemForm.categories}
           memberOperations={itemForm.memberOperations}
           ncmRequired={itemForm.invoicesGoods}
+          fiscalMode={productFiscalMode({ ...itemForm, knownInBase: false })}
         />
       ) : null}
     </ShellCreateContext.Provider>

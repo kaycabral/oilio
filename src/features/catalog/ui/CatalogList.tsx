@@ -7,18 +7,22 @@ import {
 } from '@/features/catalog/core/catalog-status'
 
 import { RowActions, type RowAction } from '@/components/RowActions'
-import type { CatalogItem, CatalogItemKind, Category } from '@/domain'
 import {
   formatQuantityWithUnit,
   hasStartingPrice,
+  isCatalogProduct,
   isCatalogService,
   measureUnitOf,
   stockAt,
+  type CatalogItem,
+  type CatalogItemKind,
+  type Category,
 } from '@/domain'
 import { useQuotaGuard } from '@/features/billing/ui/QuotaGate'
 import { deleteCatalogItem } from '@/features/catalog/adapters/catalog.actions'
 import type { CatalogCreateFormData } from '@/features/catalog/adapters/load-catalog'
 import { catalogItemDeleteDescription } from '@/features/catalog/core/catalog-item-format'
+import { productFiscalMode } from '@/features/catalog/core/product-fiscal'
 import { CatalogCreateMenu } from '@/features/catalog/ui/CatalogCreateMenu'
 import { CatalogItemDialog } from '@/features/catalog/ui/CatalogItemDialog'
 import { CategoryDialog } from '@/features/catalog/ui/CategoryDialog'
@@ -329,6 +333,7 @@ export function CatalogList({
           categories={createForm.categories}
           memberOperations={createForm.memberOperations}
           ncmRequired={createForm.invoicesGoods}
+          fiscalMode={productFiscalMode({ ...createForm, knownInBase: false })}
         />
       ) : null}
       {canManage ? (
@@ -349,6 +354,13 @@ export function CatalogList({
           categories={createForm.categories}
           memberOperations={createForm.memberOperations}
           ncmRequired={createForm.invoicesGoods}
+          fiscalMode={productFiscalMode({
+            ...createForm,
+            knownInBase:
+              isCatalogProduct(editing) &&
+              editing.gtin14 !== null &&
+              createForm.baseGtins.includes(editing.gtin14),
+          })}
         />
       ) : null}
       {tab === 'categories' ? (

@@ -1921,7 +1921,7 @@ isOneToOne: false
 { Args: { "p_org_id": string,"p_reason": string,"p_type": string,"p_unit_id": string }; Returns: undefined
                            },
 "set_unit_derived_taxation":
-{ Args: { "p_enabled": boolean,"p_normal_regime": string,"p_org_id": string,"p_unit_id": string }; Returns: undefined
+{ Args: { "p_enabled": boolean,"p_normal_regime"?: string,"p_org_id": string,"p_unit_id": string }; Returns: undefined
                            },
 "start_catalog_import":
 { Args: { "p_org_id": string,"p_session": string,"p_unit_id": string }; Returns: string

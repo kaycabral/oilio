@@ -212,3 +212,31 @@ export const DERIVATION_ERROR_MESSAGE: Record<DerivationError, string> = {
   item_cest_required:
     'Este NCM tem mais de um CEST na substituição tributária da UF. Informe o CEST do produto.',
 }
+
+export type DerivedTaxationForm = {
+  unitId: string
+  enabled: boolean
+  normalRegime: NormalRegime | null
+}
+
+function isNormalRegime(value: string): value is NormalRegime {
+  return (NORMAL_REGIMES as readonly string[]).includes(value)
+}
+
+export function parseDerivedTaxationForm(
+  formData: FormData,
+  regime: TaxRegime | null,
+): DerivedTaxationForm | string {
+  const unitId = formData.get('unitId')
+  if (typeof unitId !== 'string' || unitId === '') return 'Unidade não informada'
+  const enabled = formData.get('derivedTaxation') === 'on'
+  const raw = formData.get('normalRegime')
+  const typed = typeof raw === 'string' ? raw : ''
+  if (typed !== '' && !isNormalRegime(typed)) return 'Regime tributário inválido'
+  const normalRegime = typed === '' ? null : typed
+  const simples = regime !== null && isSimplesRegime(regime)
+  if (enabled && !simples && normalRegime === null) {
+    return DERIVATION_ERROR_MESSAGE.normal_regime_required
+  }
+  return { unitId, enabled, normalRegime: simples ? null : normalRegime }
+}

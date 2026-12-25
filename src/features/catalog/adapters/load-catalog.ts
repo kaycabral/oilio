@@ -1,5 +1,6 @@
 import {
   catalogSearchFields,
+  isCatalogProduct,
   matchesSearch,
   normalizeCatalogItemKind,
   searchWords,
@@ -9,7 +10,11 @@ import {
   type MemberOperation,
   type StoredUnit,
 } from '@/domain'
-import { orgInvoicesGoods } from '@/features/catalog/adapters/product-invoicing'
+import {
+  gtinsKnownInBase,
+  orgDerivesTaxation,
+  orgInvoicesGoods,
+} from '@/features/catalog/adapters/product-invoicing'
 import { filterCatalogItems, normalizeKindFilter } from '@/features/catalog/core/catalog-item-form'
 import {
   matchesStatus,
@@ -55,6 +60,8 @@ export type CatalogCreateFormData = {
   categories: Category[]
   memberOperations: MemberOperation[]
   invoicesGoods: boolean
+  derivesTaxation: boolean
+  baseGtins: string[]
 }
 
 export async function loadCatalogPage(rawParams: {
@@ -116,6 +123,14 @@ export async function loadCatalogPage(rawParams: {
       ? await loadEditableItem(ctx.membership.orgId, rawParams.edit, activeUnitId)
       : null
 
+  const baseGtins = createForm
+    ? await gtinsKnownInBase(
+        [...pageItems, ...(editItem ? [editItem] : [])].map((it) =>
+          isCatalogProduct(it) ? it.gtin14 : null,
+        ),
+      )
+    : []
+
   const state = resolveListSurfaceState({
     hasAnyData: allItems.length > 0,
     visibleCount: filtered.length,
@@ -135,7 +150,7 @@ export async function loadCatalogPage(rawParams: {
     canManage,
     canDelete,
     state,
-    createForm,
+    createForm: createForm ? { ...createForm, baseGtins } : null,
     openCreate,
     editItem,
   }
@@ -167,10 +182,12 @@ async function loadCatalogMasterData(
 }
 
 export async function loadCatalogCreateForm(orgId: string): Promise<CatalogCreateFormData> {
-  const [{ units, categories }, memberOperations, invoicesGoods] = await Promise.all([
-    loadCatalogMasterData(orgId),
-    listActiveMemberOperationsForOrg(orgId),
-    orgInvoicesGoods(orgId),
-  ])
-  return { units, categories, memberOperations, invoicesGoods }
+  const [{ units, categories }, memberOperations, invoicesGoods, derivesTaxation] =
+    await Promise.all([
+      loadCatalogMasterData(orgId),
+      listActiveMemberOperationsForOrg(orgId),
+      orgInvoicesGoods(orgId),
+      orgDerivesTaxation(orgId),
+    ])
+  return { units, categories, memberOperations, invoicesGoods, derivesTaxation, baseGtins: [] }
 }

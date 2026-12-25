@@ -135,6 +135,8 @@ export const NfceSettings = z.object({
   offlineContingency: z.boolean(),
   autoIssue: z.boolean(),
   registryCheck: NfceRegistryCheck.nullable(),
+  derivedTaxation: z.boolean().optional(),
+  normalRegime: z.enum(['presumido', 'real']).nullable().optional(),
 })
 export type NfceSettings = z.infer<typeof NfceSettings>
 

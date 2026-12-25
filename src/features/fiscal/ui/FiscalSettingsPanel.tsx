@@ -9,6 +9,7 @@ import type {
   UnitFiscalSettings,
 } from '@/features/fiscal/adapters/load-fiscal-settings'
 import { nfceChecklist } from '@/features/fiscal/core/fiscal-setup'
+import { DerivedTaxationSection } from '@/features/fiscal/ui/DerivedTaxationSection'
 import { FiscalChangedProvider } from '@/features/fiscal/ui/fiscal-changed'
 import { ReadyChecklist } from '@/features/fiscal/ui/nfce-fields'
 import { NfceRetailSection } from '@/features/fiscal/ui/NfceRetailSection'
@@ -95,6 +96,12 @@ function UnitFiscal({
         canManage={canManage}
       />
       <NfceRetailSection unitId={unit.unit.id} settings={unit.nfce} canManage={canManage} />
+      <DerivedTaxationSection
+        unitId={unit.unit.id}
+        settings={unit.nfce}
+        regime={unit.hints.regime}
+        canManage={canManage}
+      />
       {receiptLogo ? <ReceiptLogoField {...receiptLogo} canManage={canManage} /> : null}
       <NfeSettingsSection unitId={unit.unit.id} settings={unit.nfe} canManage={canManage} />
       <NfseSettingsSection

@@ -1,8 +1,17 @@
 'use client'
 
-import type { CatalogItem, CatalogItemKind, Category, MemberOperation, StoredUnit } from '@/domain'
+import type {
+  CatalogItem,
+  CatalogItemKind,
+  CatalogProductItem,
+  CatalogServiceItem,
+  Category,
+  MemberOperation,
+  StoredUnit,
+} from '@/domain'
 import { isCatalogProduct, isCatalogService, measureUnitOf, stockAt } from '@/domain'
 import { formatCents } from '@/features/catalog/core/catalog-item-format'
+import type { ProductFiscalMode } from '@/features/catalog/core/product-fiscal'
 import {
   CategoryPicker,
   CommissionFieldset,
@@ -74,6 +83,7 @@ export function CatalogItemFormFields({
   memberOperations,
   refresh,
   ncmRequired = false,
+  fiscalMode = 'full',
 }: {
   state: CatalogItemFormState
   item?: CatalogItem
@@ -82,6 +92,7 @@ export function CatalogItemFormFields({
   memberOperations: readonly MemberOperation[]
   refresh: () => void
   ncmRequired?: boolean
+  fiscalMode?: ProductFiscalMode
 }) {
   const { autofill, selectedKind } = state
   const { activeUnitId } = useOrg()
@@ -145,13 +156,15 @@ export function CatalogItemFormFields({
         codeDefault={productItem?.code}
         ncmDefault={productItem?.ncm ?? ''}
         ncmRequired={ncmRequired}
+        showNcm={fiscalMode !== 'hidden'}
       />
 
-      {isService ? (
-        <ServiceFiscalFields service={serviceItem ?? null} />
-      ) : (
-        <ProductFiscalFields product={productItem ?? null} />
-      )}
+      <ItemFiscalFields
+        isService={isService}
+        serviceItem={serviceItem}
+        productItem={productItem}
+        fiscalMode={fiscalMode}
+      />
 
       <VisibilityFieldset
         activeLabel={activeLabel}
@@ -162,4 +175,20 @@ export function CatalogItemFormFields({
       />
     </>
   )
+}
+
+function ItemFiscalFields({
+  isService,
+  serviceItem,
+  productItem,
+  fiscalMode,
+}: {
+  isService: boolean
+  serviceItem: CatalogServiceItem | undefined
+  productItem: CatalogProductItem | undefined
+  fiscalMode: ProductFiscalMode
+}) {
+  if (isService) return <ServiceFiscalFields service={serviceItem ?? null} />
+  if (fiscalMode === 'hidden') return null
+  return <ProductFiscalFields product={productItem ?? null} mode={fiscalMode} />
 }
