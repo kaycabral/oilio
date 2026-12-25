@@ -6,12 +6,11 @@ import { connection } from 'next/server'
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>
+  searchParams: Promise<{ q?: string; page?: string; missing?: string }>
 }) {
   await connection()
-  const { customers, page, pageCount, searchQuery, canDelete, state } = await loadCustomersPage(
-    await searchParams,
-  )
+  const { customers, page, pageCount, searchQuery, gapFilter, gapCounts, canDelete, state } =
+    await loadCustomersPage(await searchParams)
 
   return (
     <Main width="default">
@@ -20,6 +19,8 @@ export default async function CustomersPage({
         page={page}
         pageCount={pageCount}
         searchQuery={searchQuery}
+        gapFilter={gapFilter}
+        gapCounts={gapCounts}
         canDelete={canDelete}
         isFiltered={state === 'filtered-empty'}
       />
