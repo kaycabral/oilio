@@ -106,7 +106,7 @@ test.describe('Plans — consumption resolves granular by kind (#1009)', { tag: 
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.startAttendance(new RegExp(`Cliente Granular ${ts}`))
+    await agenda.finishAndCharge(new RegExp(`Cliente Granular ${ts}`))
     const orderId = new URL(authedPage.url()).pathname.split('/')[2]!
 
     await expect(
@@ -169,7 +169,7 @@ test.describe('Plans — consumption resolves granular by kind (#1009)', { tag: 
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.startAttendance(new RegExp(`Cliente Limite ${ts}`))
+    await agenda.finishAndCharge(new RegExp(`Cliente Limite ${ts}`))
 
     await authedPage
       .getByRole('listitem')

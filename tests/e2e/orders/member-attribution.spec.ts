@@ -126,7 +126,7 @@ test.describe('Atribuição de item por membro (brief 0030, #1056)', { tag: '@cr
 
     const agenda = new AgendaPage(authedPage)
     await agenda.goto('2026-09-08')
-    await agenda.startAttendance(/Cliente Agendado/)
+    await agenda.finishAndCharge(/Cliente Agendado/)
 
     const executor = authedPage.getByRole('combobox', { name: 'Executor' })
     await expect(executor).toBeVisible()

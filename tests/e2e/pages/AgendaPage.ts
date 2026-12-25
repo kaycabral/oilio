@@ -70,10 +70,6 @@ export class AgendaPage {
     return dialog
   }
 
-  async startAttendance(customerName: string | RegExp): Promise<void> {
-    await this.finishAndCharge(customerName)
-  }
-
   async finishAndCharge(customerName: string | RegExp): Promise<void> {
     const dialog = await this.openWithAction(customerName, /Finalizar e cobrar/)
     await dialog.getByRole('button', { name: /Finalizar e cobrar/ }).click()

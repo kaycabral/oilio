@@ -10,10 +10,8 @@ import {
 } from '@/features/agenda/adapters/agenda.actions'
 import { EXTEND_STEP_MINUTES } from '@/features/agenda/core/appointment-transitions'
 import { type CheckoutState } from '@/features/agenda/core/checkout-state'
-import { startAttendanceFormAction } from '@/features/orders/adapters/orders.actions'
 import { Button, buttonVariants } from '@cbrl/design'
 import { useActionState, useEffect } from 'react'
-import { useFormStatus } from 'react-dom'
 import { AppointmentCheckoutActions } from './AppointmentCheckoutActions'
 
 export type AppointmentCheckout = {
@@ -66,10 +64,6 @@ export function AppointmentStatusActions({
         />
       ) : null}
 
-      {!checkout && appointment.status === 'scheduled' ? (
-        <StartAttendanceForm appointmentId={appointment.id} />
-      ) : null}
-
       {appointment.status === 'in_service' ? (
         <ExtendServiceForm appointmentId={appointment.id} onSuccess={onClose} />
       ) : null}
@@ -80,24 +74,6 @@ export function AppointmentStatusActions({
         <NoShowUnmarkForm appointmentId={appointment.id} onSuccess={onClose} />
       ) : null}
     </>
-  )
-}
-
-function StartAttendanceForm({ appointmentId }: { appointmentId: string }) {
-  return (
-    <form action={startAttendanceFormAction} className="flex flex-col gap-1">
-      <input type="hidden" name="appointmentId" value={appointmentId} />
-      <StartAttendanceSubmit />
-    </form>
-  )
-}
-
-function StartAttendanceSubmit() {
-  const { pending } = useFormStatus()
-  return (
-    <Button type="submit" variant="default" disabled={pending} className="w-full">
-      ▶ Iniciar atendimento
-    </Button>
   )
 }
 

@@ -5,7 +5,6 @@ import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
 import { track } from '@/shared/lib/track'
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
 
 import { hasClosedOrderForAppointment } from '@/shared/org/appointment-order-read'
 import { getAppointmentById } from '@/shared/org/appointment-read'
@@ -144,14 +143,4 @@ export async function cancelOrder(orderId: string): Promise<OrderMutationResult>
   revalidatePath(`/orders/${orderId}`)
   revalidatePath('/orders')
   return { ok: true, orderId }
-}
-
-export async function startAttendanceFormAction(formData: FormData): Promise<void> {
-  const raw = formData.get('appointmentId')
-  if (typeof raw !== 'string' || raw.length === 0) {
-    throw new Error('Agendamento não informado')
-  }
-  const res = await startAttendance(raw)
-  if (!res.ok) throw new Error(res.error)
-  redirect(`/orders/${res.orderId}`)
 }

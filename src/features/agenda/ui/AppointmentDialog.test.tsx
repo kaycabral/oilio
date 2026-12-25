@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
   cancelAppointmentFormAction: vi.fn<FormAction>(),
   markAppointmentNoShowFormAction: vi.fn<FormAction>(),
   unmarkAppointmentNoShowFormAction: vi.fn<FormAction>(),
-  startAttendanceFormAction: vi.fn<FormAction>(),
   routerPush: vi.fn(),
   routerRefresh: vi.fn(),
 }))
@@ -32,9 +31,7 @@ vi.mock('@/features/agenda/adapters/quick-block.actions', () => ({
   createQuickBlock: mocks.createQuickBlock,
 }))
 
-vi.mock('@/features/orders/adapters/orders.actions', () => ({
-  startAttendanceFormAction: mocks.startAttendanceFormAction,
-}))
+vi.mock('@/features/orders/adapters/orders.actions', () => ({}))
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.routerPush, refresh: mocks.routerRefresh }),
@@ -161,7 +158,6 @@ beforeEach(() => {
   mocks.cancelAppointmentFormAction.mockReset()
   mocks.markAppointmentNoShowFormAction.mockReset()
   mocks.unmarkAppointmentNoShowFormAction.mockReset()
-  mocks.startAttendanceFormAction.mockReset()
   mocks.routerPush.mockReset()
   mocks.routerRefresh.mockReset()
   vi.useFakeTimers({ shouldAdvanceTime: true })
