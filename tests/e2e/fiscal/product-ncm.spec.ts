@@ -21,13 +21,13 @@ test.describe('NCM obrigatório quando a empresa emite nota', () => {
     authedPage,
   }) => {
     const unitId = org.unitIds[0]!
+    await seedCatalogItem(org.orgId, { kind: 'product', name: 'Prego antigo', unitId })
     await seedFiscalUnit({
       orgId: org.orgId,
       unitId,
       ownerEmail: org.email,
       ownerPassword: org.password,
     })
-    await seedCatalogItem(org.orgId, { kind: 'product', name: 'Prego antigo', unitId })
 
     await authedPage.goto('/catalog?new=product')
     await expect(authedPage.locator('input[name="ncm"]')).toHaveAttribute(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { icmsStCestError, isCest, isIcmsStCode } from './icms-cest'
+import { cfopIcmsError, icmsCodeError, icmsStCestError, isCest, isIcmsStCode } from './icms-cest'
 
 describe('ICMS-ST needs a CEST', () => {
   it.each(['201', '202', '203', '500', '10', '30', '60', '70'])('treats %s as ST', (code) => {
@@ -33,5 +33,32 @@ describe('ICMS-ST needs a CEST', () => {
     expect(icmsStCestError('500', '0500100')).toBeNull()
     expect(icmsStCestError('102', null)).toBeNull()
     expect(icmsStCestError(undefined, null)).toBeNull()
+  })
+})
+
+describe('icmsCodeError', () => {
+  it('accepts known codes and empty', () => {
+    expect(icmsCodeError('102')).toBeNull()
+    expect(icmsCodeError('60')).toBeNull()
+    expect(icmsCodeError(undefined)).toBeNull()
+    expect(icmsCodeError('')).toBeNull()
+  })
+  it('refuses an unknown code', () => {
+    expect(icmsCodeError('999')).toBe('CSOSN/CST do ICMS 999 não existe.')
+  })
+})
+
+describe('cfopIcmsError', () => {
+  it('accepts 5405 with an ST code and other CFOPs with anything', () => {
+    expect(cfopIcmsError('5405', '500')).toBeNull()
+    expect(cfopIcmsError('5405', '60')).toBeNull()
+    expect(cfopIcmsError('5102', '102')).toBeNull()
+    expect(cfopIcmsError(undefined, undefined)).toBeNull()
+  })
+  it('refuses 5405 without an ST code', () => {
+    expect(cfopIcmsError('5405', '102')).toBe(
+      'CFOP 5405 é de substituição tributária: use CSOSN 500 ou CST 60.',
+    )
+    expect(cfopIcmsError('5405', undefined)).not.toBeNull()
   })
 })
