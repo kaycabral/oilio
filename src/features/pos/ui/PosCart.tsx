@@ -46,7 +46,7 @@ export function PosCart({
         <EmptyState
           icon={<ScanBarcode />}
           title="Caixa livre"
-          description="Bipe o primeiro produto para começar a venda. Para vários iguais, digite a quantidade e * antes do código (3*789…)."
+          description="Bipe o primeiro produto. Para vários iguais, digite a quantidade e * (3*789…)."
         />
       </div>
     )

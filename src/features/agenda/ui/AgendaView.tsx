@@ -324,7 +324,7 @@ export function AgendaView({
             <EmptyState
               icon={<CalendarDays />}
               title="Seu perfil de agenda ainda não está pronto"
-              description="Estamos finalizando a configuração do seu acesso à agenda. Isso costuma levar alguns instantes após o convite ser aceito. Se persistir, fale com a recepção para concluir seu cadastro."
+              description="Seu acesso à agenda está sendo liberado. Se demorar, fale com a recepção."
               action={{ label: 'Atualizar', onClick: () => router.refresh() }}
             />
           )
@@ -350,7 +350,7 @@ export function AgendaView({
             <EmptyState
               icon={<CalendarDays />}
               title="Você ainda não atende nesta unidade"
-              description="Seu perfil não está vinculado a esta unidade. Troque de unidade acima ou fale com a recepção para ser incluído aqui."
+              description="Troque de unidade acima ou peça à recepção para ser incluído aqui."
             />
           )
         }

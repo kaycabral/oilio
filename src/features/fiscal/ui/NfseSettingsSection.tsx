@@ -95,10 +95,7 @@ export function NfseSettingsSection({
           <input type="hidden" name="unitId" value={unitId} />
           <fieldset disabled={!canManage || pending} className="contents">
             <div className="flex items-center justify-between gap-3">
-              <FieldLabel
-                htmlFor="nfse-enabled"
-                info="Emitida pelo Padrão Nacional, com o mesmo certificado A1 da NFC-e."
-              >
+              <FieldLabel htmlFor="nfse-enabled" info="Usa o mesmo certificado A1 da NFC-e.">
                 Emitir NFS-e nesta unidade
               </FieldLabel>
               <Switch
@@ -127,7 +124,7 @@ export function NfseSettingsSection({
                   <Field
                     label="Código IBGE do município"
                     htmlFor="nfse-city"
-                    hint="Não achamos o município pelo endereço da unidade. São 7 dígitos."
+                    hint="Os 7 dígitos do município da unidade. Peça à contabilidade se não souber."
                   >
                     <Input
                       autoComplete="off"
@@ -143,7 +140,7 @@ export function NfseSettingsSection({
                 <Field
                   label="Próximo número da DPS"
                   htmlFor="nfse-number"
-                  hint="Continue de onde o sistema anterior parou."
+                  hint="Deixe 1. Vindo de outro sistema, use o número seguinte ao último."
                 >
                   <Input
                     autoComplete="off"

@@ -108,7 +108,7 @@ export function NfceSettingsSection({
                 <Field
                   label="Arquivo do certificado"
                   htmlFor="nfce-certificate"
-                  hint="O arquivo que a contabilidade ou a certificadora entregou. Envie uma única vez: ele fica guardado criptografado."
+                  hint="O arquivo .pfx ou .p12 do certificado A1. Envie de novo só ao renovar."
                 >
                   <Dropzone
                     id="nfce-certificate"
@@ -161,7 +161,7 @@ export function NfceSettingsSection({
               <div className="flex items-center justify-between gap-3">
                 <FieldLabel
                   htmlFor="nfce-enabled"
-                  info="Você só informa o que é da empresa: CSC e, se vier de outro sistema, o próximo número. A Inscrição Estadual vem da SEFAZ e a tributação, do regime da empresa."
+                  info="Preencha o CSC e confira a série e o próximo número."
                 >
                   Emitir NFC-e nesta unidade
                 </FieldLabel>
@@ -180,7 +180,7 @@ export function NfceSettingsSection({
                   <Field
                     label="Inscrição Estadual"
                     htmlFor="nfce-ie"
-                    hint="Está no cadastro da empresa na SEFAZ; a contabilidade sabe o número."
+                    hint="A Inscrição Estadual da empresa. Peça à contabilidade se não souber."
                   >
                     <Input
                       autoComplete="off"
@@ -195,7 +195,7 @@ export function NfceSettingsSection({
                   <Field
                     label="Série"
                     htmlFor="nfce-series"
-                    hint="Outro sistema ainda emite NFC-e por esta empresa? Use uma série diferente da dele."
+                    hint="Deixe 1. Se outro sistema ainda emite NFC-e nesta empresa, use uma série diferente."
                   >
                     <Input
                       autoComplete="off"
@@ -211,7 +211,7 @@ export function NfceSettingsSection({
                   <Field
                     label="Próximo número"
                     htmlFor="nfce-number"
-                    hint="Série nova? Deixe 1. Continuando a série de outro sistema, siga de onde ele parou."
+                    hint="Deixe 1. Vindo de outro sistema na mesma série, use o número seguinte ao último."
                   >
                     <Input
                       autoComplete="off"
@@ -273,8 +273,7 @@ export function NfceSettingsSection({
               <input type="hidden" name="unitId" value={unitId} />
               <fieldset disabled={!canManage || voidPending} className="contents">
                 <p className="text-ui text-muted-foreground">
-                  Números pulados sem nota emitida precisam ser inutilizados na SEFAZ até o dia 10
-                  do mês seguinte.
+                  Inutilize aqui os números pulados sem nota até o dia 10 do mês seguinte.
                 </p>
                 <TechnicalBlock title="Inutilizar números pulados">
                   <div className="grid gap-3 sm:grid-cols-3">
@@ -341,8 +340,7 @@ function CscHint({ state }: { state: string }) {
   const url = cscGuideUrl(state)
   return (
     <>
-      Gerado no portal da SEFAZ do estado, entrando com o certificado digital: procure por
-      &quot;CSC&quot; ou &quot;Código de Segurança do Contribuinte&quot;. Vem com o código abaixo.
+      Gere no portal da SEFAZ do estado, entrando com o certificado. Copie o ID e o CSC.
       {url ? (
         <>
           {' '}

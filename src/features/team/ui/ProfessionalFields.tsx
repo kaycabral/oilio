@@ -136,8 +136,7 @@ export function ServiceCommissionsField({
       <FieldLegend variant="label" className="flex items-center gap-1">
         Comissão por serviço
         <FieldInfo label="Sobre a comissão por serviço">
-          Em branco, vale a comissão do serviço. Preencha só onde este profissional ganha diferente,
-          como o líder. Vendas já fechadas não mudam.
+          Em branco, vale a comissão do serviço. Preencha só onde ele ganha diferente.
         </FieldInfo>
       </FieldLegend>
       {chosen.map((service) => (
@@ -166,8 +165,7 @@ export function CommissionField({
       <FieldLegend variant="label" className="flex items-center gap-1">
         Comissão padrão
         <FieldInfo label="Sobre a comissão padrão">
-          Não entra no cálculo: o fechamento da venda usa a comissão por serviço ou a do próprio
-          serviço.
+          Só referência. A venda usa a comissão por serviço ou a do próprio serviço.
         </FieldInfo>
       </FieldLegend>
       <input type="hidden" name="commissionKind" value={kind} />
