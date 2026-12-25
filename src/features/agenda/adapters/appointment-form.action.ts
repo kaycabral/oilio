@@ -19,6 +19,7 @@ export async function loadAppointmentFormAction() {
     confirmationTemplate: p.confirmationTemplate,
     selfMemberOperationId: p.selfMemberOperationId,
     canManageCustomers: p.canManageCustomers,
+    canCharge: p.canCharge,
   }
 }
 
