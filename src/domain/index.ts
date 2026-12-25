@@ -199,6 +199,7 @@ export {
   isValidSlotMinutes,
   isValidUnitSlug,
   normalizeCancellationPolicy,
+  orgOffersPlans,
   slugifyUnitName,
   unitAllowsRetroactiveAppointments,
   unitBusinessHours,

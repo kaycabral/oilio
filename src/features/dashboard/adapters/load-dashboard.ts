@@ -1,4 +1,4 @@
-import { DEFAULT_UNIT_TIMEZONE } from '@/domain'
+import { DEFAULT_UNIT_TIMEZONE, orgOffersPlans } from '@/domain'
 import { loadDashboardKpis } from '@/features/dashboard/adapters/kpis.repo'
 import { loadDashboardPendencies } from '@/features/dashboard/adapters/pendencies.repo'
 import { loadDashboardTrend } from '@/features/dashboard/adapters/trend.repo'
@@ -21,6 +21,7 @@ export type DashboardPageProps = {
   pendencies: DashboardPendencies
   unitsById: Record<string, string>
   customersById: Record<string, string>
+  offersPlans: boolean
 }
 
 function pickFirst(value: string | string[] | undefined): string | undefined {
@@ -70,5 +71,13 @@ export async function loadDashboardPage(params: SearchParams): Promise<Dashboard
     customersById[c.id] = c.name
   }
 
-  return { filters, kpis, trendPoints, pendencies, unitsById, customersById }
+  return {
+    filters,
+    kpis,
+    trendPoints,
+    pendencies,
+    unitsById,
+    customersById,
+    offersPlans: orgOffersPlans(units),
+  }
 }

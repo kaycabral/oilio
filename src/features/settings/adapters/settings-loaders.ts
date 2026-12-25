@@ -1,7 +1,7 @@
 'use server'
 
 import type { MessageTemplate } from '@/domain'
-import { operatesCrossUnit } from '@/domain'
+import { operatesCrossUnit, orgOffersPlans } from '@/domain'
 import { loadUnitBillingView, type UnitBillingView } from '@/features/billing/adapters/load-billing'
 import {
   loadOrganizationsData,
@@ -25,6 +25,7 @@ import { listMyCustomerEstablishments } from '@/shared/identity/org-links'
 import { track } from '@/shared/lib/track'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
 import { getActiveOrgContext } from '@/shared/org/membership'
+import { listUnitsForOrg } from '@/shared/org/unit-read'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 
 export type SettingsLoadResult<T> = { ok: true; data: T } | { ok: false; redirectTo: string }
@@ -134,7 +135,11 @@ export async function loadNotificationsSection(): Promise<
   })
 
   const canManage = auth.ctx.membership.permissions.canManageOperators
-  const templates = await listMessageTemplates(auth.ctx.membership.orgId)
+  const orgId = auth.ctx.membership.orgId
+  const [all, units] = await Promise.all([listMessageTemplates(orgId), listUnitsForOrg(orgId)])
+  const templates = orgOffersPlans(units)
+    ? all
+    : all.filter((t) => !t.type.startsWith('subscription_'))
   return { ok: true, data: { templates, canManage } }
 }
 
