@@ -79,6 +79,11 @@ describe('parseProductFiscalForm', () => {
     [{ fiscalOrigin: '9' }, 'Origem da mercadoria vai de 0 a 8'],
     [{ fiscalCfop: '51' }, 'O CFOP tem 4 dígitos'],
     [{ fiscalIcmsCode: '1' }, 'Informe o CST (2 dígitos) ou o CSOSN (3 dígitos) do ICMS'],
+    [{ fiscalIcmsCode: '999' }, 'CSOSN/CST do ICMS 999 não existe.'],
+    [
+      { fiscalCfop: '5405', fiscalIcmsCode: '102' },
+      'CFOP 5405 é de substituição tributária: use CSOSN 500 ou CST 60.',
+    ],
     [{ fiscalIcmsRate: '120' }, 'Alíquota do ICMS vai de 0 a 100%'],
     [{ fiscalPisCofinsCst: '1' }, 'O CST de PIS/COFINS tem 2 dígitos'],
     [{ fiscalIbsCbsCst: '00' }, 'O CST do IBS/CBS tem 3 dígitos'],

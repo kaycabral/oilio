@@ -189,7 +189,7 @@ export async function seedFiscalProduct(
   opts: FiscalProductSeed,
 ): Promise<string> {
   const { ncm = '25232910', cest, fiscal, ...product } = opts
-  const id = await seedProduct(orgId, { ...product, unitId })
+  const id = await seedProduct(orgId, { ...product, ncm, unitId })
   must(
     await adminDb()
       .from('catalog_items')
