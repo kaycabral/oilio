@@ -1,8 +1,8 @@
 import type { ProductFiscal, TaxRegime } from '@/domain'
-import { CHANNEL_SEGMENTS, RETAIL_CONSTRUCTION_SEGMENTS, type StRule } from '@/domain/utils/icms-st'
+import { CHANNEL_SEGMENTS, type StRule } from '@/domain/utils/icms-st'
 import { isSimplesRegime, taxDefaultsFor } from '@/features/fiscal/core/fiscal-setup'
 
-export const DERIVED_TAXATION_RULE_VERSION = '2026-12-25'
+export const DERIVED_TAXATION_RULE_VERSION = '2026-12-26'
 
 export const NORMAL_REGIMES = ['presumido', 'real'] as const
 export type NormalRegime = (typeof NORMAL_REGIMES)[number]
@@ -33,20 +33,21 @@ export type DerivationInput = {
   item: { ncm: string | null; cest: string | null; fiscal: ProductFiscal | null }
 }
 
-export type DerivationError =
-  'normal_regime_required' | 'product_without_ncm' | 'item_cest_required'
+export type DerivationError = 'normal_regime_required' | 'product_without_ncm'
+
+export type DerivationWarning = 'cest_not_listed'
 
 export type DerivedTaxation = {
   ncm: string
   cest: string | null
   st: boolean
+  warning: DerivationWarning | null
   fiscal: ProductFiscal
   sources: { ncm: FieldSource; cest: FieldSource | null; taxation: 'rule' }
 }
 
 export type DerivationResult =
-  | { ok: true; value: DerivedTaxation }
-  | { ok: false; error: DerivationError; candidates: readonly string[] }
+  { ok: true; value: DerivedTaxation } | { ok: false; error: DerivationError }
 
 const PIS_COFINS_RATES: Record<NormalRegime, { pisRate: number; cofinsRate: number }> = {
   presumido: { pisRate: 0.65, cofinsRate: 3 },
@@ -66,42 +67,31 @@ export function derivationRegime(
 }
 
 export type StResolution =
-  | { kind: 'normal' }
-  | { kind: 'st'; cest: string }
-  | { kind: 'ambiguous'; candidates: readonly string[] }
+  { kind: 'normal'; warning: DerivationWarning | null } | { kind: 'st'; cest: string }
 
 /**
- * @remarks Deterministic on NCM and CEST only, so the SQL twin
- * `private.derive_item_taxation` gives the same answer: off the UF's list is
- * normal; a CEST on the list settles it; otherwise one CEST in the store's
- * segments settles it; more than one asks the store for the CEST.
+ * @remarks ST follows the item CEST, never the NCM alone (ADR 0026), so the SQL
+ * twin `private.resolve_st` gives the same answer: no CEST is normal; a CEST
+ * listed for the UF and the NCM on the date is ST; a CEST off that list is
+ * normal with a warning on the taxation trail.
  */
 export function resolveSt(
   item: { uf: string; ncm: string; cest: string | null; on: string },
   rules: readonly StRule[],
 ): StResolution {
   const { uf, ncm, cest, on } = item
+  if (!cest) return { kind: 'normal', warning: null }
   const channel: readonly string[] = CHANNEL_SEGMENTS
-  const context: readonly string[] = RETAIL_CONSTRUCTION_SEGMENTS
-  const candidates = rules.filter(
+  const listed = rules.some(
     (rule) =>
       rule.uf === uf &&
+      rule.cest === cest &&
       rule.validFrom <= on &&
       (rule.validTo === null || rule.validTo >= on) &&
       !channel.includes(rule.segment) &&
       rule.ncmPrefixes.some((prefix) => ncm.startsWith(prefix)),
   )
-  if (candidates.length === 0) return { kind: 'normal' }
-  if (cest && candidates.some((rule) => rule.cest === cest)) return { kind: 'st', cest }
-  const inContext = [
-    ...new Set(
-      candidates.filter((rule) => context.includes(rule.segment)).map((rule) => rule.cest),
-    ),
-  ].sort()
-  const [only] = inContext
-  if (inContext.length === 1 && only) return { kind: 'st', cest: only }
-  if (inContext.length === 0) return { kind: 'normal' }
-  return { kind: 'ambiguous', candidates: inContext }
+  return listed ? { kind: 'st', cest } : { kind: 'normal', warning: 'cest_not_listed' }
 }
 
 /**
@@ -121,13 +111,8 @@ function pisCofinsFor(regime: DerivationRegime): ProductFiscal['pisCofins'] {
   return { cst: '01', ...PIS_COFINS_RATES[regime] }
 }
 
-function cestSource(
-  cest: string | null,
-  ownCest: string | null,
-  fromBase: boolean,
-): FieldSource | null {
+function cestSource(cest: string | null, fromBase: boolean): FieldSource | null {
   if (cest === null) return null
-  if (cest !== ownCest) return 'rule'
   return fromBase ? 'base' : 'store'
 }
 
@@ -173,21 +158,14 @@ function ruleTaxation(
  */
 export function deriveItemTaxation(input: DerivationInput): DerivationResult {
   const regime = derivationRegime(input.regime, input.normalRegime)
-  if (regime === null) return { ok: false, error: 'normal_regime_required', candidates: [] }
+  if (regime === null) return { ok: false, error: 'normal_regime_required' }
   const baseNcm = digits(input.base?.ncm)
   const ncm = baseNcm || digits(input.item.ncm)
-  if (ncm.length !== 8) return { ok: false, error: 'product_without_ncm', candidates: [] }
+  if (ncm.length !== 8) return { ok: false, error: 'product_without_ncm' }
   const baseCest = digits(input.base?.cest)
-  const ownCest = baseCest || digits(input.item.cest) || null
-  const resolution = resolveSt(
-    { uf: input.uf.toUpperCase(), ncm, cest: ownCest, on: input.on },
-    input.rules,
-  )
-  if (resolution.kind === 'ambiguous') {
-    return { ok: false, error: 'item_cest_required', candidates: resolution.candidates }
-  }
+  const cest = baseCest || digits(input.item.cest) || null
+  const resolution = resolveSt({ uf: input.uf.toUpperCase(), ncm, cest, on: input.on }, input.rules)
   const st = resolution.kind === 'st'
-  const cest = st ? resolution.cest : ownCest
   const utrib = input.base?.utrib?.trim() || null
   return {
     ok: true,
@@ -195,10 +173,11 @@ export function deriveItemTaxation(input: DerivationInput): DerivationResult {
       ncm,
       cest,
       st,
+      warning: resolution.kind === 'normal' ? resolution.warning : null,
       fiscal: ruleTaxation(regime, st, input.internalIcmsRate, { own: input.item.fiscal, utrib }),
       sources: {
         ncm: baseNcm ? 'base' : 'store',
-        cest: cestSource(cest, ownCest, baseCest !== ''),
+        cest: cestSource(cest, baseCest !== ''),
         taxation: 'rule',
       },
     },
@@ -209,8 +188,6 @@ export const DERIVATION_ERROR_MESSAGE: Record<DerivationError, string> = {
   normal_regime_required:
     'Informe se a empresa é do Lucro Presumido ou do Lucro Real em Configurações → Notas fiscais.',
   product_without_ncm: 'Informe o NCM do produto.',
-  item_cest_required:
-    'Este NCM tem mais de um CEST na substituição tributária da UF. Informe o CEST do produto.',
 }
 
 export type DerivedTaxationForm = {

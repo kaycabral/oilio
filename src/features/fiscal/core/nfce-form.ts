@@ -215,8 +215,6 @@ const MESSAGES: Record<string, string> = {
   unit_not_company: 'Formalize a unidade com o CNPJ antes de emitir notas.',
   no_products: 'A NFC-e lista produtos; esta comanda não tem nenhum.',
   product_without_ncm: 'Há produto sem NCM. Preencha o NCM no cadastro do produto.',
-  item_cest_required:
-    'Há produto cujo NCM tem mais de um CEST na substituição tributária da UF. Informe o CEST no cadastro do produto.',
   normal_regime_required:
     'Informe se a empresa é do Lucro Presumido ou do Lucro Real em Configurações → Notas fiscais.',
   st_item_without_cest:
