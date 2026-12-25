@@ -189,7 +189,7 @@ REVOKE ALL ON FUNCTION private.record_taxation(text, text, text, jsonb)
   FROM PUBLIC, anon, authenticated;
 
 CREATE FUNCTION public.set_unit_derived_taxation(p_org_id text, p_unit_id text,
-  p_enabled boolean, p_normal_regime text)
+  p_enabled boolean, p_normal_regime text DEFAULT NULL)
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
