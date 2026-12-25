@@ -55,7 +55,8 @@ export function InboundNfeList(props: Props) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground">
-        As NF-e emitidas para o CNPJ desta unidade aparecem aqui, atualizadas de hora em hora.
+        As NF-e do CNPJ desta unidade chegam de hora em hora. Para baixar o XML, registramos a
+        ciência da operação.
       </p>
       {!props.enabled ? (
         <Banner tone="info">
