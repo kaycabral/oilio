@@ -42,12 +42,6 @@ export async function getPublicOrgBySlug(slug: string): Promise<PublicOrg | null
   return row ? publicOrgFromRow(row) : null
 }
 
-export async function listAllOrgIds(): Promise<string[]> {
-  const db = await anonDb()
-  const rows = must(await db.from('orgs').select('org_id'))
-  return rows.map((r) => r.org_id)
-}
-
 export async function getPublicOrgNamesByIds(
   orgIds: readonly string[],
 ): Promise<Map<string, string>> {
