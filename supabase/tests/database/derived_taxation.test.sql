@@ -1,7 +1,7 @@
--- Derived taxation (20270119100000_derived_taxation.sql): the switch is off by
--- default and keeps the stored taxation; on, the reservation derives it from
--- the regime, the UF and the ST list, takes NCM/CEST/tax unit from the base
--- and records what it used on the document.
+-- Derived taxation is the only path (20270123100000_derived_taxation_only.sql):
+-- the reservation derives the taxation from the regime, the UF and the ST list,
+-- takes NCM/CEST/tax unit from the base and records what it used on the
+-- document; outside the Simples the unit tells its normal regime once.
 BEGIN;
 SELECT plan(30);
 
@@ -96,20 +96,10 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', true,
   '0100000000110', '1200401', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
-SELECT is((SELECT derived_taxation FROM public.unit_nfce_settings WHERE unit_id = 'unit-a'), false,
-  'the switch is off by default');
-SELECT is(public.nfce_reserve('org', 'ord-off', NULL) #> '{order,items,0,fiscal}',
-  '{"cfop":"5102","icms":{"code":"102"},"origin":"1","taxUnit":{"unit":"GL","factor":5}}'::jsonb,
-  'off: the stored taxation is used as is');
-SELECT is(public.nfce_reserve('org', 'ord-off', NULL) #>> '{order,items,0,ncm}', '84713012',
-  'off: the item NCM still wins');
-SELECT is((SELECT taxation FROM public.fiscal_documents WHERE order_id = 'ord-off'), NULL,
-  'off: nothing derived is recorded');
-
-SELECT lives_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-a', true, NULL)$$,
-  'a Simples unit turns the switch on without the normal regime');
-SELECT lives_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-a', true)$$,
-  'the normal regime may be left out');
+SELECT hasnt_column('public', 'unit_nfce_settings', 'derived_taxation', 'there is no switch');
+SELECT hasnt_function('public', 'set_unit_derived_taxation', 'nor its RPC');
+SELECT is((public.nfce_reserve('org', 'ord-off', NULL) #> '{order,items,0,fiscal,cfop}')::text,
+  '"5405"', 'the stored taxation gives way to the rule');
 SELECT is((public.nfce_reserve('org', 'ord-on', NULL) #> '{order,items,0}') - '{measureUnit,unitPriceCents,quantity,refId,name,sku,code,kind}'::text[],
   '{"gtin14":"07891234567895","ncm":"32081010","cest":"1000100","fiscal":{"origin":"1","cfop":"5405","icms":{"code":"500"},"pisCofins":{"cst":"49"},"ibsCbs":{"cst":"000","classification":"000001"},"taxUnit":{"unit":"L","factor":5}}}'::jsonb,
   'on: a base item takes NCM/CEST/unit from the base and the rule taxation');
@@ -128,17 +118,24 @@ SELECT is((SELECT taxation #>> '{items,1,warning}' FROM public.fiscal_documents 
 SELECT is(public.nfce_reserve('org', 'ord-verniz', NULL) #>> '{order,items,0,fiscal,cfop}', '5102',
   'on: a listed NCM without CEST goes out normal instead of blocking');
 
-SELECT throws_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-b', true, 'real')$$,
-  'P0002', NULL, 'a unit without NFC-e settings has no switch');
+SELECT throws_ok($$SELECT public.set_unit_normal_regime('org', 'unit-b', 'real')$$,
+  'P0002', NULL, 'a unit without NFC-e settings has nowhere to keep the regime');
+SELECT throws_ok($$SELECT public.set_unit_normal_regime('org', 'unit-a', 'x')$$,
+  '22023', NULL, 'only Lucro Presumido or Real');
 SELECT pg_temp.act_as('clerk');
-SELECT throws_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-a', false, NULL)$$,
-  '42501', NULL, 'only who configures the unit flips the switch');
+SELECT throws_ok($$SELECT public.set_unit_normal_regime('org', 'unit-a', 'real')$$,
+  '42501', NULL, 'only who configures the unit tells the regime');
 RESET ROLE;
 UPDATE public.units SET fiscal = jsonb_set(fiscal, '{companyProfile,taxRegime}', '"other"') WHERE id = 'unit-a';
+UPDATE public.fiscal_documents SET status = 'rejected' WHERE order_id = 'ord-verniz';
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT throws_ok($$SELECT public.set_unit_derived_taxation('org', 'unit-a', true, NULL)$$,
-  'P0001', 'normal_regime_required', 'outside the Simples the regime is asked once');
+SELECT throws_ok($$SELECT public.nfce_reserve('org', 'ord-verniz', NULL)$$,
+  'P0001', 'normal_regime_required', 'outside the Simples, issuing waits for the regime');
+SELECT lives_ok($$SELECT public.set_unit_normal_regime('org', 'unit-a', 'presumido')$$,
+  'the owner tells the regime');
+SELECT is(public.nfce_reserve('org', 'ord-verniz', NULL) #> '{order,items,0,fiscal,icms}',
+  '{"code":"00","rate":19}'::jsonb, 'then the rule derives the normal regime taxation');
 RESET ROLE;
 
 SELECT * FROM finish();

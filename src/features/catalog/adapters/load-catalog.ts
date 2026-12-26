@@ -13,7 +13,6 @@ import {
 import {
   gtinsInBase,
   gtinsKnownInBase,
-  orgDerivesTaxation,
   orgInvoicesGoods,
 } from '@/features/catalog/adapters/product-invoicing'
 import { filterCatalogItems, normalizeKindFilter } from '@/features/catalog/core/catalog-item-form'
@@ -61,7 +60,6 @@ export type CatalogCreateFormData = {
   categories: Category[]
   memberOperations: MemberOperation[]
   invoicesGoods: boolean
-  derivesTaxation: boolean
   baseGtins: string[]
   lockedGtins: string[]
 }
@@ -183,19 +181,16 @@ async function loadCatalogMasterData(
 }
 
 export async function loadCatalogCreateForm(orgId: string): Promise<CatalogCreateFormData> {
-  const [{ units, categories }, memberOperations, invoicesGoods, derivesTaxation] =
-    await Promise.all([
-      loadCatalogMasterData(orgId),
-      listActiveMemberOperationsForOrg(orgId),
-      orgInvoicesGoods(orgId),
-      orgDerivesTaxation(orgId),
-    ])
+  const [{ units, categories }, memberOperations, invoicesGoods] = await Promise.all([
+    loadCatalogMasterData(orgId),
+    listActiveMemberOperationsForOrg(orgId),
+    orgInvoicesGoods(orgId),
+  ])
   return {
     units,
     categories,
     memberOperations,
     invoicesGoods,
-    derivesTaxation,
     baseGtins: [],
     lockedGtins: [],
   }

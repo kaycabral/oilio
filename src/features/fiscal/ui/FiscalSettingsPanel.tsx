@@ -9,13 +9,13 @@ import type {
   UnitFiscalSettings,
 } from '@/features/fiscal/adapters/load-fiscal-settings'
 import { nfceChecklist } from '@/features/fiscal/core/fiscal-setup'
-import { DerivedTaxationSection } from '@/features/fiscal/ui/DerivedTaxationSection'
 import { FiscalChangedProvider } from '@/features/fiscal/ui/fiscal-changed'
 import { ReadyChecklist } from '@/features/fiscal/ui/nfce-fields'
 import { NfceRetailSection } from '@/features/fiscal/ui/NfceRetailSection'
 import { NfceSettingsSection } from '@/features/fiscal/ui/NfceSettingsSection'
 import { NfeSettingsSection } from '@/features/fiscal/ui/NfeSettingsSection'
 import { NfseSettingsSection } from '@/features/fiscal/ui/NfseSettingsSection'
+import { NormalRegimeSection } from '@/features/fiscal/ui/NormalRegimeSection'
 import { SettingsEmpty, SettingsGroup, SettingsStack } from '@cbrl/design'
 
 export type ReceiptLogoData = {
@@ -96,7 +96,7 @@ function UnitFiscal({
         canManage={canManage}
       />
       <NfceRetailSection unitId={unit.unit.id} settings={unit.nfce} canManage={canManage} />
-      <DerivedTaxationSection
+      <NormalRegimeSection
         unitId={unit.unit.id}
         settings={unit.nfce}
         regime={unit.hints.regime}

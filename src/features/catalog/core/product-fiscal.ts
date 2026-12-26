@@ -153,20 +153,18 @@ export function ncmRequiredError(
   return NCM_REQUIRED_ERROR
 }
 
-export type ProductFiscalMode = 'hidden' | 'identification' | 'full'
+export type ProductFiscalMode = 'hidden' | 'identification'
 
 /**
  * @remarks Who owns a product's fiscal data (#568): the base owns it when the GTIN has an NCM
- * there, so the store never sees it; a store that issues no goods invoice does not need it; with
- * derived taxation on, the store only identifies the product and the rule does the rest.
+ * there, so the store never sees it; a store that issues no goods invoice does not need it;
+ * otherwise the store only identifies the product and the rule derives the taxation.
  */
 export function productFiscalMode(input: {
   invoicesGoods: boolean
   knownInBase: boolean
-  derivesTaxation: boolean
 }): ProductFiscalMode {
-  if (!input.invoicesGoods || input.knownInBase) return 'hidden'
-  return input.derivesTaxation ? 'identification' : 'full'
+  return !input.invoicesGoods || input.knownInBase ? 'hidden' : 'identification'
 }
 
 function withoutEmpty(fiscal: ProductFiscal): ProductFiscal | null {
@@ -175,14 +173,13 @@ function withoutEmpty(fiscal: ProductFiscal): ProductFiscal | null {
 
 /**
  * @remarks Applies only what the mode shows, so a hidden section never wipes the stored fiscal
- * data, which keeps being used at issue time while the derived taxation is off.
+ * data and the identification section only writes NCM, CEST, origin and tax unit.
  */
 export function fiscalFieldsForMode(
   mode: ProductFiscalMode,
   parsed: ProductFiscalFields,
   existing: ProductFiscalFields,
 ): ProductFiscalFields {
-  if (mode === 'full') return parsed
   if (mode === 'hidden') return existing
   const { origin: _origin, taxUnit: _taxUnit, ...kept } = existing.fiscal ?? {}
   return {

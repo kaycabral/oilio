@@ -1,7 +1,6 @@
 import { expect, test } from '../fixtures'
 import { adminDb } from '../helpers/admin-db'
 import { seedFiscalProduct, seedFiscalUnit } from '../helpers/fiscal'
-import { fillCatalogName } from '../helpers/forms'
 
 test.describe('Tributação sugerida pela lista de ST do estado', () => {
   test.use({ orgInput: { unitCount: 1, memberOperationCount: 0 } })
@@ -61,27 +60,6 @@ test.describe('Tributação sugerida pela lista de ST do estado', () => {
       cest: '0800400',
       fiscal: { cfop: '5102', icms: { code: '102' }, origin: '0' },
     })
-  })
-
-  test('o cadastro sugere a tributação quando o NCM muda', async ({ org, authedPage }) => {
-    await seedFiscalUnit({
-      orgId: org.orgId,
-      unitId: org.unitIds[0]!,
-      ownerEmail: org.email,
-      ownerPassword: org.password,
-    })
-    await authedPage.goto('/catalog?new=product')
-    await fillCatalogName(authedPage, 'Tinta acrílica 18L')
-    const ncm = authedPage.locator('input[name="ncm"]')
-    await ncm.fill('32091010')
-    await ncm.blur()
-    await expect(
-      authedPage.getByText('Sugestão: CFOP 5405 · CSOSN 500 · CEST 24.001.00'),
-    ).toBeVisible()
-    await authedPage.getByRole('button', { name: 'Aplicar', exact: true }).click()
-    await expect(authedPage.locator('input[name="fiscalCfop"]')).toHaveValue('5405')
-    await expect(authedPage.locator('input[name="fiscalIcmsCode"]')).toHaveValue('500')
-    await expect(authedPage.locator('input[name="cest"]')).toHaveValue('2400100')
   })
 
   test('uma decisão na revisão vale para todos do mesmo NCM e motivo', async ({
@@ -146,16 +124,6 @@ test.describe('Tributação sugerida pela lista de ST do estado', () => {
 
     await authedPage.goto(`/catalog?edit=${edited}`)
     const dialog = authedPage.getByRole('dialog')
-    await dialog.locator('input[name="fiscalCfop"]').fill('5405')
-    await dialog.locator('input[name="fiscalIcmsCode"]').fill('500')
-    await dialog.locator('input[name="cest"]').fill('')
-    await dialog.getByRole('button', { name: 'Salvar' }).click()
-    await expect(
-      dialog.getByText(
-        'Produto com substituição tributária (CSOSN 500) precisa do CEST de 7 dígitos.',
-      ),
-    ).toBeVisible()
-
     await dialog.locator('input[name="cest"]').fill('0500100')
     await dialog.getByRole('button', { name: 'Salvar' }).click()
     const confirm = authedPage.getByRole('alertdialog', { name: 'Corrigir os produtos iguais?' })
@@ -173,10 +141,7 @@ test.describe('Tributação sugerida pela lista de ST do estado', () => {
       .eq('org_id', org.orgId)
       .in('id', [edited!, twin!])
     for (const row of data ?? []) {
-      expect(row).toMatchObject({
-        cest: '0500100',
-        fiscal: { cfop: '5405', icms: { code: '500' } },
-      })
+      expect(row).toMatchObject({ cest: '0500100' })
     }
     expect(data).toHaveLength(2)
   })

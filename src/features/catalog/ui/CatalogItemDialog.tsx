@@ -26,7 +26,7 @@ export function CatalogItemDialog({
   categories,
   memberOperations,
   ncmRequired = false,
-  fiscalMode = 'full',
+  fiscalMode = 'identification',
   measureUnitLocked = false,
 }: {
   open: boolean

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   derivationRegime,
   deriveItemTaxation,
-  parseDerivedTaxationForm,
+  parseNormalRegimeForm,
   resolveSt,
   type DerivationInput,
 } from './derived-taxation'
@@ -225,40 +225,25 @@ describe('deriveItemTaxation', () => {
   })
 })
 
-describe('parseDerivedTaxationForm', () => {
+describe('parseNormalRegimeForm', () => {
   function form(values: Record<string, string>): FormData {
     const data = new FormData()
     for (const [key, value] of Object.entries(values)) data.set(key, value)
     return data
   }
 
-  it('reads the switch and drops the normal regime for Simples', () => {
-    expect(
-      parseDerivedTaxationForm(
-        form({ unitId: 'u', derivedTaxation: 'on', normalRegime: 'real' }),
-        'mei',
-      ),
-    ).toEqual({ unitId: 'u', enabled: true, normalRegime: null })
-    expect(parseDerivedTaxationForm(form({ unitId: 'u' }), 'other')).toEqual({
+  it('reads the unit and the normal regime', () => {
+    expect(parseNormalRegimeForm(form({ unitId: 'u', normalRegime: 'presumido' }))).toEqual({
       unitId: 'u',
-      enabled: false,
-      normalRegime: null,
+      normalRegime: 'presumido',
     })
-    expect(
-      parseDerivedTaxationForm(
-        form({ unitId: 'u', derivedTaxation: 'on', normalRegime: 'presumido' }),
-        'other',
-      ),
-    ).toEqual({ unitId: 'u', enabled: true, normalRegime: 'presumido' })
   })
 
-  it('refuses a missing unit, an unknown regime or a normal unit without regime', () => {
-    expect(parseDerivedTaxationForm(form({}), 'mei')).toBe('Unidade não informada')
-    expect(parseDerivedTaxationForm(form({ unitId: 'u', normalRegime: 'x' }), null)).toBe(
+  it('refuses a missing unit, a missing regime or an unknown one', () => {
+    expect(parseNormalRegimeForm(form({}))).toBe('Unidade não informada')
+    expect(parseNormalRegimeForm(form({ unitId: 'u' }))).toMatch(/Lucro Presumido/)
+    expect(parseNormalRegimeForm(form({ unitId: 'u', normalRegime: 'x' }))).toBe(
       'Regime tributário inválido',
-    )
-    expect(parseDerivedTaxationForm(form({ unitId: 'u', derivedTaxation: 'on' }), null)).toMatch(
-      /Lucro Presumido/,
     )
   })
 })
