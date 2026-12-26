@@ -6,9 +6,12 @@ import { getSessionUser } from '@/shared/auth/session'
 import { emitMemberFunnelEvent } from '@/shared/product/member-funnel-events'
 import { Typography } from '@cbrl/design'
 import { isSupabaseConfigured } from '@cbrl/supabase'
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 type Params = Promise<{ orgId: string; inviteId: string }>
 type SearchParams = Promise<{ token?: string }>
