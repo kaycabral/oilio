@@ -370,6 +370,12 @@ export {
   isCashPaymentMethod,
 } from './utils/cash-register'
 export type { CashMovementTotals } from './utils/cash-register'
+export {
+  GOOGLE_REVIEW_URL_MAX_LENGTH,
+  buildGoogleReviewMessage,
+  parseGoogleReviewUrl,
+  type GoogleReviewUrlResult,
+} from './utils/google-review'
 export { classifyFixedCost, classifyLedger, recognizedSaleRevenueCents } from './utils/ledger'
 export type { ClosedOrderFact, FixedCostFact, LedgerFact, OrderReopenedFact } from './utils/ledger'
 

@@ -109,3 +109,19 @@ export async function writeUnitTaxIdentity(
       .eq('id', unitId),
   )
 }
+
+export async function getUnitGoogleReviewUrl(
+  orgId: string,
+  unitId: string,
+): Promise<string | null> {
+  const db = await sessionDb()
+  const row = must(
+    await db
+      .from('units')
+      .select('google_review_url')
+      .eq('org_id', orgId)
+      .eq('id', unitId)
+      .maybeSingle(),
+  )
+  return row?.google_review_url ?? null
+}

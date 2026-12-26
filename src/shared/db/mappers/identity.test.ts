@@ -187,6 +187,7 @@ describe('unit mapper', () => {
       mobile: '5511912345678',
       email: null,
       tax_identity: null,
+      google_review_url: null,
       public_visible: null,
       archived_at: null,
       normal_regime: null,
