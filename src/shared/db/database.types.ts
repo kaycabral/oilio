@@ -1427,14 +1427,14 @@ isOneToOne: true
                   ]
                 },"unit_nfce_settings": {
                   Row: {
-                    "auto_issue": boolean,"buyer_id_threshold_cents": number,"certificate_cnpj": string | null,"certificate_not_after": string | null,"certificate_password_secret_id": string | null,"certificate_secret_id": string | null,"city_ibge_code": string | null,"created_at": string,"csc_id": string | null,"csc_secret_id": string | null,"default_cfop": string,"default_cofins_rate": number,"default_csosn": string,"default_ibs_cbs_classification": string,"default_ibs_cbs_cst": string,"default_icms_cst": string,"default_icms_rate": number,"default_pis_cofins_cst": string,"default_pis_rate": number,"enabled": boolean,"environment": string,"inbound_nfe_auto_ciencia": boolean,"inbound_nfe_enabled": boolean,"next_number": number,"normal_regime": string | null,"offline_contingency": boolean,"org_id": string,"registry_check": Json | null,"scale_code_length": number,"scale_value": string,"series": number,"simples_ibs_cbs": boolean,"state_registration": string | null,"unit_id": string,"updated_at": string
+                    "auto_issue": boolean,"buyer_id_threshold_cents": number,"certificate_cnpj": string | null,"certificate_not_after": string | null,"certificate_password_secret_id": string | null,"certificate_secret_id": string | null,"city_ibge_code": string | null,"created_at": string,"csc_id": string | null,"csc_secret_id": string | null,"enabled": boolean,"environment": string,"inbound_nfe_auto_ciencia": boolean,"inbound_nfe_enabled": boolean,"next_number": number,"offline_contingency": boolean,"org_id": string,"registry_check": Json | null,"scale_code_length": number,"scale_value": string,"series": number,"simples_ibs_cbs": boolean,"state_registration": string | null,"unit_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_issue"?: boolean,"buyer_id_threshold_cents"?: number,"certificate_cnpj"?: string | null,"certificate_not_after"?: string | null,"certificate_password_secret_id"?: string | null,"certificate_secret_id"?: string | null,"city_ibge_code"?: string | null,"created_at"?: string,"csc_id"?: string | null,"csc_secret_id"?: string | null,"default_cfop"?: string,"default_cofins_rate"?: number,"default_csosn"?: string,"default_ibs_cbs_classification"?: string,"default_ibs_cbs_cst"?: string,"default_icms_cst"?: string,"default_icms_rate"?: number,"default_pis_cofins_cst"?: string,"default_pis_rate"?: number,"enabled"?: boolean,"environment"?: string,"inbound_nfe_auto_ciencia"?: boolean,"inbound_nfe_enabled"?: boolean,"next_number"?: number,"normal_regime"?: string | null,"offline_contingency"?: boolean,"org_id": string,"registry_check"?: Json | null,"scale_code_length"?: number,"scale_value"?: string,"series"?: number,"simples_ibs_cbs"?: boolean,"state_registration"?: string | null,"unit_id": string,"updated_at"?: string
+                    "auto_issue"?: boolean,"buyer_id_threshold_cents"?: number,"certificate_cnpj"?: string | null,"certificate_not_after"?: string | null,"certificate_password_secret_id"?: string | null,"certificate_secret_id"?: string | null,"city_ibge_code"?: string | null,"created_at"?: string,"csc_id"?: string | null,"csc_secret_id"?: string | null,"enabled"?: boolean,"environment"?: string,"inbound_nfe_auto_ciencia"?: boolean,"inbound_nfe_enabled"?: boolean,"next_number"?: number,"offline_contingency"?: boolean,"org_id": string,"registry_check"?: Json | null,"scale_code_length"?: number,"scale_value"?: string,"series"?: number,"simples_ibs_cbs"?: boolean,"state_registration"?: string | null,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "auto_issue"?: boolean,"buyer_id_threshold_cents"?: number,"certificate_cnpj"?: string | null,"certificate_not_after"?: string | null,"certificate_password_secret_id"?: string | null,"certificate_secret_id"?: string | null,"city_ibge_code"?: string | null,"created_at"?: string,"csc_id"?: string | null,"csc_secret_id"?: string | null,"default_cfop"?: string,"default_cofins_rate"?: number,"default_csosn"?: string,"default_ibs_cbs_classification"?: string,"default_ibs_cbs_cst"?: string,"default_icms_cst"?: string,"default_icms_rate"?: number,"default_pis_cofins_cst"?: string,"default_pis_rate"?: number,"enabled"?: boolean,"environment"?: string,"inbound_nfe_auto_ciencia"?: boolean,"inbound_nfe_enabled"?: boolean,"next_number"?: number,"normal_regime"?: string | null,"offline_contingency"?: boolean,"org_id"?: string,"registry_check"?: Json | null,"scale_code_length"?: number,"scale_value"?: string,"series"?: number,"simples_ibs_cbs"?: boolean,"state_registration"?: string | null,"unit_id"?: string,"updated_at"?: string
+                    "auto_issue"?: boolean,"buyer_id_threshold_cents"?: number,"certificate_cnpj"?: string | null,"certificate_not_after"?: string | null,"certificate_password_secret_id"?: string | null,"certificate_secret_id"?: string | null,"city_ibge_code"?: string | null,"created_at"?: string,"csc_id"?: string | null,"csc_secret_id"?: string | null,"enabled"?: boolean,"environment"?: string,"inbound_nfe_auto_ciencia"?: boolean,"inbound_nfe_enabled"?: boolean,"next_number"?: number,"offline_contingency"?: boolean,"org_id"?: string,"registry_check"?: Json | null,"scale_code_length"?: number,"scale_value"?: string,"series"?: number,"simples_ibs_cbs"?: boolean,"state_registration"?: string | null,"unit_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1487,14 +1487,14 @@ isOneToOne: true
                   ]
                 },"units": {
                   Row: {
-                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at": string | null,"created_at": string,"email": string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"id": string,"mobile": string | null,"name": string,"org_id": string,"public_visible": boolean | null,"slug": string,"tax_identity": Json | null,"timezone": string,"updated_at": string
+                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at": string | null,"created_at": string,"email": string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"id": string,"mobile": string | null,"name": string,"normal_regime": string | null,"org_id": string,"public_visible": boolean | null,"slug": string,"tax_identity": Json | null,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at"?: string | null,"created_at": string,"email"?: string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"id": string,"mobile"?: string | null,"name": string,"org_id": string,"public_visible"?: boolean | null,"slug": string,"tax_identity"?: Json | null,"timezone": string,"updated_at"?: string
+                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at"?: string | null,"created_at": string,"email"?: string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"id": string,"mobile"?: string | null,"name": string,"normal_regime"?: string | null,"org_id": string,"public_visible"?: boolean | null,"slug": string,"tax_identity"?: Json | null,"timezone": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: NonNullable<Json>,"agenda"?: NonNullable<Json>,"agenda_mode"?: string,"archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"fiscal"?: NonNullable<Json>,"fiscal_kind"?: string,"id"?: string,"mobile"?: string | null,"name"?: string,"org_id"?: string,"public_visible"?: boolean | null,"slug"?: string,"tax_identity"?: Json | null,"timezone"?: string,"updated_at"?: string
+                    "address"?: NonNullable<Json>,"agenda"?: NonNullable<Json>,"agenda_mode"?: string,"archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"fiscal"?: NonNullable<Json>,"fiscal_kind"?: string,"id"?: string,"mobile"?: string | null,"name"?: string,"normal_regime"?: string | null,"org_id"?: string,"public_visible"?: boolean | null,"slug"?: string,"tax_identity"?: Json | null,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1535,12 +1535,6 @@ isOneToOne: false
 { Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
               "outcome": string,"role": string
             }[]
-                           },
-"apply_catalog_classification":
-{ Args: { "p_except_id"?: string,"p_from": Json,"p_org_id": string,"p_to": Json }; Returns: number
-                           },
-"apply_catalog_icms":
-{ Args: { "p_changes": Json,"p_org_id": string }; Returns: number
                            },
 "apply_catalog_import":
 { Args: { "p_branch_id": string,"p_choices": Json,"p_import_id": string,"p_org_id": string }; Returns: Json
@@ -1866,7 +1860,7 @@ isOneToOne: false
 { Args: { "p_auto_issue": boolean,"p_buyer_id_threshold_cents": number,"p_offline_contingency": boolean,"p_org_id": string,"p_scale_code_length": number,"p_scale_value": string,"p_unit_id": string }; Returns: undefined
                            },
 "save_unit_nfce_settings":
-{ Args: { "p_city_ibge_code": string,"p_csc_id": string,"p_csc_secret": string,"p_default_cfop": string,"p_default_cofins_rate": number,"p_default_csosn": string,"p_default_ibs_cbs_classification": string,"p_default_ibs_cbs_cst": string,"p_default_icms_cst": string,"p_default_icms_rate": number,"p_default_pis_cofins_cst": string,"p_default_pis_rate": number,"p_enabled": boolean,"p_next_number": number,"p_org_id": string,"p_series": number,"p_simples_ibs_cbs": boolean,"p_state_registration": string,"p_unit_id": string }; Returns: undefined
+{ Args: { "p_city_ibge_code": string,"p_csc_id": string,"p_csc_secret": string,"p_enabled": boolean,"p_next_number": number,"p_org_id": string,"p_series": number,"p_simples_ibs_cbs": boolean,"p_state_registration": string,"p_unit_id": string }; Returns: undefined
                            },
 "save_unit_nfe_settings":
 { Args: { "p_enabled": boolean,"p_next_number": number,"p_org_id": string,"p_series": number,"p_unit_id": string }; Returns: undefined

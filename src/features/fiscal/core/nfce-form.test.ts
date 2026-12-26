@@ -23,15 +23,6 @@ const valid = {
   nextNumber: '1520',
   cscId: '000001',
   cscSecret: '',
-  defaultCfop: '5102',
-  defaultCsosn: '102',
-  defaultPisCofinsCst: '49',
-  defaultIcmsCst: '00',
-  defaultIcmsRate: '',
-  defaultPisRate: '0,65',
-  defaultCofinsRate: '3',
-  defaultIbsCbsCst: '000',
-  defaultIbsCbsClassification: '000001',
 }
 
 describe('parseNfceSettingsForm', () => {
@@ -45,15 +36,6 @@ describe('parseNfceSettingsForm', () => {
       nextNumber: 1520,
       cscId: '000001',
       cscSecret: null,
-      defaultCfop: '5102',
-      defaultCsosn: '102',
-      defaultPisCofinsCst: '49',
-      defaultIcmsCst: '00',
-      defaultIcmsRate: 0,
-      defaultPisRate: 0.65,
-      defaultCofinsRate: 3,
-      defaultIbsCbsCst: '000',
-      defaultIbsCbsClassification: '000001',
       simplesIbsCbs: false,
     })
   })
@@ -70,23 +52,6 @@ describe('parseNfceSettingsForm', () => {
     ['cityIbgeCode', '130260', 'O código IBGE do município tem 7 dígitos'],
     ['series', '1000', 'Série inválida'],
     ['nextNumber', '0', 'Próximo número inválido'],
-    ['defaultCfop', '510', 'CFOP inválido'],
-    ['defaultCsosn', '104', 'CSOSN inválido'],
-    [
-      'defaultCsosn',
-      '500',
-      'O padrão da unidade não pode ser de substituição tributária: cada produto na ST precisa do próprio CEST.',
-    ],
-    [
-      'defaultIcmsCst',
-      '60',
-      'O padrão da unidade não pode ser de substituição tributária: cada produto na ST precisa do próprio CEST.',
-    ],
-    ['defaultIcmsCst', '10', 'CST do ICMS inválido'],
-    ['defaultIcmsRate', '101', 'Alíquotas vão de 0 a 100%'],
-    ['defaultIbsCbsCst', '00', 'O CST do IBS/CBS tem 3 dígitos'],
-    ['defaultIbsCbsClassification', '1', 'A classificação tributária tem 6 dígitos'],
-    ['defaultPisCofinsCst', '4', 'CST de PIS/COFINS inválido'],
   ])('refuses an invalid %s', (name, value, message) => {
     expect(parseNfceSettingsForm(form({ ...valid, [name]: value }))).toBe(message)
   })

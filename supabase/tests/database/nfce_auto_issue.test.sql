@@ -29,7 +29,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', true,
-  '053456785', '1302603', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
+  '053456785', '1302603', 1, 1, NULL, NULL, false);
 SELECT is((SELECT auto_issue FROM public.unit_nfce_settings), false, 'automatic issue starts off');
 SELECT lives_ok($$SELECT public.save_unit_nfce_retail('org', 'unit-a', 20000, 5::smallint, 'price', false, true)$$,
   'the owner turns automatic issue on');

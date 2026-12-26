@@ -49,7 +49,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', true, '053456785',
-  '1302603', 1, 51, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
+  '1302603', 1, 51, NULL, NULL, false);
 
 SELECT is(public.sale_customer('org', 'unit-a', NULL, '529.982.247-25') ->> 'id', 'c-maria',
   'the CPF typed for the note finds the customer');

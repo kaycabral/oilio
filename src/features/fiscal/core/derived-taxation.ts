@@ -1,6 +1,6 @@
 import type { ProductFiscal, TaxRegime } from '@/domain'
 import { CHANNEL_SEGMENTS, type StRule } from '@/domain/utils/icms-st'
-import { isSimplesRegime, taxDefaultsFor } from '@/features/fiscal/core/fiscal-setup'
+import { isSimplesRegime } from '@/features/fiscal/core/fiscal-setup'
 
 export const DERIVED_TAXATION_RULE_VERSION = '2026-12-26'
 
@@ -131,20 +131,13 @@ function ruleTaxation(
   item: { own: ProductFiscal | null; utrib: string | null },
 ): ProductFiscal {
   const { own, utrib } = item
-  const defaults = taxDefaultsFor(
-    regime === 'simples' ? 'simples_nacional' : 'other',
-    internalIcmsRate,
-  )
   const taxUnit = taxUnitFor(own, utrib)
   return {
     origin: own?.origin ?? '0',
     cfop: st ? '5405' : '5102',
-    icms: icmsFor(regime, st, defaults.defaultIcmsRate),
+    icms: icmsFor(regime, st, regime === 'simples' ? 0 : (internalIcmsRate ?? 0)),
     pisCofins: pisCofinsFor(regime),
-    ibsCbs: {
-      cst: defaults.defaultIbsCbsCst,
-      classification: defaults.defaultIbsCbsClassification,
-    },
+    ibsCbs: { cst: '000', classification: '000001' },
     ...(taxUnit ? { taxUnit } : {}),
     ...(own?.service ? { service: own.service } : {}),
   }
@@ -195,7 +188,7 @@ export type NormalRegimeForm = {
   normalRegime: NormalRegime
 }
 
-function isNormalRegime(value: string): value is NormalRegime {
+export function isNormalRegime(value: string): value is NormalRegime {
   return (NORMAL_REGIMES as readonly string[]).includes(value)
 }
 

@@ -98,7 +98,7 @@ function UnitFiscal({
       <NfceRetailSection unitId={unit.unit.id} settings={unit.nfce} canManage={canManage} />
       <NormalRegimeSection
         unitId={unit.unit.id}
-        settings={unit.nfce}
+        normalRegime={unit.hints.normalRegime}
         regime={unit.hints.regime}
         canManage={canManage}
       />

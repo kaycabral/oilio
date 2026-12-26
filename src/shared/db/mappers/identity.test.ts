@@ -189,6 +189,7 @@ describe('unit mapper', () => {
       tax_identity: null,
       public_visible: null,
       archived_at: null,
+      normal_regime: null,
       ...unitToRow(unit),
       updated_at: unit.updatedAt,
     }

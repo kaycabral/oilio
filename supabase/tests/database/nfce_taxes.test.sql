@@ -1,5 +1,6 @@
 -- NFC-e taxes and voiding (20261218100000_nfce_taxes.sql): per-product fiscal
--- shape, regular-regime defaults reach the reservation, and only unused
+-- shape, the rule taxation reaches the reservation (no unit defaults since
+-- 20270124100000_drop_stored_taxation.sql), and only unused
 -- numbers below the counter can be voided.
 BEGIN;
 SELECT plan(13);
@@ -18,11 +19,11 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
    '{}', '{"taxId":"11222333000181","companyProfile":{"taxRegime":"other"}}', now(), now());
 
 SELECT throws_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, ncm, fiscal, created_at, updated_at)
-  VALUES ('org', 'bad', 'product', 'Bad', 100, 'visible', true, 'B', 'unit-a', false, '25232910', '{"cfop":"51"}', now(), now())$$,
-  '23514', NULL, 'a malformed CFOP is refused');
+  VALUES ('org', 'bad', 'product', 'Bad', 100, 'visible', true, 'B', 'unit-a', false, '25232910', '{"origin":"x"}', now(), now())$$,
+  '23514', NULL, 'a malformed origin is refused');
 SELECT throws_ok($$INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, ncm, fiscal, created_at, updated_at)
-  VALUES ('org', 'bad2', 'product', 'Bad', 100, 'visible', true, 'B', 'unit-a', false, '25232910', '{"ibsCbs":{"classification":"1"}}', now(), now())$$,
-  '23514', NULL, 'a malformed cClassTrib is refused');
+  VALUES ('org', 'bad2', 'product', 'Bad', 100, 'visible', true, 'B', 'unit-a', false, '25232910', '{"taxUnit":{"unit":"CX","factor":0}}', now(), now())$$,
+  '23514', NULL, 'a malformed tax unit is refused');
 INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, sku, unit_id, public_visible, ncm, cest, fiscal, created_at, updated_at) VALUES
   ('org', 'cimento', 'product', 'Cimento', 3990, 'visible', true, 'CIM', 'unit-a', false, '25232910', '0500100',
    '{"origin":"0","cfop":"5405","icms":{"code":"60"},"pisCofins":{"cst":"01","pisRate":0.65,"cofinsRate":3},"ibsCbs":{"cst":"000","classification":"000001"}}', now(), now());
@@ -41,16 +42,15 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
-SELECT throws_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 
-  '053456789', '1302603', 1, 1, NULL, NULL, '5102', '102', '01', '30', 18, 0.65, 3, '000', '000001', false)$$,
-  '23514', NULL, 'an unknown ICMS CST is refused');
+SELECT throws_ok($$SELECT public.set_unit_normal_regime('org', 'unit-a', 'simples')$$,
+  '22023', 'invalid_normal_regime', 'an unknown normal regime is refused');
 SELECT lives_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 
-  '053456789', '1302603', 1, 1, NULL, NULL, '5102', '102', '01', '00', 20, 1.65, 7.6, '000', '000001', false)$$,
-  'the owner saves regular-regime defaults');
+  '053456789', '1302603', 1, 1, NULL, NULL, false)$$,
+  'the owner saves the setup');
 SELECT public.set_unit_normal_regime('org', 'unit-a', 'presumido');
 
-SELECT is(public.nfce_reserve('org', 'ord-1', NULL) #>> '{settings,defaultIcmsRate}', '20.0000',
-  'the reservation carries the regular-regime defaults');
+SELECT is(public.nfce_reserve('org', 'ord-1', NULL) -> 'settings' ?| ARRAY['defaultCfop', 'defaultCsosn', 'defaultIcmsRate'],
+  false, 'the reservation carries no unit tax defaults');
 SELECT is(public.nfce_reserve('org', 'ord-1', NULL) #>> '{order,items,0,fiscal,icms,code}', '60',
   'and each product the taxation derived by the rule');
 

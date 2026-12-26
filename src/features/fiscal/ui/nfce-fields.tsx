@@ -1,6 +1,6 @@
 'use client'
 
-import { type ChecklistItem, type TaxDefaults } from '@/features/fiscal/core/fiscal-setup'
+import { type ChecklistItem } from '@/features/fiscal/core/fiscal-setup'
 import {
   Field as DsField,
   FieldDescription,
@@ -14,30 +14,17 @@ import type { Route } from 'next'
 import Link from 'next/link'
 
 export function DerivedNfceFields({
-  tax,
+  simplesIbsCbs,
   cityIbgeCode,
   required,
 }: {
-  tax: TaxDefaults
+  simplesIbsCbs: boolean
   cityIbgeCode: string
   required: boolean
 }) {
   return (
     <>
-      <input type="hidden" name="defaultCfop" value={tax.defaultCfop} />
-      <input type="hidden" name="defaultCsosn" value={tax.defaultCsosn} />
-      <input type="hidden" name="defaultPisCofinsCst" value={tax.defaultPisCofinsCst} />
-      <input type="hidden" name="defaultIcmsCst" value={tax.defaultIcmsCst} />
-      <input type="hidden" name="defaultIcmsRate" value={tax.defaultIcmsRate} />
-      <input type="hidden" name="defaultPisRate" value={tax.defaultPisRate} />
-      <input type="hidden" name="defaultCofinsRate" value={tax.defaultCofinsRate} />
-      <input type="hidden" name="defaultIbsCbsCst" value={tax.defaultIbsCbsCst} />
-      <input
-        type="hidden"
-        name="defaultIbsCbsClassification"
-        value={tax.defaultIbsCbsClassification}
-      />
-      {tax.simplesIbsCbs ? <input type="hidden" name="simplesIbsCbs" value="on" /> : null}
+      {simplesIbsCbs ? <input type="hidden" name="simplesIbsCbs" value="on" /> : null}
       {cityIbgeCode ? (
         <input type="hidden" name="cityIbgeCode" value={cityIbgeCode} />
       ) : (

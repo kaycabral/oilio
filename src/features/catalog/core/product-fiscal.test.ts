@@ -15,19 +15,11 @@ function form(values: Record<string, string>): FormData {
 }
 
 describe('parseProductFiscalForm', () => {
-  it('keeps the product DIFAL override', () => {
-    const parsed = parseProductFiscalForm(form({ fiscalDifalRate: '20', fiscalDifalFcp: '2' }))
-    expect(typeof parsed === 'object' && parsed.fiscal?.difal).toEqual({
-      internalRate: 20,
-      fcpRate: 2,
-    })
-  })
-
-  it('keeps nothing when every field is blank, so the unit defaults apply', () => {
+  it('keeps nothing when every field is blank', () => {
     expect(parseProductFiscalForm(form({}))).toEqual({ ncm: null, cest: null, fiscal: null })
   })
 
-  it('reads the product taxation', () => {
+  it('reads only the identification, never taxation codes', () => {
     expect(
       parseProductFiscalForm(
         form({
@@ -35,31 +27,10 @@ describe('parseProductFiscalForm', () => {
           fiscalOrigin: '1',
           fiscalCfop: '5.405',
           fiscalIcmsCode: '60',
-          fiscalIcmsRate: '',
           fiscalPisCofinsCst: '04',
-          fiscalIbsCbsCst: '000',
-          fiscalClassification: '000001',
         }),
       ),
-    ).toEqual({
-      ncm: null,
-      cest: '1000100',
-      fiscal: {
-        origin: '1',
-        cfop: '5405',
-        icms: { code: '60' },
-        pisCofins: { cst: '04' },
-        ibsCbs: { cst: '000', classification: '000001' },
-      },
-    })
-  })
-
-  it('accepts a decimal comma in the ICMS rate', () => {
-    expect(parseProductFiscalForm(form({ fiscalIcmsCode: '00', fiscalIcmsRate: '20,5' }))).toEqual({
-      ncm: null,
-      cest: null,
-      fiscal: { icms: { code: '00', rate: 20.5 } },
-    })
+    ).toEqual({ ncm: null, cest: '1000100', fiscal: { origin: '1' } })
   })
 
   it('reads the taxable unit of a box sold whole', () => {
@@ -79,26 +50,6 @@ describe('parseProductFiscalForm', () => {
     [{ ncm: '2523' }, 'O NCM tem 8 dígitos'],
     [{ cest: '123' }, 'O CEST tem 7 dígitos'],
     [{ fiscalOrigin: '9' }, 'Origem da mercadoria vai de 0 a 8'],
-    [{ fiscalCfop: '51' }, 'O CFOP tem 4 dígitos'],
-    [{ fiscalIcmsCode: '1' }, 'Informe o CST (2 dígitos) ou o CSOSN (3 dígitos) do ICMS'],
-    [{ fiscalIcmsCode: '999' }, 'CSOSN/CST do ICMS 999 não existe.'],
-    [
-      { fiscalCfop: '5405', fiscalIcmsCode: '102' },
-      'CFOP 5405 é de substituição tributária: use CSOSN 500 ou CST 60.',
-    ],
-    [{ fiscalIcmsRate: '120' }, 'Alíquota do ICMS vai de 0 a 100%'],
-    [{ fiscalPisCofinsCst: '1' }, 'O CST de PIS/COFINS tem 2 dígitos'],
-    [{ fiscalIbsCbsCst: '00' }, 'O CST do IBS/CBS tem 3 dígitos'],
-    [{ fiscalClassification: '1' }, 'A classificação tributária tem 6 dígitos'],
-    [{ fiscalDifalRate: '120' }, 'Alíquotas do DIFAL vão de 0 a 100%'],
-    [
-      { fiscalIcmsCode: '500' },
-      'Produto com substituição tributária (CSOSN 500) precisa do CEST de 7 dígitos.',
-    ],
-    [
-      { fiscalIcmsCode: '60' },
-      'Produto com substituição tributária (CST 60) precisa do CEST de 7 dígitos.',
-    ],
   ])('refuses %o', (values, error) => {
     expect(parseProductFiscalForm(form(values))).toBe(error)
   })

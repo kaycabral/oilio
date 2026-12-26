@@ -1,5 +1,7 @@
 import { computeCheckDigit } from '@/product'
+import { toJsonValue } from '@/shared/db/mappers/json'
 import { must } from '@/shared/db/query'
+import { companyFiscal } from '@/shared/fixtures/seed-domain-builders'
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { adminDb } from '../helpers/admin-db'
@@ -49,14 +51,14 @@ async function seedMix(org: SeededOrg, gtin14: string): Promise<Seeded> {
     stock: 5,
     gtin14,
     ncm: '84713012',
-    fiscal: { origin: '0', cfop: '5102', icms: { code: '102' } },
+    fiscal: { origin: '0' },
   })
   const storeItemId = await seedFiscalProduct(org.orgId, unitId, {
     name: 'Kit da casa',
     priceCents: 2000,
     stock: 5,
     ncm: '84713012',
-    fiscal: { origin: '1', cfop: '5102', icms: { code: '102' } },
+    fiscal: { origin: '1' },
   })
   const orderId = await seedFiscalSale({
     orgId: org.orgId,
@@ -158,5 +160,43 @@ test.describe('Tributação calculada pela Oilio (#568)', () => {
     })
     expect(doc.xml).toContain('<NCM>32081010</NCM>')
     expect(doc.xml).toContain('<CFOP>5405</CFOP>')
+  })
+
+  test('unidade só com NF-e informa o regime normal, guardado na própria unidade', async ({
+    org,
+    authedPage,
+  }) => {
+    const unitId = org.unitIds[0]!
+    const { cnpj } = await seedFiscalUnit({
+      orgId: org.orgId,
+      unitId,
+      ownerEmail: org.email,
+      ownerPassword: org.password,
+    })
+    const now = new Date().toISOString()
+    must(
+      await adminDb()
+        .from('units')
+        .update({
+          fiscal: toJsonValue(companyFiscal(cnpj, now, { isMei: false, taxRegime: 'other' })),
+          normal_regime: null,
+        })
+        .eq('id', unitId),
+    )
+    must(await adminDb().from('unit_nfce_settings').delete().eq('unit_id', unitId))
+
+    const fiscal = new FiscalSettingsPage(authedPage)
+    await fiscal.goto()
+    const group = fiscal.group('Tributação dos produtos')
+    await expect(group.getByRole('alert')).toContainText('não saem até o regime ser informado')
+    await group.getByLabel('Regime tributário').click()
+    await authedPage.getByRole('option', { name: 'Lucro Presumido' }).click()
+    await group.getByRole('button', { name: 'Salvar' }).click()
+    await expect(authedPage.getByText('Regime tributário salvo')).toBeVisible()
+
+    const saved = must(
+      await adminDb().from('units').select('normal_regime').eq('id', unitId).single(),
+    )
+    expect(saved.normal_regime).toBe('presumido')
   })
 })

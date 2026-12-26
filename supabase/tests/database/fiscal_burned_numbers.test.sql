@@ -44,7 +44,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', true, '053456785',
-  '1302603', 1, 3, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
+  '1302603', 1, 3, NULL, NULL, false);
 SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 3);
 SELECT is((public.nfce_reserve('org', 'ord-1', NULL) ->> 'number')::int, 3,
   'the NFC-e takes the configured next number');

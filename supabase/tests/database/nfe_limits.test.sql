@@ -54,7 +54,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', false, '053456785',
-  '1302603', 1, 51, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
+  '1302603', 1, 51, NULL, NULL, false);
 SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 1);
 SELECT public.register_fiscal_customer('org', 'unit-a', 'Maria Silva', NULL, '52998224725',
   jsonb_build_object('postalCode', '01001000', 'state', 'SP', 'city', 'São Paulo',

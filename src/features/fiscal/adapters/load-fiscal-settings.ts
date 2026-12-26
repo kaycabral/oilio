@@ -35,7 +35,7 @@ export type FiscalSettingsData = {
   canManage: boolean
 }
 
-const NO_HINTS: FiscalSetupHints = { regime: null, cityIbgeCode: null, internalIcmsRate: null }
+const NO_HINTS: FiscalSetupHints = { regime: null, cityIbgeCode: null, normalRegime: null }
 
 async function loadUnitFiscal(orgId: string, unitId: string): Promise<UnitFiscalSettings | null> {
   const [unit, taxIdentity] = await Promise.all([

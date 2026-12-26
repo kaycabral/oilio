@@ -5,14 +5,6 @@ export const NFCE_ENVIRONMENTS = ['homologation', 'production'] as const
 export const NfceEnvironment = z.enum(NFCE_ENVIRONMENTS)
 export type NfceEnvironment = z.infer<typeof NfceEnvironment>
 
-export const NFCE_CSOSN = ['101', '102', '103', '300', '400', '500', '900'] as const
-export const NfceCsosn = z.enum(NFCE_CSOSN)
-export type NfceCsosn = z.infer<typeof NfceCsosn>
-
-export const NFCE_ICMS_CST = ['00', '20', '40', '41', '50', '60', '90'] as const
-export const NfceIcmsCst = z.enum(NFCE_ICMS_CST)
-export type NfceIcmsCst = z.infer<typeof NfceIcmsCst>
-
 export const FISCAL_ORIGINS = ['0', '1', '2', '3', '4', '5', '6', '7', '8'] as const
 
 const Rate = z.number().min(0).max(100)
@@ -119,15 +111,6 @@ export const NfceSettings = z.object({
   cscId: z.string().nullable(),
   certificateCnpj: z.string().nullable(),
   certificateNotAfter: z.string().nullable(),
-  defaultCfop: z.string(),
-  defaultCsosn: NfceCsosn,
-  defaultPisCofinsCst: z.string(),
-  defaultIcmsCst: NfceIcmsCst,
-  defaultIcmsRate: Rate,
-  defaultPisRate: Rate,
-  defaultCofinsRate: Rate,
-  defaultIbsCbsCst: z.string().regex(/^\d{3}$/),
-  defaultIbsCbsClassification: z.string().regex(/^\d{6}$/),
   simplesIbsCbs: z.boolean(),
   buyerIdThresholdCents: z.number().int().min(0),
   scaleCodeLength: ScaleCodeLength,
@@ -135,7 +118,6 @@ export const NfceSettings = z.object({
   offlineContingency: z.boolean(),
   autoIssue: z.boolean(),
   registryCheck: NfceRegistryCheck.nullable(),
-  normalRegime: z.enum(['presumido', 'real']).nullable().optional(),
 })
 export type NfceSettings = z.infer<typeof NfceSettings>
 

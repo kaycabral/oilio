@@ -76,15 +76,6 @@ export async function seedFiscalSecrets(input: FiscalSecretsInput): Promise<void
       p_next_number: input.settings.nextNumber,
       p_csc_id: input.settings.cscId,
       p_csc_secret: csc,
-      p_default_cfop: '5102',
-      p_default_csosn: '102',
-      p_default_pis_cofins_cst: '49',
-      p_default_icms_cst: '00',
-      p_default_icms_rate: 0,
-      p_default_pis_rate: 0,
-      p_default_cofins_rate: 0,
-      p_default_ibs_cbs_cst: '000',
-      p_default_ibs_cbs_classification: '000001',
       p_simples_ibs_cbs: input.settings.simplesIbsCbs,
     })
     if (error) throw error

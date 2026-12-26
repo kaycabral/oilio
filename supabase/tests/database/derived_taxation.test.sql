@@ -3,7 +3,7 @@
 -- takes NCM/CEST/tax unit from the base and records what it used on the
 -- document; outside the Simples the unit tells its normal regime once.
 BEGIN;
-SELECT plan(30);
+SELECT plan(33);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -95,9 +95,10 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', true,
-  '0100000000110', '1200401', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
+  '0100000000110', '1200401', 1, 1, NULL, NULL, false);
 SELECT hasnt_column('public', 'unit_nfce_settings', 'derived_taxation', 'there is no switch');
 SELECT hasnt_function('public', 'set_unit_derived_taxation', 'nor its RPC');
+SELECT hasnt_column('public', 'unit_nfce_settings', 'normal_regime', 'the regime left the NFC-e settings');
 SELECT is((public.nfce_reserve('org', 'ord-off', NULL) #> '{order,items,0,fiscal,cfop}')::text,
   '"5405"', 'the stored taxation gives way to the rule');
 SELECT is((public.nfce_reserve('org', 'ord-on', NULL) #> '{order,items,0}') - '{measureUnit,unitPriceCents,quantity,refId,name,sku,code,kind}'::text[],
@@ -118,8 +119,11 @@ SELECT is((SELECT taxation #>> '{items,1,warning}' FROM public.fiscal_documents 
 SELECT is(public.nfce_reserve('org', 'ord-verniz', NULL) #>> '{order,items,0,fiscal,cfop}', '5102',
   'on: a listed NCM without CEST goes out normal instead of blocking');
 
-SELECT throws_ok($$SELECT public.set_unit_normal_regime('org', 'unit-b', 'real')$$,
-  'P0002', NULL, 'a unit without NFC-e settings has nowhere to keep the regime');
+SELECT lives_ok($$SELECT public.set_unit_normal_regime('org', 'unit-b', 'real')$$,
+  'a unit without NFC-e settings keeps the regime too');
+SELECT is((SELECT normal_regime FROM public.units WHERE id = 'unit-b'), 'real', 'on the unit itself');
+SELECT throws_ok($$SELECT public.set_unit_normal_regime('org', 'unit-x', 'real')$$,
+  'P0002', NULL, 'an unknown unit is refused');
 SELECT throws_ok($$SELECT public.set_unit_normal_regime('org', 'unit-a', 'x')$$,
   '22023', NULL, 'only Lucro Presumido or Real');
 SELECT pg_temp.act_as('clerk');

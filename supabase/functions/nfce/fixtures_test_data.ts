@@ -12,7 +12,13 @@ export const cement: ReservedItem = {
   gtin14: '07891234567895',
   ncm: '25232910',
   cest: null,
-  fiscal: null,
+  fiscal: {
+    origin: '0',
+    cfop: '5102',
+    icms: { code: '102' },
+    pisCofins: { cst: '49' },
+    ibsCbs: { cst: '000', classification: '000001' },
+  },
 }
 
 export const service: ReservedItem = {
@@ -53,15 +59,6 @@ export const reservation: Reservation = {
     stateRegistration: '053456785',
     cityIbgeCode: '1302603',
     cscId: null,
-    defaultCfop: '5102',
-    defaultCsosn: '102',
-    defaultPisCofinsCst: '49',
-    defaultIcmsCst: '00',
-    defaultIcmsRate: 20,
-    defaultPisRate: 1.65,
-    defaultCofinsRate: 7.6,
-    defaultIbsCbsCst: '000',
-    defaultIbsCbsClassification: '000001',
     simplesIbsCbs: false,
     buyerIdThresholdCents: 1000000,
     offlineContingency: false,

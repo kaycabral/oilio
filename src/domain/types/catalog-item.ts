@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-import { icmsStCestError } from '@/domain/utils/icms-cest'
 import { NonNegativeInt } from '@/domain/value-objects'
 import { ProductFiscal } from './fiscal'
 import { MeasureUnit } from './measure-unit'
@@ -36,31 +35,26 @@ export const CatalogServiceItem = z.object({
 })
 export type CatalogServiceItem = z.infer<typeof CatalogServiceItem>
 
-export const CatalogProductItem = z
-  .object({
-    ...CatalogItemBaseFields,
-    kind: z.literal('product'),
-    sku: z.string().nullable(),
-    code: z.string().optional(),
-    ncm: z
-      .string()
-      .regex(/^\d{8}$/)
-      .nullable()
-      .optional(),
-    cest: z
-      .string()
-      .regex(/^\d{7}$/)
-      .nullable()
-      .optional(),
-    fiscal: ProductFiscal.nullable().optional(),
-    unitStock: z.record(z.string(), z.number()),
-    measureUnit: MeasureUnit.optional(),
-    gtin14: z.string().nullable(),
-  })
-  .superRefine((item, ctx) => {
-    const error = icmsStCestError(item.fiscal?.icms?.code, item.cest)
-    if (error) ctx.addIssue({ code: 'custom', path: ['cest'], message: error })
-  })
+export const CatalogProductItem = z.object({
+  ...CatalogItemBaseFields,
+  kind: z.literal('product'),
+  sku: z.string().nullable(),
+  code: z.string().optional(),
+  ncm: z
+    .string()
+    .regex(/^\d{8}$/)
+    .nullable()
+    .optional(),
+  cest: z
+    .string()
+    .regex(/^\d{7}$/)
+    .nullable()
+    .optional(),
+  fiscal: ProductFiscal.nullable().optional(),
+  unitStock: z.record(z.string(), z.number()),
+  measureUnit: MeasureUnit.optional(),
+  gtin14: z.string().nullable(),
+})
 export type CatalogProductItem = z.infer<typeof CatalogProductItem>
 
 export const CatalogItem = z.union([CatalogServiceItem, CatalogProductItem])
