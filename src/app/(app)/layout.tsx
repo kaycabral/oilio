@@ -17,8 +17,11 @@ import { getOrg } from '@/shared/org/org'
 import { OrgProvider } from '@/shared/org/org-context'
 import { listOrgFeatures } from '@/shared/org/org-features'
 import { isSupabaseConfigured } from '@cbrl/supabase'
+import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (

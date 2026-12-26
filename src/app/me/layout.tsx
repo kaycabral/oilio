@@ -3,9 +3,12 @@ import { getSessionUser } from '@/shared/auth/session'
 import { listLinkedOrgIds } from '@/shared/identity/org-links'
 import { getUserDoc } from '@/shared/org/membership'
 import { isSupabaseConfigured } from '@cbrl/supabase'
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { Suspense } from 'react'
+
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 export default function MeLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -21,7 +21,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!summary) return { title: 'Página não encontrada' }
   return {
     title: summary.org.name,
-    description: summary.org.branding.description ?? `Agende com ${summary.org.name}.`,
+    description: summary.org.branding.description ?? `Agende online com ${summary.org.name}.`,
+    alternates: { canonical: `/${slug}` },
   }
 }
 

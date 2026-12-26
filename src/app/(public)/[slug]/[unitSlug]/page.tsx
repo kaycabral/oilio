@@ -1,3 +1,4 @@
+import { JsonLd } from '@/components/JsonLd'
 import { resolveScopeForSession } from '@/features/booking/adapters/subscription-scope.repo'
 import { resolveCoveredServiceIds } from '@/features/self-book/adapters/covered-services'
 import { getPublicUnitBundle } from '@/features/self-book/adapters/public-org'
@@ -6,6 +7,8 @@ import { PlanCoverageBanner } from '@/features/self-book/ui/PlanCoverageBanner'
 import { SelfBookingClosed } from '@/features/self-book/ui/SelfBookingClosed'
 import { UnitCatalog } from '@/features/self-book/ui/UnitCatalog'
 import { getSessionUser } from '@/shared/auth/session'
+import { metadataBase } from '@/shared/metadata-base'
+import { localBusinessJsonLd } from '@/shared/seo/structured-data'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
@@ -32,10 +35,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug, unitSlug } = await params
   const bundle = await getPublicUnitBundle(slug, unitSlug)
   if (!bundle) return { title: 'Página não encontrada' }
+  const title = `${bundle.unit.name} — ${bundle.org.name}`
+  const description =
+    bundle.org.branding.description ?? `Agende online em ${bundle.unit.name} (${bundle.org.name}).`
   return {
-    title: `${bundle.unit.name} — ${bundle.org.name}`,
-    description:
-      bundle.org.branding.description ?? `Agende em ${bundle.unit.name} (${bundle.org.name}).`,
+    title,
+    description,
+    alternates: { canonical: `/${slug}/${unitSlug}` },
+    openGraph: { title, description, url: `/${slug}/${unitSlug}` },
   }
 }
 
@@ -76,26 +83,39 @@ async function PublicUnitCatalogPageContent({ params, searchParams }: PageProps)
     userId: session?.uid ?? null,
   })
 
+  const structuredData = localBusinessJsonLd({
+    orgName: bundle.org.name,
+    unitName: bundle.unit.name,
+    description: bundle.org.branding.description ?? null,
+    pageUrl: new URL(`/${slug}/${unitSlug}`, metadataBase()),
+    address: bundle.unit.address,
+    agenda: bundle.unit.agenda,
+    services: bundle.catalogServiceItems.map((item) => item.name),
+  })
+
   return (
-    <UnitCatalog
-      org={bundle.org}
-      unit={bundle.unit}
-      slug={slug}
-      catalogServiceItems={bundle.catalogServiceItems}
-      memberOperation={bundle.memberOperation}
-      showUnitHeader={bundle.units.length > 1}
-      isLoggedIn={isLoggedIn}
-      coveredItemIds={coveredItemIds}
-      coverageBanner={
-        scope ? (
-          <PlanCoverageBanner
-            subscribedUnitIds={scope.subscribedUnitIds}
-            allowedTimeScope={scope.allowedTimeScope}
-            bookingLimits={scope.bookingLimits}
-            units={bundle.units}
-          />
-        ) : null
-      }
-    />
+    <>
+      {memberOperationId === null ? <JsonLd data={structuredData} /> : null}
+      <UnitCatalog
+        org={bundle.org}
+        unit={bundle.unit}
+        slug={slug}
+        catalogServiceItems={bundle.catalogServiceItems}
+        memberOperation={bundle.memberOperation}
+        showUnitHeader={bundle.units.length > 1}
+        isLoggedIn={isLoggedIn}
+        coveredItemIds={coveredItemIds}
+        coverageBanner={
+          scope ? (
+            <PlanCoverageBanner
+              subscribedUnitIds={scope.subscribedUnitIds}
+              allowedTimeScope={scope.allowedTimeScope}
+              bookingLimits={scope.bookingLimits}
+              units={bundle.units}
+            />
+          ) : null
+        }
+      />
+    </>
   )
 }

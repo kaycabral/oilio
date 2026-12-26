@@ -1,6 +1,6 @@
 import { Typography } from '@cbrl/design'
 
-const FAQ = [
+export const PRICING_FAQ = [
   {
     question: 'Como funciona a cobrança por unidade?',
     answer:
@@ -30,7 +30,7 @@ export function PricingFaq() {
         Perguntas frequentes
       </Typography>
       <dl className="mx-auto grid w-full max-w-3xl gap-6 sm:grid-cols-2">
-        {FAQ.map((item) => (
+        {PRICING_FAQ.map((item) => (
           <div key={item.question} className="flex flex-col gap-2">
             <dt>
               <Typography variant="large">{item.question}</Typography>
