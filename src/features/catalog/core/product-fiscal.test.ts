@@ -159,21 +159,12 @@ describe('ncmRequiredError', () => {
 
 describe('productFiscalMode', () => {
   it('hides the section from stores that issue no goods invoice and for base products', () => {
-    expect(
-      productFiscalMode({ invoicesGoods: false, knownInBase: false, derivesTaxation: true }),
-    ).toBe('hidden')
-    expect(
-      productFiscalMode({ invoicesGoods: true, knownInBase: true, derivesTaxation: false }),
-    ).toBe('hidden')
+    expect(productFiscalMode({ invoicesGoods: false, knownInBase: false })).toBe('hidden')
+    expect(productFiscalMode({ invoicesGoods: true, knownInBase: true })).toBe('hidden')
   })
 
-  it('shows only identification when the taxation is derived, everything otherwise', () => {
-    expect(
-      productFiscalMode({ invoicesGoods: true, knownInBase: false, derivesTaxation: true }),
-    ).toBe('identification')
-    expect(
-      productFiscalMode({ invoicesGoods: true, knownInBase: false, derivesTaxation: false }),
-    ).toBe('full')
+  it('shows only the identification otherwise, since the rule derives the taxation', () => {
+    expect(productFiscalMode({ invoicesGoods: true, knownInBase: false })).toBe('identification')
   })
 })
 
@@ -189,12 +180,11 @@ describe('fiscalFieldsForMode', () => {
     fiscal: { cfop: '5102', origin: '2' as const, taxUnit: { unit: 'L', factor: 2 } },
   }
 
-  it('keeps the stored data when the section is hidden and takes the form when full', () => {
+  it('keeps the stored data when the section is hidden', () => {
     expect(fiscalFieldsForMode('hidden', typed, existing)).toBe(existing)
-    expect(fiscalFieldsForMode('full', typed, existing)).toBe(typed)
   })
 
-  it('takes only the identification and keeps the stored taxation', () => {
+  it('takes only the identification and keeps the rest of the stored data', () => {
     expect(fiscalFieldsForMode('identification', typed, existing)).toEqual({
       ncm: '32081010',
       cest: '1000100',

@@ -11,7 +11,7 @@ vi.mock('@/features/fiscal/adapters/nfce.actions', () => ({
   uploadNfceCertificate: vi.fn(),
   checkNfceRegistry: vi.fn(),
   saveNfceRetailSettings: vi.fn(),
-  saveDerivedTaxation: vi.fn(),
+  saveNormalRegime: vi.fn(),
   voidNfceNumbers: vi.fn(),
 }))
 vi.mock('@/features/fiscal/adapters/nfe.actions', () => ({

@@ -84,7 +84,7 @@ export function CatalogItemFormFields({
   memberOperations,
   refresh,
   ncmRequired = false,
-  fiscalMode = 'full',
+  fiscalMode = 'identification',
   measureUnitLocked = false,
 }: {
   state: CatalogItemFormState
@@ -196,5 +196,5 @@ function ItemFiscalFields({
 }) {
   if (isService) return <ServiceFiscalFields service={serviceItem ?? null} />
   if (fiscalMode === 'hidden') return null
-  return <ProductFiscalFields product={productItem ?? null} mode={fiscalMode} />
+  return <ProductFiscalFields product={productItem ?? null} />
 }

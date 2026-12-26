@@ -47,11 +47,12 @@ SELECT throws_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true,
 SELECT lives_ok($$SELECT public.save_unit_nfce_settings('org', 'unit-a', true, 
   '053456789', '1302603', 1, 1, NULL, NULL, '5102', '102', '01', '00', 20, 1.65, 7.6, '000', '000001', false)$$,
   'the owner saves regular-regime defaults');
+SELECT public.set_unit_normal_regime('org', 'unit-a', 'presumido');
 
 SELECT is(public.nfce_reserve('org', 'ord-1', NULL) #>> '{settings,defaultIcmsRate}', '20.0000',
   'the reservation carries the regular-regime defaults');
 SELECT is(public.nfce_reserve('org', 'ord-1', NULL) #>> '{order,items,0,fiscal,icms,code}', '60',
-  'and each product its own taxation');
+  'and each product the taxation derived by the rule');
 
 SELECT throws_ok($$SELECT public.nfce_begin_void('org', 'unit-a', 1, 2, 5)$$,
   'P0001', 'number_not_reached', 'numbers not reached yet cannot be voided');

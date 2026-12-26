@@ -1,8 +1,7 @@
 'use server'
 
-import { isCompanyUnitFiscal } from '@/domain'
 import { invokeFiscalFunction } from '@/features/fiscal/adapters/invoke-fiscal-function'
-import { parseDerivedTaxationForm } from '@/features/fiscal/core/derived-taxation'
+import { parseNormalRegimeForm } from '@/features/fiscal/core/derived-taxation'
 import { type FiscalFunctionOutcome } from '@/features/fiscal/core/fiscal-function'
 import { registryMessage } from '@/features/fiscal/core/fiscal-setup'
 import {
@@ -222,28 +221,17 @@ export async function voidNfceNumbers(formData: FormData): Promise<NfceActionRes
   return { ok: true, message: 'Numeração inutilizada' }
 }
 
-export async function saveDerivedTaxation(formData: FormData): Promise<NfceActionResult> {
+export async function saveNormalRegime(formData: FormData): Promise<NfceActionResult> {
   const r = await requireCan('canManageOperators')
   if (!r.ok) return r
-  const unitId = formString(formData, 'unitId')
-  const unit = await getUnitById(r.ctx.membership.orgId, unitId)
-  if (!unit) return { ok: false, error: 'Unidade não encontrada' }
-  const regime = isCompanyUnitFiscal(unit.fiscal) ? unit.fiscal.companyProfile.taxRegime : null
-  const parsed = parseDerivedTaxationForm(formData, regime)
+  const parsed = parseNormalRegimeForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
   const db = await sessionDb()
-  const { error } = await db.rpc('set_unit_derived_taxation', {
+  const { error } = await db.rpc('set_unit_normal_regime', {
     p_org_id: r.ctx.membership.orgId,
     p_unit_id: parsed.unitId,
-    p_enabled: parsed.enabled,
-    p_normal_regime: parsed.normalRegime ?? undefined,
+    p_normal_regime: parsed.normalRegime,
   })
   if (error) return { ok: false, error: nfceErrorMessage(rpcCode(error.message)) }
-  revalidatePath('/catalog')
-  return {
-    ok: true,
-    message: parsed.enabled
-      ? 'Tributação calculada pela Oilio ligada'
-      : 'Tributação calculada pela Oilio desligada',
-  }
+  return { ok: true, message: 'Regime tributário salvo' }
 }

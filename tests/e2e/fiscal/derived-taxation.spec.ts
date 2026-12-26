@@ -113,31 +113,7 @@ test.describe('Tributação calculada pela Oilio (#568)', () => {
     await deleteProductBaseForWorker([baseGtin(testInfo.parallelIndex)])
   })
 
-  test('desligado: a nota usa a tributação cadastrada e o item da base não mostra a seção fiscal', async ({
-    org,
-    authedPage,
-  }, testInfo) => {
-    const seeded = await seedMix(org, baseGtin(testInfo.parallelIndex))
-
-    await openItem(authedPage, seeded.baseItemId)
-    const dialog = authedPage.getByRole('dialog', { name: 'Editar item' })
-    await expect(dialog.getByRole('group', { name: 'Tributação' })).toHaveCount(0)
-    await expect(dialog.locator('input[name="ncm"]')).toHaveCount(0)
-    await dialog.getByRole('button', { name: 'Salvar' }).click()
-    await expect(dialog).toBeHidden()
-
-    await openItem(authedPage, seeded.storeItemId)
-    await expect(authedPage.getByRole('group', { name: 'Tributação' })).toBeVisible()
-    await expect(authedPage.locator('input[name="fiscalCfop"]')).toHaveValue('5102')
-
-    await issueNfce(authedPage, seeded.orderId)
-    const doc = await readDocument(org.orgId, seeded.orderId)
-    expect(doc.taxation).toBeNull()
-    expect(doc.xml).toContain('<NCM>84713012</NCM>')
-    expect(doc.xml).not.toContain('<CFOP>5405</CFOP>')
-  })
-
-  test('ligado: base e loja saem pela regra e a nota registra a origem de cada campo', async ({
+  test('base e loja saem pela regra e a nota registra a origem de cada campo', async ({
     org,
     authedPage,
   }, testInfo) => {
@@ -145,11 +121,7 @@ test.describe('Tributação calculada pela Oilio (#568)', () => {
 
     const fiscal = new FiscalSettingsPage(authedPage)
     await fiscal.goto()
-    const group = fiscal.group('Tributação dos produtos')
-    await expect(group.getByText(/Regime: Simples Nacional/)).toBeVisible()
-    await group.getByRole('switch', { name: /Calcular a tributação dos produtos/ }).click()
-    await group.getByRole('button', { name: 'Salvar' }).click()
-    await expect(authedPage.getByText('Tributação calculada pela Oilio ligada')).toBeVisible()
+    await expect(fiscal.group('Tributação dos produtos')).toHaveCount(0)
 
     await openItem(authedPage, seeded.storeItemId)
     const identification = authedPage.getByRole('group', { name: 'Identificação fiscal' })
