@@ -21,7 +21,7 @@ INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, brandi
   ('org-x', 'org-x', 'Org X', 'org-x', 'barbershop', 'owner-x', '{}', now(), now());
 UPDATE public.org_roles SET permissions = permissions || '{"canCharge": true}'::jsonb
 WHERE org_id = 'org-m' AND id = 'member_operator';
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org-m', 'org-m_owner-m', 'owner-m', 'owner', 'active', now(), '{}', now()),
   ('org-m', 'org-m_lead-m', 'lead-m', 'member_operator', 'active', now(), '{}', now()),
   ('org-m', 'org-m_pro-m', 'pro-m', 'member_operator', 'active', now(), '{}', now()),

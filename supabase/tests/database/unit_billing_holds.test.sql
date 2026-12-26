@@ -22,7 +22,7 @@ SELECT 'org', v.id, v.id, v.id, 'America/Sao_Paulo', 'fixed', 'informal',
        '{"postalCode":"1","state":"SP","city":"SP","neighborhood":"C","street":"R"}', '{}', '{}', now(), now()
 FROM (VALUES ('u1'), ('u2')) AS v(id);
 
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org', 'org_owner', 'owner', 'owner', 'active', now(), private.default_permissions('owner'), now()),
   ('other', 'other_owner', 'stranger', 'owner', 'active', now(), private.default_permissions('owner'), now());
 

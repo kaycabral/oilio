@@ -18,14 +18,14 @@ INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, brandi
 INSERT INTO public.org_roles (org_id, id, name, permissions) VALUES
   ('org-g', 'only-fin', 'Só financeiro', '{"canViewFinancials": true}'),
   ('org-g', 'only-team', 'Só equipe', '{"canHaveAgenda": true, "canManageOperators": true}');
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org-g', 'org-g_owner-g', 'owner-g', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now()),
   ('org-g', 'org-g_fin-g', 'fin-g', 'receptionist', 'only-fin', 'active', now(), '{}', now()),
   ('org-g', 'org-g_team-g', 'team-g', 'receptionist', 'only-team', 'active', now(), '{}', now());
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, created_at, updated_at) VALUES
   ('org-g', 'unit-g', 'Unit G', 'unit-g', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now());
 
-SELECT is((SELECT role FROM public.memberships WHERE id = 'org-g_team-g'), 'manager',
+SELECT is((SELECT access_kind FROM public.memberships WHERE id = 'org-g_team-g'), 'manager',
   'a custom role with team management is a manager kind, even with an agenda');
 
 SET LOCAL ROLE authenticated;

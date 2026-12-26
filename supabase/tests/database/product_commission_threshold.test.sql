@@ -15,7 +15,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('owner-t', 'o@t', 'Owner', true, false, now(), now());
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org-t', 'org-t', 'Org T', 'org-t', 'barbershop', 'owner-t', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org-t', 'org-t_owner-t', 'owner-t', 'owner', 'active', now(), '{}', now());
 INSERT INTO public.org_billing (org_id, id, tier, status, created_at, updated_at) VALUES
   ('org-t', 'org-t', 'pro', 'active', now(), now());

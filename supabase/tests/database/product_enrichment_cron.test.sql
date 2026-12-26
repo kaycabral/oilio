@@ -21,7 +21,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('owner-pc', 'o@pc', 'Owner', true, false, now(), now());
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org-pc', 'org-pc', 'Org PC', 'org-pc', 'barbershop', 'owner-pc', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org-pc', 'org-pc_owner-pc', 'owner-pc', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now());
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, created_at, updated_at) VALUES
   ('org-pc', 'unit-pc', 'Loja', 'loja', 'America/Manaus', 'fixed', 'company',

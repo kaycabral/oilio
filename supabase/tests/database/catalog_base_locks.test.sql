@@ -14,7 +14,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('owner-l', 'o@l', 'Owner', true, false, now(), now());
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org-l', 'org-l', 'Org L', 'org-l', 'barbershop', 'owner-l', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org-l', 'org-l_owner-l', 'owner-l', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now());
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, mobile, created_at, updated_at) VALUES
   ('org-l', 'unit-l', 'L', 'l', 'America/Manaus', 'appointment', 'informal', '{"postalCode":"69005000","state":"AM","city":"Manaus","neighborhood":"Centro","street":"Rua A","number":null,"complement":null}',

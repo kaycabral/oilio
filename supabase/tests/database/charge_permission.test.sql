@@ -19,7 +19,7 @@ INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, brandi
   ('org-k', 'org-k', 'Org K', 'org-k', 'barbershop', 'owner-k', '{}', now(), now());
 INSERT INTO public.org_roles (org_id, id, name, permissions) VALUES
   ('org-k', 'desk-no-charge', 'Recepção sem caixa', '{"canManageCustomers": true, "canCharge": false}');
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org-k', 'org-k_owner-k', 'owner-k', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now()),
   ('org-k', 'org-k_desk-k', 'desk-k', 'receptionist', 'desk-no-charge', 'active', now(), '{}', now());
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, created_at, updated_at) VALUES

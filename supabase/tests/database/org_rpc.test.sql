@@ -27,7 +27,7 @@ SELECT lives_ok($$ SELECT public.create_org('Barbearia', 'barbearia', 'barbersho
   'a signed-in user creates an org');
 SELECT results_eq($$ SELECT slug, owner_user_id FROM public.orgs WHERE owner_user_id = 'founder' $$,
   $$ VALUES ('barbearia-2', 'founder') $$, 'the slug skips taken ones');
-SELECT results_eq($$ SELECT m.role, m.status, (m.permissions ->> 'canManageBilling')::boolean
+SELECT results_eq($$ SELECT m.access_kind, m.status, (m.permissions ->> 'canManageBilling')::boolean
   FROM public.memberships m WHERE m.user_id = 'founder' $$,
   $$ VALUES ('owner', 'active', true) $$, 'the creator owns it with owner permissions');
 SELECT results_eq($$ SELECT current_org_id = (SELECT org_id FROM public.orgs WHERE owner_user_id = 'founder')
@@ -52,7 +52,7 @@ SELECT throws_ok($$ SELECT public.create_org('Anon', 'anon', 'barbershop') $$, '
 RESET ROLE;
 
 -- invites --------------------------------------------------------------------------
-INSERT INTO public.invites (org_id, id, role, token_hash, expires_at, status, invited_by, created_at, updated_at)
+INSERT INTO public.invites (org_id, id, access_kind, token_hash, expires_at, status, invited_by, created_at, updated_at)
 SELECT o.org_id, v.id, v.role, encode(extensions.digest(v.token, 'sha256'), 'hex'), now() + v.ttl, 'pending',
        'founder', now(), now()
 FROM public.orgs o,
@@ -74,7 +74,7 @@ FROM public.orgs o,
              ('svc-elsewhere', true, 'unit-other', NULL)) AS v(id, active, units, archived)
 WHERE o.slug = 'barbearia-2';
 UPDATE public.invites SET unit_id = 'unit-inv' WHERE id = 'inv-pro';
-INSERT INTO public.invites (org_id, id, role, token_hash, expires_at, status, invited_by, unit_id, created_at, updated_at)
+INSERT INTO public.invites (org_id, id, access_kind, token_hash, expires_at, status, invited_by, unit_id, created_at, updated_at)
 SELECT org_id, 'inv-desk', 'receptionist', encode(extensions.digest('secret-desk', 'sha256'), 'hex'), now() + interval '1 day',
        'pending', 'founder', 'unit-inv', now(), now()
 FROM public.orgs WHERE slug = 'barbearia-2';
@@ -83,9 +83,9 @@ CREATE TEMP TABLE ids AS SELECT org_id AS org FROM public.orgs WHERE slug = 'bar
 GRANT SELECT ON ids TO anon, authenticated;
 
 SET LOCAL ROLE anon;
-SELECT results_eq($$ SELECT outcome, role, org_name FROM public.invite_preview((SELECT org FROM ids), 'inv-pro', 'secret-pro') $$,
+SELECT results_eq($$ SELECT outcome, access_kind, org_name FROM public.invite_preview((SELECT org FROM ids), 'inv-pro', 'secret-pro') $$,
   $$ VALUES ('pending', 'member_operator', 'Barbearia') $$, 'the link previews the invite');
-SELECT results_eq($$ SELECT outcome, role FROM public.invite_preview((SELECT org FROM ids), 'inv-pro', 'wrong') $$,
+SELECT results_eq($$ SELECT outcome, access_kind FROM public.invite_preview((SELECT org FROM ids), 'inv-pro', 'wrong') $$,
   $$ VALUES ('invalid_token', NULL::text) $$, 'a wrong token reveals nothing');
 SELECT throws_ok($$ SELECT * FROM public.accept_invite((SELECT org FROM ids), 'inv-pro', 'secret-pro') $$, '42501', NULL,
   'anon cannot accept');
@@ -95,9 +95,9 @@ SELECT pg_temp.as_user('pro');
 SET LOCAL ROLE authenticated;
 SELECT results_eq($$ SELECT outcome FROM public.accept_invite((SELECT org FROM ids), 'inv-pro', 'wrong') $$,
   $$ VALUES ('invalid_token') $$, 'a wrong token is refused');
-SELECT results_eq($$ SELECT outcome, role FROM public.accept_invite((SELECT org FROM ids), 'inv-pro', 'secret-pro') $$,
+SELECT results_eq($$ SELECT outcome, access_kind FROM public.accept_invite((SELECT org FROM ids), 'inv-pro', 'secret-pro') $$,
   $$ VALUES ('accepted', 'member_operator') $$, 'a valid token is accepted');
-SELECT results_eq($$ SELECT role, status, (permissions ->> 'canBeBooked')::boolean FROM public.memberships
+SELECT results_eq($$ SELECT access_kind, status, (permissions ->> 'canBeBooked')::boolean FROM public.memberships
   WHERE user_id = 'pro' $$, $$ VALUES ('member_operator', 'active', true) $$,
   'the membership carries the invite role');
 SELECT results_eq($$ SELECT count(*)::int FROM public.member_operations WHERE user_id = 'pro' $$,
@@ -126,7 +126,7 @@ SELECT results_eq($$ SELECT status FROM public.invites WHERE id = 'inv-old' $$, 
   'the expired invite is flagged');
 
 -- customers --------------------------------------------------------------------------
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)
 SELECT org, org || '_recep', 'recep', 'receptionist', 'active', now(),
        private.default_permissions('receptionist') || '{"canManageCustomers":false}', now()
 FROM ids;
@@ -181,7 +181,7 @@ SELECT lives_ok($$ UPDATE public.users SET mobile = '5511912345678', claimed_at 
 UPDATE public.users SET mobile = '5511955554444' WHERE uid = 'pro';
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at)
 VALUES ('other', 'other', 'Other', 'outra', 'barbershop', 'founder', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)
 VALUES ('other', 'other_founder', 'founder', 'owner', 'active', now(), private.default_permissions('owner'), now());
 SELECT pg_temp.as_user('founder');
 SET LOCAL ROLE authenticated;

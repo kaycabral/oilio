@@ -12,7 +12,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, mobile, comp
   ('claimed', 'claimed@t', 'Has Account', true, '5583922220000', true, now(), now(), now());
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org', 'org', 'Org', 'org', 'barbershop', 'owner', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org', 'org_owner', 'owner', 'owner', 'active', now(), private.default_permissions('owner'), now()),
   ('org', 'org_manager', 'manager', 'manager', 'active', now(), private.default_permissions('manager'), now());
 INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES

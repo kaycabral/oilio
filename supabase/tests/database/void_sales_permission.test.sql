@@ -25,7 +25,7 @@ INSERT INTO public.org_roles (org_id, id, name, permissions) VALUES
   ('org-v', 'desk-void', 'Recepção que desfaz', '{"canManageCustomers": true, "canVoidSales": true}'),
   ('org-v', 'desk-fin', 'Recepção financeira', '{"canManageCustomers": true, "canViewFinancials": true}'),
   ('org-v', 'desk-none', 'Recepção sem desfazer', '{"canManageCustomers": true}');
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org-v', 'org-v_owner-v', 'owner-v', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now()),
   ('org-v', 'org-v_void-v', 'void-v', 'receptionist', 'desk-void', 'active', now(), '{}', now()),
   ('org-v', 'org-v_fin-v', 'fin-v', 'receptionist', 'desk-fin', 'active', now(), '{}', now()),

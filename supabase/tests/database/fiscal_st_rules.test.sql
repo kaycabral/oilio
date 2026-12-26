@@ -22,7 +22,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('desk-st', 'd@st', 'Desk', true, false, now(), now());
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org-st', 'org-st', 'Org ST', 'org-st', 'barbershop', 'owner-st', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org-st', 'org-st_owner-st', 'owner-st', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now()),
   ('org-st', 'org-st_desk-st', 'desk-st', 'receptionist', NULL, 'active', now(), private.default_permissions('receptionist'), now());
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, mobile, created_at, updated_at) VALUES
