@@ -20,5 +20,5 @@ O app fala com o Data API como `authenticated`, e o RLS deixa o membro com permi
 
 ## Consequências
 
-- Regras fiscais do catálogo hoje no banco: formatos (NCM, CEST, CFOP, CST), CSOSN/CST conhecido, CEST obrigatório em ICMS-ST, CFOP 5405 só com código ST, NCM obrigatório quando a org emite nota de produto.
+- Regras fiscais do catálogo hoje no banco: formatos (NCM, CEST, origem, unidade tributável), NCM obrigatório quando a org emite nota de produto. Desde o #580 o catálogo não guarda CFOP, CST/CSOSN, PIS/COFINS nem DIFAL: a emissão calcula a tributação pela regra (regime, UF e lista de ST pelo CEST), um trigger descarta esses códigos se alguém tentar gravá-los e o `CHECK` de formato barra o que sobrar. Por isso saíram também as regras "CEST obrigatório em ICMS-ST" e "CFOP 5405 só com código ST": sem código gravado, a ST vem do próprio CEST. O regime normal (Presumido/Real) fica na unidade (`units.normal_regime`), e não mais na configuração da NFC-e.
 - Importação e scanner passam a receber a recusa do banco quando ferem a regra; a UI deles deve antecipar o erro como o formulário faz.

@@ -32,7 +32,6 @@ import {
   orgInvoicesGoods,
   productFiscalModeFor,
 } from '@/features/catalog/adapters/product-invoicing'
-import { countClassificationPeers } from '@/features/catalog/adapters/tax-classification'
 import {
   parseCommissionFromForm,
   priceVisibilityFromForm,
@@ -44,11 +43,6 @@ import {
   parseServiceFiscalForm,
   type ProductFiscalFields,
 } from '@/features/catalog/core/product-fiscal'
-import {
-  classificationChange,
-  classificationOf,
-  type ClassificationPeers,
-} from '@/features/catalog/core/tax-classification'
 import { assertFreeQuota } from '@/shared/billing/free-quota'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { isForeignKeyViolation } from '@/shared/db/errors'
@@ -69,8 +63,7 @@ import { revalidatePath } from 'next/cache'
 
 export type CatalogItemMutationResult = { ok: true } | { ok: false; error: string }
 
-export type CatalogItemUpdateResult =
-  { ok: true; peers?: ClassificationPeers } | { ok: false; error: string }
+export type CatalogItemUpdateResult = CatalogItemMutationResult
 
 async function attempt(write: () => Promise<void>): Promise<CatalogItemMutationResult> {
   try {
@@ -282,22 +275,6 @@ export async function createCatalogItem(formData: FormData): Promise<CatalogItem
   return { ok: true }
 }
 
-async function peersFor(
-  orgId: string,
-  existing: CatalogItem,
-  saved: CatalogItem,
-): Promise<ClassificationPeers | undefined> {
-  if (!isCatalogProduct(existing) || !isCatalogProduct(saved)) return undefined
-  const change = classificationChange(classificationOf(existing), classificationOf(saved))
-  if (!change) return undefined
-  try {
-    const count = await countClassificationPeers(orgId, change.from, saved.id)
-    return count > 0 ? { ...change, count, exceptId: saved.id } : undefined
-  } catch {
-    return undefined
-  }
-}
-
 export async function updateCatalogItem(
   catalogItemId: string,
   formData: FormData,
@@ -343,8 +320,7 @@ export async function updateCatalogItem(
   const linked = await applyServiceMemberOperationLinks(orgId, links)
   revalidatePath('/catalog')
   if (!linked.ok) return linked
-  const peers = await peersFor(orgId, existing, merged)
-  return peers ? { ok: true, peers } : { ok: true }
+  return { ok: true }
 }
 
 export async function deleteCatalogItem(catalogItemId: string): Promise<CatalogItemMutationResult> {

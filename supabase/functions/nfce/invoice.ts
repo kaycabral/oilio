@@ -42,15 +42,6 @@ export interface Reservation {
     readonly stateRegistration: string
     readonly cityIbgeCode: string
     readonly cscId: string | null
-    readonly defaultCfop: string
-    readonly defaultCsosn: string
-    readonly defaultPisCofinsCst: string
-    readonly defaultIcmsCst: string
-    readonly defaultIcmsRate: number
-    readonly defaultPisRate: number
-    readonly defaultCofinsRate: number
-    readonly defaultIbsCbsCst: string
-    readonly defaultIbsCbsClassification: string
     readonly simplesIbsCbs: boolean
     readonly buyerIdThresholdCents?: number
     readonly offlineContingency?: boolean
@@ -154,7 +145,7 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
     const fiscal = item.fiscal ?? {}
     const simples = taxRegime !== 3
     const ibsCbs = itemIbsCbs(fiscal, settings, taxRegime)
-    const icms = itemIcms(fiscal, settings, simples)
+    const icms = itemIcms(fiscal, simples)
     if (requiresCest(icms) && !item.cest) throw new InvoiceInputError('st_item_without_cest')
     return {
       code: (item.sku?.trim() || item.code).slice(0, 60),
@@ -162,15 +153,15 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
       gtin: gtin(item.gtin14),
       ncm: item.ncm,
       cest: item.cest ?? undefined,
-      cfop: fiscal.cfop ?? settings.defaultCfop,
+      cfop: taxed(fiscal.cfop),
       unit: (item.measureUnit ?? 'UN').toUpperCase().slice(0, 6),
       quantity: item.quantity,
       unitPriceCents: item.unitPriceCents,
       discountCents: discounts[index],
       taxUnit: taxUnit(fiscal, item.quantity),
       icms,
-      pis: pisCofins(fiscal, settings, 'pis'),
-      cofins: pisCofins(fiscal, settings, 'cofins'),
+      pis: pisCofins(fiscal, 'pis'),
+      cofins: pisCofins(fiscal, 'cofins'),
       ibsCbs,
       simplesActivity: simples && ibsCbs ? '01' : undefined,
     }
@@ -301,11 +292,17 @@ export function requiresCest(icms: Icms): boolean {
 }
 
 /** ICMS by regime: CSOSN for Simples/MEI, CST for the regular regime. */
-export function itemIcms(fiscal: ProductFiscal, settings: Settings, simples: boolean): Icms {
+/** The reservation derives every item's taxation (ADR 0026); an item without it is a bug upstream. */
+function taxed(value: string | undefined): string {
+  if (!value) throw new InvoiceInputError('item_without_taxation')
+  return value
+}
+
+export function itemIcms(fiscal: ProductFiscal, simples: boolean): Icms {
   const origin = Number(fiscal.origin ?? 0) as Icms['origin']
   const own = fiscal.icms?.code
   if (simples) {
-    const csosn = own?.length === 3 ? own : settings.defaultCsosn
+    const csosn = taxed(own)
     switch (csosn) {
       case '101':
         return { origin, csosn, creditRate: fiscal.icms?.rate ?? 0 }
@@ -322,8 +319,8 @@ export function itemIcms(fiscal: ProductFiscal, settings: Settings, simples: boo
         throw new InvoiceInputError('invalid_csosn')
     }
   }
-  const cst = own?.length === 2 ? own : settings.defaultIcmsCst
-  const rate = fiscal.icms?.rate ?? Number(settings.defaultIcmsRate)
+  const cst = taxed(own)
+  const rate = fiscal.icms?.rate ?? 0
   switch (cst) {
     case '00':
       return { origin, cst, rate }
@@ -341,17 +338,11 @@ export function itemIcms(fiscal: ProductFiscal, settings: Settings, simples: boo
   }
 }
 
-export function pisCofins(
-  fiscal: ProductFiscal,
-  settings: Settings,
-  tax: 'pis' | 'cofins',
-): PisCofins {
-  const cst = fiscal.pisCofins?.cst ?? settings.defaultPisCofinsCst
+export function pisCofins(fiscal: ProductFiscal, tax: 'pis' | 'cofins'): PisCofins {
+  const cst = taxed(fiscal.pisCofins?.cst)
   if (!PIS_COFINS_WITH_RATE.has(cst)) return { cst }
   const rate =
-    tax === 'pis'
-      ? (fiscal.pisCofins?.pisRate ?? Number(settings.defaultPisRate))
-      : (fiscal.pisCofins?.cofinsRate ?? Number(settings.defaultCofinsRate))
+    tax === 'pis' ? (fiscal.pisCofins?.pisRate ?? 0) : (fiscal.pisCofins?.cofinsRate ?? 0)
   return { cst, rate }
 }
 
@@ -367,8 +358,8 @@ export function itemIbsCbs(
 ): IbsCbs | undefined {
   const regular = taxRegime === 3
   if (!regular && !settings.simplesIbsCbs) return undefined
-  const cst = fiscal.ibsCbs?.cst ?? settings.defaultIbsCbsCst
-  const classification = fiscal.ibsCbs?.classification ?? settings.defaultIbsCbsClassification
+  const cst = taxed(fiscal.ibsCbs?.cst)
+  const classification = taxed(fiscal.ibsCbs?.classification)
   const situation = taxSituation(cst)
   if (!situation) throw new InvoiceInputError('invalid_ibs_cbs_cst')
   if (!situation.regular) return { cst, classification }

@@ -72,23 +72,35 @@ Deno.test('refuses what an NFC-e cannot carry', () => {
   )
 })
 
-Deno.test('regular regime: unit defaults and product overrides, with IBS/CBS', () => {
+Deno.test('regular regime: the derived taxation of each item, with IBS/CBS', () => {
   const regular: Reservation = {
     ...reservation,
     unit: {
       ...reservation.unit,
       fiscal: { ...reservation.unit.fiscal, companyProfile: { taxRegime: 'other' } },
     },
-    settings: { ...reservation.settings, defaultPisCofinsCst: '01' },
     order: {
       ...reservation.order,
       items: [
-        cement,
+        {
+          ...cement,
+          fiscal: {
+            ...cement.fiscal,
+            icms: { code: '00', rate: 20 },
+            pisCofins: { cst: '01', pisRate: 1.65, cofinsRate: 7.6 },
+          },
+        },
         {
           ...cement,
           refId: 'tinta',
           cest: '2400100',
-          fiscal: { origin: '1', cfop: '5405', icms: { code: '60' }, pisCofins: { cst: '04' } },
+          fiscal: {
+            ...cement.fiscal,
+            origin: '1',
+            cfop: '5405',
+            icms: { code: '60' },
+            pisCofins: { cst: '04' },
+          },
         },
       ],
     },
@@ -136,6 +148,21 @@ Deno.test(
   },
 )
 
+Deno.test('an item without the derived taxation is refused', () => {
+  assertThrows(
+    () =>
+      toConsumerInvoice(
+        {
+          ...reservation,
+          order: { ...reservation.order, items: [{ ...cement, fiscal: { origin: '0' } }] },
+        },
+        new Date(),
+      ),
+    InvoiceInputError,
+    'item_without_taxation',
+  )
+})
+
 Deno.test('the state registration must be valid for the state', () => {
   assertThrows(
     () =>
@@ -165,7 +192,7 @@ Deno.test('the consumer is named only when the reservation brings the name', () 
 })
 
 Deno.test('a box sold as one unit is taxed per unit', () => {
-  const box = { ...cement, fiscal: { taxUnit: { unit: 'un', factor: 12 } } }
+  const box = { ...cement, fiscal: { ...cement.fiscal, taxUnit: { unit: 'un', factor: 12 } } }
   const invoice = toConsumerInvoice(
     { ...reservation, order: { ...reservation.order, items: [box] } },
     new Date(),
@@ -257,7 +284,7 @@ Deno.test('no note, no change: plain single payment', () => {
 
 Deno.test('refuses an ICMS-ST item without CEST before transmitting', () => {
   const at = new Date('2026-12-08T14:00:00Z')
-  const st = { ...cement, fiscal: { cfop: '5405', icms: { code: '500' } } }
+  const st = { ...cement, fiscal: { ...cement.fiscal, cfop: '5405', icms: { code: '500' } } }
   const sale = (item: typeof cement) => ({
     ...reservation,
     order: { ...reservation.order, items: [item] },

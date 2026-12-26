@@ -2,12 +2,13 @@
 
 import { useKeptFormAction } from '@/hooks/use-kept-form-action'
 
-import type { NfceSettings, TaxRegime } from '@/domain'
+import type { TaxRegime } from '@/domain'
 import { type NfceActionResult, saveNormalRegime } from '@/features/fiscal/adapters/nfce.actions'
 import {
   DERIVATION_ERROR_MESSAGE,
   NORMAL_REGIME_LABEL,
   NORMAL_REGIMES,
+  type NormalRegime,
 } from '@/features/fiscal/core/derived-taxation'
 import { isSimplesRegime } from '@/features/fiscal/core/fiscal-setup'
 import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
@@ -30,12 +31,12 @@ const IDLE: NfceActionResult = { ok: true }
 
 export function NormalRegimeSection({
   unitId,
-  settings,
+  normalRegime,
   regime,
   canManage,
 }: {
   unitId: string
-  settings: NfceSettings | null
+  normalRegime: NormalRegime | null
   regime: TaxRegime | null
   canManage: boolean
 }) {
@@ -45,8 +46,8 @@ export function NormalRegimeSection({
   }, [state])
   useNotifyOnSuccess(state)
 
-  if (!settings || (regime !== null && isSimplesRegime(regime))) return null
-  const missing = !settings.normalRegime
+  if (regime === null || isSimplesRegime(regime)) return null
+  const missing = normalRegime === null
 
   return (
     <SettingsGroup title="Tributação dos produtos">
@@ -61,7 +62,7 @@ export function NormalRegimeSection({
               >
                 Regime tributário
               </FieldLabel>
-              <Select name="normalRegime" defaultValue={settings.normalRegime ?? undefined}>
+              <Select name="normalRegime" defaultValue={normalRegime ?? undefined}>
                 <SelectTrigger id="normal-regime">
                   <SelectValue placeholder="Lucro Presumido ou Lucro Real" />
                 </SelectTrigger>

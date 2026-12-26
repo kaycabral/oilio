@@ -15,7 +15,7 @@ import {
   type NfceActionResult,
 } from '@/features/fiscal/adapters/nfce.actions'
 import { cscGuideUrl } from '@/features/fiscal/core/csc-guide'
-import { nfceFormDefaults, registryCheckedOn } from '@/features/fiscal/core/fiscal-setup'
+import { registryCheckedOn, simplesIbsCbsFor } from '@/features/fiscal/core/fiscal-setup'
 import { VOID_REASON_MAX, VOID_REASON_MIN } from '@/features/fiscal/core/nfce-form'
 import { EmissionFields, TechnicalBlock } from '@/features/fiscal/ui/disclosure'
 import { useNotifyOnSuccess } from '@/features/fiscal/ui/fiscal-changed'
@@ -62,7 +62,7 @@ export function NfceSettingsSection({
   state: string
   canManage: boolean
 }) {
-  const { tax } = nfceFormDefaults(settings, hints.regime, hints.internalIcmsRate)
+  const simplesIbsCbs = simplesIbsCbsFor(settings, hints.regime)
   const [certificateState, certificateAction, certificatePending] = useActionState(
     (_: NfceActionResult, formData: FormData) => uploadNfceCertificate(formData),
     IDLE,
@@ -250,7 +250,7 @@ export function NfceSettingsSection({
                   </Field>
                 </div>
                 <DerivedNfceFields
-                  tax={tax}
+                  simplesIbsCbs={simplesIbsCbs}
                   cityIbgeCode={settings?.cityIbgeCode ?? hints.cityIbgeCode ?? ''}
                   required={enabled}
                 />

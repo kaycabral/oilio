@@ -50,7 +50,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', false, '053456785',
-  '1302603', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
+  '1302603', 1, 1, NULL, NULL, false);
 SELECT pg_temp.act_as('pro');
 SELECT throws_ok($$SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 1)$$,
   '42501', NULL, 'only who manages the unit configures NF-e');

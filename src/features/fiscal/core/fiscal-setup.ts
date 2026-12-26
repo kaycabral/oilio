@@ -5,20 +5,6 @@ import {
   type TaxRegime,
 } from '@/domain'
 
-export type TaxDefaults = Pick<
-  NfceSettings,
-  | 'defaultCfop'
-  | 'defaultCsosn'
-  | 'defaultPisCofinsCst'
-  | 'defaultIcmsCst'
-  | 'defaultIcmsRate'
-  | 'defaultPisRate'
-  | 'defaultCofinsRate'
-  | 'defaultIbsCbsCst'
-  | 'defaultIbsCbsClassification'
-  | 'simplesIbsCbs'
->
-
 export const REGIME_LABEL: Record<TaxRegime, string> = {
   mei: 'MEI',
   simples_nacional: 'Simples Nacional',
@@ -27,34 +13,6 @@ export const REGIME_LABEL: Record<TaxRegime, string> = {
 
 export function isSimplesRegime(regime: TaxRegime): boolean {
   return regime === 'mei' || regime === 'simples_nacional'
-}
-
-export function taxDefaultsFor(regime: TaxRegime, internalIcmsRate: number | null): TaxDefaults {
-  const common = {
-    defaultCfop: '5102',
-    defaultCsosn: '102',
-    defaultIcmsCst: '00',
-    defaultIbsCbsCst: '000',
-    defaultIbsCbsClassification: '000001',
-  } as const
-  if (isSimplesRegime(regime)) {
-    return {
-      ...common,
-      defaultPisCofinsCst: '49',
-      defaultIcmsRate: 0,
-      defaultPisRate: 0,
-      defaultCofinsRate: 0,
-      simplesIbsCbs: true,
-    }
-  }
-  return {
-    ...common,
-    defaultPisCofinsCst: '01',
-    defaultIcmsRate: internalIcmsRate ?? 0,
-    defaultPisRate: 0.65,
-    defaultCofinsRate: 3,
-    simplesIbsCbs: false,
-  }
 }
 
 export function cityKey(name: string): string {
@@ -192,19 +150,9 @@ export function nfceChecklist(
   ]
 }
 
-export function nfceFormDefaults(
-  settings: NfceSettings | null,
-  regime: TaxRegime | null,
-  internalIcmsRate: number | null,
-): { tax: TaxDefaults; intro: string } {
-  if (settings) {
-    return { tax: settings, intro: 'Códigos técnicos da nota. Só mude se a contabilidade pedir.' }
-  }
-  const known = regime ?? 'simples_nacional'
-  return {
-    tax: taxDefaultsFor(known, internalIcmsRate),
-    intro: `Preenchidos pelo regime da empresa na Receita (${REGIME_LABEL[known]}) e pelo endereço da unidade. Só mude se a contabilidade pedir.`,
-  }
+export function simplesIbsCbsFor(settings: NfceSettings | null, regime: TaxRegime | null): boolean {
+  if (settings) return settings.simplesIbsCbs
+  return regime === null || isSimplesRegime(regime)
 }
 
 const REGISTRY_MESSAGES: Record<NfceRegistryCheck['status'], string> = {

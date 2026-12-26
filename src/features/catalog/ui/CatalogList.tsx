@@ -315,7 +315,6 @@ export function CatalogList({
             onNewItem={newItem}
             onNewCategory={newCategory}
             onScan={canManage ? () => router.push(toRoute('/catalog/scan')) : undefined}
-            onTaxReview={canManage ? () => router.push(toRoute('/catalog/tax-review')) : undefined}
           />
         </>
       }

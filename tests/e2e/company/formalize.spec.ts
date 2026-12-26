@@ -73,8 +73,8 @@ test.describe('Formalização fiscal (brief 0048)', () => {
     const nfce = fiscal.group('NFC-e (cupom fiscal)')
     await expect(nfce.getByLabel('Código IBGE do município')).toHaveCount(0)
     await expect(nfce.locator('input[name="cityIbgeCode"]')).toHaveValue('3550308')
-    await expect(nfce.locator('input[name="defaultCfop"]')).toHaveValue('5102')
-    await expect(nfce.locator('input[name="defaultPisCofinsCst"]')).toHaveValue('49')
+    await expect(nfce.locator('input[name="defaultCfop"]')).toHaveCount(0)
+    await expect(nfce.locator('input[name="simplesIbsCbs"]')).toHaveValue('on')
     await expect(
       fiscal.group('NFS-e (nota de serviço)').locator('input[name="cityIbgeCode"]'),
     ).toHaveValue('3550308')

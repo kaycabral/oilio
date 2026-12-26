@@ -1,5 +1,6 @@
--- Catalog fiscal guards (20270117100000_catalog_fiscal_guards.sql): known ICMS
--- code, CFOP 5405 only with ST, and NCM required once the org invoices goods.
+-- Catalog fiscal guards (20270117100000_catalog_fiscal_guards.sql): NCM
+-- required once the org invoices goods; since 20270124100000_drop_stored_taxation.sql
+-- the catalog keeps no CFOP/CST/CSOSN, only identification.
 -- Since 20270118100000_ncm_guard_active_only.sql only active products need it.
 BEGIN;
 SELECT plan(16);
@@ -31,20 +32,21 @@ ALTER TABLE public.unit_nfce_settings DROP CONSTRAINT unit_nfce_settings_enabled
 INSERT INTO public.unit_nfce_settings (org_id, unit_id, enabled) VALUES ('org-g', 'unit-g', true);
 INSERT INTO public.products (gtin14, name, source, name_score, ncm) VALUES ('07899000000048', 'Known', 'external', 90, '33051000');
 
+INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
+  VALUES ('org-free', 'unit-free', 'c1', 'product', 'X', 100, 'visible', true, false, '33051000', NULL,
+    '{"cfop":"5405","icms":{"code":"500"},"pisCofins":{"cst":"49"},"ibsCbs":{"cst":"000"},"difal":{"fcpRate":2},"origin":"1"}', now(), now());
+SELECT is((SELECT fiscal FROM public.catalog_items WHERE id = 'c1'), '{"origin":"1"}'::jsonb,
+  'stored taxation codes are dropped on insert, the origin stays');
+INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
+  VALUES ('org-free', 'unit-free', 'c2', 'product', 'X', 100, 'visible', true, false, '33051000', NULL, '{"cfop":"5102"}', now(), now());
+SELECT is((SELECT fiscal FROM public.catalog_items WHERE id = 'c2'), NULL, 'a fiscal with only codes becomes empty');
+UPDATE public.catalog_items SET fiscal = '{"icms":{"code":"102"},"taxUnit":{"unit":"CX","factor":12}}' WHERE id = 'c2';
+SELECT is((SELECT fiscal FROM public.catalog_items WHERE id = 'c2'), '{"taxUnit":{"unit":"CX","factor":12}}'::jsonb,
+  'and on update, keeping the tax unit');
 SELECT throws_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
-  VALUES ('org-free', 'unit-free', 'c1', 'product', 'X', 100, 'visible', true, false, '33051000', NULL, '{"icms":{"code":"999"}}', now(), now()) $$,
-  '23514', NULL, 'an unknown ICMS code is refused');
-SELECT throws_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
-  VALUES ('org-free', 'unit-free', 'c2', 'product', 'X', 100, 'visible', true, false, '33051000', NULL, '{"cfop":"5405","icms":{"code":"102"}}', now(), now()) $$,
-  '23514', NULL, 'CFOP 5405 with a non-ST code is refused');
-SELECT throws_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
-  VALUES ('org-free', 'unit-free', 'c3', 'product', 'X', 100, 'visible', true, false, '33051000', NULL, '{"cfop":"5405"}', now(), now()) $$,
-  '23514', NULL, 'CFOP 5405 falling back to the unit default is refused');
-SELECT lives_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
-  VALUES ('org-free', 'unit-free', 'c4', 'product', 'X', 100, 'visible', true, false, '33051000', NULL, '{"cfop":"5102","icms":{"code":"41"}}', now(), now()) $$,
-  'a known CST is stored');
-SELECT throws_ok($$ UPDATE public.unit_nfce_settings SET default_cfop = '5405' WHERE unit_id = 'unit-g' $$,
-  '23514', NULL, 'a unit default CFOP cannot be 5405');
+  VALUES ('org-free', 'unit-free', 'c3', 'product', 'X', 100, 'visible', true, false, '33051000', NULL, '{"origin":"9"}', now(), now()) $$,
+  '23514', NULL, 'an unknown origin is refused');
+SELECT hasnt_column('public', 'unit_nfce_settings', 'default_cfop', 'the unit keeps no tax defaults');
 
 SELECT lives_ok($$ INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, gtin14, fiscal, created_at, updated_at)
   VALUES ('org-free', 'unit-free', 'n1', 'product', 'X', 100, 'visible', true, false, NULL, NULL, NULL, now(), now()) $$,

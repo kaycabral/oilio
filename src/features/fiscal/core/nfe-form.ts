@@ -124,8 +124,10 @@ const MESSAGES: Record<string, string> = {
     'Venda para consumidor final de outro estado ainda não está disponível: estamos validando as alíquotas de DIFAL com a legislação de cada estado.',
   tax_regime_not_supported: 'Informe o regime tributário no cadastro fiscal da unidade.',
   invalid_state_registration: 'Inscrição Estadual da unidade inválida.',
-  invalid_csosn: 'CSOSN inválido no produto ou na unidade.',
-  invalid_icms_cst: 'CST do ICMS inválido no produto ou na unidade.',
+  invalid_csosn: 'Não foi possível calcular a tributação de um produto. Fale com o suporte.',
+  invalid_icms_cst: 'Não foi possível calcular a tributação de um produto. Fale com o suporte.',
+  item_without_taxation:
+    'Não foi possível calcular a tributação de um produto. Fale com o suporte.',
   invalid_ibs_cbs_cst: 'CST do IBS/CBS inválido no produto ou na unidade.',
   invalid_reason: 'Descreva o motivo com 15 a 255 caracteres.',
   invalid_correction: 'Escreva a correção com 15 a 1000 caracteres.',

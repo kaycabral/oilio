@@ -79,7 +79,7 @@ function unit(fiscal: UnitFiscal): Unit {
   }
 }
 
-const HINTS = { regime: null, cityIbgeCode: '3550308', internalIcmsRate: 18 }
+const HINTS = { regime: null, cityIbgeCode: '3550308', normalRegime: null }
 
 function data(fiscal: UnitFiscal, canManage = true): FiscalSettingsData {
   return {
@@ -133,28 +133,25 @@ describe('FiscalSettingsPanel disclosure', () => {
     renderPanel(data(COMPANY))
     const posted = await submitNfce()
     expect(posted.get('cityIbgeCode')).toBe('3550308')
-    expect(posted.get('defaultCfop')).toBe('5102')
-    expect(posted.get('defaultIbsCbsCst')).toBe('000')
+    expect(posted.get('series')).toBe('1')
   })
 
-  it('derives the Simples Nacional taxation without asking for it', async () => {
+  it('posts no unit tax defaults: each item taxation is derived at issue', async () => {
     renderPanel(withRegime('simples_nacional'))
     expect(screen.queryByLabelText(/CFOP/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Código IBGE do município')).not.toBeInTheDocument()
     const posted = await submitNfce()
-    expect(posted.get('defaultCsosn')).toBe('102')
-    expect(posted.get('defaultPisCofinsCst')).toBe('49')
+    expect(posted.get('defaultCsosn')).toBeNull()
+    expect(posted.get('defaultCfop')).toBeNull()
     expect(posted.get('simplesIbsCbs')).toBe('on')
     expect(posted.get('cityIbgeCode')).toBe('3550308')
     expect(posted.get('series')).toBe('1')
   })
 
-  it('derives the normal regime taxation from the state rate', async () => {
+  it('keeps the Simples IBS/CBS group off in the normal regime', async () => {
     renderPanel(withRegime('other'))
     const posted = await submitNfce()
-    expect(posted.get('defaultIcmsCst')).toBe('00')
-    expect(posted.get('defaultIcmsRate')).toBe('18')
-    expect(posted.get('defaultPisRate')).toBe('0.65')
+    expect(posted.get('defaultIcmsRate')).toBeNull()
     expect(posted.get('simplesIbsCbs')).toBeNull()
   })
 
@@ -235,15 +232,6 @@ describe('FiscalSettingsPanel', () => {
       cscId: null,
       certificateCnpj: '40148980000199',
       certificateNotAfter: '2099-06-01T00:00:00Z',
-      defaultCfop: '5102',
-      defaultCsosn: '102',
-      defaultPisCofinsCst: '49',
-      defaultIcmsCst: '00',
-      defaultIcmsRate: 0,
-      defaultPisRate: 0,
-      defaultCofinsRate: 0,
-      defaultIbsCbsCst: '000',
-      defaultIbsCbsClassification: '000001',
       simplesIbsCbs: true,
       buyerIdThresholdCents: 0,
       scaleCodeLength: 5,

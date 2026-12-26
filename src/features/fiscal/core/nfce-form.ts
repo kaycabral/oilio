@@ -1,11 +1,4 @@
-import {
-  isValidStateRegistration,
-  NFCE_CSOSN,
-  NFCE_ICMS_CST,
-  type NfceCsosn,
-  type NfceIcmsCst,
-} from '@/domain'
-import { isIcmsStCode } from '@/domain/utils/icms-cest'
+import { isValidStateRegistration } from '@/domain'
 import {
   isValidStateRegistrationFor,
   STATE_REGISTRATION_STATES,
@@ -22,15 +15,6 @@ export type NfceSettingsInput = {
   nextNumber: number
   cscId: string
   cscSecret: string | null
-  defaultCfop: string
-  defaultCsosn: NfceCsosn
-  defaultPisCofinsCst: string
-  defaultIcmsCst: NfceIcmsCst
-  defaultIcmsRate: number
-  defaultPisRate: number
-  defaultCofinsRate: number
-  defaultIbsCbsCst: string
-  defaultIbsCbsClassification: string
   simplesIbsCbs: boolean
 }
 
@@ -52,23 +36,6 @@ function field(formData: FormData, name: string): string {
 
 function digits(value: string): string {
   return value.replace(/\D/g, '')
-}
-
-const DEFAULT_ST_ERROR =
-  'O padrão da unidade não pode ser de substituição tributária: cada produto na ST precisa do próprio CEST.'
-
-function isCsosn(value: string): value is NfceCsosn {
-  return (NFCE_CSOSN as readonly string[]).includes(value)
-}
-
-function isIcmsCst(value: string): value is NfceIcmsCst {
-  return (NFCE_ICMS_CST as readonly string[]).includes(value)
-}
-
-function rate(formData: FormData, name: string): number | null {
-  const raw = field(formData, name).replace(',', '.')
-  const value = raw === '' ? 0 : Number(raw)
-  return Number.isFinite(value) && value >= 0 && value <= 100 ? value : null
 }
 
 function stateRegistrationShapeError(value: string): string | null {
@@ -99,31 +66,6 @@ export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | s
     return 'Próximo número inválido'
   }
 
-  const defaultCfop = digits(field(formData, 'defaultCfop'))
-  if (defaultCfop.length !== 4) return 'CFOP inválido'
-
-  const defaultCsosn = field(formData, 'defaultCsosn')
-  if (!isCsosn(defaultCsosn)) return 'CSOSN inválido'
-
-  const defaultPisCofinsCst = digits(field(formData, 'defaultPisCofinsCst'))
-  if (defaultPisCofinsCst.length !== 2) return 'CST de PIS/COFINS inválido'
-
-  const defaultIcmsCst = field(formData, 'defaultIcmsCst')
-  if (!isIcmsCst(defaultIcmsCst)) return 'CST do ICMS inválido'
-  if (isIcmsStCode(defaultCsosn) || isIcmsStCode(defaultIcmsCst)) return DEFAULT_ST_ERROR
-
-  const defaultIcmsRate = rate(formData, 'defaultIcmsRate')
-  const defaultPisRate = rate(formData, 'defaultPisRate')
-  const defaultCofinsRate = rate(formData, 'defaultCofinsRate')
-  if (defaultIcmsRate === null || defaultPisRate === null || defaultCofinsRate === null) {
-    return 'Alíquotas vão de 0 a 100%'
-  }
-
-  const defaultIbsCbsCst = digits(field(formData, 'defaultIbsCbsCst'))
-  if (defaultIbsCbsCst.length !== 3) return 'O CST do IBS/CBS tem 3 dígitos'
-  const defaultIbsCbsClassification = digits(field(formData, 'defaultIbsCbsClassification'))
-  if (defaultIbsCbsClassification.length !== 6) return 'A classificação tributária tem 6 dígitos'
-
   const cscSecret = field(formData, 'cscSecret')
   return {
     unitId,
@@ -134,15 +76,6 @@ export function parseNfceSettingsForm(formData: FormData): NfceSettingsInput | s
     nextNumber,
     cscId: field(formData, 'cscId'),
     cscSecret: cscSecret.length > 0 ? cscSecret : null,
-    defaultCfop,
-    defaultCsosn,
-    defaultPisCofinsCst,
-    defaultIcmsCst,
-    defaultIcmsRate,
-    defaultPisRate,
-    defaultCofinsRate,
-    defaultIbsCbsCst,
-    defaultIbsCbsClassification,
     simplesIbsCbs: formData.get('simplesIbsCbs') === 'on',
   }
 }
@@ -228,9 +161,11 @@ const MESSAGES: Record<string, string> = {
   unit_without_cnpj: 'A unidade não tem CNPJ.',
   tax_regime_not_supported: 'Informe o regime tributário no cadastro fiscal da unidade.',
   invalid_state_registration: 'Inscrição Estadual inválida para o estado da unidade.',
-  invalid_csosn: 'CSOSN inválido no produto ou na unidade.',
-  invalid_icms_cst: 'CST do ICMS inválido no produto ou na unidade.',
-  invalid_ibs_cbs_cst: 'CST do IBS/CBS inválido no produto ou na unidade.',
+  invalid_csosn: 'Não foi possível calcular a tributação de um produto. Fale com o suporte.',
+  invalid_icms_cst: 'Não foi possível calcular a tributação de um produto. Fale com o suporte.',
+  invalid_ibs_cbs_cst: 'Não foi possível calcular a tributação de um produto. Fale com o suporte.',
+  item_without_taxation:
+    'Não foi possível calcular a tributação de um produto. Fale com o suporte.',
   nfce_not_configured: 'Envie o certificado da unidade antes de inutilizar.',
   invalid_range: 'Faixa de números inválida.',
   invalid_reason: 'Descreva o motivo com 15 a 255 caracteres.',

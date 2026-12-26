@@ -3,7 +3,7 @@ import type { Tables } from '@/shared/db/database.types'
 import { iso, isoOrNull } from '@/shared/db/mappers/json'
 
 export const NFCE_SETTINGS_COLUMNS =
-  'unit_id, enabled, environment, state_registration, city_ibge_code, series, next_number, csc_id, certificate_cnpj, certificate_not_after, default_cfop, default_csosn, default_pis_cofins_cst, default_icms_cst, default_icms_rate, default_pis_rate, default_cofins_rate, default_ibs_cbs_cst, default_ibs_cbs_classification, simples_ibs_cbs, buyer_id_threshold_cents, scale_code_length, scale_value, offline_contingency, auto_issue, registry_check, normal_regime' as const
+  'unit_id, enabled, environment, state_registration, city_ibge_code, series, next_number, csc_id, certificate_cnpj, certificate_not_after, simples_ibs_cbs, buyer_id_threshold_cents, scale_code_length, scale_value, offline_contingency, auto_issue, registry_check' as const
 
 type NfceSettingsRow = Pick<
   Tables<'unit_nfce_settings'>,
@@ -17,15 +17,6 @@ type NfceSettingsRow = Pick<
   | 'csc_id'
   | 'certificate_cnpj'
   | 'certificate_not_after'
-  | 'default_cfop'
-  | 'default_csosn'
-  | 'default_pis_cofins_cst'
-  | 'default_icms_cst'
-  | 'default_icms_rate'
-  | 'default_pis_rate'
-  | 'default_cofins_rate'
-  | 'default_ibs_cbs_cst'
-  | 'default_ibs_cbs_classification'
   | 'simples_ibs_cbs'
   | 'buyer_id_threshold_cents'
   | 'scale_code_length'
@@ -33,7 +24,6 @@ type NfceSettingsRow = Pick<
   | 'offline_contingency'
   | 'auto_issue'
   | 'registry_check'
-  | 'normal_regime'
 >
 
 export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
@@ -48,15 +38,6 @@ export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
     cscId: row.csc_id,
     certificateCnpj: row.certificate_cnpj,
     certificateNotAfter: isoOrNull(row.certificate_not_after),
-    defaultCfop: row.default_cfop,
-    defaultCsosn: row.default_csosn,
-    defaultPisCofinsCst: row.default_pis_cofins_cst,
-    defaultIcmsCst: row.default_icms_cst,
-    defaultIcmsRate: Number(row.default_icms_rate),
-    defaultPisRate: Number(row.default_pis_rate),
-    defaultCofinsRate: Number(row.default_cofins_rate),
-    defaultIbsCbsCst: row.default_ibs_cbs_cst,
-    defaultIbsCbsClassification: row.default_ibs_cbs_classification,
     simplesIbsCbs: row.simples_ibs_cbs,
     buyerIdThresholdCents: row.buyer_id_threshold_cents,
     scaleCodeLength: row.scale_code_length,
@@ -64,7 +45,6 @@ export function nfceSettingsFromRow(row: NfceSettingsRow): NfceSettings {
     offlineContingency: row.offline_contingency,
     autoIssue: row.auto_issue,
     registryCheck: NfceRegistryCheck.nullable().catch(null).parse(row.registry_check),
-    normalRegime: row.normal_regime,
   })
 }
 

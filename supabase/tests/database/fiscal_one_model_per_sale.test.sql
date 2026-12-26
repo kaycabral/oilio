@@ -46,7 +46,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner');
 SELECT public.save_unit_nfce_settings('org', 'unit-a', true,
-  '053456785', '1302603', 1, 1, NULL, NULL, '5102', '102', '49', '00', 0, 0, 0, '000', '000001', false);
+  '053456785', '1302603', 1, 1, NULL, NULL, false);
 SELECT public.save_unit_nfe_settings('org', 'unit-a', true, 1, 1);
 SELECT public.nfe_reserve('org', 'ord-1', p_returns_document_id => NULL,
   p_customer_id => pg_temp.customer());

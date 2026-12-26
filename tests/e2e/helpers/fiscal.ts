@@ -116,15 +116,6 @@ export async function seedFiscalUnit(input: FiscalUnitInput): Promise<{ cnpj: st
       p_next_number: input.nfceNextNumber ?? 1,
       p_csc_id: '000001',
       p_csc_secret: 'E2E0FAKE0CSC0SECRET0000000000000000',
-      p_default_cfop: '5102',
-      p_default_csosn: '102',
-      p_default_pis_cofins_cst: '49',
-      p_default_icms_cst: '00',
-      p_default_icms_rate: 0,
-      p_default_pis_rate: 0,
-      p_default_cofins_rate: 0,
-      p_default_ibs_cbs_cst: '000',
-      p_default_ibs_cbs_classification: '000001',
       p_simples_ibs_cbs: false,
     }),
   )
@@ -200,16 +191,7 @@ export async function seedFiscalProduct(
   return id
 }
 
-const SIMPLES_ST = {
-  origin: '0',
-  cfop: '5405',
-  icms: { code: '500' },
-} as const satisfies ProductFiscal
-const SIMPLES_TAXED = {
-  origin: '0',
-  cfop: '5102',
-  icms: { code: '102' },
-} as const satisfies ProductFiscal
+const NATIONAL_ORIGIN = { origin: '0' } as const satisfies ProductFiscal
 
 /**
  * @remarks A hardware store mix (from TJ Ferragens' authorized NFC-e in AM): items with and without
@@ -222,7 +204,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     stock: 10,
     ncm: '96040000',
     gtin14: '17898292933072',
-    fiscal: SIMPLES_TAXED,
+    fiscal: NATIONAL_ORIGIN,
     quantity: 1,
   },
   {
@@ -231,7 +213,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     stock: 10_000,
     ncm: '69041000',
     measureUnit: 'mil',
-    fiscal: SIMPLES_TAXED,
+    fiscal: NATIONAL_ORIGIN,
     quantity: 0.5,
   },
   {
@@ -240,7 +222,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     stock: 50,
     ncm: '25051000',
     measureUnit: 'm3',
-    fiscal: SIMPLES_TAXED,
+    fiscal: NATIONAL_ORIGIN,
     quantity: 0.5,
   },
   {
@@ -250,7 +232,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     ncm: '73170090',
     gtin14: '07891738018978',
     measureUnit: 'kg',
-    fiscal: SIMPLES_ST,
+    fiscal: NATIONAL_ORIGIN,
     cest: '1005700',
     quantity: 1.25,
   },
@@ -260,7 +242,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     stock: 20,
     ncm: '85366910',
     gtin14: '07898017623731',
-    fiscal: SIMPLES_ST,
+    fiscal: NATIONAL_ORIGIN,
     cest: '1200400',
     quantity: 2,
   },
@@ -270,7 +252,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     stock: 20,
     ncm: '85365090',
     gtin14: '07898017626763',
-    fiscal: SIMPLES_ST,
+    fiscal: NATIONAL_ORIGIN,
     cest: '1200400',
     quantity: 1,
   },
@@ -280,7 +262,7 @@ export const HARDWARE_STORE_PRODUCTS = [
     stock: 100,
     ncm: '25232910',
     gtin14: '07898265335615',
-    fiscal: SIMPLES_ST,
+    fiscal: NATIONAL_ORIGIN,
     cest: '0500100',
     quantity: 3,
   },

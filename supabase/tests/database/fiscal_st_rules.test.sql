@@ -1,7 +1,7 @@
 -- ICMS-ST lists (20270104110000_fiscal_st_rules.sql): public read-only
--- reference data, and the catalog managers' bulk apply of the suggestions.
+-- reference data; the bulk apply of codes left with 20270124100000_drop_stored_taxation.sql.
 BEGIN;
-SELECT plan(12);
+SELECT plan(7);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -29,10 +29,6 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
   ('org-st', 'unit-st', 'ST', 'st', 'America/Manaus', 'appointment', 'informal',
    '{"postalCode":"69005000","state":"AM","city":"Manaus","neighborhood":"Centro","street":"Rua A","number":null,"complement":null}',
    '{"mode":"appointment","slotMinutes":30}', '{"kind":"informal"}', true, '5592987654321', now(), now());
-INSERT INTO public.catalog_items (org_id, unit_id, id, kind, name, price_cents, price_visibility, active, public_visible, ncm, cest, fiscal, created_at, updated_at) VALUES
-  ('org-st', 'unit-st', 'cim', 'product', 'Cimento', 3990, 'visible', true, false, '25232910', NULL, '{"cfop":"5102","icms":{"code":"102"},"origin":"1"}', now(), now()),
-  ('org-st', 'unit-st', 'enx', 'product', 'Enxada', 4990, 'visible', true, false, '82013000', '0800400', NULL, now(), now());
-
 SET LOCAL ROLE anon;
 SELECT cmp_ok((SELECT count(*)::int FROM public.fiscal_st_rules), '>', 0, 'anyone reads the lists');
 RESET ROLE;
@@ -41,25 +37,10 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user('owner-st');
 SELECT throws_ok($$ DELETE FROM public.fiscal_st_rules $$, '42501', NULL, 'signed-in users cannot write the lists');
 
-SELECT throws_ok($$ SELECT public.apply_catalog_icms('org-st', '[{"id":"cim","cfop":"5405","csosn":"500","cest":null}]') $$,
-  '22023', NULL, 'CSOSN 500 needs a CEST');
-SELECT throws_ok($$ SELECT public.apply_catalog_icms('org-st', '{}') $$, '22023', NULL, 'changes are a list');
-SELECT is(public.apply_catalog_icms('org-st', $j$[
-  {"id":"cim","cfop":"5405","csosn":"500","cest":"0500100","expectedFiscal":{"cfop":"5102","icms":{"code":"102"},"origin":"1"},"expectedCest":null},
-  {"id":"enx","cfop":"5102","csosn":"102","cest":"0800400","expectedFiscal":null,"expectedCest":"0800400"},
-  {"id":"cim","cfop":"5102","csosn":"102","cest":null,"expectedFiscal":null,"expectedCest":null}
-]$j$), 2, 'applies the changes whose current values still match');
-
-SELECT pg_temp.as_user('desk-st');
-SELECT throws_ok($$ SELECT public.apply_catalog_icms('org-st', '[]') $$, '42501', NULL,
-  'a member without catalog permission cannot apply');
 RESET ROLE;
 
-SELECT is((SELECT fiscal FROM public.catalog_items WHERE id = 'cim'),
-  '{"cfop":"5405","icms":{"code":"500"},"origin":"1"}'::jsonb, 'keeps the origin and sets CFOP and CSOSN');
-SELECT is((SELECT cest FROM public.catalog_items WHERE id = 'cim'), '0500100', 'stores the CEST of the entry');
-SELECT is((SELECT fiscal FROM public.catalog_items WHERE id = 'enx'),
-  '{"cfop":"5102","icms":{"code":"102"},"origin":"0"}'::jsonb, 'a product without taxation gets origin 0');
+SELECT hasnt_function('public', 'apply_catalog_icms', 'the catalog no longer stores ICMS codes');
+SELECT hasnt_function('public', 'apply_catalog_classification', 'nor fixes them in bulk');
 
 SELECT * FROM finish();
 ROLLBACK;
