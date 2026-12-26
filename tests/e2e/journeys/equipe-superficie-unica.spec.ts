@@ -94,7 +94,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, member.uid)),
       )
-      expect(membership?.accessKind).toBe('member_operator')
+      expect(membership?.access_kind).toBe('member_operator')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('member_operator'))
 
       await seedService(org.orgId, {
@@ -154,7 +154,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, proUid)),
       )
-      expect(membership?.accessKind).toBe('receptionist')
+      expect(membership?.access_kind).toBe('receptionist')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('receptionist'))
     })
   })

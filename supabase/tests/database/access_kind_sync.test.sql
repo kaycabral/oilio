@@ -1,4 +1,4 @@
--- access_kind mirrors the legacy role column during the expand step (20270128100000_access_kind_expand.sql).
+-- access_kind mirrors the legacy role column during the expand step (20270131100000_access_kind_expand.sql).
 BEGIN;
 SELECT plan(9);
 

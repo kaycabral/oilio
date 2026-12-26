@@ -397,7 +397,9 @@ export async function setMembershipUnitId(
   const demote = unitId !== null && current.accessKind === 'owner'
   await writeMembership({
     ...current,
-    ...(demote ? { role: 'manager', permissions: defaultPermissionsForRole('manager') } : {}),
+    ...(demote
+      ? { accessKind: 'manager' as const, permissions: defaultPermissionsForRole('manager') }
+      : {}),
     accessUnitIds: unitId ? [unitId] : null,
   })
 }
