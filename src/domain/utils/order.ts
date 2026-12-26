@@ -89,6 +89,16 @@ export function resolveItemCommission(
   return item.commission ? { rule: item.commission, source: 'item' } : null
 }
 
+/** @remarks A product may pay commission only from a line total up (#174), captured on the line at sale. Mirrors `private.order_item_reaches_commission_min`. */
+export function reachesCommissionMin(
+  item: Pick<OrderItem, 'commissionMinTotalCents'>,
+  itemTotalCents: number,
+): boolean {
+  return (
+    item.commissionMinTotalCents === undefined || itemTotalCents >= item.commissionMinTotalCents
+  )
+}
+
 export function accrueCommissionForItem(
   item: OrderItem,
   resolveMemberName: (userId: string) => string = () => '',
@@ -98,6 +108,7 @@ export function accrueCommissionForItem(
   const resolved = resolveItemCommission(item, memberCommissions)
   if (!resolved) return null
   const itemTotalCents = computeItemLineTotal(item)
+  if (!reachesCommissionMin(item, itemTotalCents)) return null
   const amountCents = computeCommissionAmountCents(itemTotalCents, resolved.rule)
   if (amountCents <= 0) return null
   return {

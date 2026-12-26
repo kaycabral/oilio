@@ -27,6 +27,18 @@ export function parseCommissionFromForm(
   return { kind, value: raw }
 }
 
+/** @remarks The optional "commission only from R$ X" of a product (#174): blank or zero means always; without a commission there is nothing to gate. */
+export function parseCommissionMinFromForm(
+  field: string,
+  formData: FormData,
+  commission: CommissionRule | null,
+): number | null | string {
+  if (commission === null || formString(formData, field).trim() === '') return null
+  const cents = formCents(formData, field)
+  if (cents === null) return 'Valor mínimo da comissão inválido'
+  return cents > 0 ? cents : null
+}
+
 export function normalizeKindFilter(value: string | undefined): 'all' | CatalogItemKind {
   if (value === 'service' || value === 'product') return value
   return 'all'

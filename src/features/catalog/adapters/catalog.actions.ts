@@ -34,6 +34,7 @@ import {
 } from '@/features/catalog/adapters/product-invoicing'
 import {
   parseCommissionFromForm,
+  parseCommissionMinFromForm,
   priceVisibilityFromForm,
 } from '@/features/catalog/core/catalog-item-form'
 import {
@@ -153,6 +154,12 @@ async function parseCatalogItemForm(
     return typeof fields === 'string' ? fields : { kind: 'service', ...common, ...fields }
   }
 
+  const commissionMinTotalCents = parseCommissionMinFromForm(
+    'commissionMinTotal',
+    formData,
+    commission,
+  )
+  if (typeof commissionMinTotalCents === 'string') return commissionMinTotalCents
   const sku = formString(formData, 'sku').trim() || null
   const fiscalFields = await productFiscalFieldsFrom(orgId, formData, scope, active)
   if (typeof fiscalFields === 'string') return fiscalFields
@@ -172,6 +179,7 @@ async function parseCatalogItemForm(
     unitStock: withStockAt(scope.baseStock, scope.unitId, roundQuantity(stock)),
     measureUnit,
     gtin14: null,
+    commissionMinTotalCents,
   }
 }
 

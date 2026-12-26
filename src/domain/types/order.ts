@@ -35,6 +35,7 @@ export const OrderItem = z.object({
   startingPriceCents: NonNegativeInt.optional(),
   priceConfirmed: z.boolean().optional(),
   commission: CommissionRule.nullable(),
+  commissionMinTotalCents: z.number().int().positive().optional(),
   attributedUserId: NonEmptyString,
   coverage: OrderCoverage.optional(),
   subscriptionId: z.string().nullable().optional(),

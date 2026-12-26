@@ -90,6 +90,7 @@ describe('catalog item mapper', () => {
       unit_stock: {},
       measure_unit: 'un',
       ...catalogItemToRow(item),
+      commission_min_total_cents: null,
       code: '000001',
       updated_at: item.updatedAt,
       ncm: null,

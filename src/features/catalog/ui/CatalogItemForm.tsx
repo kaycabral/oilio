@@ -14,7 +14,6 @@ import { formatCents } from '@/features/catalog/core/catalog-item-format'
 import type { ProductFiscalMode } from '@/features/catalog/core/product-fiscal'
 import {
   CategoryPicker,
-  CommissionFieldset,
   KindToggleFieldset,
   NoUnitsNotice,
   PriceAndKindFields,
@@ -22,6 +21,7 @@ import {
   ResourcesOrSkuField,
   VisibilityFieldset,
 } from '@/features/catalog/ui/CatalogItemFields'
+import { CommissionFieldset } from '@/features/catalog/ui/CommissionFieldset'
 import { ProductBarcodeField } from '@/features/catalog/ui/ProductBarcodeField'
 import { ProductFiscalFields } from '@/features/catalog/ui/ProductFiscalFields'
 import { ServiceFiscalFields } from '@/features/catalog/ui/ServiceFiscalFields'
@@ -142,7 +142,10 @@ export function CatalogItemFormFields({
         onStartingPriceChange={setStartingPrice}
       />
 
-      <CommissionFieldset commission={item?.commission ?? null} />
+      <CommissionFieldset
+        commission={item?.commission ?? null}
+        minTotal={isService ? undefined : { cents: productItem?.commissionMinTotalCents ?? null }}
+      />
 
       {isEdit ? null : <NoUnitsNotice units={units} />}
 

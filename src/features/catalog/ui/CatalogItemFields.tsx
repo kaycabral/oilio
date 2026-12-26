@@ -7,17 +7,10 @@ import {
   formatQuantity,
   type CatalogItemKind,
   type Category,
-  type CommissionRule,
   type MeasureUnit,
   type StoredUnit,
 } from '@/domain'
 import type { ProductSuggestion } from '@/features/catalog/core/catalog-item-form'
-import {
-  COMMISSION_KIND_LABELS,
-  commissionKindFor,
-  formatCommissionInput,
-  type CommissionKind,
-} from '@/features/catalog/core/catalog-item-format'
 import { ProductCodeField } from '@/features/catalog/ui/ProductCodeField'
 import type { ProductCodeAutofill } from '@/features/catalog/ui/use-product-code-autofill'
 import {
@@ -144,48 +137,6 @@ export function VisibilityFieldset({
         </div>
       ) : null}
     </>
-  )
-}
-
-export function CommissionFieldset({ commission }: { commission: CommissionRule | null }) {
-  const uid = useId()
-  const [commissionKind, setCommissionKind] = useState<CommissionKind>(
-    commissionKindFor(commission),
-  )
-  return (
-    <fieldset className="border-border rounded-md border p-3">
-      <legend className="text-ui px-1 font-medium">Comissão (padrão)</legend>
-      <div className="flex gap-3 py-2">
-        {(['none', 'percentage', 'fixed'] as const).map((k) => (
-          <label key={k} className="text-ui flex items-center gap-2">
-            <input
-              type="radio"
-              name="commissionKind"
-              value={k}
-              checked={commissionKind === k}
-              onChange={() => setCommissionKind(k)}
-            />
-            {COMMISSION_KIND_LABELS[k]}
-          </label>
-        ))}
-      </div>
-      {commissionKind !== 'none' ? (
-        <div className="flex flex-col gap-2 pt-1">
-          <Label htmlFor={`${uid}-catalog-commissionValue`} className="text-ui font-medium">
-            {commissionKind === 'percentage' ? 'Percentual (%)' : 'Valor (R$)'}
-          </Label>
-          <Input
-            autoComplete="off"
-            id={`${uid}-catalog-commissionValue`}
-            name="commissionValue"
-            type="text"
-            inputMode="decimal"
-            defaultValue={formatCommissionInput(commission)}
-            required
-          />
-        </div>
-      ) : null}
-    </fieldset>
   )
 }
 

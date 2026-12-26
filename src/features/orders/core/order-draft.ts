@@ -34,6 +34,7 @@ export type DraftItem = {
   attributedUserId: string
   coverage: OrderCoverage | null
   commission: OrderItem['commission']
+  commissionMinTotalCents?: number
 }
 
 export type OrderDraft = {
@@ -71,6 +72,9 @@ export function initialDraft(
       attributedUserId: item.attributedUserId,
       coverage: coverageOf(item),
       commission: item.commission,
+      ...(item.commissionMinTotalCents === undefined
+        ? {}
+        : { commissionMinTotalCents: item.commissionMinTotalCents }),
     })),
     ...draftDiscountOf(order),
   }

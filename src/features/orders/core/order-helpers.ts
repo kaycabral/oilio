@@ -14,6 +14,7 @@ import {
   MAX_ITEM_QUANTITY,
   PAYMENT_METHODS,
   catalogItemTerms,
+  computeItemLineTotal,
   computeOrderTotals,
   finalPriceProblem,
   hasStartingPrice,
@@ -24,6 +25,7 @@ import {
   lawfulPriceCents,
   measureUnitOf,
   normalizeItemQuantity,
+  reachesCommissionMin,
   resolveItemCommission,
 } from '@/domain'
 import { formString } from '@/shared/form-data'
@@ -123,6 +125,9 @@ export function snapshotCatalogItem(
     ...(measureUnit ? { measureUnit } : {}),
     unitPriceCents,
     commission: resolved.commission,
+    ...(resolved.commissionMinTotalCents === null
+      ? {}
+      : { commissionMinTotalCents: resolved.commissionMinTotalCents }),
     attributedUserId: parsed.attributedUserId,
   }
 }
@@ -211,9 +216,18 @@ export function pickAttributedUserId(
   return candidates[0]?.userId ?? ''
 }
 
-/** @remarks The commission a line shows: what the close accrued once closed, otherwise the rule the close will apply. */
+/** @remarks The commission a line shows: what the close accrued once closed, otherwise the rule the close will apply (none while the line is below its product's minimum). */
 export function lineCommission(
-  item: Pick<OrderItem, 'kind' | 'refId' | 'attributedUserId' | 'commission'> & {
+  item: Pick<
+    OrderItem,
+    | 'kind'
+    | 'refId'
+    | 'attributedUserId'
+    | 'commission'
+    | 'commissionMinTotalCents'
+    | 'quantity'
+    | 'unitPriceCents'
+  > & {
     persistedId: string | null
   },
   memberCommissions: readonly MemberServiceCommission[],
@@ -223,5 +237,6 @@ export function lineCommission(
   if (closed) {
     return { rule: { kind: closed.commissionKind, value: closed.commissionValue }, source: 'item' }
   }
+  if (!reachesCommissionMin(item, computeItemLineTotal(item))) return null
   return resolveItemCommission(item, memberCommissions)
 }

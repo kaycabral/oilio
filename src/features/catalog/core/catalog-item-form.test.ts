@@ -18,6 +18,7 @@ import {
   normalizeKindFilter,
   normalizeSearchTerm,
   parseCommissionFromForm,
+  parseCommissionMinFromForm,
   priceVisibilityFromForm,
   referenceGtinToWire,
   suggestionFromResult,
@@ -35,6 +36,27 @@ function makeForm(entries: Record<string, string | string[]>): FormData {
   }
   return fd
 }
+
+describe('parseCommissionMinFromForm (#174)', () => {
+  const rule = { kind: 'percentage' as const, value: 10 }
+
+  it('blank, zero or no commission means always', () => {
+    expect(parseCommissionMinFromForm('m', makeForm({}), rule)).toBeNull()
+    expect(parseCommissionMinFromForm('m', makeForm({ m: '  ' }), rule)).toBeNull()
+    expect(parseCommissionMinFromForm('m', makeForm({ m: '0' }), rule)).toBeNull()
+    expect(parseCommissionMinFromForm('m', makeForm({ m: '50,00' }), null)).toBeNull()
+  })
+
+  it('reads reais into cents', () => {
+    expect(parseCommissionMinFromForm('m', makeForm({ m: '50,00' }), rule)).toBe(5000)
+  })
+
+  it('refuses an invalid value', () => {
+    expect(parseCommissionMinFromForm('m', makeForm({ m: 'abc' }), rule)).toBe(
+      'Valor mínimo da comissão inválido',
+    )
+  })
+})
 
 describe('parseCommissionFromForm', () => {
   it('retorna null para none/vazio', () => {

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import type { OrderItem } from '../types/order'
-import { computeOrderTotals, coveredItemQuantity, stockDecrementTargets } from './order'
+import {
+  accrueCommissionForItem,
+  computeOrderTotals,
+  coveredItemQuantity,
+  stockDecrementTargets,
+} from './order'
 
 function item(over: Partial<OrderItem> & Pick<OrderItem, 'id' | 'kind' | 'refId'>): OrderItem {
   return {
@@ -95,5 +100,43 @@ describe('Invariante cross-entry — efeitos são função dos ITENS, não do ca
   it('receita idêntica para os mesmos itens de venda, independentemente do caminho', () => {
     const items = [PRODUCT_SALE, SERVICE_SALE]
     expect(computeOrderTotals(items, 0)).toEqual(computeOrderTotals([...items].reverse(), 0))
+  })
+})
+
+describe('Invariante de comissão mínima por produto (#174)', () => {
+  const rule = { kind: 'percentage' as const, value: 10 }
+  const line = (quantity: number, min?: number) =>
+    item({
+      id: 'p',
+      kind: 'product',
+      refId: 'prod-pomada',
+      quantity,
+      unitPriceCents: 2500,
+      commission: rule,
+      ...(min === undefined ? {} : { commissionMinTotalCents: min }),
+    })
+
+  it('abaixo do mínimo a linha não gera comissão', () => {
+    expect(accrueCommissionForItem(line(1, 5000))).toBeNull()
+  })
+
+  it('no mínimo ou acima vale a comissão normal, sobre o total da linha', () => {
+    expect(accrueCommissionForItem(line(2, 5000))?.amountCents).toBe(500)
+    expect(accrueCommissionForItem(line(3, 5000))?.amountCents).toBe(750)
+  })
+
+  it('sem mínimo a comissão é a de sempre', () => {
+    expect(accrueCommissionForItem(line(1))?.amountCents).toBe(250)
+  })
+
+  it('o mínimo vem do snapshot da linha: a mesma linha decide igual em qualquer fechamento', () => {
+    const sold = line(1, 5000)
+    expect(accrueCommissionForItem({ ...sold })).toEqual(accrueCommissionForItem(sold))
+  })
+
+  it('linha coberta pelo plano segue sem comissão, com ou sem mínimo', () => {
+    expect(
+      accrueCommissionForItem({ ...line(3, 5000), coverage: 'subscription', subscriptionId: 's' }),
+    ).toBeNull()
   })
 })
