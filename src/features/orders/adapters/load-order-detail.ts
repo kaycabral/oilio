@@ -1,4 +1,4 @@
-import { isCatalogProduct, isCatalogService, type Order } from '@/domain'
+import { isCatalogProduct, isCatalogService, type Customer, type Order } from '@/domain'
 import {
   loadOrderNfce,
   loadSaleCustomer,
@@ -11,6 +11,10 @@ import {
   loadCommissionsForOrder,
   loadOrderById,
 } from '@/features/orders/adapters/order-financial-read'
+import {
+  googleReviewRequest,
+  type GoogleReviewRequest,
+} from '@/features/orders/core/google-review-request'
 import { canPerformServices } from '@/features/orders/core/order-helpers'
 import type { OrderDetailProps } from '@/features/orders/ui/OrderDialog'
 import { getSessionUser } from '@/shared/auth/session'
@@ -27,7 +31,8 @@ import {
   hasMembershipCapability,
   listOrgMembers,
 } from '@/shared/org/membership'
-import { getUnitById } from '@/shared/org/unit-read'
+import { getOrg } from '@/shared/org/org'
+import { getUnitById, getUnitGoogleReviewUrl } from '@/shared/org/unit-read'
 import { isSupabaseConfigured } from '@cbrl/supabase'
 import { redirect } from 'next/navigation'
 import 'server-only'
@@ -65,6 +70,22 @@ export async function loadSubscriptionCoverage(
         ? Math.max(0, activeSub.plan.usageLimit.quantity - activeSub.currentPeriod.consumed)
         : null,
   }
+}
+
+async function loadGoogleReview(
+  orgId: string,
+  unitId: string,
+  customer: Customer | null,
+): Promise<GoogleReviewRequest | null> {
+  const reviewUrl = await getUnitGoogleReviewUrl(orgId, unitId)
+  if (!reviewUrl) return null
+  const org = await getOrg(orgId)
+  return googleReviewRequest({
+    reviewUrl,
+    businessName: org?.name ?? '',
+    customerName: customer?.name ?? null,
+    customerMobile: customer?.mobile ?? null,
+  })
 }
 
 /** @remarks `orderId: null` loads an empty sale in the active unit (created only when saved). */
@@ -141,5 +162,7 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
     canRegisterCustomer: hasMembershipCapability(ctx.membership, 'canManageCustomers'),
     nfce,
     scaleLayout,
+    googleReview:
+      order?.status === 'closed' ? await loadGoogleReview(orgId, unitId, customer) : null,
   }
 }

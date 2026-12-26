@@ -12,6 +12,7 @@ import { deleteUnit, updateUnit } from '@/features/units/adapters/units.actions'
 import { BusinessHoursFields } from '@/features/units/ui/BusinessHoursFields'
 import { UnitAgendaConfigFields } from '@/features/units/ui/UnitAgendaConfigFields'
 import { UnitBookingSettings } from '@/features/units/ui/UnitBookingSettings'
+import { UnitGoogleReviewSettings } from '@/features/units/ui/UnitGoogleReviewSettings'
 import { UnitIdentityFields } from '@/features/units/ui/UnitIdentityFields'
 import { useAutosaveForm } from '@/hooks/use-autosave-form'
 import {
@@ -68,6 +69,7 @@ export function UnitSettings({ unit, manage }: { unit: Unit | null; manage: bool
     <>
       <UnitForm key={unit.id} unit={full ?? unit} canManage={canManage} />
       {manage ? <UnitBookingSettings unit={full ?? unit} /> : null}
+      {manage ? <UnitGoogleReviewSettings unitId={unit.id} canManage={canManage} /> : null}
       {canDelete ? <DeleteUnit unit={unit} removable={removable} /> : null}
     </>
   )

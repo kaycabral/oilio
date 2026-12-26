@@ -19,6 +19,10 @@ vi.mock('@/features/units/adapters/units.actions', () => ({
   updateUnit: vi.fn(),
   checkUnitSlugAvailability: vi.fn(() => Promise.resolve({ ok: true, available: true })),
 }))
+vi.mock('@/features/units/adapters/unit-google-review.actions', () => ({
+  loadUnitGoogleReview: vi.fn(() => Promise.resolve({ url: null })),
+  saveUnitGoogleReview: vi.fn(),
+}))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/hooks/use-cep-lookup', () => ({
   useCepLookup: () => ({ loading: false, data: null, error: null }),

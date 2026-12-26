@@ -13,6 +13,7 @@ import {
 } from '@/domain'
 import type { ScaleLabelLayout } from '@/domain/utils/scale-label'
 import { ClosedOrderNfce, type ClosedOrderNfceData } from '@/features/fiscal/ui/OrderNfcePanel'
+import type { GoogleReviewRequest } from '@/features/orders/core/google-review-request'
 import { buildCatalogOptions, statusLine } from '@/features/orders/core/order-detail-format'
 import {
   draftDiscountCents,
@@ -23,7 +24,7 @@ import {
 import { formatOrderNumber, quoteSentLabel, sendDisabledReason } from '@/features/orders/core/quote'
 import type { OrgMember } from '@/shared/org/membership'
 import { Badge, Button, DialogFooter, FieldError } from '@cbrl/design'
-import { CalendarDays } from 'lucide-react'
+import { CalendarDays, Star } from 'lucide-react'
 import Link from 'next/link'
 import { useId, useMemo, useState, useTransition, type ComponentProps } from 'react'
 import { DiscardChangesDialog } from './DiscardChangesDialog'
@@ -62,6 +63,7 @@ export type OrderDetailProps = {
   canRegisterCustomer: boolean
   nfce: ClosedOrderNfceData | null
   scaleLayout: ScaleLabelLayout
+  googleReview: GoogleReviewRequest | null
 }
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
@@ -91,10 +93,12 @@ function OrderStatusRow({
   order,
   dirty,
   editable,
+  googleReview,
 }: {
   order: Order
   dirty: boolean
   editable: boolean
+  googleReview: GoogleReviewRequest | null
 }) {
   const number = formatOrderNumber(order.number)
   const sent = order.status === 'open' ? quoteSentLabel(order.sentAt) : null
@@ -108,6 +112,23 @@ function OrderStatusRow({
           orderId={order.id}
           disabledReason={sendDisabledReason(dirty, hasSaleItem(order.items))}
         />
+      ) : null}
+      {order.status === 'closed' && googleReview ? (
+        <Button asChild variant="outline" size="xs">
+          <a
+            href={googleReview.href}
+            target="_blank"
+            rel="noreferrer"
+            title={
+              googleReview.toCustomer
+                ? 'Abre o WhatsApp do cliente com o link de avaliação'
+                : 'Escolha o contato no WhatsApp para enviar o link de avaliação'
+            }
+          >
+            <Star aria-hidden="true" />
+            Pedir avaliação no Google
+          </a>
+        </Button>
       ) : null}
       {order.appointmentId ? (
         <Button asChild variant="ghost" size="xs">
@@ -363,7 +384,14 @@ export function OrderDialog({
       />
       {confirming ? null : (
         <div className="flex flex-col gap-6">
-          {order ? <OrderStatusRow order={order} dirty={dirty} editable={editable} /> : null}
+          {order ? (
+            <OrderStatusRow
+              order={order}
+              dirty={dirty}
+              editable={editable}
+              googleReview={props.googleReview}
+            />
+          ) : null}
 
           <Section title="Cliente">
             <OrderCustomerSelector

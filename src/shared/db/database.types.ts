@@ -1487,14 +1487,14 @@ isOneToOne: true
                   ]
                 },"units": {
                   Row: {
-                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at": string | null,"created_at": string,"email": string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"id": string,"mobile": string | null,"name": string,"normal_regime": string | null,"org_id": string,"public_visible": boolean | null,"slug": string,"tax_identity": Json | null,"timezone": string,"updated_at": string
+                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at": string | null,"created_at": string,"email": string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"google_review_url": string | null,"id": string,"mobile": string | null,"name": string,"normal_regime": string | null,"org_id": string,"public_visible": boolean | null,"slug": string,"tax_identity": Json | null,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at"?: string | null,"created_at": string,"email"?: string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"id": string,"mobile"?: string | null,"name": string,"normal_regime"?: string | null,"org_id": string,"public_visible"?: boolean | null,"slug": string,"tax_identity"?: Json | null,"timezone": string,"updated_at"?: string
+                    "address": NonNullable<Json>,"agenda": NonNullable<Json>,"agenda_mode": string,"archived_at"?: string | null,"created_at": string,"email"?: string | null,"fiscal": NonNullable<Json>,"fiscal_kind": string,"google_review_url"?: string | null,"id": string,"mobile"?: string | null,"name": string,"normal_regime"?: string | null,"org_id": string,"public_visible"?: boolean | null,"slug": string,"tax_identity"?: Json | null,"timezone": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: NonNullable<Json>,"agenda"?: NonNullable<Json>,"agenda_mode"?: string,"archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"fiscal"?: NonNullable<Json>,"fiscal_kind"?: string,"id"?: string,"mobile"?: string | null,"name"?: string,"normal_regime"?: string | null,"org_id"?: string,"public_visible"?: boolean | null,"slug"?: string,"tax_identity"?: Json | null,"timezone"?: string,"updated_at"?: string
+                    "address"?: NonNullable<Json>,"agenda"?: NonNullable<Json>,"agenda_mode"?: string,"archived_at"?: string | null,"created_at"?: string,"email"?: string | null,"fiscal"?: NonNullable<Json>,"fiscal_kind"?: string,"google_review_url"?: string | null,"id"?: string,"mobile"?: string | null,"name"?: string,"normal_regime"?: string | null,"org_id"?: string,"public_visible"?: boolean | null,"slug"?: string,"tax_identity"?: Json | null,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
