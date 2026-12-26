@@ -151,7 +151,7 @@ export type ImportSectionData = {
 export async function loadImportSection(): Promise<SettingsLoadResult<ImportSectionData>> {
   const auth = await requireMemberContext()
   if (!auth.ok) return auth
-  if (auth.ctx.membership.role !== 'owner') return { ok: false, redirectTo: '/agenda' }
+  if (auth.ctx.membership.accessKind !== 'owner') return { ok: false, redirectTo: '/agenda' }
 
   track('settings_section_viewed', {
     org_id: auth.ctx.membership.orgId,

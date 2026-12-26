@@ -43,7 +43,7 @@ test.describe('MemberOperation materializa pelo aceite (#1045)', { tag: '@critic
 
     const m = await readMembership(membershipDocId(owner.orgId, invitee.uid))
     expect(m).not.toBeNull()
-    expect(m!.role).toBe('member_operator')
+    expect(m!.accessKind).toBe('member_operator')
 
     const pros = await listMemberOperations(owner.orgId)
     expect(pros).toHaveLength(1)
@@ -71,7 +71,7 @@ test.describe('MemberOperation materializa pelo aceite (#1045)', { tag: '@critic
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 10_000 })
 
     const m = await readMembership(membershipDocId(owner.orgId, invitee.uid))
-    expect(m!.role).toBe('manager')
+    expect(m!.accessKind).toBe('manager')
     expect(await listMemberOperations(owner.orgId)).toHaveLength(0)
   })
 })

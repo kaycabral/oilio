@@ -68,7 +68,7 @@ export async function seedOrgWithOwner(args: {
   must(
     await db
       .from('memberships')
-      .insert(membershipToRow(buildMembership(org.id, owner.uid, now, { role: 'owner' }))),
+      .insert(membershipToRow(buildMembership(org.id, owner.uid, now, { accessKind: 'owner' }))),
   )
   await patchUserOrg(owner.uid, org.id, now)
 }

@@ -7,7 +7,7 @@ function storedRow(over: Partial<Record<string, unknown>> = {}) {
   return {
     id: 'inv-1',
     orgId: 'org-1',
-    role: 'member_operator',
+    accessKind: 'member_operator',
     tokenHash: 'hash',
     expiresAt: '2026-07-05T00:00:00.000Z',
     status: 'pending',

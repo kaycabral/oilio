@@ -1,18 +1,18 @@
 import {
+  type AccessKind,
   type CatalogItem,
   type Commission,
+  DEFAULT_MEASURE_UNIT,
   type ItemCommission,
+  MAX_ITEM_QUANTITY,
   type MeasureUnit,
   type MemberServiceCommission,
   type OperationalStatus,
   type Order,
   type OrderItem,
   type OrderItemKind,
-  type PaymentMethod,
-  type Role,
-  DEFAULT_MEASURE_UNIT,
-  MAX_ITEM_QUANTITY,
   PAYMENT_METHODS,
+  type PaymentMethod,
   catalogItemTerms,
   computeItemLineTotal,
   computeOrderTotals,
@@ -193,7 +193,7 @@ export function validateClosableItems(items: OrderItem[]): string | null {
 
 /** @remarks The owner performs any service; anyone else needs an operational professional profile (#361). */
 export function canPerformServices(
-  role: Role,
+  role: AccessKind,
   operationalStatus: OperationalStatus | undefined,
 ): boolean {
   if (role === 'owner') return true

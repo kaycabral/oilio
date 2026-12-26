@@ -31,7 +31,7 @@ function orgContext(unitCount: number) {
     activeUnitId: 'u0',
     unitLocked: false,
     unitBilling: { u2: 'due' },
-    membership: { role: 'owner', unitIds: null, permissions: { canManageBilling: true } },
+    membership: { accessKind: 'owner', unitIds: null, permissions: { canManageBilling: true } },
     setActiveUnit,
     setActiveOrg,
   }

@@ -150,7 +150,7 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
         rowRef(org.orgId, membershipDocId(org.orgId, maria.uid)),
       )
       expect(m).not.toBeNull()
-      expect(m?.role).toBe('member_operator')
+      expect(m?.accessKind).toBe('member_operator')
 
       let pros = await listMemberOperations(org.orgId)
       expect(pros).toHaveLength(1)
@@ -268,7 +268,7 @@ test.describe('Profissional = membro — Definition of Done (#1044)', { tag: '@j
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, invitee.uid)),
       )
-      expect(m?.role).toBe('member_operator')
+      expect(m?.accessKind).toBe('member_operator')
       const pros = await listMemberOperations(org.orgId)
       expect(pros).toHaveLength(1)
       const proId = pros[0]!.id

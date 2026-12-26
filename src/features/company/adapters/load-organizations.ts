@@ -26,7 +26,7 @@ export async function loadOrganizationsData(
     unitHasActiveReference(membership.orgId, id),
   )
 
-  const canManage = membership.role === 'owner' || membership.role === 'manager'
+  const canManage = membership.accessKind === 'owner' || membership.accessKind === 'manager'
   const canDelete = membership.permissions.canManageOperators
   return { org, units, canManage, canDelete }
 }

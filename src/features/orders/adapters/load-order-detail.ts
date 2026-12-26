@@ -138,11 +138,11 @@ export async function loadOrderDetail(orderId: string | null): Promise<OrderDeta
   ])
 
   const members = orgMembers.filter(
-    (m) => m.role === 'owner' || m.accessUnitIds === null || m.accessUnitIds.includes(unitId),
+    (m) => m.accessKind === 'owner' || m.accessUnitIds === null || m.accessUnitIds.includes(unitId),
   )
   const statusByUserId = new Map(operationStatuses.map((s) => [s.userId, s.operationalStatus]))
   const serviceMembers = members.filter((m) =>
-    canPerformServices(m.role, statusByUserId.get(m.userId)),
+    canPerformServices(m.accessKind, statusByUserId.get(m.userId)),
   )
 
   return {

@@ -1,6 +1,6 @@
 'use server'
 
-import { canManageOrg, Role } from '@/domain'
+import { AccessKind, canManageOrg } from '@/domain'
 import { getSessionUser } from '@/shared/auth/session'
 import { sessionDb } from '@/shared/db/client'
 import { classifyError } from '@/shared/errors/classify'
@@ -11,7 +11,7 @@ import { redirect } from 'next/navigation'
 
 export type AcceptInviteResult = { ok: true; orgId: string } | { ok: false; error: string }
 
-const decodeRole = (value: unknown) => Role.parse(value)
+const decodeAccessKind = (value: unknown) => AccessKind.parse(value)
 
 const REFUSALS: Record<string, string> = {
   not_found: 'Invite not found',
@@ -50,12 +50,12 @@ export async function acceptInvite(formData: FormData): Promise<AcceptInviteResu
     return { ok: false, error: REFUSALS[result.outcome] ?? 'Invite not found' }
   }
 
-  const role = decodeRole(result.role)
+  const accessKind = decodeAccessKind(result.access_kind)
   await emitMemberFunnelEvent({
     event: 'member_invite_accepted',
     orgId,
     memberUid: session.uid,
-    role,
+    accessKind,
   })
-  redirect(canManageOrg(role) ? '/dashboard' : '/agenda')
+  redirect(canManageOrg(accessKind) ? '/dashboard' : '/agenda')
 }

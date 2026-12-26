@@ -3,18 +3,18 @@ import { describe, expect, it } from 'vitest'
 import {
   defaultPermissionsForRole,
   membershipDocId,
+  type AccessKind,
   type Membership,
   type OrderItem,
-  type Role,
 } from '@/domain'
 import { canOperateOpenOrder, denyIfNotOwnOrder } from './order-write-helpers'
 
-function membership(role: Role, userId = 'me'): Membership {
+function membership(role: AccessKind, userId = 'me'): Membership {
   return {
     id: membershipDocId('org1', userId),
     orgId: 'org1',
     userId,
-    role,
+    accessKind: role,
     status: 'active',
     invitedBy: null,
     joinedAt: '2026-01-01T00:00:00.000Z',

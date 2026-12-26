@@ -36,7 +36,7 @@ export async function loadNotificationsPage(searchParams: {
 
   const notifications = filterNotificationsForRole(
     docs.map((d) => ({ id: d.id, data: d })),
-    ctx.membership.role,
+    ctx.membership.accessKind,
   )
 
   return { notifications, activeType: searchParams.type ?? '' }

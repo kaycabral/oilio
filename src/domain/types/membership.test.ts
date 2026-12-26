@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Role } from './enums'
-import { ROLES } from './enums'
+import type { AccessKind } from './enums'
+import { ACCESS_KINDS } from './enums'
 import type { Membership, MembershipPermissions } from './membership'
 import {
   defaultPermissionsForRole,
@@ -13,12 +13,12 @@ import {
   withRoleDefaultedPermissions,
 } from './membership'
 
-function makeMembership(role: Role, unit: string | null): Membership {
+function makeMembership(role: AccessKind, unit: string | null): Membership {
   return {
     id: membershipDocId('t1', 'u1'),
     orgId: 't1',
     userId: 'u1',
-    role,
+    accessKind: role,
     status: 'active',
     invitedBy: null,
     joinedAt: '2026-01-01T00:00:00.000Z',
@@ -52,7 +52,7 @@ describe('membershipDocId', () => {
   })
 })
 
-const EXPECTED_PERMISSIONS: Record<Role, MembershipPermissions> = {
+const EXPECTED_PERMISSIONS: Record<AccessKind, MembershipPermissions> = {
   owner: {
     canHaveAgenda: false,
     canManageOwnAgenda: false,
@@ -125,7 +125,7 @@ const EXPECTED_PERMISSIONS: Record<Role, MembershipPermissions> = {
 
 describe('defaultPermissionsForRole', () => {
   it('defines defaults for every role', () => {
-    for (const role of ROLES) {
+    for (const role of ACCESS_KINDS) {
       const perms = defaultPermissionsForRole(role)
       for (const key of PERMISSION_KEYS) {
         expect(typeof perms[key]).toBe('boolean')
@@ -133,7 +133,7 @@ describe('defaultPermissionsForRole', () => {
     }
   })
 
-  for (const role of ROLES) {
+  for (const role of ACCESS_KINDS) {
     it(`returns the exact permission set for ${role}`, () => {
       expect(defaultPermissionsForRole(role)).toEqual(EXPECTED_PERMISSIONS[role])
     })
@@ -150,7 +150,7 @@ describe('defaultPermissionsForRole', () => {
 
 describe('canManageBilling capability (#1377)', () => {
   it('grants billing to the owner and the manager only', () => {
-    for (const role of ROLES) {
+    for (const role of ACCESS_KINDS) {
       expect(defaultPermissionsForRole(role).canManageBilling).toBe(
         role === 'owner' || role === 'manager',
       )
@@ -230,14 +230,14 @@ describe('withRoleDefaultedPermissions (#1377)', () => {
 })
 
 describe('roleDescription', () => {
-  const EXPECTED: Record<Role, string> = {
+  const EXPECTED: Record<AccessKind, string> = {
     owner: 'Acesso total: gerencia equipe, serviços, finanças e configurações do negócio.',
     manager: 'Faz tudo o que o dono faz, menos excluir a conta ou a empresa.',
     member_operator: 'Tem agenda própria e gerencia os próprios atendimentos.',
     receptionist: 'Agenda e cancela atendimentos e gerencia clientes — sem acesso a finanças.',
   }
 
-  for (const role of ROLES) {
+  for (const role of ACCESS_KINDS) {
     it(`returns the exact copy for ${role}`, () => {
       expect(roleDescription(role)).toBe(EXPECTED[role])
     })
@@ -245,14 +245,14 @@ describe('roleDescription', () => {
 })
 
 describe('roleLabel', () => {
-  const EXPECTED: Record<Role, string> = {
+  const EXPECTED: Record<AccessKind, string> = {
     owner: 'Dono',
     manager: 'Gerente',
     member_operator: 'Profissional',
     receptionist: 'Recepção',
   }
 
-  for (const role of ROLES) {
+  for (const role of ACCESS_KINDS) {
     it(`returns the exact label for ${role}`, () => {
       expect(roleLabel(role)).toBe(EXPECTED[role])
     })

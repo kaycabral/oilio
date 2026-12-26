@@ -45,7 +45,7 @@ export async function loadMemberBlocks(userId: string): Promise<MemberBlocksResu
       units: units.filter((u) => memberOperation.unitIds.includes(u.id)),
       blocks,
       orgTimezone: units[0]?.timezone ?? DEFAULT_TIMEZONE,
-      canManage: member.role !== 'owner' && member.userId !== session.uid,
+      canManage: member.accessKind !== 'owner' && member.userId !== session.uid,
     },
   }
 }

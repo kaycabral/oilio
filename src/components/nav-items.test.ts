@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { buildMembership } from '@/shared/fixtures/domain-builders'
 import { getNavSections, getSearchShortcuts, navRowExtra, type NavOrgSignals } from './nav-items'
 
-import type { Role } from '@/domain'
+import type { AccessKind } from '@/domain'
 import type { Tier } from '@/domain/billing/tiers'
 
 const NOW = '2026-01-01T00:00:00.000Z'
@@ -20,11 +20,11 @@ afterEach(() => {
   for (const v of FLAG_VARS) delete process.env[v]
 })
 
-function sectionsFor(role: Role, signals: NavOrgSignals = withAgenda, tier: Tier = 'pro') {
-  return getNavSections(buildMembership('t1', 'u1', NOW, { role }), signals, tier)
+function sectionsFor(role: AccessKind, signals: NavOrgSignals = withAgenda, tier: Tier = 'pro') {
+  return getNavSections(buildMembership('t1', 'u1', NOW, { accessKind: role }), signals, tier)
 }
 
-function labels(role: Role, signals?: NavOrgSignals, tier?: Tier): string[] {
+function labels(role: AccessKind, signals?: NavOrgSignals, tier?: Tier): string[] {
   return sectionsFor(role, signals, tier)
     .flatMap((s) => s.items)
     .map((i) => i.label)
@@ -139,8 +139,12 @@ describe('getNavSections', () => {
 })
 
 describe('getSearchShortcuts', () => {
-  function shortcutsFor(role: Role) {
-    return getSearchShortcuts(buildMembership('t1', 'u1', NOW, { role }), withAgenda, 'pro')
+  function shortcutsFor(role: AccessKind) {
+    return getSearchShortcuts(
+      buildMembership('t1', 'u1', NOW, { accessKind: role }),
+      withAgenda,
+      'pro',
+    )
   }
 
   it('offers the catalog actions, without the gate fields, to whoever manages the catalog', () => {
@@ -155,7 +159,7 @@ describe('getSearchShortcuts', () => {
 })
 
 describe('Notas de compra behind the org flag', () => {
-  const owner = buildMembership('t1', 'u1', NOW, { role: 'owner' })
+  const owner = buildMembership('t1', 'u1', NOW, { accessKind: 'owner' })
   const catalog = {
     href: '/catalog',
     label: 'Catálogo',

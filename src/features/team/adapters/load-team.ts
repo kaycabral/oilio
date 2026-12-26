@@ -55,7 +55,7 @@ async function loadMemberIdentities(members: Membership[]): Promise<{
   for (const m of members) {
     if (!m.userId) continue
     const user = userByUserId.get(m.userId)
-    const resolved = resolveSubjectName(m.userId, user, ROLE_SUBJECT_NOUN[m.role])
+    const resolved = resolveSubjectName(m.userId, user, ROLE_SUBJECT_NOUN[m.accessKind])
     if (resolved) displayNameByUserId[m.userId] = resolved
     if (user?.mobile) mobileByUserId[m.userId] = user.mobile
     if (user?.birthDate) birthDateByUserId[m.userId] = user.birthDate

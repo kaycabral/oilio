@@ -114,7 +114,7 @@ async function AcceptInvitePageContent({
         Convite para {orgName}
       </Typography>
       <p className="text-muted-foreground text-ui mb-4">
-        Papel proposto: <strong>{roleLabel(invite.role)}</strong>
+        Papel proposto: <strong>{roleLabel(invite.accessKind)}</strong>
       </p>
       <AcceptInviteForm orgId={orgId} inviteId={inviteId} token={token} />
     </CenteredScreen>

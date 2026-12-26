@@ -1,4 +1,4 @@
-import { type Role, allowedNotificationTypesForRole } from '@/domain'
+import { type AccessKind, allowedNotificationTypesForRole } from '@/domain'
 
 export type NotificationView = {
   id: string
@@ -44,7 +44,7 @@ export function toNotificationView(doc: RawDoc): NotificationView {
   }
 }
 
-export function filterNotificationsForRole(docs: RawDoc[], role: Role): NotificationView[] {
+export function filterNotificationsForRole(docs: RawDoc[], role: AccessKind): NotificationView[] {
   const allowed = new Set<string>(allowedNotificationTypesForRole(role))
   return docs.map(toNotificationView).filter((n) => allowed.has(n.type))
 }

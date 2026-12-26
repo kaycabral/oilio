@@ -94,7 +94,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, member.uid)),
       )
-      expect(membership?.role).toBe('member_operator')
+      expect(membership?.accessKind).toBe('member_operator')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('member_operator'))
 
       await seedService(org.orgId, {
@@ -145,7 +145,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         .poll(
           async () =>
             (await readRow('memberships', rowRef(org.orgId, membershipDocId(org.orgId, proUid))))
-              ?.role,
+              ?.access_kind,
         )
         .toBe('receptionist')
       expect(await readMemberOperationByUserId(org.orgId, proUid)).not.toBeNull()
@@ -154,7 +154,7 @@ test.describe('Equipe como superfície única — DoD (#1084 · 0037)', () => {
         'memberships',
         rowRef(org.orgId, membershipDocId(org.orgId, proUid)),
       )
-      expect(membership?.role).toBe('receptionist')
+      expect(membership?.accessKind).toBe('receptionist')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('receptionist'))
     })
   })

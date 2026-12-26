@@ -1,4 +1,4 @@
-import { defaultPermissionsForRole, type Membership, type Role } from '@/domain'
+import { defaultPermissionsForRole, type AccessKind, type Membership } from '@/domain'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -13,12 +13,12 @@ import {
 const FLAG_ON = { notifications: true }
 const FLAG_OFF = { notifications: false }
 
-function membership(role: Role, unit: string | null = null): Membership {
+function membership(role: AccessKind, unit: string | null = null): Membership {
   return {
     id: `org_${role}`,
     orgId: 'org',
     userId: role,
-    role,
+    accessKind: role,
     status: 'active',
     invitedBy: null,
     joinedAt: '2026-01-01T00:00:00.000Z',

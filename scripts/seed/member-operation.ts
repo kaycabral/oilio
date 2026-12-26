@@ -52,7 +52,7 @@ export async function seedMemberOperation(input: SeedMemberOperationInput): Prom
 
   const memberOperationId = input.memberOperationId ?? newId()
   const membership = buildMembership(input.orgId, input.userId, input.now, {
-    role: 'member_operator',
+    accessKind: 'member_operator',
     invitedBy: input.invitedBy,
   })
   const memberOperation: StoredMemberOperation = {

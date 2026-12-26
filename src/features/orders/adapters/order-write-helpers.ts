@@ -90,11 +90,11 @@ export async function assertMemberCanOperate({
     return 'Membro não opera nesta unidade'
   }
 
-  if (kind === 'service' && !canPerformServices(membership.role, undefined)) {
+  if (kind === 'service' && !canPerformServices(membership.accessKind, undefined)) {
     const memberOperation = await getMemberOperationByUserId(orgId, attributedUserId)
     if (!memberOperation)
       return 'Serviço exige um profissional — membro sem cadastro de profissional'
-    if (!canPerformServices(membership.role, memberOperation.operationalStatus)) {
+    if (!canPerformServices(membership.accessKind, memberOperation.operationalStatus)) {
       return `Profissional não operacional (status: ${memberOperation.operationalStatus})`
     }
   }

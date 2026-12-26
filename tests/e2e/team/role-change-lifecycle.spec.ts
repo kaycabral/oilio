@@ -1,4 +1,9 @@
-import { defaultPermissionsForRole, membershipDocId, MembershipPermissions, Role } from '@/domain'
+import {
+  AccessKind,
+  defaultPermissionsForRole,
+  membershipDocId,
+  MembershipPermissions,
+} from '@/domain'
 import type { z } from 'zod'
 import { expect, test } from '../fixtures'
 import { rowRef } from '../helpers/admin-db'
@@ -14,11 +19,11 @@ import { MemberOperationsPage } from '../pages'
 async function readMembershipRow(
   orgId: string,
   membershipId: string,
-): Promise<{ role: z.infer<typeof Role>; permissions: MembershipPermissions } | null> {
+): Promise<{ accessKind: z.infer<typeof AccessKind>; permissions: MembershipPermissions } | null> {
   const row = await readRow('memberships', rowRef(orgId, membershipId))
   if (!row) return null
   return {
-    role: Role.parse(row.role),
+    accessKind: AccessKind.parse(row.access_kind),
     permissions: MembershipPermissions.parse(row.permissions),
   }
 }
@@ -55,7 +60,7 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
       await authedPage.keyboard.press('Escape')
 
       const membership = await readMembershipRow(org.orgId, membershipDocId(org.orgId, member.uid))
-      expect(membership?.role).toBe('member_operator')
+      expect(membership?.accessKind).toBe('member_operator')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('member_operator'))
 
       const svc = await seedService(org.orgId, {
@@ -104,14 +109,14 @@ test.describe('Equipe — role-edit com lifecycle (#1086)', { tag: '@critical' }
       await expect
         .poll(
           async () =>
-            (await readMembershipRow(org.orgId, membershipDocId(org.orgId, proUid)))?.role,
+            (await readMembershipRow(org.orgId, membershipDocId(org.orgId, proUid)))?.accessKind,
         )
         .toBe('receptionist')
       const after = await readMemberOperationByUserId(org.orgId, proUid)
       expect(after).not.toBeNull()
 
       const membership = await readMembershipRow(org.orgId, membershipDocId(org.orgId, proUid))
-      expect(membership?.role).toBe('receptionist')
+      expect(membership?.accessKind).toBe('receptionist')
       expect(membership?.permissions).toEqual(defaultPermissionsForRole('receptionist'))
     })
   })

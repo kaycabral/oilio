@@ -1,4 +1,4 @@
-import type { Role } from '@/domain'
+import type { AccessKind } from '@/domain'
 import { sessionDb } from '@/shared/db/client'
 import { logger } from '@cbrl/log'
 import 'server-only'
@@ -9,7 +9,7 @@ export type MemberFunnelEventName =
 export type MemberInviteIssuedPayload = {
   readonly orgId: string
   readonly actorId: string
-  readonly role: Role
+  readonly accessKind: AccessKind
 }
 
 export type MemberInviteOpenedPayload = {
@@ -19,7 +19,7 @@ export type MemberInviteOpenedPayload = {
 export type MemberInviteAcceptedPayload = {
   readonly orgId: string
   readonly memberUid: string
-  readonly role: Role
+  readonly accessKind: AccessKind
 }
 
 type MemberFunnelEventPayload =
@@ -31,7 +31,7 @@ type FunnelColumns = {
   orgId: string
   actorId: string | null
   memberUid: string | null
-  role: string | null
+  accessKind: string | null
 }
 
 function columnsFor(event: MemberFunnelEventPayload): FunnelColumns {
@@ -39,15 +39,15 @@ function columnsFor(event: MemberFunnelEventPayload): FunnelColumns {
     orgId: event.orgId,
     actorId: null,
     memberUid: null,
-    role: null,
+    accessKind: null,
   }
   switch (event.event) {
     case 'member_invite_issued':
-      return { ...base, actorId: event.actorId, role: event.role }
+      return { ...base, actorId: event.actorId, accessKind: event.accessKind }
     case 'member_invite_opened':
       return base
     case 'member_invite_accepted':
-      return { ...base, memberUid: event.memberUid, role: event.role }
+      return { ...base, memberUid: event.memberUid, accessKind: event.accessKind }
   }
 }
 
@@ -60,7 +60,7 @@ export async function emitMemberFunnelEvent(event: MemberFunnelEventPayload): Pr
       org_id: c.orgId,
       actor_id: c.actorId,
       member_uid: c.memberUid,
-      role: c.role,
+      access_kind: c.accessKind,
       ts: new Date().toISOString(),
     })
     if (error) throw error

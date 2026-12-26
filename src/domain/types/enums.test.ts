@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ACCESS_KINDS,
   canInviteMembers,
   canManageOrg,
   isOperational,
   OPERATIONAL_STATUSES,
-  ROLES,
   VERTICALS,
+  type AccessKind,
   type OperationalStatus,
-  type Role,
 } from './enums'
 
 describe('enum value lists', () => {
-  it('ROLES holds every role in order', () => {
-    expect(ROLES).toEqual(['owner', 'manager', 'member_operator', 'receptionist'])
+  it('ACCESS_KINDS holds every role in order', () => {
+    expect(ACCESS_KINDS).toEqual(['owner', 'manager', 'member_operator', 'receptionist'])
   })
 
   it('VERTICALS holds every vertical in order', () => {
@@ -37,14 +37,14 @@ describe('isOperational', () => {
 })
 
 describe('canManageOrg / canInviteMembers', () => {
-  const expected: Record<Role, boolean> = {
+  const expected: Record<AccessKind, boolean> = {
     owner: true,
     manager: true,
     member_operator: false,
     receptionist: false,
   }
 
-  for (const role of ROLES) {
+  for (const role of ACCESS_KINDS) {
     it(`canManageOrg(${role}) === ${expected[role]}`, () => {
       expect(canManageOrg(role)).toBe(expected[role])
     })

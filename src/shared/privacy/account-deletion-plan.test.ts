@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { planAccountDeletion, SOLE_OWNER_ERROR } from './account-deletion-plan'
 
-type Role = 'owner' | 'manager' | 'member_operator' | 'receptionist'
+type AccessKind = 'owner' | 'manager' | 'member_operator' | 'receptionist'
 type Status = 'active' | 'invited' | 'suspended' | 'revoked'
 
-function m(orgId: string, userId: string, role: Role, status: Status = 'active') {
-  return { orgId, userId, role, status }
+function m(orgId: string, userId: string, accessKind: AccessKind, status: Status = 'active') {
+  return { orgId, userId, accessKind, status }
 }
 
 describe('planAccountDeletion', () => {

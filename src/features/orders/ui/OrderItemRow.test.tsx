@@ -8,7 +8,7 @@ import { OrderItemRow } from './OrderItemRow'
 const member: OrgMember = {
   userId: 'u1',
   name: 'Zé Barbeiro',
-  role: 'member_operator',
+  accessKind: 'member_operator',
   accessUnitIds: null,
 }
 

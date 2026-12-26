@@ -20,7 +20,7 @@ async function getHandler(request: NextRequest) {
   const limit = Math.min(Number(request.nextUrl.searchParams.get('limit') ?? '10'), 50)
 
   const allowedTypes = visibleNotificationTypesForRole(
-    ctx.membership.role,
+    ctx.membership.accessKind,
     isFeatureEnabled('notifications'),
   )
   const result = await fetchUnreadNotificationsForUnit({

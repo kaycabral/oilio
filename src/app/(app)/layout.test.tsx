@@ -184,7 +184,7 @@ describe('AppLayout — auth and org gating', () => {
         avatarUrl: null,
         completionCompleted: true,
       },
-      membership: { orgId: 't1', userId: 'u1', role: 'owner' },
+      membership: { orgId: 't1', userId: 'u1', accessKind: 'owner' },
     })
     mocks.getOrg.mockResolvedValue({
       id: 't1',
@@ -210,7 +210,7 @@ describe('AppLayout — auth and org gating', () => {
         avatarUrl: null,
         completionCompleted: true,
       },
-      membership: { orgId: 't1', userId: 'u2', role: 'manager' },
+      membership: { orgId: 't1', userId: 'u2', accessKind: 'manager' },
     })
     mocks.getOrg.mockResolvedValue({
       id: 't1',
@@ -236,7 +236,7 @@ describe('AppLayout — auth and org gating', () => {
         avatarUrl: null,
         completionCompleted: true,
       },
-      membership: { orgId: 't1', userId: 'u1', role: 'owner' },
+      membership: { orgId: 't1', userId: 'u1', accessKind: 'owner' },
     })
     mocks.getOrg.mockResolvedValue({
       id: 't1',
@@ -290,7 +290,7 @@ describe('AppLayout — auth and org gating', () => {
         avatarUrl: null,
         completionCompleted: false,
       },
-      membership: { orgId: 't1', userId: 'u1', role: 'owner' },
+      membership: { orgId: 't1', userId: 'u1', accessKind: 'owner' },
     })
     await expect(captureRedirect()).resolves.toBe('/onboarding/profile')
     expect(mocks.getOrg).not.toHaveBeenCalled()
@@ -313,7 +313,7 @@ describe('AppLayout — auth and org gating', () => {
         avatarUrl: null,
         completionCompleted: true,
       },
-      membership: { orgId: 't1', userId: 'u1', role: 'owner' },
+      membership: { orgId: 't1', userId: 'u1', accessKind: 'owner' },
     })
     mocks.getOrg.mockResolvedValue({ id: 't1', name: 'Test' })
     mocks.needsUnitSelection.mockResolvedValue(true)

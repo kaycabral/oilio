@@ -84,10 +84,10 @@ export async function deleteMemberOperationRow(
 export async function patchMembership(
   orgId: string,
   membershipId: string,
-  patch: Partial<Pick<Membership, 'role' | 'permissions' | 'status'>>,
+  patch: Partial<Pick<Membership, 'accessKind' | 'permissions' | 'status'>>,
 ): Promise<void> {
   const update: TablesUpdate<'memberships'> = {}
-  if (patch.role !== undefined) update.role = patch.role
+  if (patch.accessKind !== undefined) update.access_kind = patch.accessKind
   if (patch.status !== undefined) update.status = patch.status
   if (patch.permissions !== undefined) update.permissions = toJsonValue(patch.permissions)
   const db = await sessionDb()

@@ -109,7 +109,7 @@ describe('membership mapper', () => {
     id: 'org-1_user-1',
     orgId: 'org-1',
     userId: 'user-1',
-    role: 'member_operator',
+    accessKind: 'member_operator',
     status: 'active',
     invitedBy: null,
     joinedAt: AT,
@@ -124,6 +124,7 @@ describe('membership mapper', () => {
         invited_by: null,
         access_unit_ids: null,
         role_id: null,
+        role: null,
         ...membershipToRow(membership),
         updated_at: membership.updatedAt,
       }),
@@ -133,7 +134,7 @@ describe('membership mapper', () => {
   it('preserves a null unit scope', () => {
     const owner: Membership = {
       ...membership,
-      role: 'owner',
+      accessKind: 'owner',
       accessUnitIds: null,
       permissions: defaultPermissionsForRole('owner'),
     }
@@ -142,6 +143,7 @@ describe('membership mapper', () => {
         invited_by: null,
         access_unit_ids: null,
         role_id: null,
+        role: null,
         ...membershipToRow(owner),
         updated_at: owner.updatedAt,
       }).accessUnitIds,
@@ -307,7 +309,7 @@ describe('invite mapper', () => {
   const invite: StoredInvite = {
     id: 'i1',
     orgId: 'org-1',
-    role: 'member_operator',
+    accessKind: 'member_operator',
     tokenHash: 'hash',
     expiresAt: AT,
     status: 'pending',
@@ -325,6 +327,7 @@ describe('invite mapper', () => {
       mobile: null,
       invitee_name: null,
       role_id: null,
+      role: null,
       unit_id: null,
       ...inviteToRow(invite, '5511912345678'),
       updated_at: invite.updatedAt,

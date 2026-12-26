@@ -1,12 +1,12 @@
 import { z } from 'zod'
 
-import { InviteStatus, Role } from './enums'
+import { AccessKind, InviteStatus } from './enums'
 
 const InviteFields = z.object({
   id: z.string(),
   orgId: z.string(),
   mobile: z.string(),
-  role: Role,
+  accessKind: AccessKind,
   tokenHash: z.string(),
   expiresAt: z.string(),
   status: InviteStatus,

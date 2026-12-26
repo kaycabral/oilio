@@ -1,9 +1,14 @@
 import { z } from 'zod'
 
-export const Role = z.literal(['owner', 'manager', 'member_operator', 'receptionist'])
-export type Role = z.infer<typeof Role>
+export const AccessKind = z.literal(['owner', 'manager', 'member_operator', 'receptionist'])
+export type AccessKind = z.infer<typeof AccessKind>
 
-export const ROLES: readonly Role[] = ['owner', 'manager', 'member_operator', 'receptionist']
+export const ACCESS_KINDS: readonly AccessKind[] = [
+  'owner',
+  'manager',
+  'member_operator',
+  'receptionist',
+]
 
 export const Vertical = z.literal(['barbershop', 'auto_wash', 'auto_detailing', 'other'])
 export type Vertical = z.infer<typeof Vertical>
@@ -25,10 +30,10 @@ export type MembershipStatus = z.infer<typeof MembershipStatus>
 export const InviteStatus = z.literal(['pending', 'accepted', 'expired', 'revoked'])
 export type InviteStatus = z.infer<typeof InviteStatus>
 
-export function canManageOrg(role: Role): boolean {
+export function canManageOrg(role: AccessKind): boolean {
   return role === 'owner' || role === 'manager'
 }
 
-export function canInviteMembers(role: Role): boolean {
+export function canInviteMembers(role: AccessKind): boolean {
   return role === 'owner' || role === 'manager'
 }

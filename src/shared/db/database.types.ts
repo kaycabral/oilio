@@ -691,14 +691,14 @@ isOneToOne: false
                   ]
                 },"invites": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by_uid": string | null,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name": string | null,"mobile": string | null,"org_id": string,"role": string,"role_id": string | null,"status": string,"token_hash": string,"unit_id": string | null,"updated_at": string
+                    "accepted_at": string | null,"accepted_by_uid": string | null,"access_kind": string,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name": string | null,"mobile": string | null,"org_id": string,"role": string | null,"role_id": string | null,"status": string,"token_hash": string,"unit_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id": string,"role": string,"role_id"?: string | null,"status": string,"token_hash": string,"unit_id"?: string | null,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"access_kind": string,"created_at": string,"expires_at": string,"id": string,"invited_by": string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id": string,"role"?: string | null,"role_id"?: string | null,"status": string,"token_hash": string,"unit_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id"?: string,"role"?: string,"role_id"?: string | null,"status"?: string,"token_hash"?: string,"unit_id"?: string | null,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by_uid"?: string | null,"access_kind"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string,"invitee_name"?: string | null,"mobile"?: string | null,"org_id"?: string,"role"?: string | null,"role_id"?: string | null,"status"?: string,"token_hash"?: string,"unit_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -737,14 +737,14 @@ isOneToOne: false
                   ]
                 },"member_funnel_events": {
                   Row: {
-                    "actor_id": string | null,"event": string,"id": number,"member_uid": string | null,"org_id": string,"role": string | null,"ts": string
+                    "access_kind": string | null,"actor_id": string | null,"event": string,"id": number,"member_uid": string | null,"org_id": string,"role": string | null,"ts": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"event": string,"id"?: never,"member_uid"?: string | null,"org_id": string,"role"?: string | null,"ts": string
+                    "access_kind"?: string | null,"actor_id"?: string | null,"event": string,"id"?: never,"member_uid"?: string | null,"org_id": string,"role"?: string | null,"ts": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"event"?: string,"id"?: never,"member_uid"?: string | null,"org_id"?: string,"role"?: string | null,"ts"?: string
+                    "access_kind"?: string | null,"actor_id"?: string | null,"event"?: string,"id"?: never,"member_uid"?: string | null,"org_id"?: string,"role"?: string | null,"ts"?: string
                   }
                   Relationships: [
                     
@@ -879,14 +879,14 @@ isOneToOne: false
                   ]
                 },"memberships": {
                   Row: {
-                    "access_unit_ids": Json | null,"id": string,"invited_by": string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"role": string,"role_id": string | null,"status": string,"updated_at": string,"user_id": string
+                    "access_kind": string,"access_unit_ids": Json | null,"id": string,"invited_by": string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"role": string | null,"role_id": string | null,"status": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_unit_ids"?: Json | null,"id": string,"invited_by"?: string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"role": string,"role_id"?: string | null,"status": string,"updated_at"?: string,"user_id": string
+                    "access_kind": string,"access_unit_ids"?: Json | null,"id": string,"invited_by"?: string | null,"joined_at": string,"org_id": string,"permissions": NonNullable<Json>,"role"?: string | null,"role_id"?: string | null,"status": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "access_unit_ids"?: Json | null,"id"?: string,"invited_by"?: string | null,"joined_at"?: string,"org_id"?: string,"permissions"?: NonNullable<Json>,"role"?: string,"role_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "access_kind"?: string,"access_unit_ids"?: Json | null,"id"?: string,"invited_by"?: string | null,"joined_at"?: string,"org_id"?: string,"permissions"?: NonNullable<Json>,"role"?: string | null,"role_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1595,7 +1595,7 @@ isOneToOne: false
           Functions: {
             "accept_invite":
 { Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
-              "outcome": string,"role": string
+              "access_kind": string,"outcome": string,"role": string
             }[]
                            },
 "apply_catalog_import":
@@ -1728,7 +1728,7 @@ isOneToOne: false
                            },
 "invite_preview":
 { Args: { "p_invite_id": string,"p_org_id": string,"p_token": string }; Returns: {
-              "org_name": string,"outcome": string,"role": string
+              "access_kind": string,"org_name": string,"outcome": string,"role": string
             }[]
                            },
 "issue_customer_invite":

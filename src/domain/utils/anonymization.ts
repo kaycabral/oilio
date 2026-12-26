@@ -1,4 +1,4 @@
-import type { Role } from '../types/enums'
+import type { AccessKind } from '../types/enums'
 import type { User } from '../types/user'
 
 export function isAnonymized(user: Pick<User, 'anonymizedAt'>): boolean {
@@ -23,7 +23,7 @@ export function anonymizedSubjectCode(userId: string): string {
   return code
 }
 
-export const ROLE_SUBJECT_NOUN: Record<Role, string> = {
+export const ROLE_SUBJECT_NOUN: Record<AccessKind, string> = {
   owner: 'Dono',
   manager: 'Gerente',
   member_operator: 'Profissional',
