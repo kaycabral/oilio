@@ -387,6 +387,34 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"fiscal_ncm_changes": {
+                  Row: {
+                    "change": string,"code": string,"description": string | null,"detected_at": string,"id": number,"previous_description": string | null,"source_version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "change": string,"code": string,"description"?: string | null,"detected_at"?: string,"id"?: never,"previous_description"?: string | null,"source_version": string
+                  }
+                  Update: {
+                    "change"?: string,"code"?: string,"description"?: string | null,"detected_at"?: string,"id"?: never,"previous_description"?: string | null,"source_version"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"fiscal_ncm_codes": {
+                  Row: {
+                    "code": string,"description": string,"removed_at": string | null,"start_act": string | null,"updated_at": string,"valid_from": string,"valid_to": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"description": string,"removed_at"?: string | null,"start_act"?: string | null,"updated_at"?: string,"valid_from": string,"valid_to"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"description"?: string,"removed_at"?: string | null,"start_act"?: string | null,"updated_at"?: string,"valid_from"?: string,"valid_to"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"fiscal_number_voids": {
                   Row: {
                     "created_at": string,"created_by": string | null,"environment": string,"first_number": number,"id": string,"last_number": number,"model": number,"org_id": string,"protocol": string,"reason": string,"series": number,"unit_id": string,"xml": string
@@ -405,6 +433,40 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "units"
       referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"fiscal_reference_datasets": {
+                  Row: {
+                    "change_frequency": string,"format": string,"key": string,"kind": string,"last_sync_status": string | null,"last_synced_at": string | null,"last_verified_on": string | null,"name": string,"next_review_on": string | null,"note": string | null,"overdue_since": string | null,"owner": string,"review_interval": string,"source": string,"source_hash": string | null,"source_url": string,"source_version": string | null,"updated_at": string,"used_in": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "change_frequency": string,"format": string,"key": string,"kind": string,"last_sync_status"?: string | null,"last_synced_at"?: string | null,"last_verified_on"?: string | null,"name": string,"next_review_on"?: never,"note"?: string | null,"overdue_since"?: string | null,"owner": string,"review_interval": string,"source": string,"source_hash"?: string | null,"source_url": string,"source_version"?: string | null,"updated_at"?: string,"used_in": string
+                  }
+                  Update: {
+                    "change_frequency"?: string,"format"?: string,"key"?: string,"kind"?: string,"last_sync_status"?: string | null,"last_synced_at"?: string | null,"last_verified_on"?: string | null,"name"?: string,"next_review_on"?: never,"note"?: string | null,"overdue_since"?: string | null,"owner"?: string,"review_interval"?: string,"source"?: string,"source_hash"?: string | null,"source_url"?: string,"source_version"?: string | null,"updated_at"?: string,"used_in"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"fiscal_reference_events": {
+                  Row: {
+                    "created_at": string,"dataset_key": string,"detail": NonNullable<Json>,"id": number,"kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dataset_key": string,"detail"?: NonNullable<Json>,"id"?: never,"kind": string
+                  }
+                  Update: {
+                    "created_at"?: string,"dataset_key"?: string,"detail"?: NonNullable<Json>,"id"?: never,"kind"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fiscal_reference_events_dataset_key_fkey"
+      columns: ["dataset_key"]
+isOneToOne: false
+      referencedRelation: "fiscal_reference_datasets"
+      referencedColumns: ["key"]
     }
                   ]
                 },"fiscal_st_rules": {
@@ -1815,6 +1877,9 @@ isOneToOne: false
               "category_id": string,"category_name": string,"duration_minutes": number,"id": string,"name": string,"price_cents": number,"required_resources": (string)[],"starting_price": boolean
             }[]
                            },
+"record_fiscal_sync_failure":
+{ Args: { "p_dataset_key": string,"p_error": string }; Returns: undefined
+                           },
 "record_lead_qr_scan":
 { Args: { "p_campaign": string,"p_device": string,"p_document_id": string,"p_medium": string,"p_source": string,"p_store": string }; Returns: string
                            },
@@ -1925,6 +1990,9 @@ isOneToOne: false
                            },
 "supersede_fixed_cost":
 { Args: { "p_amount_cents": number,"p_effective_from": string,"p_fixed_cost_id": string,"p_next_id": string,"p_org_id": string }; Returns: undefined
+                           },
+"sync_fiscal_ncm":
+{ Args: { "p_codes": Json,"p_source_hash": string,"p_source_version": string }; Returns: Json
                            },
 "undo_close_order":
 { Args: { "p_order_id": string,"p_org_id": string }; Returns: undefined
