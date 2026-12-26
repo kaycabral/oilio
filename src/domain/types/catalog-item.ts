@@ -54,6 +54,7 @@ export const CatalogProductItem = z.object({
   unitStock: z.record(z.string(), z.number()),
   measureUnit: MeasureUnit.optional(),
   gtin14: z.string().nullable(),
+  commissionMinTotalCents: z.number().int().positive().nullable().optional(),
 })
 export type CatalogProductItem = z.infer<typeof CatalogProductItem>
 
@@ -73,6 +74,7 @@ export const CatalogItemChanges = z
     unitStock: z.record(z.string(), z.number()),
     measureUnit: MeasureUnit,
     gtin14: z.string().nullable(),
+    commissionMinTotalCents: z.number().int().positive().nullable(),
   })
   .partial()
 export type CatalogItemChanges = z.infer<typeof CatalogItemChanges>
@@ -122,11 +124,13 @@ export function catalogItemTerms(item: CatalogItem): {
   priceCents: number
   durationMinutes: number
   commission: CommissionRule | null
+  commissionMinTotalCents: number | null
 } {
   return {
     priceCents: item.priceCents,
     durationMinutes: isCatalogService(item) ? item.durationMinutes : 0,
     commission: item.commission,
+    commissionMinTotalCents: isCatalogProduct(item) ? (item.commissionMinTotalCents ?? null) : null,
   }
 }
 

@@ -60,6 +60,7 @@ describe('catalogItemTerms', () => {
       priceCents: 5000,
       durationMinutes: 30,
       commission: { kind: 'percentage', value: 40 },
+      commissionMinTotalCents: null,
     })
   })
 
@@ -68,7 +69,14 @@ describe('catalogItemTerms', () => {
       priceCents: 3500,
       durationMinutes: 0,
       commission: null,
+      commissionMinTotalCents: null,
     })
+  })
+
+  it('carries the commission minimum of a product (#174)', () => {
+    expect(
+      catalogItemTerms(buildProductItem({ commissionMinTotalCents: 5000 })).commissionMinTotalCents,
+    ).toBe(5000)
   })
 })
 

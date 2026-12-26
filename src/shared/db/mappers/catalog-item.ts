@@ -15,6 +15,9 @@ function kindFields(row: CatalogItemRow): Record<string, unknown> {
       unitStock: row.unit_stock,
       measureUnit: row.measure_unit,
       gtin14: row.gtin14,
+      ...(row.commission_min_total_cents === null
+        ? {}
+        : { commissionMinTotalCents: row.commission_min_total_cents }),
       ...(row.ncm === null ? {} : { ncm: row.ncm }),
       ...(row.cest === null ? {} : { cest: row.cest }),
       ...(row.fiscal === null ? {} : { fiscal: row.fiscal }),
@@ -71,6 +74,7 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
       unit_stock: toJsonValue(item.unitStock),
       measure_unit: measureUnitOf(item),
       gtin14: item.gtin14,
+      commission_min_total_cents: item.commissionMinTotalCents ?? null,
       ncm: item.ncm ?? null,
       cest: item.cest ?? null,
       fiscal: toJsonOrNull(item.fiscal ?? null),
@@ -84,6 +88,7 @@ export function catalogItemToRow(item: CatalogItem): TablesInsert<'catalog_items
     unit_stock: {},
     measure_unit: DEFAULT_MEASURE_UNIT,
     gtin14: null,
+    commission_min_total_cents: null,
     ncm: null,
     cest: null,
     fiscal: toJsonOrNull(item.fiscal ?? null),

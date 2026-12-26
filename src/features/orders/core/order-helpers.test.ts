@@ -128,6 +128,26 @@ describe('parseItemForm', () => {
   })
 })
 
+describe('snapshotCatalogItem — commission minimum (#174)', () => {
+  it('captures the product minimum on the line', () => {
+    const snap = snapshotCatalogItem(
+      product({ commissionMinTotalCents: 5000 }),
+      parsed({ kind: 'product', displayedPriceCents: null }),
+      'u1',
+    )
+    expect(typeof snap === 'object' && snap.commissionMinTotalCents).toBe(5000)
+  })
+
+  it('leaves the line without a minimum when the product has none', () => {
+    const snap = snapshotCatalogItem(
+      product({}),
+      parsed({ kind: 'product', displayedPriceCents: null }),
+      'u1',
+    )
+    expect(typeof snap === 'object' && 'commissionMinTotalCents' in snap).toBe(false)
+  })
+})
+
 describe('snapshotCatalogItem — lawful pricing (CDC art. 30)', () => {
   it('uses the live price when no displayed price was threaded', () => {
     const snap = snapshotCatalogItem(
@@ -371,6 +391,8 @@ describe('lineCommission (#158)', () => {
     refId: 'svc',
     attributedUserId: 'lead',
     commission: { kind: 'percentage' as const, value: 40 },
+    quantity: 1,
+    unitPriceCents: 5000,
   }
   const own = [
     { userId: 'lead', serviceId: 'svc', commission: { kind: 'percentage' as const, value: 60 } },
@@ -392,6 +414,15 @@ describe('lineCommission (#158)', () => {
       'orderItemId' | 'commissionKind' | 'commissionValue'
     >[]
     expect(lineCommission(line, own, accrued)?.rule).toEqual({ kind: 'fixed', value: 1200 })
+  })
+
+  it('an open product line below its minimum shows no commission (#174)', () => {
+    const product = { ...line, kind: 'product' as const, quantity: 2, unitPriceCents: 2000 }
+    expect(lineCommission({ ...product, commissionMinTotalCents: 5000 }, [], [])).toBeNull()
+    expect(lineCommission({ ...product, commissionMinTotalCents: 4000 }, [], [])?.rule).toEqual({
+      kind: 'percentage',
+      value: 40,
+    })
   })
 })
 

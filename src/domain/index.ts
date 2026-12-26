@@ -432,6 +432,7 @@ export {
   coveredServiceQuantity,
   hasSaleItem,
   isOrderEditable,
+  reachesCommissionMin,
   resolveItemCommission,
   stockDecrementTargets,
   type ItemCommission,

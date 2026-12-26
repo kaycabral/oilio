@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   CatalogNameField,
   CategoryPicker,
-  CommissionFieldset,
   PriceAndKindFields,
   VisibilityFieldset,
 } from './CatalogItemFields'
+import { CommissionFieldset } from './CommissionFieldset'
 import { ProductBarcodeField } from './ProductBarcodeField'
 
 describe('CatalogNameField', () => {
@@ -132,6 +132,29 @@ describe('CommissionFieldset', () => {
   it('pré-seleciona a comissão fixa existente', () => {
     render(<CommissionFieldset commission={{ kind: 'fixed', value: 1250 }} />)
     expect(screen.getByLabelText(/valor \(r\$\)/i)).toHaveValue('12,50')
+  })
+
+  it('um serviço não oferece o mínimo da comissão', () => {
+    render(<CommissionFieldset commission={{ kind: 'percentage', value: 10 }} />)
+    expect(screen.queryByLabelText(/comissão só a partir de/i)).not.toBeInTheDocument()
+  })
+
+  it('um produto oferece o mínimo opcional, pré-preenchido e explicado (#174)', () => {
+    render(
+      <CommissionFieldset
+        commission={{ kind: 'percentage', value: 10 }}
+        minTotal={{ cents: 5000 }}
+      />,
+    )
+    const field = screen.getByLabelText(/comissão só a partir de/i)
+    expect(field).toHaveValue('50,00')
+    expect(field).not.toBeRequired()
+    expect(field).toHaveAccessibleDescription(/abaixo desse valor/i)
+  })
+
+  it('sem comissão o mínimo some', () => {
+    render(<CommissionFieldset commission={null} minTotal={{ cents: 5000 }} />)
+    expect(screen.queryByLabelText(/comissão só a partir de/i)).not.toBeInTheDocument()
   })
 })
 
