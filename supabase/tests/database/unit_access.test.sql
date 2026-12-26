@@ -25,7 +25,7 @@ SELECT 'org', v.id, v.id, v.id, 'America/Sao_Paulo', 'fixed', 'informal',
        '{"postalCode":"1","state":"SP","city":"SP","neighborhood":"C","street":"R"}', '{}', '{}', now(), now()
 FROM (VALUES ('u1'), ('u2')) AS v(id);
 
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, access_unit_ids, updated_at)
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, access_unit_ids, updated_at)
 SELECT 'org', 'org_' || v.uid, v.uid, v.role, 'active', now(), private.default_permissions(v.role), v.access, now()
 FROM (VALUES ('owner', 'owner', NULL::jsonb),
              ('boss', 'manager', NULL),

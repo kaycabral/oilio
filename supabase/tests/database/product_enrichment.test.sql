@@ -14,7 +14,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('desk-pe', 'd@pe', 'Desk', true, false, now(), now());
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org-pe', 'org-pe', 'Org PE', 'org-pe', 'barbershop', 'owner-pe', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org-pe', 'org-pe_owner-pe', 'owner-pe', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now()),
   ('org-pe', 'org-pe_desk-pe', 'desk-pe', 'receptionist', NULL, 'active', now(), private.default_permissions('receptionist'), now());
 INSERT INTO public.products (gtin14, name, source, name_score) VALUES

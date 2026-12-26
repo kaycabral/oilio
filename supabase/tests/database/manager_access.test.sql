@@ -20,7 +20,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('recep-m', 'r@t', 'Recep', true, false, now(), now());
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org-m', 'org-m', 'Org M', 'org-m', 'barbershop', 'owner-m', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org-m', 'org-m_owner-m', 'owner-m', 'owner', 'active', now(), private.default_permissions('owner'), now()),
   ('org-m', 'org-m_mgr-m', 'mgr-m', 'manager', 'active', now(), private.default_permissions('manager'), now()),
   ('org-m', 'org-m_recep-m', 'recep-m', 'receptionist', 'active', now(), private.default_permissions('receptionist'), now());
@@ -35,15 +35,15 @@ SELECT pg_temp.as_user('mgr-m');
 SELECT lives_ok($$ DELETE FROM public.catalog_items WHERE id = 'svc-m' $$, 'manager deletes a catalog item');
 SELECT is((SELECT count(*)::int FROM public.catalog_items WHERE id = 'svc-m'), 0, 'the catalog item is gone');
 
-UPDATE public.memberships SET role = 'manager' WHERE id = 'org-m_owner-m';
+UPDATE public.memberships SET access_kind = 'manager' WHERE id = 'org-m_owner-m';
 UPDATE public.memberships SET status = 'suspended' WHERE id = 'org-m_owner-m';
 DELETE FROM public.memberships WHERE id = 'org-m_owner-m';
-SELECT results_eq($$ SELECT role, status FROM public.memberships WHERE id = 'org-m_owner-m' $$,
+SELECT results_eq($$ SELECT access_kind, status FROM public.memberships WHERE id = 'org-m_owner-m' $$,
   $$ VALUES ('owner'::text, 'active'::text) $$, 'manager cannot demote, suspend or remove the owner');
 
-SELECT throws_ok($$ UPDATE public.memberships SET role = 'owner' WHERE id = 'org-m_recep-m' $$,
+SELECT throws_ok($$ UPDATE public.memberships SET access_kind = 'owner' WHERE id = 'org-m_recep-m' $$,
   '42501', NULL, 'manager cannot grant the owner role');
-SELECT lives_ok($$ UPDATE public.memberships SET role = 'member_operator' WHERE id = 'org-m_recep-m' $$,
+SELECT lives_ok($$ UPDATE public.memberships SET access_kind = 'member_operator' WHERE id = 'org-m_recep-m' $$,
   'manager changes another member''s role');
 
 SELECT pg_temp.as_user('owner-m');

@@ -13,7 +13,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('client-v', 'c@v', 'Client', true, false, now(), now());
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org-v', 'org-v', 'Org V', 'org-v', 'barbershop', 'owner-v', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org-v', 'org-v_owner-v', 'owner-v', 'owner', 'active', now(), private.default_permissions('owner'), now());
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, created_at, updated_at) VALUES
   ('org-v', 'unit-v', 'Unit V', 'unit-v', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now());

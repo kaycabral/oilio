@@ -17,7 +17,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
   ('other-e', 'x@e', 'Other', true, true, now(), now());
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org-e', 'org-e', 'Org E', 'org-e', 'barbershop', 'owner-e', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org-e', 'org-e_owner-e', 'owner-e', 'owner', 'active', now(), '{}', now()),
   ('org-e', 'org-e_pro-e', 'pro-e', 'member_operator', 'active', now(), '{"canBeBooked":true}', now());
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, created_at, updated_at) VALUES

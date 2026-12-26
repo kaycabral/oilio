@@ -18,7 +18,7 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
    '{}', '{"taxId":"11222333000181","companyProfile":{"taxRegime":"simples_nacional"}}', now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, payment_method, closed_at, created_at, updated_at) VALUES
   ('org', 'ord-1', 'unit-a', NULL, 'closed', 0, 0, 0, '[]', 'pix', now(), now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org', 'org_owner', 'owner', 'owner', 'active', now(), private.default_permissions('owner'), now());
 INSERT INTO public.fiscal_documents (org_id, id, unit_id, order_id, environment, series, number, status, created_by, access_key, protocol, xml, authorized_at)
   VALUES ('org', 'doc-1', 'unit-a', 'ord-1', 'homologation', 1, 1, 'authorized', 'owner',

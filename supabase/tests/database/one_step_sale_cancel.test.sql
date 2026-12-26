@@ -17,7 +17,7 @@ INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, brandi
 INSERT INTO public.org_roles (org_id, id, name, permissions) VALUES
   ('org', 'desk-void', 'Recepção que cancela', '{"canManageCustomers": true, "canVoidSales": true}'),
   ('org', 'desk-none', 'Balcão sem cancelar', '{"canManageCustomers": true}');
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org', 'org_owner', 'owner', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now()),
   ('org', 'org_voider', 'voider', 'receptionist', 'desk-void', 'active', now(), '{}', now()),
   ('org', 'org_clerk', 'clerk', 'receptionist', 'desk-none', 'active', now(), '{}', now());

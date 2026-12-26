@@ -26,17 +26,17 @@ INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, brandi
 SELECT throws_ok($$ INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at)
   VALUES ('org-x', 'org-x', 'X', 'org-x', 'barbershop', 'ghost', '{}', now(), now()) $$,
   '23503', NULL, 'an org owner must be a real user');
-SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)
   VALUES ('org-h', 'org-h_ghost', 'ghost', 'manager', 'active', now(), '{}', now()) $$,
   '23503', NULL, 'a membership must point to a real user');
 
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org-h', 'org-h_owner-h', 'owner-h', 'manager', 'active', now(), private.default_permissions('owner'), now()),
   ('org-h', 'org-h_mgr-h', 'mgr-h', 'manager', 'active', now(), private.default_permissions('manager'), now());
 
-SELECT is((SELECT role FROM public.memberships WHERE id = 'org-h_owner-h'), 'owner',
+SELECT is((SELECT access_kind FROM public.memberships WHERE id = 'org-h_owner-h'), 'owner',
   'the org owner''s membership is always labelled owner');
-SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)
   VALUES ('org-h', 'org-h_pro-h', 'pro-h', 'owner', 'active', now(), '{}', now()) $$,
   '42501', 'owner_role_reserved', 'nobody else can be labelled owner');
 
@@ -47,7 +47,7 @@ SELECT ok(private.can('org-h', 'canManageBilling'), 'the owner holds every permi
 
 SELECT pg_temp.as_user('mgr-h');
 SELECT ok(NOT private.is_owner('org-h'), 'a manager is not the owner');
-SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)
   VALUES ('org-h', 'org-h_pro-h', 'pro-h', 'owner', 'active', now(), '{}', now()) $$,
   '42501', NULL, 'a manager cannot mint another owner');
 UPDATE public.memberships SET status = 'suspended' WHERE id = 'org-h_owner-h';

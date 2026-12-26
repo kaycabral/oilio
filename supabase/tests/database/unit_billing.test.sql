@@ -24,7 +24,7 @@ INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, brandi
   ('org', 'org', 'Org', 'org', 'barbershop', 'owner', '{}', now(), now()),
   ('other', 'other', 'Other', 'other', 'barbershop', 'stranger', '{}', now(), now());
 
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org', 'org_owner', 'owner', 'owner', 'active', now(), private.default_permissions('owner'), now()),
   ('other', 'other_owner', 'stranger', 'owner', 'active', now(), private.default_permissions('owner'), now());
 

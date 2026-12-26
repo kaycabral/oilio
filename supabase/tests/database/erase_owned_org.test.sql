@@ -37,7 +37,7 @@ BEGIN
     (p_client, p_client || '@t', 'Client', true, true, now(), now());
   INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at)
     VALUES (p_org, p_org, 'Biz ' || p_org, p_org, 'barbershop', p_owner, '{"logo":"x"}', now(), now());
-  INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+  INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)
     VALUES (p_org, p_org || '_' || p_owner, p_owner, 'owner', 'active', now(), private.default_permissions('owner'), now());
   INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, created_at, updated_at)
     VALUES (p_org, v_unit, 'Unit', v_unit, 'America/Sao_Paulo', 'appointment', 'informal',
@@ -104,7 +104,7 @@ INSERT INTO public.nfe_events (org_id, document_id, unit_id, sequence, correctio
 SELECT pg_temp.business('biz-c', 'owner-c', 'client-c');
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at)
   VALUES ('desk-c', 'd@t', 'Desk', true, true, now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)
   VALUES ('biz-c', 'biz-c_desk-c', 'desk-c', 'receptionist', 'active', now(), private.default_permissions('receptionist'), now());
 
 SET LOCAL ROLE authenticated;

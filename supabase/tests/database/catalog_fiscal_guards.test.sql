@@ -18,7 +18,7 @@ INSERT INTO public.users (uid, email, display_name, email_verified, completion_c
 INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, branding, created_at, updated_at) VALUES
   ('org-g', 'org-g', 'Org G', 'org-g', 'barbershop', 'owner-g', '{}', now(), now()),
   ('org-free', 'org-free', 'Org Free', 'org-free', 'barbershop', 'owner-free', '{}', now(), now());
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org-g', 'org-g_owner-g', 'owner-g', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now()),
   ('org-g', 'org-g_desk-g', 'desk-g', 'receptionist', NULL, 'active', now(), private.default_permissions('receptionist'), now()),
   ('org-free', 'org-free_owner-free', 'owner-free', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now());

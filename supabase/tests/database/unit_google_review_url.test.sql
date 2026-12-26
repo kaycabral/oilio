@@ -17,7 +17,7 @@ INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, brandi
   ('org-x', 'org-x', 'Org X', 'org-x', 'barbershop', 'owner-x', '{}', now(), now());
 INSERT INTO public.org_roles (org_id, id, name, permissions) VALUES
   ('org-r', 'only-fin', 'Só financeiro', '{"canViewFinancials": true}');
-INSERT INTO public.memberships (org_id, id, user_id, role, role_id, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, role_id, status, joined_at, permissions, updated_at) VALUES
   ('org-r', 'org-r_owner-r', 'owner-r', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now()),
   ('org-r', 'org-r_fin-r', 'fin-r', 'receptionist', 'only-fin', 'active', now(), '{}', now()),
   ('org-x', 'org-x_owner-x', 'owner-x', 'owner', NULL, 'active', now(), private.default_permissions('owner'), now());

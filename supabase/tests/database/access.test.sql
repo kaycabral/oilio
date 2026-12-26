@@ -27,7 +27,7 @@ INSERT INTO public.orgs (org_id, id, name, slug, vertical, owner_user_id, brandi
   ('org-a', 'org-a', 'Org A', 'org-a', 'barbershop', 'owner-a', '{}', now(), now()),
   ('org-b', 'org-b', 'Org B', 'org-b', 'barbershop', 'owner-b', '{}', now(), now());
 
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org-a', 'org-a_owner-a', 'owner-a', 'owner', 'active', now(), pg_temp.perms('{}'), now()),
   ('org-a', 'org-a_recep-a', 'recep-a', 'receptionist', 'active', now(), pg_temp.perms('{}'), now()),
   ('org-b', 'org-b_owner-b', 'owner-b', 'owner', 'active', now(), pg_temp.perms('{}'), now());
@@ -73,14 +73,14 @@ SELECT is_empty($$ UPDATE public.categories SET name = 'x' WHERE id = 'cat-b' RE
   'another org''s rows are invisible to updates');
 SELECT results_eq($$ SELECT display_name FROM public.users ORDER BY uid $$,
   $$ VALUES ('Client C'), ('Owner A'), ('Recep A') $$, 'users visible: self, team and customers');
-SELECT lives_ok($$ UPDATE public.memberships SET role = 'manager' WHERE id = 'org-a_recep-a' $$,
+SELECT lives_ok($$ UPDATE public.memberships SET access_kind = 'manager' WHERE id = 'org-a_recep-a' $$,
   'the owner promotes a member');
 SELECT is_empty($$ UPDATE public.memberships SET status = 'revoked' WHERE id = 'org-a_owner-a' RETURNING id $$,
   'nobody edits their own membership');
 
 -- receptionist (no catalog/financial permissions) ------------------------------
 RESET ROLE;
-UPDATE public.memberships SET role = 'receptionist' WHERE id = 'org-a_recep-a';
+UPDATE public.memberships SET access_kind = 'receptionist' WHERE id = 'org-a_recep-a';
 SELECT pg_temp.as_user('recep-a');
 SET LOCAL ROLE authenticated;
 SELECT isnt_empty($$ SELECT id FROM public.categories $$, 'a receptionist reads the catalog');
@@ -88,7 +88,7 @@ SELECT throws_ok($$ INSERT INTO public.categories (org_id, id, name, active, cre
   VALUES ('org-a', 'cat-r', 'Nope', true, now(), now()) $$, '42501', NULL,
   'without canManageCatalog the catalog is read-only');
 SELECT is_empty($$ SELECT id FROM public.goals $$, 'without canViewFinancials goals are hidden');
-SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)
   VALUES ('org-a', 'org-a_stranger', 'stranger', 'owner', 'active', now(), '{}', now()) $$, '42501', NULL,
   'a receptionist cannot add members');
 SELECT lives_ok($$ INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at)
@@ -98,7 +98,7 @@ RESET ROLE;
 UPDATE public.memberships SET permissions = pg_temp.perms('{"canManageOperators":true}') WHERE id = 'org-a_recep-a';
 SELECT pg_temp.as_user('recep-a');
 SET LOCAL ROLE authenticated;
-SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at)
+SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)
   VALUES ('org-a', 'org-a_owner-b', 'owner-b', 'owner', 'active', now(), '{}', now()) $$, '42501', NULL,
   'only the owner grants the owner role');
 

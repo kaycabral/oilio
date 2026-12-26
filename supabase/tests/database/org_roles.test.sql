@@ -25,7 +25,7 @@ SELECT results_eq($$ SELECT id, name, base_key FROM public.org_roles WHERE org_i
             ('receptionist', 'Recepção', 'receptionist') $$,
   'a new org gets the three default roles');
 
-INSERT INTO public.memberships (org_id, id, user_id, role, status, joined_at, permissions, updated_at) VALUES
+INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at) VALUES
   ('org-r', 'org-r_owner-r', 'owner-r', 'owner', 'active', now(), private.default_permissions('owner'), now()),
   ('org-r', 'org-r_mgr-r', 'mgr-r', 'manager', 'active', now(), '{}', now()),
   ('org-r', 'org-r_recep-r', 'recep-r', 'receptionist', 'active', now(), '{}', now()),
@@ -64,12 +64,12 @@ SELECT throws_ok($$ SELECT public.create_org_role('org-r', 'caixa', NULL, '{}') 
 
 SELECT lives_ok($$ SELECT public.assign_member_role('org-r', 'org-r_recep-r', current_setting('test.caixa')) $$,
   'a manager assigns the custom role');
-SELECT results_eq($$ SELECT role, (permissions ->> 'canViewFinancials')::boolean FROM public.memberships WHERE id = 'org-r_recep-r' $$,
+SELECT results_eq($$ SELECT access_kind, (permissions ->> 'canViewFinancials')::boolean FROM public.memberships WHERE id = 'org-r_recep-r' $$,
   $$ VALUES ('receptionist'::text, true) $$, 'the member gets the role''s flags and kind');
 
 SELECT lives_ok($$ SELECT public.update_org_role('org-r', current_setting('test.caixa'), 'Caixa', NULL,
   '{"canHaveAgenda": true, "canViewFinancials": true}') $$, 'a manager edits the role');
-SELECT results_eq($$ SELECT role, (permissions ->> 'canHaveAgenda')::boolean FROM public.memberships WHERE id = 'org-r_recep-r' $$,
+SELECT results_eq($$ SELECT access_kind, (permissions ->> 'canHaveAgenda')::boolean FROM public.memberships WHERE id = 'org-r_recep-r' $$,
   $$ VALUES ('member_operator'::text, true) $$, 'editing the role updates its members');
 SELECT is((SELECT count(*)::int FROM public.member_operations WHERE org_id = 'org-r' AND user_id = 'recep-r'), 1,
   'gaining an agenda opens the member''s agenda');
