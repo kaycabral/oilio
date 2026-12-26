@@ -153,7 +153,7 @@ function hasAccess(membership: Membership, access: SettingsSectionAccess): boole
     case 'crossUnit':
       return operatesCrossUnit(membership)
     case 'owner':
-      return membership.role === 'owner'
+      return membership.accessKind === 'owner'
   }
 }
 

@@ -3,9 +3,9 @@ import {
   membershipDocId,
   resolveSubjectName,
   ROLE_SUBJECT_NOUN,
+  type AccessKind,
   type Membership,
   type MembershipPermissions,
-  type Role,
   type User,
 } from '@/domain'
 import { hasCapability, type Capability } from '@/domain/billing/capabilities'
@@ -55,7 +55,7 @@ export async function getUserMemberships(uid: string): Promise<Membership[]> {
 export type OrgMember = {
   userId: string
   name: string
-  role: Role
+  accessKind: AccessKind
   accessUnitIds: string[] | null
 }
 
@@ -81,12 +81,12 @@ export async function listOrgMembers(orgId: string): Promise<OrgMember[]> {
       const resolved = resolveSubjectName(
         m.userId,
         userByUserId.get(m.userId),
-        ROLE_SUBJECT_NOUN[m.role],
+        ROLE_SUBJECT_NOUN[m.accessKind],
       )
       return {
         userId: m.userId,
         name: resolved || '(membro sem nome)',
-        role: m.role,
+        accessKind: m.accessKind,
         accessUnitIds: m.accessUnitIds,
       }
     })
@@ -132,10 +132,10 @@ export class AuthzError extends Error {
   }
 }
 
-export function assertRole(membership: Membership, ...allowed: Role[]): void {
-  if (!allowed.includes(membership.role)) {
+export function assertRole(membership: Membership, ...allowed: AccessKind[]): void {
+  if (!allowed.includes(membership.accessKind)) {
     throw new AuthzError(
-      `Role ${membership.role} not in allowed set [${allowed.join(', ')}] for org ${membership.orgId}`,
+      `Access kind ${membership.accessKind} not in allowed set [${allowed.join(', ')}] for org ${membership.orgId}`,
     )
   }
 }
@@ -247,7 +247,9 @@ export async function requireRecurringCan(
 }
 
 export function operatesFrontDesk(membership: Membership): boolean {
-  return canManageOrg(membership.role) || hasMembershipCapability(membership, 'canManageCustomers')
+  return (
+    canManageOrg(membership.accessKind) || hasMembershipCapability(membership, 'canManageCustomers')
+  )
 }
 
 export function canActOnOwnedResource(

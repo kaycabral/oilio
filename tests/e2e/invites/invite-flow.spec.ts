@@ -51,7 +51,7 @@ test.describe('Fluxo de convite', { tag: '@critical' }, () => {
     const m = await readMembership(membershipDocId(owner.orgId, invitee.uid))
     expect(m).not.toBeNull()
     expect(m!.orgId).toBe(owner.orgId)
-    expect(m!.role).toBe('manager')
+    expect(m!.accessKind).toBe('manager')
     expect(m!.status).toBe('active')
 
     expect(m!.accessUnitIds).toBeNull()
@@ -110,7 +110,7 @@ test.describe('Fluxo de convite', { tag: '@critical' }, () => {
     expect(accepted?.status).toBe('accepted')
     expect(accepted?.acceptedByUid).toBe(anyAccount.uid)
     const m = await readMembership(membershipDocId(owner.orgId, anyAccount.uid))
-    expect(m?.role).toBe('manager')
+    expect(m?.accessKind).toBe('manager')
   })
 
   test('member_operator aceita → redireciona pra home operacional', async ({

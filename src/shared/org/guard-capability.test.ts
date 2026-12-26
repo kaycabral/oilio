@@ -1,4 +1,4 @@
-import { defaultPermissionsForRole, type Membership, type Role } from '@/domain'
+import { defaultPermissionsForRole, type AccessKind, type Membership } from '@/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -30,12 +30,12 @@ import {
 const ORG = 'org-1'
 const UID = 'user-1'
 
-function membership(role: Role, userId = UID): Membership {
+function membership(role: AccessKind, userId = UID): Membership {
   return {
     orgId: ORG,
     id: `${ORG}_${userId}`,
     userId,
-    role,
+    accessKind: role,
     status: 'active',
     accessUnitIds: null,
     invitedBy: null,
@@ -45,13 +45,13 @@ function membership(role: Role, userId = UID): Membership {
   }
 }
 
-function membershipRow(role: Role): Record<string, unknown> {
+function membershipRow(role: AccessKind): Record<string, unknown> {
   return {
     org_id: ORG,
     id: `${ORG}_${UID}`,
     user_id: UID,
     last_event_version: 1,
-    role,
+    access_kind: role,
     status: 'active',
     access_unit_ids: null,
     invited_by: null,
@@ -61,7 +61,7 @@ function membershipRow(role: Role): Record<string, unknown> {
   }
 }
 
-function signedInAs(role: Role): void {
+function signedInAs(role: AccessKind): void {
   mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
   mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
   mocks.readRows.mockResolvedValue([membershipRow(role)])

@@ -170,7 +170,7 @@ export async function offboardMemberInOrg(
 ): Promise<OffboardResult> {
   const member = await getMembership(orgId, targetUserId)
   if (!member) return { ok: false, error: 'Member not found' }
-  if (member.role === 'owner') return { ok: false, error: 'Cannot remove the owner' }
+  if (member.accessKind === 'owner') return { ok: false, error: 'Cannot remove the owner' }
   if (member.status === 'revoked') return { ok: true, warnings: [] }
 
   const openComanda = await findOpenComanda(orgId, targetUserId)

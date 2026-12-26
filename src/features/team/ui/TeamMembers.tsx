@@ -4,12 +4,12 @@ import { BirthdayIndicator } from '@/components/BirthdayIndicator'
 import {
   isOperational,
   roleLabel,
+  type AccessKind,
   type CatalogServiceItem,
   type MemberOperation,
   type MemberServiceCommission,
   type MembershipStatus,
   type OperationalStatus,
-  type Role,
 } from '@/domain'
 import type { OrgRole } from '@/features/roles/core/org-role'
 import type { TeamEntry } from '@/features/team/core/team-view'
@@ -79,7 +79,7 @@ export function TeamMembers({
 }) {
   const { units } = useOrg()
   const [editing, setEditing] = useState<MemberDialogMember | null>(null)
-  const roleName = (roleId: string | undefined, fallback: Role) =>
+  const roleName = (roleId: string | undefined, fallback: AccessKind) =>
     roles.find((r) => r.id === roleId)?.name ?? roleLabel(fallback)
   const unitNames = (unitIds: string[] | null) =>
     unitIds === null
@@ -106,7 +106,7 @@ export function TeamMembers({
                 as="li"
                 label={label}
                 description={[
-                  roleName(roleIdByInviteId[invite.id], invite.role),
+                  roleName(roleIdByInviteId[invite.id], invite.accessKind),
                   inviteeName ? phone : null,
                   validity,
                 ]
@@ -125,11 +125,11 @@ export function TeamMembers({
           const { member } = entry
           const name = displayNameByUserId[member.userId] || member.userId
           const isSelf = member.userId === currentUserId
-          const isOwner = member.role === 'owner'
+          const isOwner = member.accessKind === 'owner'
           const birthDate = birthDateByUserId[member.userId]
           const operational = operationalByUserId[member.userId]
           const incompleteProfile =
-            member.role === 'member_operator' &&
+            member.accessKind === 'member_operator' &&
             operational !== undefined &&
             !isOperational(operational)
           return (
@@ -143,7 +143,7 @@ export function TeamMembers({
                   {birthDate && isBirthdayToday(birthDate) ? <BirthdayIndicator /> : null}
                 </>
               }
-              description={`${roleName(roleIdByUserId[member.userId], member.role)} · ${unitNames(member.accessUnitIds)}`}
+              description={`${roleName(roleIdByUserId[member.userId], member.accessKind)} · ${unitNames(member.accessUnitIds)}`}
             >
               {isOwner || isSelf ? null : (
                 <Badge variant={STATUS_TONE[member.status]}>{STATUS_LABEL[member.status]}</Badge>

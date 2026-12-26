@@ -1,4 +1,4 @@
-import { defaultPermissionsForRole, type Role } from '@/domain'
+import { defaultPermissionsForRole, type AccessKind } from '@/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -26,13 +26,13 @@ import { requireCan, requireCapability, requireRecurringCan } from './membership
 const ORG = 'org-1'
 const UID = 'user-1'
 
-function membershipRow(role: Role = 'owner'): Record<string, unknown> {
+function membershipRow(role: AccessKind = 'owner'): Record<string, unknown> {
   return {
     org_id: ORG,
     id: `${ORG}_${UID}`,
     user_id: UID,
     last_event_version: 1,
-    role,
+    access_kind: role,
     status: 'active',
     access_unit_ids: null,
     invited_by: null,

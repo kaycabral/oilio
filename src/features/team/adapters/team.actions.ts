@@ -2,9 +2,9 @@
 
 import {
   INVITE_TTL_MS,
-  type Membership,
   membershipDocId,
-  type Role,
+  type AccessKind,
+  type Membership,
   type StoredInvite,
 } from '@/domain'
 import { generateInviteToken } from '@/features/invites/adapters/invite-token'
@@ -92,7 +92,7 @@ async function issueInvite(
   invitee: {
     mobile: string
     rawPhone: string
-    role: Role
+    accessKind: AccessKind
     roleId: string | null
     name: string | null
     unitId: string | null
@@ -111,7 +111,7 @@ async function issueInvite(
   const stored: StoredInvite = {
     id: newId(),
     orgId: manager.orgId,
-    role: invitee.role,
+    accessKind: invitee.accessKind,
     tokenHash: hash,
     expiresAt: new Date(now + INVITE_TTL_MS).toISOString(),
     status: 'pending',
@@ -146,7 +146,7 @@ async function issueInvite(
     event: 'member_invite_issued',
     orgId: manager.orgId,
     actorId: manager.uid,
-    role: invitee.role,
+    accessKind: invitee.accessKind,
   })
 
   revalidatePath('/', 'layout')
@@ -172,7 +172,7 @@ export async function createInvite(formData: FormData): Promise<CreateInviteResu
   return issueInvite(manager, {
     mobile,
     rawPhone,
-    role: roleKindOf(orgRole.permissions),
+    accessKind: roleKindOf(orgRole.permissions),
     roleId: orgRole.id,
     name: inviteeName,
     unitId: activeUnitId,
@@ -190,7 +190,7 @@ export async function resendInvite(inviteId: string): Promise<CreateInviteResult
   return issueInvite(manager, {
     mobile: invite.mobile,
     rawPhone: invite.mobile,
-    role: invite.role,
+    accessKind: invite.accessKind,
     roleId: roleId ?? null,
     name: inviteeName,
     unitId,
@@ -294,7 +294,7 @@ export async function setMemberStatus(
   const membershipId = membershipDocId(orgId, targetUserId)
   const member = await getMembership(orgId, targetUserId)
   if (!member) return { ok: false, error: 'Member not found' }
-  if (member.role === 'owner') return { ok: false, error: 'Cannot deactivate the owner' }
+  if (member.accessKind === 'owner') return { ok: false, error: 'Cannot deactivate the owner' }
   if (member.status === status) return { ok: true }
 
   const failed = await attempt(() => patchMembership(orgId, membershipId, { status }))
@@ -339,7 +339,7 @@ export async function saveMember(formData: FormData): Promise<SaveMemberResult> 
 
   const member = await getMembership(orgId, targetUserId)
   if (!member) return { ok: false, error: 'Membro não encontrado' }
-  if (member.role === 'owner') return { ok: false, error: 'O dono acessa todas as unidades' }
+  if (member.accessKind === 'owner') return { ok: false, error: 'O dono acessa todas as unidades' }
 
   const assigned = await attemptRole(() => assignMemberRole(orgId, member.id, orgRole.id))
   if (assigned) return assigned

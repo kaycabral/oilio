@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { MembershipStatus, Role } from './enums'
+import { AccessKind, MembershipStatus } from './enums'
 
 export const MembershipPermissions = z.object({
   canHaveAgenda: z.boolean(),
@@ -25,7 +25,7 @@ export const MembershipFields = {
   id: z.string(),
   orgId: z.string(),
   userId: z.string(),
-  role: Role,
+  accessKind: AccessKind,
   status: MembershipStatus,
   invitedBy: z.string().nullable(),
   joinedAt: z.string(),
@@ -46,11 +46,11 @@ export function operatesCrossUnit(membership: Membership): boolean {
 }
 
 export function canAccessUnit(membership: Membership, unitId: string): boolean {
-  if (membership.role === 'owner' || membership.accessUnitIds === null) return true
+  if (membership.accessKind === 'owner' || membership.accessUnitIds === null) return true
   return membership.accessUnitIds.includes(unitId)
 }
 
-export function roleDescription(role: Role): string {
+export function roleDescription(role: AccessKind): string {
   switch (role) {
     case 'owner':
       return 'Acesso total: gerencia equipe, serviços, finanças e configurações do negócio.'
@@ -63,7 +63,7 @@ export function roleDescription(role: Role): string {
   }
 }
 
-export function roleLabel(role: Role): string {
+export function roleLabel(role: AccessKind): string {
   switch (role) {
     case 'owner':
       return 'Dono'
@@ -76,7 +76,7 @@ export function roleLabel(role: Role): string {
   }
 }
 
-export function defaultPermissionsForRole(role: Role): MembershipPermissions {
+export function defaultPermissionsForRole(role: AccessKind): MembershipPermissions {
   switch (role) {
     case 'owner':
       return {
@@ -154,9 +154,9 @@ export function defaultPermissionsForRole(role: Role): MembershipPermissions {
 }
 
 export function withRoleDefaultedPermissions(
-  role: Role,
+  accessKind: AccessKind,
   permissions: unknown,
 ): MembershipPermissions {
   const persisted = typeof permissions === 'object' && permissions !== null ? permissions : {}
-  return { ...defaultPermissionsForRole(role), ...persisted }
+  return { ...defaultPermissionsForRole(accessKind), ...persisted }
 }

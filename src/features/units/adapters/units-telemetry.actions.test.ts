@@ -36,7 +36,7 @@ function managerCtx() {
     ok: true as const,
     ctx: {
       session: { uid: 'user-1' },
-      membership: { orgId: 'org-1', role: 'manager' as const, userId: 'user-1' },
+      membership: { orgId: 'org-1', accessKind: 'manager' as const, userId: 'user-1' },
     },
   }
 }

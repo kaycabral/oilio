@@ -363,7 +363,7 @@ export async function seedBarbearia(): Promise<void> {
       .from('memberships')
       .insert(
         membershipToRow(
-          buildMembership(ORG_ID, RECEP, now, { role: 'receptionist', invitedBy: OWNER.uid }),
+          buildMembership(ORG_ID, RECEP, now, { accessKind: 'receptionist', invitedBy: OWNER.uid }),
         ),
       ),
   )

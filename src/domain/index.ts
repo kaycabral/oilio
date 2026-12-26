@@ -48,12 +48,12 @@ export {
 } from './types/nfe'
 
 export {
+  ACCESS_KINDS,
+  AccessKind,
   InviteStatus,
   MembershipStatus,
   OPERATIONAL_STATUSES,
   OperationalStatus,
-  ROLES,
-  Role,
   VERTICALS,
   Vertical,
   canInviteMembers,

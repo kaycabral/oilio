@@ -70,7 +70,7 @@ function field(formData: FormData, name: string): string {
 async function requireOwner(): Promise<RequireCtxResult> {
   const r = await requireOrgCtx()
   if (!r.ok) return r
-  if (r.ctx.membership.role !== 'owner') {
+  if (r.ctx.membership.accessKind !== 'owner') {
     return { ok: false, error: 'Só o dono do negócio pode importar dados.' }
   }
   return r

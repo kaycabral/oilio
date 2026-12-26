@@ -1,4 +1,4 @@
-import { defaultPermissionsForRole, type Role } from '@/domain'
+import { defaultPermissionsForRole, type AccessKind } from '@/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -29,13 +29,13 @@ import { requireCapabilityPage } from './membership'
 const ORG = 'org-1'
 const UID = 'user-1'
 
-function membershipRow(role: Role): Record<string, unknown> {
+function membershipRow(role: AccessKind): Record<string, unknown> {
   return {
     org_id: ORG,
     id: `${ORG}_${UID}`,
     user_id: UID,
     last_event_version: 1,
-    role,
+    access_kind: role,
     status: 'active',
     access_unit_ids: null,
     invited_by: null,
@@ -45,7 +45,7 @@ function membershipRow(role: Role): Record<string, unknown> {
   }
 }
 
-function signedInAs(role: Role, permissions: Record<string, boolean> = {}): void {
+function signedInAs(role: AccessKind, permissions: Record<string, boolean> = {}): void {
   mocks.getSessionUser.mockResolvedValue({ uid: UID, emailVerified: true })
   mocks.getUserById.mockResolvedValue({ uid: UID, currentOrgId: ORG })
   const row = membershipRow(role)
@@ -63,14 +63,14 @@ describe('requireCapabilityPage', () => {
   it('lets an owner through, returning the ctx', async () => {
     signedInAs('owner')
     const ctx = await requireCapabilityPage('canViewFinancials')
-    expect(ctx.membership.role).toBe('owner')
+    expect(ctx.membership.accessKind).toBe('owner')
     expect(ctx.session.uid).toBe(UID)
   })
 
   it('lets a manager through', async () => {
     signedInAs('manager')
     const ctx = await requireCapabilityPage('canViewFinancials')
-    expect(ctx.membership.role).toBe('manager')
+    expect(ctx.membership.accessKind).toBe('manager')
   })
 
   it('redirects a receptionist to /agenda (the leak this closes)', async () => {
@@ -90,7 +90,7 @@ describe('requireCapabilityPage', () => {
   it('follows the permission, not the role: a receptionist granted finance gets in', async () => {
     signedInAs('receptionist', { canViewFinancials: true })
     const ctx = await requireCapabilityPage('canViewFinancials')
-    expect(ctx.membership.role).toBe('receptionist')
+    expect(ctx.membership.accessKind).toBe('receptionist')
   })
 
   it('keeps a manager whose role lost finance out', async () => {

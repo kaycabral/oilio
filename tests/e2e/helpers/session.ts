@@ -34,7 +34,8 @@ import {
   EMPTY_BUSINESS_HOURS,
   goalDocId,
   membershipDocId,
-  Role as RoleSchema,
+  AccessKind as RoleSchema,
+  type AccessKind,
   type AgendaBlock,
   type AllowedTimeScope,
   type Appointment,
@@ -53,7 +54,6 @@ import {
   type Order,
   type OrderCoverage,
   type OrderItem,
-  type Role,
   type StoredCustomer,
   type StoredInvite,
   type StoredMemberOperation,
@@ -204,7 +204,7 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
     id: membershipId,
     orgId,
     userId: uid,
-    role: 'owner',
+    accessKind: 'owner',
     status: 'active',
     invitedBy: null,
     joinedAt: now,
@@ -295,7 +295,7 @@ export async function seedOrg(input: SeedOrgInput = {}): Promise<SeededOrg> {
       id: proMembershipId,
       orgId,
       userId: proUid,
-      role: 'member_operator',
+      accessKind: 'member_operator',
       status: 'active',
       invitedBy: uid,
       joinedAt: now,
@@ -342,7 +342,7 @@ export async function setMembershipRole(membershipId: string, role: string): Pro
   const nextRole = RoleSchema.parse(role)
   await writeMembership({
     ...current,
-    role: nextRole,
+    accessKind: nextRole,
     permissions: defaultPermissionsForRole(nextRole),
   })
 }
@@ -394,10 +394,12 @@ export async function setMembershipUnitId(
   unitId: string | null,
 ): Promise<void> {
   const current = await readMembershipDoc(membershipId)
-  const demote = unitId !== null && current.role === 'owner'
+  const demote = unitId !== null && current.accessKind === 'owner'
   await writeMembership({
     ...current,
-    ...(demote ? { role: 'manager', permissions: defaultPermissionsForRole('manager') } : {}),
+    ...(demote
+      ? { accessKind: 'manager' as const, permissions: defaultPermissionsForRole('manager') }
+      : {}),
     accessUnitIds: unitId ? [unitId] : null,
   })
 }
@@ -445,7 +447,7 @@ export async function seedMember(
     id: membershipId,
     orgId,
     userId,
-    role: opts.role,
+    accessKind: opts.role,
     status: 'active',
     invitedBy: null,
     joinedAt: now,
@@ -460,7 +462,7 @@ export async function seedMember(
 export async function seedMembershipFor(
   orgId: string,
   userId: string,
-  opts: { role: Role; unitId?: string | null },
+  opts: { role: AccessKind; unitId?: string | null },
 ): Promise<string> {
   const now = new Date().toISOString()
   const membershipId = membershipDocId(orgId, userId)
@@ -468,7 +470,7 @@ export async function seedMembershipFor(
     id: membershipId,
     orgId,
     userId,
-    role: opts.role,
+    accessKind: opts.role,
     status: 'active',
     invitedBy: null,
     joinedAt: now,
@@ -515,7 +517,7 @@ export async function seedLoginableMemberOperation(
     id: membershipDocId(orgId, auth.uid),
     orgId,
     userId: auth.uid,
-    role: 'member_operator',
+    accessKind: 'member_operator',
     status: 'active',
     invitedBy: null,
     joinedAt: now,
@@ -551,7 +553,7 @@ export async function seedLoginableMemberWithoutProfile(
     id: membershipDocId(orgId, auth.uid),
     orgId,
     userId: auth.uid,
-    role: 'member_operator',
+    accessKind: 'member_operator',
     status: 'active',
     invitedBy: null,
     joinedAt: now,
@@ -589,7 +591,7 @@ export async function seedAdditionalOrg(
     id: membershipId,
     orgId,
     userId: uid,
-    role: 'owner',
+    accessKind: 'owner',
     status: 'active',
     invitedBy: null,
     joinedAt: now,
@@ -749,7 +751,7 @@ async function ensureMemberOperationExists(
       id: membershipId,
       orgId,
       userId: proUid,
-      role: 'member_operator',
+      accessKind: 'member_operator',
       status: 'active',
       invitedBy: null,
       joinedAt: now,
@@ -1697,7 +1699,7 @@ export async function seedInvite(
   const inviteDoc: StoredInvite = {
     id: inviteId,
     orgId: input.orgId,
-    role: input.role,
+    accessKind: input.role,
     tokenHash,
     expiresAt,
     status,
@@ -1737,7 +1739,7 @@ export async function readInvite(
 
 export type ReadMembershipResult = {
   orgId: string
-  role: string
+  accessKind: string
   status: string
   accessUnitIds: string[] | null
   permissions: Record<string, boolean> | null
@@ -1751,7 +1753,7 @@ export async function readMembership(membershipId: string): Promise<ReadMembersh
   const doc = membershipFromRow(row)
   return {
     orgId: doc.orgId,
-    role: doc.role,
+    accessKind: doc.accessKind,
     status: doc.status,
     accessUnitIds: doc.accessUnitIds,
     permissions: doc.permissions,
@@ -1938,14 +1940,14 @@ async function alignOrgOwner(membership: Membership): Promise<void> {
     await adminDb().from('orgs').select('owner_user_id').eq('org_id', membership.orgId).single(),
   )
   const isOwner = org.owner_user_id === membership.userId
-  if (membership.role === 'owner' && !isOwner) {
+  if (membership.accessKind === 'owner' && !isOwner) {
     must(
       await adminDb()
         .from('orgs')
         .update({ owner_user_id: membership.userId })
         .eq('org_id', membership.orgId),
     )
-  } else if (membership.role !== 'owner' && isOwner) {
+  } else if (membership.accessKind !== 'owner' && isOwner) {
     const successor = `e2e-owner-${uniqueSuffix()}`
     await ensureUserRow(successor)
     must(

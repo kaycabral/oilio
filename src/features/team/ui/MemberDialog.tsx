@@ -58,7 +58,7 @@ export function MemberDialog({
 
   const [roleId, setRoleId] = useState(initialRoleId ?? '')
   const selectedRole = roles.find((r) => r.id === roleId) ?? null
-  const role = selectedRole ? roleKindOf(selectedRole.permissions) : membership.role
+  const role = selectedRole ? roleKindOf(selectedRole.permissions) : membership.accessKind
   const hasAgenda = selectedRole?.permissions.canHaveAgenda ?? membership.permissions.canHaveAgenda
   const [allUnits, setAllUnits] = useState(access === null)
   const [unitIds, setUnitIds] = useState(() => new Set(access ?? viewerUnitIds))

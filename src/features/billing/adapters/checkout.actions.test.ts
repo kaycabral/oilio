@@ -58,7 +58,7 @@ function ownerCtx() {
     ok: true as const,
     ctx: {
       session: { uid: 'owner-1', email: 'owner@org.test' },
-      membership: { orgId: 'org-1', role: 'owner' as const, userId: 'owner-1' },
+      membership: { orgId: 'org-1', accessKind: 'owner' as const, userId: 'owner-1' },
     },
   }
 }

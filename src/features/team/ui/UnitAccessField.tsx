@@ -1,11 +1,11 @@
 'use client'
 
 import { MultiSelect } from '@/components/MultiSelect'
-import type { Role, Unit } from '@/domain'
+import type { AccessKind, Unit } from '@/domain'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@cbrl/design'
 import { useId } from 'react'
 
-export function unitAccessCopy(role: Role): { label: string; description: string } {
+export function unitAccessCopy(role: AccessKind): { label: string; description: string } {
   if (role === 'member_operator') {
     return {
       label: 'Atende em',
@@ -27,7 +27,7 @@ export function UnitAccessField({
   selected,
   onSelectedChange,
 }: {
-  role: Role
+  role: AccessKind
   units: readonly Unit[]
   allUnits: boolean
   onAllUnitsChange: (all: boolean) => void

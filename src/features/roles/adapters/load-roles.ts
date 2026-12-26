@@ -30,13 +30,13 @@ export async function loadRolesSnapshot(
     const roleId = roleIdByUserId[m.userId]
     if (!roleId) continue
     const name =
-      resolveSubjectName(m.userId, users.get(m.userId), ROLE_SUBJECT_NOUN[m.role]) ??
-      ROLE_SUBJECT_NOUN[m.role]
+      resolveSubjectName(m.userId, users.get(m.userId), ROLE_SUBJECT_NOUN[m.accessKind]) ??
+      ROLE_SUBJECT_NOUN[m.accessKind]
     namesByRoleId.set(roleId, [...(namesByRoleId.get(roleId) ?? []), name])
   }
   return {
     roles: roles.map((role) => ({ ...role, memberNames: namesByRoleId.get(role.id) ?? [] })),
-    ownerCount: members.filter((m) => m.role === 'owner').length,
+    ownerCount: members.filter((m) => m.accessKind === 'owner').length,
     currentRoleId: roleIdByUserId[currentUserId] ?? null,
   }
 }

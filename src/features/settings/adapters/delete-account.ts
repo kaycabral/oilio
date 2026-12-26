@@ -29,7 +29,7 @@ export async function deleteAccount(subject: {
   authUserId: string
 }): Promise<DeleteAccountOutcome> {
   const memberships = await getUserMemberships(subject.uid)
-  const ownedOrgIds = memberships.filter((m) => m.role === 'owner').map((m) => m.orgId)
+  const ownedOrgIds = memberships.filter((m) => m.accessKind === 'owner').map((m) => m.orgId)
   const activeMembersByOrg = new Map(
     await Promise.all(
       ownedOrgIds.map(async (orgId) => [orgId, await listActiveOrgMemberships(orgId)] as const),

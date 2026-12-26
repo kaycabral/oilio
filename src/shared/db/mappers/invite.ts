@@ -8,7 +8,7 @@ export function storedInviteFromRow(row: Tables<'invites'>): StoredInvite {
   return decodeStoredInvite({
     id: row.id,
     orgId: row.org_id,
-    role: row.role,
+    accessKind: row.access_kind,
     tokenHash: row.token_hash,
     expiresAt: iso(row.expires_at),
     status: row.status,
@@ -28,7 +28,7 @@ export function inviteToRow(invite: StoredInvite, mobile: string | null): Tables
   return {
     org_id: invite.orgId,
     id: invite.id,
-    role: invite.role,
+    access_kind: invite.accessKind,
     token_hash: invite.tokenHash,
     expires_at: invite.expiresAt,
     status: invite.status,

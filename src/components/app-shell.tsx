@@ -99,7 +99,7 @@ export function AppShell({
           search={{ label: 'Procurar', shortcut: 'Ctrl+K', onSelect: () => setSearchOpen(true) }}
           modeSwitch={checkoutMode && !isMobile ? <AppModeSwitch /> : null}
           headerEnd={
-            isFeatureEnabled('notifications') || canManageOrg(membership.role) ? (
+            isFeatureEnabled('notifications') || canManageOrg(membership.accessKind) ? (
               <NotificationBell />
             ) : null
           }

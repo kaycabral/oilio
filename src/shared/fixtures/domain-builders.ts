@@ -187,18 +187,18 @@ export function buildMembership(
   now: string,
   overrides: Partial<Membership> = {},
 ): Membership {
-  const role = overrides.role ?? 'member_operator'
+  const accessKind = overrides.accessKind ?? 'member_operator'
   const base: Membership = {
     id: membershipDocId(orgId, userId),
     orgId,
     userId,
-    role,
+    accessKind,
     status: 'active',
     invitedBy: null,
     joinedAt: now,
     updatedAt: now,
     accessUnitIds: null,
-    permissions: defaultPermissionsForRole(role),
+    permissions: defaultPermissionsForRole(accessKind),
   }
   return { ...base, ...overrides }
 }
@@ -215,7 +215,7 @@ export function buildInvite(
     id,
     orgId,
     mobile: '5511990000000',
-    role: 'member_operator',
+    accessKind: 'member_operator',
     tokenHash: 'hash',
     expiresAt: now,
     status,

@@ -48,7 +48,7 @@ function makeCtx() {
     ok: true as const,
     ctx: {
       session: { uid: 'user-1' },
-      membership: { orgId: 'org-1', role: 'owner' as const, userId: 'user-1' },
+      membership: { orgId: 'org-1', accessKind: 'owner' as const, userId: 'user-1' },
     },
   }
 }

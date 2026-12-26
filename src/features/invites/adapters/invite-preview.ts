@@ -1,13 +1,13 @@
 import 'server-only'
 
-import { Role } from '@/domain'
+import { AccessKind } from '@/domain'
 import { anonDb } from '@/shared/db/client'
 import { must } from '@/shared/db/query'
 
-const decodeRole = (value: unknown) => Role.parse(value)
+const decodeAccessKind = (value: unknown) => AccessKind.parse(value)
 
 export type InvitePreview =
-  | { status: 'pending'; role: Role; orgName: string | null }
+  | { status: 'pending'; accessKind: AccessKind; orgName: string | null }
   | { status: 'not_found' }
   | { status: 'invalid_token' }
   | { status: 'used' }
@@ -30,7 +30,11 @@ export async function getInvitePreview(
   if (!row) return { status: 'not_found' }
   switch (row.outcome) {
     case 'pending':
-      return { status: 'pending', role: decodeRole(row.role), orgName: row.org_name }
+      return {
+        status: 'pending',
+        accessKind: decodeAccessKind(row.access_kind),
+        orgName: row.org_name,
+      }
     case 'invalid_token':
     case 'used':
     case 'expired':

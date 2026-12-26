@@ -49,7 +49,7 @@ function orgContext(unitCount: number, orgCount = 1) {
     activeUnitId: 'u0',
     unitLocked: false,
     unitBilling: {},
-    membership: { role: 'owner', unitIds: null, permissions: {} },
+    membership: { accessKind: 'owner', unitIds: null, permissions: {} },
     setActiveUnit,
     setActiveOrg,
   }

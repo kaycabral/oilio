@@ -1,4 +1,4 @@
-import { MembershipPermissions, type Role } from '@/domain'
+import { MembershipPermissions, type AccessKind } from '@/domain'
 import { z } from 'zod'
 
 export const ROLE_BASE_KEYS = ['manager', 'receptionist', 'member_operator'] as const
@@ -171,7 +171,7 @@ export function grantedCount(permissions: MembershipPermissions): number {
   return PERMISSION_KEYS.filter((key) => permissions[key]).length
 }
 
-export function roleKindOf(permissions: MembershipPermissions): Exclude<Role, 'owner'> {
+export function roleKindOf(permissions: MembershipPermissions): Exclude<AccessKind, 'owner'> {
   if (permissions.canManageOperators) return 'manager'
   if (permissions.canHaveAgenda) return 'member_operator'
   return 'receptionist'

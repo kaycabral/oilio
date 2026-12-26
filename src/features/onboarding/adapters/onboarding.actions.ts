@@ -17,7 +17,7 @@ const GENERIC_ERROR = 'Não foi possível concluir a criação da conta. Tente d
 
 async function secondOrgDenied(userId: string): Promise<string | null> {
   const ownerOrgIds = (await getUserMemberships(userId))
-    .filter((m) => m.role === 'owner')
+    .filter((m) => m.accessKind === 'owner')
     .map((m) => m.orgId)
   if (ownerOrgIds.length === 0) return null
   const billings = await Promise.all(ownerOrgIds.map((id) => getOrgBilling(id)))
