@@ -10,7 +10,7 @@ import { listCatalogItems } from '@/shared/db/catalog-item-read'
 import { filterBySearch } from '@/shared/list/filter-by-search'
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
-import { listCategoriesForOrg } from '@/shared/org/category-read'
+import { listCategoriesForUnit } from '@/shared/org/category-read'
 import {
   attachCanDelete,
   planHasActiveReference,
@@ -111,7 +111,7 @@ export type PlanMasterData = {
 async function loadPlanMasterData(orgId: string, unitId: string | null): Promise<PlanMasterData> {
   const [items, allCategories] = await Promise.all([
     unitId === null ? Promise.resolve([]) : listCatalogItems(orgId, { unitIds: [unitId] }),
-    listCategoriesForOrg(orgId),
+    listCategoriesForUnit(orgId, unitId),
   ])
   const catalogItems = items.filter((it) => !it.archivedAt)
   const categories = allCategories.filter((c) => !c.archivedAt)

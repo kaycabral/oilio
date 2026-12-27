@@ -14,7 +14,7 @@ import { newId } from '@/shared/db/new-id'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
-import { listCategoriesForOrg } from '@/shared/org/category-read'
+import { listCategoriesForUnit } from '@/shared/org/category-read'
 import { canDeletePlan } from '@/shared/org/delete-guard'
 import { requireRecurringCan } from '@/shared/org/membership'
 import { getSubscriptionPlanById } from '@/shared/org/subscription-plan-read'
@@ -41,7 +41,7 @@ async function validateCoverageRefs(
   if (includedItemIds.length === 0 && includedCategoryIds.length === 0) return null
   const [itemIds, categories] = await Promise.all([
     listCatalogItemIds(orgId, unitId),
-    listCategoriesForOrg(orgId),
+    listCategoriesForUnit(orgId, unitId),
   ])
   const existingItemIds = new Set(itemIds)
   const existingCategoryIds = new Set(categories.map((c) => c.id))

@@ -32,7 +32,7 @@ export const loadFreeLimits = cache(async (): Promise<FreeLimits> => {
   }
 })
 
-async function countUsed(orgId: string, quota: FreeQuota): Promise<number> {
+async function countUsed(orgId: string, quota: FreeQuota, unitId: string | null): Promise<number> {
   const db = await sessionDb()
   const count = (q: PromiseLike<{ count: number | null; error: { message: string } | null }>) =>
     q.then(({ count: c, error }) => {
@@ -58,11 +58,13 @@ async function countUsed(orgId: string, quota: FreeQuota): Promise<number> {
           .is('archived_at', null),
       )
     case 'categories':
+      if (unitId === null) return 0
       return count(
         db
           .from('categories')
           .select('id', { count: 'exact', head: true })
           .eq('org_id', orgId)
+          .contains('unit_ids', JSON.stringify([unitId]))
           .is('archived_at', null),
       )
     case 'plans':
@@ -84,19 +86,27 @@ async function countUsed(orgId: string, quota: FreeQuota): Promise<number> {
   }
 }
 
-export async function assertFreeQuota(orgId: string, quota: FreeQuota): Promise<string | null> {
+/** @remarks `unitId` is the unit the new row enters: categories count per unit. */
+export async function assertFreeQuota(
+  orgId: string,
+  quota: FreeQuota,
+  unitId: string | null = null,
+): Promise<string | null> {
   const tier = await getCurrentTier(orgId)
   if (isAtLeast(tier, 'pro')) return null
-  const [used, limits] = await Promise.all([countUsed(orgId, quota), loadFreeLimits()])
+  const [used, limits] = await Promise.all([countUsed(orgId, quota, unitId), loadFreeLimits()])
   return used >= limits[quota] ? quotaReachedMessage(quota, limits[quota]) : null
 }
 
 /** @remarks The Free limits already used up, so the app can lock a create before its form opens. */
-export async function listReachedFreeQuotas(orgId: string): Promise<FreeQuota[]> {
+export async function listReachedFreeQuotas(
+  orgId: string,
+  unitId: string | null,
+): Promise<FreeQuota[]> {
   const tier = await getCurrentTier(orgId)
   if (isAtLeast(tier, 'pro')) return []
   const [used, limits] = await Promise.all([
-    Promise.all(FREE_QUOTAS.map((q) => countUsed(orgId, q))),
+    Promise.all(FREE_QUOTAS.map((q) => countUsed(orgId, q, unitId))),
     loadFreeLimits(),
   ])
   return FREE_QUOTAS.filter((q, i) => (used[i] ?? 0) >= limits[q])

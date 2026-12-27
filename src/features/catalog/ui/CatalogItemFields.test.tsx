@@ -95,6 +95,7 @@ describe('CategoryPicker', () => {
       icon: null,
       color: null,
       active: true,
+      unitIds: ['u1'],
       archivedAt: null,
       createdAt: '2026-06-20T00:00:00.000Z',
       updatedAt: '2026-06-20T00:00:00.000Z',

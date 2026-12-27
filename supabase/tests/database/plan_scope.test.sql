@@ -24,9 +24,9 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
    '{"postalCode":"01000000","state":"SP","city":"SP","neighborhood":"Sé","street":"Rua A","number":null,"complement":null}',
    '{"mode":"appointment","slotMinutes":30,"cancellationPolicy":{"enabled":true,"minNoticeMinutes":120},"businessHours":{"monday":{"open":"09:00","close":"18:00"},"tuesday":{"open":"09:00","close":"18:00"},"wednesday":null,"thursday":null,"friday":null,"saturday":null,"sunday":null}}',
    '{"kind":"informal"}', true, '5511987654321', now(), now());
-INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at) VALUES
-  ('org-p', 'cat-a', 'Cortes', true, now(), now()),
-  ('org-p', 'cat-b', 'Química', true, now(), now());
+INSERT INTO public.categories (org_id, id, name, active, unit_ids, created_at, updated_at) VALUES
+  ('org-p', 'cat-a', 'Cortes', true, '["unit-p"]', now(), now()),
+  ('org-p', 'cat-b', 'Química', true, '["unit-p"]', now(), now());
 INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, commission, unit_id, public_visible, category_id, created_at, updated_at) VALUES
   ('org-p', 'svc-a', 'service', 'Corte', 5000, 'visible', true, 30, NULL, 'unit-p', true, 'cat-a', now(), now()),
   ('org-p', 'svc-b', 'service', 'Progressiva', 9000, 'visible', true, 30, NULL, 'unit-p', true, 'cat-b', now(), now());

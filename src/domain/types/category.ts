@@ -7,6 +7,7 @@ export const Category = z.object({
   icon: z.string().nullable(),
   color: z.string().nullable(),
   active: z.boolean(),
+  unitIds: z.array(z.string()),
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),

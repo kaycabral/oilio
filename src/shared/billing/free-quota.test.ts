@@ -39,6 +39,12 @@ describe('assertFreeQuota', () => {
   it('allows a Free org below the limit', async () => {
     mocks.getCurrentTier.mockResolvedValue('free')
     mocks.rows.mockImplementation(countRows(LIMITS.categories - 1))
+    expect(await assertFreeQuota('org-1', 'categories', 'unit-1')).toBeNull()
+  })
+
+  it('counts no category outside a unit', async () => {
+    mocks.getCurrentTier.mockResolvedValue('free')
+    mocks.rows.mockImplementation(countRows(LIMITS.categories))
     expect(await assertFreeQuota('org-1', 'categories')).toBeNull()
   })
 
@@ -53,7 +59,7 @@ describe('assertFreeQuota', () => {
     async (quota, table, text) => {
       mocks.getCurrentTier.mockResolvedValue('free')
       mocks.rows.mockImplementation(countRows(LIMITS[quota]))
-      const error = await assertFreeQuota('org-1', quota)
+      const error = await assertFreeQuota('org-1', quota, 'unit-1')
       expect(mocks.rows).toHaveBeenCalledWith(table)
       expect(error).toContain(text)
       expect(error).toContain('Pro')

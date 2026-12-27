@@ -32,16 +32,17 @@ INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined
   ('org-a', 'org-a_recep-a', 'recep-a', 'receptionist', 'active', now(), pg_temp.perms('{}'), now()),
   ('org-b', 'org-b_owner-b', 'owner-b', 'owner', 'active', now(), pg_temp.perms('{}'), now());
 
-INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at) VALUES
-  ('org-a', 'cat-a', 'Cortes', true, now(), now()),
-  ('org-b', 'cat-b', 'Lavagem', true, now(), now());
-
 INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES
   ('org-a', 'cust-c', 'client-c', now(), now());
 
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, public_visible, created_at, updated_at) VALUES
   ('org-a', 'unit-a', 'Unit A', 'unit-a', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now()),
-  ('org-a', 'unit-a2', 'Unit A2', 'unit-a2', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now());
+  ('org-a', 'unit-a2', 'Unit A2', 'unit-a2', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now()),
+  ('org-b', 'unit-b', 'Unit B', 'unit-b', 'America/Sao_Paulo', 'appointment', 'informal', '{}', '{}', '{}', false, now(), now());
+
+INSERT INTO public.categories (org_id, id, name, active, unit_ids, created_at, updated_at) VALUES
+  ('org-a', 'cat-a', 'Cortes', true, '["unit-a"]', now(), now()),
+  ('org-b', 'cat-b', 'Lavagem', true, '["unit-b"]', now(), now());
 
 INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_id, public_visible, duration_minutes, required_resources, created_at, updated_at) VALUES
   ('org-a', 'svc-a', 'service', 'Corte', 5000, 'visible', true, 'unit-a', false, 30, '[]', now(), now()),
@@ -64,10 +65,10 @@ SELECT results_eq($$ SELECT id FROM public.categories ORDER BY id $$, $$ VALUES 
   'a member sees only their org');
 SELECT results_eq($$ SELECT count(*)::int FROM public.orgs $$, $$ VALUES (1) $$,
   'a member sees only their org row');
-SELECT lives_ok($$ INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at)
-  VALUES ('org-a', 'cat-a2', 'Barba', true, now(), now()) $$, 'the owner manages the catalog');
-SELECT throws_ok($$ INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at)
-  VALUES ('org-b', 'cat-x', 'Hijack', true, now(), now()) $$, '42501', NULL,
+SELECT lives_ok($$ INSERT INTO public.categories (org_id, id, name, active, unit_ids, created_at, updated_at)
+  VALUES ('org-a', 'cat-a2', 'Barba', true, '["unit-a"]', now(), now()) $$, 'the owner manages the catalog');
+SELECT throws_ok($$ INSERT INTO public.categories (org_id, id, name, active, unit_ids, created_at, updated_at)
+  VALUES ('org-b', 'cat-x', 'Hijack', true, '["unit-b"]', now(), now()) $$, '42501', NULL,
   'nobody writes into another org');
 SELECT is_empty($$ UPDATE public.categories SET name = 'x' WHERE id = 'cat-b' RETURNING id $$,
   'another org''s rows are invisible to updates');
@@ -84,8 +85,8 @@ UPDATE public.memberships SET access_kind = 'receptionist' WHERE id = 'org-a_rec
 SELECT pg_temp.as_user('recep-a');
 SET LOCAL ROLE authenticated;
 SELECT isnt_empty($$ SELECT id FROM public.categories $$, 'a receptionist reads the catalog');
-SELECT throws_ok($$ INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at)
-  VALUES ('org-a', 'cat-r', 'Nope', true, now(), now()) $$, '42501', NULL,
+SELECT throws_ok($$ INSERT INTO public.categories (org_id, id, name, active, unit_ids, created_at, updated_at)
+  VALUES ('org-a', 'cat-r', 'Nope', true, '["unit-a"]', now(), now()) $$, '42501', NULL,
   'without canManageCatalog the catalog is read-only');
 SELECT is_empty($$ SELECT id FROM public.goals $$, 'without canViewFinancials goals are hidden');
 SELECT throws_ok($$ INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined_at, permissions, updated_at)

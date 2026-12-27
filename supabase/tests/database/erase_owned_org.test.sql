@@ -48,7 +48,7 @@ BEGIN
   INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUES (p_org, 'cust', p_client, now(), now());
   INSERT INTO public.org_links (user_id, org_id, linked_at) VALUES (p_client, p_org, now());
   UPDATE public.users SET current_org_id = p_org WHERE uid IN (p_owner, p_client);
-  INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at) VALUES (p_org, 'cat', 'Cortes', true, now(), now());
+  INSERT INTO public.categories (org_id, id, name, active, unit_ids, created_at, updated_at) VALUES (p_org, 'cat', 'Cortes', true, jsonb_build_array(v_unit), now(), now());
   INSERT INTO public.catalog_items (org_id, id, kind, name, category_id, price_cents, price_visibility, active,
     duration_minutes, unit_id, public_visible, created_at, updated_at)
     VALUES (p_org, 'svc', 'service', 'Corte', 'cat', 5000, 'visible', true, 30, v_unit, true, now(), now());
