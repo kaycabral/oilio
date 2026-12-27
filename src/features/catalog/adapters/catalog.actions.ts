@@ -92,7 +92,7 @@ async function unitCategoryExists(
   unitId: string,
 ): Promise<boolean> {
   const category = await getCategoryById(orgId, categoryId)
-  return category !== null && category.unitIds.includes(unitId)
+  return category !== null && category.unitId === unitId
 }
 
 type UnitScope = {

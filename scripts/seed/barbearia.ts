@@ -180,15 +180,15 @@ export async function seedBarbearia(): Promise<void> {
   })
 
   // — Category + catalog (4 services, 2 products per unit) —
-  await seedCategory(
-    buildCategory(CAT_CABELO, ORG_ID, now, { name: 'Cabelo', unitIds: allUnits }),
-    OWNER.uid,
-  )
   for (const unitId of allUnits) {
+    await seedCategory(
+      buildCategory(inUnit(CAT_CABELO, unitId), ORG_ID, now, { name: 'Cabelo', unitId }),
+      OWNER.uid,
+    )
     await seedCatalogItem(
       buildServiceItem(inUnit(SVC_CORTE, unitId), ORG_ID, now, {
         name: 'Corte',
-        categoryId: CAT_CABELO,
+        categoryId: inUnit(CAT_CABELO, unitId),
         priceCents: 4500,
         unitId,
       }),
@@ -197,7 +197,7 @@ export async function seedBarbearia(): Promise<void> {
     await seedCatalogItem(
       buildServiceItem(inUnit(SVC_BARBA, unitId), ORG_ID, now, {
         name: 'Barba',
-        categoryId: CAT_CABELO,
+        categoryId: inUnit(CAT_CABELO, unitId),
         priceCents: 3000,
         durationMinutes: 20,
         unitId,
@@ -207,7 +207,7 @@ export async function seedBarbearia(): Promise<void> {
     await seedCatalogItem(
       buildServiceItem(inUnit(SVC_COMBO, unitId), ORG_ID, now, {
         name: 'Combo (Corte + Barba)',
-        categoryId: CAT_CABELO,
+        categoryId: inUnit(CAT_CABELO, unitId),
         priceCents: 7000,
         durationMinutes: 50,
         unitId,
@@ -217,7 +217,7 @@ export async function seedBarbearia(): Promise<void> {
     await seedCatalogItem(
       buildServiceItem(inUnit(SVC_SOBRANCELHA, unitId), ORG_ID, now, {
         name: 'Sobrancelha',
-        categoryId: CAT_CABELO,
+        categoryId: inUnit(CAT_CABELO, unitId),
         priceCents: 2000,
         durationMinutes: 15,
         unitId,

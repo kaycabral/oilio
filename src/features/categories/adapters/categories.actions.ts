@@ -71,7 +71,7 @@ export async function createCategory(formData: FormData): Promise<CategoryMutati
     id,
     orgId,
     ...parsed,
-    unitIds: [activeUnitId],
+    unitId: activeUnitId,
     archivedAt: null,
     createdAt: now,
     updatedAt: now,
@@ -147,11 +147,7 @@ export async function deleteCategory(categoryId: string): Promise<CategoryMutati
 
 async function restoreQuotaError(orgId: string, categoryId: string): Promise<string | null> {
   const category = await getCategoryById(orgId, categoryId)
-  for (const unitId of category?.unitIds ?? []) {
-    const error = await assertFreeQuota(orgId, 'categories', unitId)
-    if (error) return error
-  }
-  return null
+  return category === null ? null : assertFreeQuota(orgId, 'categories', category.unitId)
 }
 
 export async function archiveCategory(

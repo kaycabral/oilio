@@ -11,12 +11,7 @@ export async function listCategoriesForUnit(
   if (unitId === null) return []
   const db = await sessionDb()
   const rows = must(
-    await db
-      .from('categories')
-      .select('*')
-      .eq('org_id', orgId)
-      .contains('unit_ids', JSON.stringify([unitId]))
-      .order('name'),
+    await db.from('categories').select('*').eq('org_id', orgId).eq('unit_id', unitId).order('name'),
   )
   return rows.map(categoryFromRow)
 }

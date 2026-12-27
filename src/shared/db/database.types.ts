@@ -151,10 +151,10 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "catalog_items_category_id_fk"
-      columns: ["org_id","category_id"]
+      columns: ["org_id","unit_id","category_id"]
 isOneToOne: false
       referencedRelation: "categories"
-      referencedColumns: ["org_id","id"]
+      referencedColumns: ["org_id","unit_id","id"]
     },{
       foreignKeyName: "catalog_items_unit_fk"
       columns: ["org_id","unit_id"]
@@ -165,14 +165,14 @@ isOneToOne: false
                   ]
                 },"categories": {
                   Row: {
-                    "active": boolean,"archived_at": string | null,"color": string | null,"created_at": string,"icon": string | null,"id": string,"name": string,"org_id": string,"unit_ids": NonNullable<Json>,"updated_at": string
+                    "active": boolean,"archived_at": string | null,"color": string | null,"created_at": string,"icon": string | null,"id": string,"name": string,"org_id": string,"unit_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active": boolean,"archived_at"?: string | null,"color"?: string | null,"created_at": string,"icon"?: string | null,"id": string,"name": string,"org_id": string,"unit_ids": NonNullable<Json>,"updated_at"?: string
+                    "active": boolean,"archived_at"?: string | null,"color"?: string | null,"created_at": string,"icon"?: string | null,"id": string,"name": string,"org_id": string,"unit_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"archived_at"?: string | null,"color"?: string | null,"created_at"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"org_id"?: string,"unit_ids"?: NonNullable<Json>,"updated_at"?: string
+                    "active"?: boolean,"archived_at"?: string | null,"color"?: string | null,"created_at"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"org_id"?: string,"unit_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -181,6 +181,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["org_id"]
+    },{
+      foreignKeyName: "categories_unit_fk"
+      columns: ["org_id","unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["org_id","id"]
     }
                   ]
                 },"charges": {
