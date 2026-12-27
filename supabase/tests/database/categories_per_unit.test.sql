@@ -1,4 +1,4 @@
--- Categories per unit (20270204100000_categories_per_unit.sql): a category
+-- Categories per unit (20270205100000_categories_per_unit.sql): a category
 -- lists the units of its org it is offered in, and the Free limit on
 -- categories counts in each unit, not in the whole org.
 BEGIN;
