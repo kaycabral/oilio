@@ -30,6 +30,11 @@ describe('percentDiscountCents', () => {
     expect(percentDiscountCents(999, 7.5)).toBe(75)
     expect(percentDiscountCents(6000, 100)).toBe(6000)
   })
+
+  it('rounds an exact half cent up, whatever the floating-point product', () => {
+    expect(percentDiscountCents(250, 64.6)).toBe(162)
+    expect(percentDiscountCents(375, 9.2)).toBe(35)
+  })
 })
 
 describe('formatPercent', () => {

@@ -114,6 +114,15 @@ function byCode(code: string, products: readonly PosProduct[]): PosProduct | nul
   return index.bySku.get(normalizeSearch(code)) ?? null
 }
 
+/** @remarks "3*label" is three identical packages: the label's weight times the count, which must be whole. */
+function scaleHit(product: PosProduct, packageQuantity: number, packages: number): ScanResolution {
+  const quantity = roundQuantity(packageQuantity * packages)
+  if (!Number.isInteger(packages) || quantity > MAX_ITEM_QUANTITY) {
+    return { kind: 'invalid', error: 'Quantidade inválida' }
+  }
+  return { kind: 'hit', product, quantity }
+}
+
 /**
  * @remarks Reads what the cashier typed or the scanner sent, in the order a
  * supermarket checkout does: the product's barcode (GTIN) or internal code
@@ -142,7 +151,7 @@ export function resolveScan(
   const scale = matchScaleLabel(rest, scaleLayout, indexOf(products).scaleOptions)
   if (scale) {
     const hit = indexOf(products).byId.get(scale.option.id)
-    if (hit) return { kind: 'hit', product: hit, quantity: roundQuantity(scale.quantity) }
+    if (hit) return scaleHit(hit, scale.quantity, quantity ?? 1)
   }
 
   if (/\p{L}/u.test(rest)) return { kind: 'search', term: rest, quantity: quantity ?? 1 }

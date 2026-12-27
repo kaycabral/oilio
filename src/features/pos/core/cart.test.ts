@@ -112,6 +112,23 @@ describe('resolveScan', () => {
     })
   })
 
+  it('multiplies a scale label by the number of packages', () => {
+    const label = ean13('200012000945')
+    expect(resolveScan(`3*${label}`, PRODUCTS, DEFAULT_SCALE_LAYOUT)).toEqual({
+      kind: 'hit',
+      product: BREAD,
+      quantity: 1.5,
+    })
+  })
+
+  it.each(['0,5', '99999999'])('refuses %s packages of a scale label', (packages) => {
+    const label = ean13('200012000945')
+    expect(resolveScan(`${packages}*${label}`, PRODUCTS, DEFAULT_SCALE_LAYOUT)).toEqual({
+      kind: 'invalid',
+      error: 'Quantidade inválida',
+    })
+  })
+
   it('turns text into a name search, keeping the quantity', () => {
     expect(resolveScan('2*pao', PRODUCTS, DEFAULT_SCALE_LAYOUT)).toEqual({
       kind: 'search',

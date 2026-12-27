@@ -3,7 +3,7 @@
 -- the change on the NFC-e, wrong splits are refused, the note is stored, and
 -- undoing reverses every movement of the close.
 BEGIN;
-SELECT plan(14);
+SELECT plan(18);
 
 CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated', 'app_metadata', json_build_object('oilio_uid', uid))::text, true);
@@ -26,6 +26,14 @@ INSERT INTO public.orders (org_id, id, unit_id, status, discount_cents, subtotal
    '[{"id":"i1","kind":"product","refId":"prod-sp","name":"Prego","quantity":1,"unitPriceCents":1000,"coverage":"sale","attributedUserId":"owner-sp"}]', now(), now()),
   ('org-sp', 'ord-single', 'unit-sp', 'open', 0, 0, 0,
    '[{"id":"i1","kind":"product","refId":"prod-sp","name":"Prego","quantity":1,"unitPriceCents":1000,"coverage":"sale","attributedUserId":"owner-sp"}]', now(), now());
+
+INSERT INTO public.orders (org_id, id, unit_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at)
+SELECT 'org-sp', o.id, 'unit-sp', 'open', 0, o.total, o.total,
+  jsonb_build_array(
+    jsonb_build_object('id', 'i1', 'kind', 'product', 'refId', 'prod-sp', 'name', 'Prego', 'measureUnit', 'kg', 'quantity', o.q1, 'unitPriceCents', o.p1, 'coverage', 'sale', 'attributedUserId', 'owner-sp'),
+    jsonb_build_object('id', 'i2', 'kind', 'product', 'refId', 'prod-sp', 'name', 'Prego', 'measureUnit', 'kg', 'quantity', o.q2, 'unitPriceCents', 101, 'coverage', 'sale', 'attributedUserId', 'owner-sp')),
+  now(), now()
+FROM (VALUES ('ord-half', 102, 0.5, 101, 0.5), ('ord-down', 38, 0.005, 1050, 0.33)) AS o(id, total, q1, p1, q2);
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as('owner-sp');
@@ -68,6 +76,16 @@ SELECT lives_ok($$SELECT public.close_order('org-sp', 'ord-single', false, p_pay
   'a single method still closes as before');
 SELECT is((SELECT payments FROM public.orders WHERE id = 'ord-single'),
   '[{"method":"debit_card","amountCents":1000}]'::jsonb, 'and records one payment for the total');
+
+SELECT lives_ok($$SELECT public.close_order('org-sp', 'ord-half', false,
+    p_payments => '[{"method":"pix","amountCents":50},{"method":"cash","amountCents":52}]')$$,
+  'a split that adds up to the rounded lines closes a sale of fractional items');
+SELECT is((SELECT total_cents FROM public.orders WHERE id = 'ord-half'), 102::bigint,
+  'the total is the sum of the lines, each rounded to the cent');
+SELECT lives_ok($$SELECT public.close_order('org-sp', 'ord-down', false, p_payment_method => 'cash')$$,
+  'a single payment closes a sale whose lines round down');
+SELECT is((SELECT sum(amount_cents) FROM public.cash_movements WHERE order_id = 'ord-down'), 38::numeric,
+  'the cash entry is the total shown, not the rounded sum of raw lines');
 
 SELECT * FROM finish();
 ROLLBACK;

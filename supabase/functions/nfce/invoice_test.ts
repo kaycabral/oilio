@@ -38,6 +38,18 @@ Deno.test('shares the order discount exactly across products', () => {
   assertEquals(productDiscounts(items, 0, 1000), [0, 0, 0])
 })
 
+Deno.test('a fractional line is paid by what the sale charged, to the cent', () => {
+  const items = [{ ...cement, measureUnit: 'kg', quantity: 0.018, unitPriceCents: 1750 }]
+  const invoice = toConsumerInvoice(
+    {
+      ...reservation,
+      order: { ...reservation.order, items, discountCents: 0, subtotalCents: 32 },
+    },
+    new Date('2026-12-08T14:00:00Z'),
+  )
+  assertEquals(invoice.payments, [{ method: '17', amountCents: 32 }])
+})
+
 Deno.test('refuses what an NFC-e cannot carry', () => {
   const at = new Date()
   assertThrows(
