@@ -1,39 +1,26 @@
-export const GOOGLE_BUSINESS_SCOPE = 'https://www.googleapis.com/auth/business.manage'
 export const GOOGLE_BUSINESS_WEBSITE_MAX_LENGTH = 500
 export const GOOGLE_BUSINESS_DESCRIPTION_MAX_LENGTH = 750
 
-export type GoogleBusinessConfig = { clientId: string; redirectUri: string }
-
 /**
- * @remarks The feature is inert until the Google app exists: without the
- * client id (and the Supabase URL the callback lives on) the section is hidden.
+ * @remarks The Edge Function owns the Google app (client id and secret live
+ * only in its secrets); the app just needs the Supabase URL it is served on.
  */
-export function googleBusinessConfig(env: {
-  clientId: string | undefined
-  redirectUri: string | undefined
-  supabaseUrl: string | undefined
-}): GoogleBusinessConfig | null {
-  const clientId = env.clientId?.trim()
-  if (!clientId) return null
-  const explicit = env.redirectUri?.trim()
-  if (explicit) return { clientId, redirectUri: explicit }
-  const base = env.supabaseUrl?.trim().replace(/\/+$/, '')
+export function googleBusinessFunctionUrl(supabaseUrl: string | undefined): string | null {
+  const base = supabaseUrl?.trim().replace(/\/+$/, '')
   if (!base) return null
-  return { clientId, redirectUri: `${base}/functions/v1/google-business/callback` }
+  return `${base}/functions/v1/google-business`
 }
 
-/** @remarks Offline access with forced consent, so Google always hands over a refresh token. */
-export function googleBusinessAuthorizeUrl(config: GoogleBusinessConfig, state: string): string {
-  const params = new URLSearchParams({
-    client_id: config.clientId,
-    redirect_uri: config.redirectUri,
-    response_type: 'code',
-    scope: GOOGLE_BUSINESS_SCOPE,
-    access_type: 'offline',
-    prompt: 'consent',
-    state,
-  })
-  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
+/** @remarks The function redirects the browser to Google's consent screen carrying the one-use state. */
+export function googleBusinessStartUrl(functionUrl: string, state: string): string {
+  return `${functionUrl}/start?${new URLSearchParams({ state }).toString()}`
+}
+
+/** @remarks Anything but an explicit `{ configured: true }` keeps the section hidden. */
+export function isGoogleBusinessConfigured(body: unknown): boolean {
+  return (
+    typeof body === 'object' && body !== null && 'configured' in body && body.configured === true
+  )
 }
 
 export type GoogleBusinessProfileInput =

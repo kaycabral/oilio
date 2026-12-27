@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { authorizeUrl } from './google.ts'
 import { type PendingSync, handleCallback, syncPending } from './sync.ts'
 
 const service = createClient(
@@ -20,13 +21,24 @@ const SETTINGS_PATH = '/orders#settings/organizations'
 const BATCH = 10
 
 /**
- * Google Business Profile (#267). GET /callback is Google's OAuth redirect
- * (the state binds it to a unit); POST with the dispatch token drains the
+ * Google Business Profile (#267). GET /status tells the app whether the Google
+ * app is configured (the unit section stays hidden otherwise); GET /start sends
+ * the browser to Google's consent screen with the one-use state the database
+ * issued; GET /callback is Google's OAuth redirect (the state binds it to a
+ * unit); POST with the dispatch token drains the
  * pending syncs queued by the database. Without the Google app credentials it
  * does nothing, so the feature stays inert until the API access is approved.
  */
 Deno.serve(async (request) => {
   const url = new URL(request.url)
+  if (request.method === 'GET' && url.pathname.endsWith('/status')) {
+    return json({ configured })
+  }
+  if (request.method === 'GET' && url.pathname.endsWith('/start')) {
+    const state = url.searchParams.get('state') ?? ''
+    if (!configured || state === '') return back('unavailable')
+    return Response.redirect(authorizeUrl(clientId, redirectUri, state), 302)
+  }
   if (request.method === 'GET' && url.pathname.endsWith('/callback')) {
     if (!configured) return back('unavailable')
     const outcome = await handleCallback(

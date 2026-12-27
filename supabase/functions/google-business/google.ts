@@ -10,6 +10,22 @@ export const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 export const ACCOUNTS_URL = 'https://mybusinessaccountmanagement.googleapis.com/v1/accounts'
 export const BUSINESS_INFO_URL = 'https://mybusinessbusinessinformation.googleapis.com/v1'
 export const PLACE_ACTIONS_URL = 'https://mybusinessplaceactions.googleapis.com/v1'
+export const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
+export const BUSINESS_SCOPE = 'https://www.googleapis.com/auth/business.manage'
+
+/** @remarks Offline access with forced consent, so Google always hands over a refresh token. */
+export function authorizeUrl(clientId: string, redirectUri: string, state: string): string {
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: BUSINESS_SCOPE,
+    access_type: 'offline',
+    prompt: 'consent',
+    state,
+  })
+  return `${AUTHORIZE_URL}?${params.toString()}`
+}
 
 export class GoogleError extends Error {
   constructor(

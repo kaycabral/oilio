@@ -1,74 +1,42 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  googleBusinessAuthorizeUrl,
-  googleBusinessConfig,
+  googleBusinessFunctionUrl,
   googleBusinessLocations,
+  googleBusinessStartUrl,
+  isGoogleBusinessConfigured,
   parseGoogleBusinessProfile,
 } from '@/features/units/core/google-business'
 
-describe('googleBusinessConfig', () => {
-  it('stays off without the Google client id', () => {
-    expect(
-      googleBusinessConfig({
-        clientId: undefined,
-        redirectUri: undefined,
-        supabaseUrl: 'https://x.supabase.co',
-      }),
-    ).toBeNull()
-    expect(
-      googleBusinessConfig({ clientId: ' ', redirectUri: 'https://r', supabaseUrl: undefined }),
-    ).toBeNull()
+describe('googleBusinessFunctionUrl', () => {
+  it('stays off without the Supabase URL', () => {
+    expect(googleBusinessFunctionUrl(undefined)).toBeNull()
+    expect(googleBusinessFunctionUrl(' ')).toBeNull()
   })
 
-  it('stays off without a place for the callback', () => {
-    expect(
-      googleBusinessConfig({ clientId: 'id', redirectUri: undefined, supabaseUrl: undefined }),
-    ).toBeNull()
-  })
-
-  it('points the callback at the Edge Function by default', () => {
-    expect(
-      googleBusinessConfig({
-        clientId: 'id',
-        redirectUri: undefined,
-        supabaseUrl: 'https://x.supabase.co/',
-      }),
-    ).toEqual({
-      clientId: 'id',
-      redirectUri: 'https://x.supabase.co/functions/v1/google-business/callback',
-    })
-  })
-
-  it('honours an explicit redirect URI', () => {
-    expect(
-      googleBusinessConfig({
-        clientId: 'id',
-        redirectUri: 'https://r/cb',
-        supabaseUrl: 'https://x',
-      }),
-    ).toEqual({
-      clientId: 'id',
-      redirectUri: 'https://r/cb',
-    })
+  it('points at the Edge Function', () => {
+    expect(googleBusinessFunctionUrl('https://x.supabase.co/')).toBe(
+      'https://x.supabase.co/functions/v1/google-business',
+    )
   })
 })
 
-describe('googleBusinessAuthorizeUrl', () => {
-  it('asks for business.manage offline with forced consent and the state', () => {
-    const url = new URL(
-      googleBusinessAuthorizeUrl({ clientId: 'id', redirectUri: 'https://r/cb' }, 'st'),
-    )
-    expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth')
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      client_id: 'id',
-      redirect_uri: 'https://r/cb',
-      response_type: 'code',
-      scope: 'https://www.googleapis.com/auth/business.manage',
-      access_type: 'offline',
-      prompt: 'consent',
-      state: 'st',
-    })
+describe('googleBusinessStartUrl', () => {
+  it('hands the state to the function start route', () => {
+    const url = new URL(googleBusinessStartUrl('https://x/functions/v1/google-business', 'a b'))
+    expect(url.pathname).toBe('/functions/v1/google-business/start')
+    expect(url.searchParams.get('state')).toBe('a b')
+  })
+})
+
+describe('isGoogleBusinessConfigured', () => {
+  it('is on only for an explicit configured flag', () => {
+    expect(isGoogleBusinessConfigured({ configured: true })).toBe(true)
+    expect(isGoogleBusinessConfigured({ configured: false })).toBe(false)
+    expect(isGoogleBusinessConfigured({ configured: 'yes' })).toBe(false)
+    expect(isGoogleBusinessConfigured({})).toBe(false)
+    expect(isGoogleBusinessConfigured(null)).toBe(false)
+    expect(isGoogleBusinessConfigured('x')).toBe(false)
   })
 })
 
