@@ -23,6 +23,13 @@ vi.mock('@/features/units/adapters/unit-google-review.actions', () => ({
   loadUnitGoogleReview: vi.fn(() => Promise.resolve({ url: null })),
   saveUnitGoogleReview: vi.fn(),
 }))
+vi.mock('@/features/units/adapters/unit-google-business.actions', () => ({
+  loadUnitGoogleBusiness: vi.fn(() => Promise.resolve(null)),
+  connectUnitGoogleBusiness: vi.fn(),
+  chooseUnitGoogleBusinessLocation: vi.fn(),
+  saveUnitGoogleBusinessProfile: vi.fn(),
+  disconnectUnitGoogleBusiness: vi.fn(),
+}))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/hooks/use-cep-lookup', () => ({
   useCepLookup: () => ({ loading: false, data: null, error: null }),

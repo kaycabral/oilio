@@ -55,6 +55,7 @@ const FILTER_COLUMN: {
   nfse_documents: 'id',
   unit_nfse_settings: 'unit_id',
   unit_nfce_settings: 'unit_id',
+  unit_google_business: 'unit_id',
   cash_movements: 'id',
   catalog_items: 'id',
   categories: 'id',
