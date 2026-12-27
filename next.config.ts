@@ -61,6 +61,7 @@ export default withSentryConfig(
     csp: cspDirectives({
       'connect-src': [supabaseOrigin],
       'form-action': [
+        supabaseOrigin,
         'https://checkout.stripe.com',
         'https://billing.stripe.com',
         'https://accounts.google.com',

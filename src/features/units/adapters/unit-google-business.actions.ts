@@ -2,9 +2,10 @@
 
 import { canAccessUnit } from '@/domain'
 import {
-  googleBusinessAuthorizeUrl,
-  googleBusinessConfig,
+  googleBusinessFunctionUrl,
   googleBusinessLocations,
+  googleBusinessStartUrl,
+  isGoogleBusinessConfigured,
   parseGoogleBusinessProfile,
   type GoogleBusinessLocation,
 } from '@/features/units/core/google-business'
@@ -33,12 +34,20 @@ export type UnitGoogleBusiness =
       lastError: string | null
     }
 
-function currentConfig() {
-  return googleBusinessConfig({
-    clientId: process.env.GOOGLE_BUSINESS_CLIENT_ID,
-    redirectUri: process.env.GOOGLE_BUSINESS_REDIRECT_URI,
-    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  })
+/** @remarks Asks the Edge Function whether the Google app is configured; any failure keeps the feature off. */
+async function googleBusinessFunction(): Promise<string | null> {
+  const functionUrl = googleBusinessFunctionUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  if (!functionUrl) return null
+  try {
+    const response = await fetch(`${functionUrl}/status`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5_000),
+    })
+    if (!response.ok) return null
+    return isGoogleBusinessConfigured(await response.json()) ? functionUrl : null
+  } catch {
+    return null
+  }
 }
 
 async function managerOf(unitId: string) {
@@ -56,9 +65,9 @@ function failure(err: unknown): UnitGoogleBusinessResult {
 
 /** @remarks Null while the Google app is not configured: the section stays hidden. */
 export async function loadUnitGoogleBusiness(unitId: string): Promise<UnitGoogleBusiness | null> {
-  if (!currentConfig()) return null
   const r = await managerOf(unitId)
   if (!r.ok) return null
+  if (!(await googleBusinessFunction())) return null
   const db = await sessionDb()
   const rows = must(
     await db
@@ -86,13 +95,13 @@ export async function loadUnitGoogleBusiness(unitId: string): Promise<UnitGoogle
   }
 }
 
-/** @remarks Issues the one-use OAuth state for the unit and sends the manager to Google's consent screen. */
+/** @remarks Issues the one-use OAuth state for the unit and sends the manager to the Edge Function, which redirects to Google's consent screen. */
 export const connectUnitGoogleBusiness = withActionContext(
   async (unitId: string): Promise<UnitGoogleBusinessResult> => {
-    const config = currentConfig()
-    if (!config) return { ok: false, error: 'Integração com o Google indisponível.' }
     const r = await managerOf(unitId)
     if (!r.ok) return r
+    const functionUrl = await googleBusinessFunction()
+    if (!functionUrl) return { ok: false, error: 'Integração com o Google indisponível.' }
     let state: string
     try {
       const db = await sessionDb()
@@ -102,7 +111,7 @@ export const connectUnitGoogleBusiness = withActionContext(
     } catch (err) {
       return failure(err)
     }
-    redirect(toRoute(googleBusinessAuthorizeUrl(config, state)))
+    redirect(toRoute(googleBusinessStartUrl(functionUrl, state)))
   },
 )
 

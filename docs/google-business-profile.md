@@ -11,14 +11,14 @@ O que for editado direto no Google é sobrescrito na próxima sincronização: a
 
 ## Como funciona
 
-| Peça                                                             | Papel                                                                                                                                     |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `supabase/migrations/20270204100000_google_business_profile.sql` | Tabela `unit_google_business` (RLS: só quem gerencia a equipe e acessa a unidade), RPCs de conectar/escolher/desconectar, fila e crons.   |
-| `private.google_business_tokens` + Vault                         | O refresh token fica no Vault; o app nunca o lê. Desconectar (ou apagar a unidade/org) revoga o token no Google e apaga o segredo (LGPD). |
-| `supabase/functions/google-business`                             | `GET /callback`: troca o código OAuth, lista os perfis da conta. `POST` (token de despacho): envia as unidades pendentes ao Google.       |
-| `src/features/units/…/google-business`                           | Seção da unidade: conectar, escolher o perfil, site/descrição, desconectar.                                                               |
+| Peça                                                             | Papel                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/migrations/20270204100000_google_business_profile.sql` | Tabela `unit_google_business` (RLS: só quem gerencia a equipe e acessa a unidade), RPCs de conectar/escolher/desconectar, fila e crons.                                                                                                                                 |
+| `private.google_business_tokens` + Vault                         | O refresh token fica no Vault; o app nunca o lê. Desconectar (ou apagar a unidade/org) revoga o token no Google e apaga o segredo (LGPD).                                                                                                                               |
+| `supabase/functions/google-business`                             | `GET /status`: diz ao app se o app do Google está configurado. `GET /start?state=…`: redireciona à tela de consentimento do Google. `GET /callback`: troca o código OAuth, lista os perfis da conta. `POST` (token de despacho): envia as unidades pendentes ao Google. |
+| `src/features/units/…/google-business`                           | Seção da unidade: conectar, escolher o perfil, site/descrição, desconectar.                                                                                                                                                                                             |
 
-**Trava de configuração**: sem `GOOGLE_BUSINESS_CLIENT_ID` na Vercel, a seção não aparece; sem `GOOGLE_BUSINESS_CLIENT_ID`/`GOOGLE_BUSINESS_CLIENT_SECRET` na Edge Function, o callback volta sem conectar e a sincronização responde `503 not_configured` (a fila espera).
+**Trava de configuração**: a configuração mora só nos segredos da Edge Function; a Vercel não tem variável desta integração. O app pergunta à função (`GET /status`) e, sem `GOOGLE_BUSINESS_CLIENT_ID`/`GOOGLE_BUSINESS_CLIENT_SECRET` (ou com a função fora do ar), a seção não aparece. Conectar: o app emite o `state` de uso único pela RPC e manda o navegador para `GET /start`, que monta a URL do Google (`business.manage`, `access_type=offline`, `prompt=consent`). Sem os segredos, `/start` e o callback voltam sem conectar e a sincronização responde `503 not_configured` (a fila espera).
 
 ## Passo a passo manual (uma vez)
 
@@ -38,6 +38,5 @@ O que for editado direto no Google é sobrescrito na próxima sincronização: a
    - `GOOGLE_BUSINESS_CLIENT_SECRET` = client secret do passo 5
    - `OILIO_SITE_URL` = `https://www.oilio.com.br` (opcional; é o padrão)
    - `GOOGLE_BUSINESS_REDIRECT_URI` (opcional; padrão `<SUPABASE_URL>/functions/v1/google-business/callback`)
-7. **Variável na Vercel** (Production): `GOOGLE_BUSINESS_CLIENT_ID` = o mesmo client id (não é segredo). Se definir `GOOGLE_BUSINESS_REDIRECT_URI` na função, defina igual aqui. Redeploy para valer.
 
 Depois disso a seção "Perfil no Google" aparece para quem gerencia a equipe. A URL das funções e o token de despacho no Vault já são setados pelo CI (`main.yml`), como nas outras filas.
