@@ -100,3 +100,6 @@ verify_jwt = false
 
 [functions.fiscal-sync]
 verify_jwt = false
+
+[functions.google-business]
+verify_jwt = false
