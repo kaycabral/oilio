@@ -241,7 +241,9 @@ export function SubscriptionDetail({
     <>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Typography variant="pageTitle">{customer?.name ?? 'Cliente removido'}</Typography>
+          <Typography variant="h3" as="h1">
+            {customer?.name ?? 'Cliente removido'}
+          </Typography>
           <div role="group" aria-label="Plano atual" className="text-muted-foreground text-ui mt-1">
             {subscription.plan.name} · {CYCLE_LABEL[subscription.plan.billingCycle]} ·{' '}
             {formatBRLFromCents(subscription.plan.priceCents)}

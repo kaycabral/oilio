@@ -87,7 +87,7 @@ export function OfflineAgendaView() {
   const agenda = useMemo(() => (raw === null ? null : parseOfflineAgenda(raw, new Date())), [raw])
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <PageHeader title="Agenda" />
       <Banner tone="warning" icon={<CloudOff aria-hidden />} role="status">
         <BannerTitle>
@@ -106,6 +106,6 @@ export function OfflineAgendaView() {
           description="A agenda fica salva neste aparelho quando ela é aberta com internet."
         />
       )}
-    </div>
+    </>
   )
 }

@@ -241,7 +241,7 @@ export function getSearchShortcuts(
 export type NavRowAction = { label: string; icon: LucideIcon; requiresOrg?: NavOrgSignal } & (
   { href: string } | { dialog: ShellDialog }
 )
-export type NavRowExtra = { shortcut?: string; actions: NavRowAction[]; actionsLabel: string }
+export type NavRowExtra = { actions: NavRowAction[]; actionsLabel: string }
 
 const NAV_ROW_EXTRAS: Record<string, Omit<NavRowExtra, 'actionsLabel'>> = {
   '/agenda': {

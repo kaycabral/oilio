@@ -2,7 +2,7 @@
 
 import type { DashboardPendencies } from '@/features/dashboard/core/pendencies'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Card, CardContent, CardDescription, CardTitle, List } from '@cbrl/design'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, List } from '@cbrl/design'
 import { Receipt, UserRound } from 'lucide-react'
 import Link from 'next/link'
 
@@ -31,16 +31,17 @@ export function PendenciesPanel({ pendencies, unitsById, customersById }: Penden
 
   return (
     <Card>
-      <CardContent className="space-y-4 pt-6">
-        <div>
-          <CardDescription>Pendências</CardDescription>
-          <CardTitle className="text-title mt-1">
-            {totalCount === 0
-              ? 'Nada pendente'
-              : plural(totalCount, 'item para olhar', 'itens para olhar')}
-          </CardTitle>
-        </div>
-
+      <CardHeader>
+        <CardTitle asChild>
+          <h2>Pendências</h2>
+        </CardTitle>
+        <CardDescription>
+          {totalCount === 0
+            ? 'Nada pendente'
+            : plural(totalCount, 'item para olhar', 'itens para olhar')}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
         {totalCount === 0 ? (
           <p className="text-muted-foreground text-ui">
             Vendas em dia. Sem clientes inativos no momento.
