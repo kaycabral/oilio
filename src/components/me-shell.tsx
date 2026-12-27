@@ -6,7 +6,6 @@ import {
   MeSettingsModal,
   type MeSettingsUser,
 } from '@/features/me/ui/MeSettingsModal'
-import { useNewVersionNotice } from '@/hooks/use-new-version-notice'
 import { toRoute } from '@/shared/routes'
 import {
   Avatar,
@@ -14,6 +13,7 @@ import {
   AvatarImage,
   AppShell as BaseAppShell,
   initials,
+  NewVersionNotice,
   openHashSection,
   SidebarMenuButton,
 } from '@cbrl/design'
@@ -26,7 +26,6 @@ const SETTINGS = { hash: `#${ME_SETTINGS_PREFIX}/account`, label: 'Configuraçõ
 
 export function MeShell({ user, children }: { user: MeSettingsUser; children: React.ReactNode }) {
   const pathname = usePathname()
-  useNewVersionNotice()
 
   return (
     <BaseAppShell
@@ -69,6 +68,10 @@ export function MeShell({ user, children }: { user: MeSettingsUser; children: Re
     >
       {children}
       <MeSettingsModal user={user} />
+      <NewVersionNotice
+        version={process.env.NEXT_PUBLIC_APP_VERSION}
+        title="Nova versão do Oilio disponível"
+      />
     </BaseAppShell>
   )
 }
