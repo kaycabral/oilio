@@ -1,3 +1,4 @@
+import { tierPriceLabel } from '@/domain/billing/prices'
 import { TIERS as BILLING_TIERS, type Tier as BillingTier } from '@/domain/billing/tiers'
 import { Badge, Button, Card, Typography, cn } from '@cbrl/design'
 import { isSupabaseConfigured } from '@cbrl/supabase'
@@ -23,7 +24,7 @@ type Tier = {
 }
 
 const FREE_PRICE: TierPrice = {
-  priceLabel: 'R$ 0',
+  priceLabel: tierPriceLabel('free', 'monthly'),
   priceSuffix: '/mês',
   priceNote: 'Grátis para sempre, 1 unidade.',
 }
@@ -51,12 +52,12 @@ const BUSINESS_TIERS: readonly Tier[] = [
     name: 'Pro',
     pricing: {
       monthly: {
-        priceLabel: 'R$ 149',
+        priceLabel: tierPriceLabel('pro', 'monthly'),
         priceSuffix: '/mês por unidade',
         priceNote: 'Preço cheio por unidade',
       },
       annual: {
-        priceLabel: 'R$ 124',
+        priceLabel: tierPriceLabel('pro', 'annual'),
         priceSuffix: '/mês por unidade',
         priceNote: 'Cobrado anualmente · preço cheio por unidade',
       },
@@ -87,12 +88,12 @@ const BUSINESS_TIERS: readonly Tier[] = [
     comingSoonCta: true,
     pricing: {
       monthly: {
-        priceLabel: 'R$ 249',
+        priceLabel: tierPriceLabel('max', 'monthly'),
         priceSuffix: '/mês por unidade',
         priceNote: 'Preço cheio por unidade',
       },
       annual: {
-        priceLabel: 'R$ 207',
+        priceLabel: tierPriceLabel('max', 'annual'),
         priceSuffix: '/mês por unidade',
         priceNote: 'Cobrado anualmente · preço cheio por unidade',
       },

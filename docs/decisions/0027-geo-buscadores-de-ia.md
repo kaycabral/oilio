@@ -20,5 +20,5 @@ Assistentes como ChatGPT, Claude, Perplexity, Gemini e o AI Overview do Google r
 
 ## Consequências
 
-- Mudar preço ou FAQ exige atualizar `PLAN_OFFERS` junto com a tabela de preços (o FAQ já é a mesma fonte).
+- Preço e FAQ têm fonte única: a tabela de preços, o `llms.txt` e o JSON-LD leem os mesmos valores (#589).
 - Medição (referrer de assistentes, visitas de robôs, prompts mensais) e presença em outras fontes ficam fora do código.

@@ -8,13 +8,13 @@ import { NotificationBell } from '@/features/notifications/ui/NotificationBell'
 import { GlobalSearch } from '@/features/search/ui/GlobalSearch'
 import { openSettings } from '@/features/settings/ui/open-settings'
 import { settingsHash, SettingsModal } from '@/features/settings/ui/SettingsModal'
-import { useNewVersionNotice } from '@/hooks/use-new-version-notice'
 import { isFeatureEnabled } from '@/shared/flags'
 import { useOrg } from '@/shared/org/org-context'
 import { toRoute } from '@/shared/routes'
 import {
   AppShell as BaseAppShell,
   InstallApp,
+  NewVersionNotice,
   SidebarMenuButton,
   TooltipProvider,
   useCommandShortcut,
@@ -63,7 +63,6 @@ export function AppShell({
   const shortcuts = getSearchShortcuts(membership, signals, tier)
   const [searchOpen, setSearchOpen] = useCommandShortcut()
   useSettingsShortcut()
-  useNewVersionNotice()
   useRememberManagePath()
 
   if (checkoutMode && isPosPath(pathname)) {
@@ -72,6 +71,10 @@ export function AppShell({
         <div className="bg-background text-foreground h-dvh overflow-hidden">
           {switching ? <RouteSkeleton pathname={pathname} /> : children}
           <SettingsModal />
+          <NewVersionNotice
+            version={process.env.NEXT_PUBLIC_APP_VERSION}
+            title="Nova versão do Oilio disponível"
+          />
         </div>
       </TooltipProvider>
     )
@@ -114,6 +117,10 @@ export function AppShell({
         >
           {switching ? <RouteSkeleton pathname={pathname} /> : children}
           <SettingsModal />
+          <NewVersionNotice
+            version={process.env.NEXT_PUBLIC_APP_VERSION}
+            title="Nova versão do Oilio disponível"
+          />
           <GlobalSearch
             open={searchOpen}
             onOpenChange={setSearchOpen}
