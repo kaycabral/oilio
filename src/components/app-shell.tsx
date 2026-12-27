@@ -3,7 +3,7 @@
 import { AppModeSwitch, isPosPath, POS_PATH, useRememberManagePath } from '@/components/mode-switch'
 import { RouteSkeleton } from '@/components/skeletons/page-skeletons'
 import { UserMenu } from '@/components/user-menu'
-import { canManageOrg, unitUsesAgenda } from '@/domain'
+import { unitUsesAgenda } from '@/domain'
 import { NotificationBell } from '@/features/notifications/ui/NotificationBell'
 import { GlobalSearch } from '@/features/search/ui/GlobalSearch'
 import { openSettings } from '@/features/settings/ui/open-settings'
@@ -101,11 +101,7 @@ export function AppShell({
           appName={{ label: 'Oilio', href: homeHref }}
           search={{ label: 'Procurar', shortcut: 'Ctrl+K', onSelect: () => setSearchOpen(true) }}
           modeSwitch={checkoutMode && !isMobile ? <AppModeSwitch /> : null}
-          headerEnd={
-            isFeatureEnabled('notifications') || canManageOrg(membership.accessKind) ? (
-              <NotificationBell />
-            ) : null
-          }
+          headerEnd={isFeatureEnabled('notifications') ? <NotificationBell /> : null}
           footer={
             <SidebarUserMenu
               name={user.name}
