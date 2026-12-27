@@ -33,8 +33,8 @@ CREATE FUNCTION pg_temp.item(p_id text) RETURNS void LANGUAGE sql AS $$
   VALUES ('org-fq', p_id, 'product', p_id, 100, 'visible', true, '{}', 'u-fq', false, now(), now());
 $$;
 CREATE FUNCTION pg_temp.category(p_id text) RETURNS void LANGUAGE sql AS $$
-  INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at)
-  VALUES ('org-fq', p_id, p_id, true, now(), now());
+  INSERT INTO public.categories (org_id, id, name, active, unit_ids, created_at, updated_at)
+  VALUES ('org-fq', p_id, p_id, true, '["u-fq"]', now(), now());
 $$;
 CREATE FUNCTION pg_temp.plan(p_id text) RETURNS void LANGUAGE sql AS $$
   INSERT INTO public.subscription_plans (org_id, id, unit_id, name, price_cents, billing_cycle, active,

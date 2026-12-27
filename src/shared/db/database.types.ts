@@ -165,14 +165,14 @@ isOneToOne: false
                   ]
                 },"categories": {
                   Row: {
-                    "active": boolean,"archived_at": string | null,"color": string | null,"created_at": string,"icon": string | null,"id": string,"name": string,"org_id": string,"updated_at": string
+                    "active": boolean,"archived_at": string | null,"color": string | null,"created_at": string,"icon": string | null,"id": string,"name": string,"org_id": string,"unit_ids": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active": boolean,"archived_at"?: string | null,"color"?: string | null,"created_at": string,"icon"?: string | null,"id": string,"name": string,"org_id": string,"updated_at"?: string
+                    "active": boolean,"archived_at"?: string | null,"color"?: string | null,"created_at": string,"icon"?: string | null,"id": string,"name": string,"org_id": string,"unit_ids": NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"archived_at"?: string | null,"color"?: string | null,"created_at"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"org_id"?: string,"updated_at"?: string
+                    "active"?: boolean,"archived_at"?: string | null,"color"?: string | null,"created_at"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"org_id"?: string,"unit_ids"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     {

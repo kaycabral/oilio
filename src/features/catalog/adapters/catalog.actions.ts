@@ -86,8 +86,13 @@ type CatalogItemPayload = CatalogItem extends infer T
     : never
   : never
 
-async function orgCategoryExists(orgId: string, categoryId: string): Promise<boolean> {
-  return (await getCategoryById(orgId, categoryId)) !== null
+async function unitCategoryExists(
+  orgId: string,
+  categoryId: string,
+  unitId: string,
+): Promise<boolean> {
+  const category = await getCategoryById(orgId, categoryId)
+  return category !== null && category.unitIds.includes(unitId)
 }
 
 type UnitScope = {
@@ -124,7 +129,7 @@ async function parseCatalogItemForm(
   if (name.length < 2) return 'Nome é obrigatório'
 
   const categoryId = formString(formData, 'categoryId').trim() || null
-  if (categoryId !== null && !(await orgCategoryExists(orgId, categoryId))) {
+  if (categoryId !== null && !(await unitCategoryExists(orgId, categoryId, scope.unitId))) {
     return 'Categoria inválida ou inexistente'
   }
 

@@ -14,6 +14,8 @@ import { newId } from '@/shared/db/new-id'
 import { must } from '@/shared/db/query'
 import { classifyError } from '@/shared/errors/classify'
 import { messageForCategory } from '@/shared/errors/messages'
+import { resolveActiveUnit } from '@/shared/org/active-unit'
+import { getCategoryById } from '@/shared/org/category-read'
 import { requireCan } from '@/shared/org/membership'
 import { anyPlanIncludesCategory } from '@/shared/org/subscription-plan-read'
 import { revalidatePath } from 'next/cache'
@@ -52,7 +54,13 @@ export async function createCategory(formData: FormData): Promise<CategoryMutati
   const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   const orgId = r.ctx.membership.orgId
-  const quotaError = await assertFreeQuota(orgId, 'categories')
+  const { activeUnitId } = await resolveActiveUnit(r.ctx.membership)
+  if (activeUnitId === null)
+    return {
+      ok: false,
+      error: 'Nenhuma unidade ativa — crie uma unidade antes de criar categorias',
+    }
+  const quotaError = await assertFreeQuota(orgId, 'categories', activeUnitId)
   if (quotaError) return { ok: false, error: quotaError }
   const parsed = parseCategoryForm(formData)
   if (typeof parsed === 'string') return { ok: false, error: parsed }
@@ -63,6 +71,7 @@ export async function createCategory(formData: FormData): Promise<CategoryMutati
     id,
     orgId,
     ...parsed,
+    unitIds: [activeUnitId],
     archivedAt: null,
     createdAt: now,
     updatedAt: now,
@@ -136,6 +145,15 @@ export async function deleteCategory(categoryId: string): Promise<CategoryMutati
   return { ok: true }
 }
 
+async function restoreQuotaError(orgId: string, categoryId: string): Promise<string | null> {
+  const category = await getCategoryById(orgId, categoryId)
+  for (const unitId of category?.unitIds ?? []) {
+    const error = await assertFreeQuota(orgId, 'categories', unitId)
+    if (error) return error
+  }
+  return null
+}
+
 export async function archiveCategory(
   categoryId: string,
   archived = true,
@@ -143,7 +161,7 @@ export async function archiveCategory(
   const r = await requireCan('canManageCatalog')
   if (!r.ok) return r
   if (!archived) {
-    const quotaError = await assertFreeQuota(r.ctx.membership.orgId, 'categories')
+    const quotaError = await restoreQuotaError(r.ctx.membership.orgId, categoryId)
     if (quotaError) return { ok: false, error: quotaError }
   }
   const archivedAt = archived ? new Date().toISOString() : null

@@ -180,7 +180,10 @@ export async function seedBarbearia(): Promise<void> {
   })
 
   // — Category + catalog (4 services, 2 products per unit) —
-  await seedCategory(buildCategory(CAT_CABELO, ORG_ID, now, { name: 'Cabelo' }), OWNER.uid)
+  await seedCategory(
+    buildCategory(CAT_CABELO, ORG_ID, now, { name: 'Cabelo', unitIds: allUnits }),
+    OWNER.uid,
+  )
   for (const unitId of allUnits) {
     await seedCatalogItem(
       buildServiceItem(inUnit(SVC_CORTE, unitId), ORG_ID, now, {

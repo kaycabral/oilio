@@ -3,7 +3,7 @@
 -- created items land in the import's unit with the chosen branch's stock,
 -- linking never changes the org's item, and the Free limit leaves the rest out.
 BEGIN;
-SELECT plan(18);
+SELECT plan(19);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -16,8 +16,8 @@ INSERT INTO public.memberships (org_id, id, user_id, access_kind, status, joined
 INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_kind, address, agenda, fiscal, created_at, updated_at) VALUES
   ('org', 'unit-a', 'Centro', 'centro', 'America/Sao_Paulo', 'fixed', 'informal',
    '{"postalCode":"1","state":"SP","city":"SP","neighborhood":"C","street":"R"}', '{}', '{}', now(), now());
-INSERT INTO public.categories (org_id, id, name, active, created_at, updated_at) VALUES
-  ('org', 'cat-own', 'Barba', true, now(), now());
+INSERT INTO public.categories (org_id, id, name, active, unit_ids, created_at, updated_at) VALUES
+  ('org', 'cat-own', 'Barba', true, '["unit-a"]', now(), now());
 INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, duration_minutes, unit_id, public_visible, created_at, updated_at) VALUES
   ('org', 'svc-own', 'service', 'Barba completa', 4000, 'visible', true, 30, 'unit-a', true, now(), now());
 
@@ -72,6 +72,8 @@ SELECT is((SELECT count(*)::int FROM public.categories WHERE org_id = 'org'), 2,
   'only the category chosen to be created is created');
 SELECT is((SELECT c.name FROM public.catalog_items i JOIN public.categories c ON c.id = i.category_id
   WHERE i.org_id = 'org' AND i.name = 'Corte'), 'Cabelo', 'a created service goes into its created category');
+SELECT is((SELECT unit_ids FROM public.categories WHERE org_id = 'org' AND name = 'Cabelo'), '["unit-a"]'::jsonb,
+  'a created category is offered in the import unit');
 SELECT results_eq($$SELECT duration_minutes, price_cents, unit_id FROM public.catalog_items WHERE name = 'Corte'$$,
   $$VALUES (40::bigint, 4500::bigint, 'unit-a'::text)$$, 'a created service keeps duration and price, in the import unit');
 SELECT is((SELECT required_resources FROM public.catalog_items WHERE name = 'Corte'), '[]'::jsonb,

@@ -74,7 +74,8 @@ async function SignedInApp({ children }: { children: React.ReactNode }) {
         orgs,
         units,
         unitBilling,
-        reachedQuotas: tier === 'free' ? await listReachedFreeQuotas(ctx.membership.orgId) : [],
+        reachedQuotas:
+          tier === 'free' ? await listReachedFreeQuotas(ctx.membership.orgId, activeUnitId) : [],
         freeLimits: await loadFreeLimits(),
         activeUnitId,
         unitLocked,

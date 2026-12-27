@@ -25,7 +25,7 @@ import { getCatalogItemById, listCatalogItems } from '@/shared/db/catalog-item-r
 import { resolveListSurfaceState, type ListSurfaceState } from '@/shared/list/list-page-state'
 import { paginate } from '@/shared/list/paginate'
 import { resolveActiveUnit } from '@/shared/org/active-unit'
-import { listCategoriesForOrg } from '@/shared/org/category-read'
+import { listCategoriesForUnit } from '@/shared/org/category-read'
 import {
   attachCanDelete,
   catalogItemHasActiveReference,
@@ -92,8 +92,8 @@ export async function loadCatalogPage(rawParams: {
           unitIds: [activeUnitId],
           excludeArchived: true,
         }),
-    listCategoriesForOrg(ctx.membership.orgId),
-    canManage ? loadCatalogCreateForm(ctx.membership.orgId) : Promise.resolve(null),
+    listCategoriesForUnit(ctx.membership.orgId, activeUnitId),
+    canManage ? loadCatalogCreateForm(ctx.membership.orgId, activeUnitId) : Promise.resolve(null),
   ])
 
   const allItems = catalogItems.filter((it) => !it.archivedAt)
@@ -170,19 +170,23 @@ async function loadEditableItem(
 
 async function loadCatalogMasterData(
   orgId: string,
+  unitId: string | null,
 ): Promise<{ units: StoredUnit[]; categories: Category[] }> {
   const [allUnits, allCategories] = await Promise.all([
     listStoredUnitsForOrg(orgId),
-    listCategoriesForOrg(orgId),
+    listCategoriesForUnit(orgId, unitId),
   ])
   const units = allUnits.filter((u) => !u.archivedAt)
   const categories = allCategories.filter((c) => !c.archivedAt)
   return { units, categories }
 }
 
-export async function loadCatalogCreateForm(orgId: string): Promise<CatalogCreateFormData> {
+export async function loadCatalogCreateForm(
+  orgId: string,
+  unitId: string | null,
+): Promise<CatalogCreateFormData> {
   const [{ units, categories }, memberOperations, invoicesGoods] = await Promise.all([
-    loadCatalogMasterData(orgId),
+    loadCatalogMasterData(orgId, unitId),
     listActiveMemberOperationsForOrg(orgId),
     orgInvoicesGoods(orgId),
   ])
