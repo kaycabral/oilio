@@ -140,7 +140,7 @@ export function buildCategory(
     icon: null,
     color: null,
     active: true,
-    unitIds: [],
+    unitId: 'unit-seed',
     archivedAt: null,
     createdAt: now,
     updatedAt: now,

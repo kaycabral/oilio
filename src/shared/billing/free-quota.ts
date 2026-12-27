@@ -64,7 +64,7 @@ async function countUsed(orgId: string, quota: FreeQuota, unitId: string | null)
           .from('categories')
           .select('id', { count: 'exact', head: true })
           .eq('org_id', orgId)
-          .contains('unit_ids', JSON.stringify([unitId]))
+          .eq('unit_id', unitId)
           .is('archived_at', null),
       )
     case 'plans':

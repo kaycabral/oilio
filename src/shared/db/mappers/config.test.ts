@@ -19,7 +19,7 @@ describe('category mapper', () => {
     icon: 'scissors',
     color: '#abc',
     active: true,
-    unitIds: ['unit-1'],
+    unitId: 'unit-1',
     archivedAt: null,
     createdAt: AT,
     updatedAt: AT,

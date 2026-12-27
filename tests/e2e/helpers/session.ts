@@ -1320,13 +1320,22 @@ export async function seedCategory(
     color?: string | null
     active?: boolean
     archivedAt?: string | null
-    unitIds?: string[]
+    unitId?: string
   } = {},
 ): Promise<string> {
   const id = `e2e-cat-${uniqueSuffix()}`
-  const unitIds =
-    opts.unitIds ??
-    must(await adminDb().from('units').select('id').eq('org_id', orgId)).map((u) => u.id)
+  const unitId =
+    opts.unitId ??
+    must(
+      await adminDb()
+        .from('units')
+        .select('id')
+        .eq('org_id', orgId)
+        .order('created_at')
+        .order('id')
+        .limit(1)
+        .single(),
+    ).id
   const now = new Date().toISOString()
   const doc: Category = {
     id,
@@ -1335,7 +1344,7 @@ export async function seedCategory(
     icon: opts.icon ?? null,
     color: opts.color ?? null,
     active: opts.active ?? true,
-    unitIds,
+    unitId,
     archivedAt: opts.archivedAt ?? null,
     createdAt: now,
     updatedAt: now,
