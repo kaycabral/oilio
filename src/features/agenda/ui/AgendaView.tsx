@@ -246,7 +246,7 @@ export function AgendaView({
   })
 
   return (
-    <div className="flex flex-col gap-4 max-md:flex-1">
+    <>
       <OfflineAgendaSaver agenda={offlineAgenda} />
       <PageHeader
         title="Agenda"
@@ -292,103 +292,105 @@ export function AgendaView({
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-muted-foreground text-ui capitalize">{formatDateLabel(date)}</p>
-        <ToChargeChip
-          count={toChargeIds.size}
-          active={highlightToCharge}
-          onToggle={() => setHighlightToCharge((v) => !v)}
-        />
-      </div>
-
-      {activeUnitId && !hasBusinessHours ? (
-        <div className="border-warning/40 bg-warning-muted text-warning-muted-foreground text-ui flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2">
-          <span>
-            Esta unidade ainda não tem horários de funcionamento. O grid mostra o dia inteiro como
-            disponível.
-          </span>
-          {canManage ? (
-            <Link
-              href={toRoute(settingsUrl('units'))}
-              className="font-medium underline underline-offset-2 hover:opacity-80"
-            >
-              Configurar horários
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
-
-      {(() => {
-        if (memberOperationMissing) {
-          return (
-            <EmptyState
-              icon={<CalendarDays />}
-              title="Seu perfil de agenda ainda não está pronto"
-              description="Seu acesso à agenda está sendo liberado. Se demorar, fale com a recepção."
-              action={{ label: 'Atualizar', onClick: () => router.refresh() }}
-            />
-          )
-        }
-        if (units.length === 0) {
-          return (
-            <NewUnitEmptyState
-              icon={<CalendarDays />}
-              title="Comece cadastrando uma unidade"
-              description="A agenda precisa de uma unidade com horários de funcionamento para exibir os encaixes."
-            />
-          )
-        }
-        if (memberOperations.length === 0) {
-          return canManage ? (
-            <EmptyState
-              icon={<CalendarDays />}
-              title="Nenhum profissional nesta unidade"
-              description="Vincule ao menos um profissional a esta unidade para abrir a agenda."
-              actionSlot={<Link href={toRoute(settingsUrl('team'))}>Convidar profissional</Link>}
-            />
-          ) : (
-            <EmptyState
-              icon={<CalendarDays />}
-              title="Você ainda não atende nesta unidade"
-              description="Troque de unidade acima ou peça à recepção para ser incluído aqui."
-            />
-          )
-        }
-        return (
-          <AgendaGrid
-            memberOperations={memberOperations}
-            appointments={moving.appointments}
-            customersById={customersById}
-            servicesById={servicesById}
-            date={date}
-            timezone={timezone}
-            slotMinutes={slotMinutes}
-            dayHours={dayHours}
-            hasBusinessHours={hasBusinessHours}
-            blockSegments={blockSegments}
-            onSelectAppointment={canCreate ? openEditDialog : undefined}
-            onSelectSlot={
-              canCreate && (date >= today || appointmentGrid?.allowPast)
-                ? openSlotDialog
-                : undefined
-            }
-            allowPast={appointmentGrid?.allowPast ?? false}
-            onBlockRange={
-              canCreate && (date >= today || appointmentGrid?.allowPast) ? blockRange : undefined
-            }
-            onSelectBlock={canCreate ? setSelectedBlock : undefined}
-            onMoveAppointment={
-              canCreate && (date >= today || appointmentGrid?.allowPast) ? moving.move : undefined
-            }
-            selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
-            selectedDurationMinutes={slotDuration}
-            scrollToNowKey={scrollToNowKey}
-            onNowAlignedChange={setNowAligned}
-            toChargeIds={toChargeIds}
-            highlightToCharge={highlightToCharge}
+      <div className="flex flex-col gap-4 max-md:flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-muted-foreground text-ui capitalize">{formatDateLabel(date)}</p>
+          <ToChargeChip
+            count={toChargeIds.size}
+            active={highlightToCharge}
+            onToggle={() => setHighlightToCharge((v) => !v)}
           />
-        )
-      })()}
+        </div>
+
+        {activeUnitId && !hasBusinessHours ? (
+          <div className="border-warning/40 bg-warning-muted text-warning-muted-foreground text-ui flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2">
+            <span>
+              Esta unidade ainda não tem horários de funcionamento. O grid mostra o dia inteiro como
+              disponível.
+            </span>
+            {canManage ? (
+              <Link
+                href={toRoute(settingsUrl('units'))}
+                className="font-medium underline underline-offset-2 hover:opacity-80"
+              >
+                Configurar horários
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+
+        {(() => {
+          if (memberOperationMissing) {
+            return (
+              <EmptyState
+                icon={<CalendarDays />}
+                title="Seu perfil de agenda ainda não está pronto"
+                description="Seu acesso à agenda está sendo liberado. Se demorar, fale com a recepção."
+                action={{ label: 'Atualizar', onClick: () => router.refresh() }}
+              />
+            )
+          }
+          if (units.length === 0) {
+            return (
+              <NewUnitEmptyState
+                icon={<CalendarDays />}
+                title="Comece cadastrando uma unidade"
+                description="A agenda precisa de uma unidade com horários de funcionamento para exibir os encaixes."
+              />
+            )
+          }
+          if (memberOperations.length === 0) {
+            return canManage ? (
+              <EmptyState
+                icon={<CalendarDays />}
+                title="Nenhum profissional nesta unidade"
+                description="Vincule ao menos um profissional a esta unidade para abrir a agenda."
+                actionSlot={<Link href={toRoute(settingsUrl('team'))}>Convidar profissional</Link>}
+              />
+            ) : (
+              <EmptyState
+                icon={<CalendarDays />}
+                title="Você ainda não atende nesta unidade"
+                description="Troque de unidade acima ou peça à recepção para ser incluído aqui."
+              />
+            )
+          }
+          return (
+            <AgendaGrid
+              memberOperations={memberOperations}
+              appointments={moving.appointments}
+              customersById={customersById}
+              servicesById={servicesById}
+              date={date}
+              timezone={timezone}
+              slotMinutes={slotMinutes}
+              dayHours={dayHours}
+              hasBusinessHours={hasBusinessHours}
+              blockSegments={blockSegments}
+              onSelectAppointment={canCreate ? openEditDialog : undefined}
+              onSelectSlot={
+                canCreate && (date >= today || appointmentGrid?.allowPast)
+                  ? openSlotDialog
+                  : undefined
+              }
+              allowPast={appointmentGrid?.allowPast ?? false}
+              onBlockRange={
+                canCreate && (date >= today || appointmentGrid?.allowPast) ? blockRange : undefined
+              }
+              onSelectBlock={canCreate ? setSelectedBlock : undefined}
+              onMoveAppointment={
+                canCreate && (date >= today || appointmentGrid?.allowPast) ? moving.move : undefined
+              }
+              selectedSlot={dialogOpen && selectedSlot?.startTime ? selectedSlot : null}
+              selectedDurationMinutes={slotDuration}
+              scrollToNowKey={scrollToNowKey}
+              onNowAlignedChange={setNowAligned}
+              toChargeIds={toChargeIds}
+              highlightToCharge={highlightToCharge}
+            />
+          )
+        })()}
+      </div>
 
       {canCreate && activeUnitId ? (
         <AppointmentDialog
@@ -444,6 +446,6 @@ export function AgendaView({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   )
 }

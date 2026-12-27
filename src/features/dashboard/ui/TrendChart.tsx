@@ -1,6 +1,14 @@
 import type { TrendPoint } from '@/features/dashboard/core/trend'
 import { formatBRLFromCents } from '@cbrl/br/money'
-import { Card, CardContent, CardDescription, CardTitle, Skeleton } from '@cbrl/design'
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Skeleton,
+} from '@cbrl/design'
 import dynamic from 'next/dynamic'
 import { formatCount } from './KpiCard'
 
@@ -18,21 +26,17 @@ export function TrendChart({ points }: TrendChartProps) {
 
   return (
     <Card>
-      <CardContent className="space-y-3 pt-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <CardDescription>Tendência diária</CardDescription>
-            <CardTitle className="text-title mt-1">Faturamento × novos assinantes</CardTitle>
-          </div>
-          <div className="flex gap-4 text-xs">
-            <Legend
-              swatch="bg-data-1"
-              label={`Faturamento (${formatBRLFromCents(totalRevenue)})`}
-            />
-            <Legend swatch="bg-data-2" label={`Novos assinantes (${formatCount(totalSubs)})`} />
-          </div>
-        </div>
-
+      <CardHeader>
+        <CardTitle asChild>
+          <h2>Faturamento × novos assinantes</h2>
+        </CardTitle>
+        <CardDescription>Tendência diária</CardDescription>
+        <CardAction className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          <Legend swatch="bg-data-1" label={`Faturamento (${formatBRLFromCents(totalRevenue)})`} />
+          <Legend swatch="bg-data-2" label={`Novos assinantes (${formatCount(totalSubs)})`} />
+        </CardAction>
+      </CardHeader>
+      <CardContent>
         {points.length === 0 ? (
           <div className="text-muted-foreground text-ui py-12 text-center">
             Sem dados no período.

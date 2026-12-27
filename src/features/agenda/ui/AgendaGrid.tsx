@@ -214,7 +214,7 @@ export function AgendaGrid({
     <div
       ref={scrollRef}
       data-slot="agenda-grid"
-      className="border-border bg-background max-h-[calc(100dvh-13rem)] overflow-auto overscroll-x-contain rounded-md border md:max-h-[calc(100dvh-15rem)]"
+      className="border-border bg-background max-h-[calc(100dvh-13.5rem)] overflow-auto overscroll-x-contain rounded-md border md:max-h-[calc(100dvh-15.5rem)]"
     >
       <div
         className="grid min-w-full"

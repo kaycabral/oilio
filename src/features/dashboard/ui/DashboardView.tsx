@@ -16,7 +16,7 @@ export function DashboardView({
   offersPlans,
 }: DashboardPageProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <PageHeader
         title="Painel"
         actions={
@@ -94,6 +94,6 @@ export function DashboardView({
           customersById={customersById}
         />
       </div>
-    </div>
+    </>
   )
 }

@@ -4,6 +4,7 @@ import { PosSkeleton } from '@/features/pos/ui/PosSkeleton'
 import {
   Card,
   CardContent,
+  CardHeader,
   ListSkeleton,
   Main,
   PageToolbar,
@@ -61,7 +62,7 @@ export function ListPageSkeleton({
 }: HeaderShape & { rows?: number; leading?: boolean | 'avatar' }) {
   return (
     <Main width="default" aria-busy="true">
-      <div className="flex flex-col gap-4 max-md:flex-1">
+      <div className="flex flex-col gap-4 max-md:flex-1 md:gap-6">
         <PageHeaderShape {...header} />
         <ListSkeleton rows={rows} leading={leading} />
       </div>
@@ -103,13 +104,15 @@ function StatCardSkeleton({ withTrend }: { withTrend: boolean }) {
 function PanelCardSkeleton({ body }: { body: React.ReactNode }) {
   return (
     <Card>
-      <CardContent className="space-y-3 pt-6">
-        <div className="space-y-2">
-          <Skeleton className="h-3.5 w-28" />
-          <Skeleton className="h-5 w-52 max-w-full" />
+      <CardHeader>
+        <div className="flex h-5.5 items-center">
+          <Skeleton className="h-4 w-52 max-w-full" />
         </div>
-        {body}
-      </CardContent>
+        <div className="flex h-5 items-center">
+          <Skeleton className="h-3.5 w-28" />
+        </div>
+      </CardHeader>
+      <CardContent>{body}</CardContent>
     </Card>
   )
 }
@@ -117,27 +120,25 @@ function PanelCardSkeleton({ body }: { body: React.ReactNode }) {
 export function DashboardSkeleton() {
   return (
     <Main width="default" aria-busy="true">
-      <div className="flex flex-col gap-4">
-        <PageHeaderShape title="Painel" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }, (_, i) => (
-            <StatCardSkeleton key={i} withTrend={i >= 3} />
-          ))}
+      <PageHeaderShape title="Painel" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <StatCardSkeleton key={i} withTrend={i >= 3} />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <PanelCardSkeleton body={<Skeleton className="h-69 w-full" />} />
         </div>
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <PanelCardSkeleton body={<Skeleton className="h-69 w-full" />} />
-          </div>
-          <PanelCardSkeleton
-            body={
-              <div className="space-y-3 pt-1">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-                <Skeleton className="h-4 w-2/3" />
-              </div>
-            }
-          />
-        </div>
+        <PanelCardSkeleton
+          body={
+            <div className="space-y-3 pt-1">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          }
+        />
       </div>
     </Main>
   )
@@ -148,16 +149,12 @@ const AGENDA_SKELETON_COLUMNS = 3
 export function AgendaSkeleton() {
   return (
     <Main width="default" aria-busy="true">
+      <PageHeaderShape title="Agenda" />
       <div className="flex flex-col gap-4 max-md:flex-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 max-md:contents">
-          <div className="min-w-0 flex-1 max-md:sr-only">
-            <h1 className={TITLE_CLASS}>Agenda</h1>
-          </div>
-        </div>
         <div className="flex h-7 items-center">
           <Skeleton className="h-3.5 w-60 max-w-full" />
         </div>
-        <div className="border-border h-[calc(100dvh-13rem)] overflow-hidden rounded-md border md:h-[calc(100dvh-15rem)]">
+        <div className="border-border h-[calc(100dvh-13.5rem)] overflow-hidden rounded-md border md:h-[calc(100dvh-15.5rem)]">
           <div
             className="grid h-full"
             style={{

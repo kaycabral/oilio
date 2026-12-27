@@ -26,8 +26,8 @@ import { ChevronsUpDown, ScanBarcode } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
-import { getNavSections, getSearchShortcuts, navRowExtra } from './nav-items'
-import { NavRowExtras } from './nav-row-extras'
+import { getNavSections, getSearchShortcuts, type NavOrgSignals } from './nav-items'
+import { useNavRowActions } from './nav-row-actions'
 import {
   OrgAvatar,
   OrgDueStatus,
@@ -83,18 +83,13 @@ export function AppShell({
   return (
     <OrgMenuProvider>
       <ShellCreateHost>
-        <BaseAppShell
+        <ManageShell
           sections={sections}
+          signals={signals}
           pathname={pathname}
           renderNavLink={(item, { onNavigate, children: content }) => (
-            <Link
-              href={toRoute(item.href)}
-              onClick={onNavigate}
-              aria-label={item.label}
-              className="group/nav-row"
-            >
+            <Link href={toRoute(item.href)} onClick={onNavigate}>
               {content}
-              <NavRowExtras extra={navRowExtra(item, signals)} />
             </Link>
           )}
           notice={banner}
@@ -124,10 +119,19 @@ export function AppShell({
             shortcuts={shortcuts}
           />
           <InstallApp appName="Oilio" storageKey="oilio:install-app:snoozed-until" />
-        </BaseAppShell>
+        </ManageShell>
       </ShellCreateHost>
     </OrgMenuProvider>
   )
+}
+
+/** @remarks Inside `ShellCreateHost`, whose dialogs the rows' "+" opens. */
+function ManageShell({
+  sections,
+  signals,
+  ...props
+}: React.ComponentProps<typeof BaseAppShell> & { signals: NavOrgSignals }) {
+  return <BaseAppShell sections={useNavRowActions(sections, signals)} {...props} />
 }
 
 const POS_NAV_ITEM = { href: POS_PATH, label: 'Caixa', icon: ScanBarcode, match: 'prefix' } as const
