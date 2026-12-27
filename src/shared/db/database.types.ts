@@ -1487,6 +1487,26 @@ isOneToOne: true
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"unit_google_business": {
+                  Row: {
+                    "action_link_name": string | null,"available_locations": NonNullable<Json>,"connected_by_uid": string,"created_at": string,"description": string | null,"last_error": string | null,"location_name": string | null,"location_title": string | null,"org_id": string,"status": string,"sync_requested_at": string | null,"synced_at": string | null,"unit_id": string,"updated_at": string,"website_uri": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action_link_name"?: string | null,"available_locations"?: NonNullable<Json>,"connected_by_uid": string,"created_at"?: string,"description"?: string | null,"last_error"?: string | null,"location_name"?: string | null,"location_title"?: string | null,"org_id": string,"status": string,"sync_requested_at"?: string | null,"synced_at"?: string | null,"unit_id": string,"updated_at"?: string,"website_uri"?: string | null
+                  }
+                  Update: {
+                    "action_link_name"?: string | null,"available_locations"?: NonNullable<Json>,"connected_by_uid"?: string,"created_at"?: string,"description"?: string | null,"last_error"?: string | null,"location_name"?: string | null,"location_title"?: string | null,"org_id"?: string,"status"?: string,"sync_requested_at"?: string | null,"synced_at"?: string | null,"unit_id"?: string,"updated_at"?: string,"website_uri"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "unit_google_business_unit_fk"
+      columns: ["org_id","unit_id"]
+isOneToOne: true
+      referencedRelation: "units"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"unit_nfce_settings": {
                   Row: {
                     "auto_issue": boolean,"buyer_id_threshold_cents": number,"certificate_cnpj": string | null,"certificate_not_after": string | null,"certificate_password_secret_id": string | null,"certificate_secret_id": string | null,"city_ibge_code": string | null,"created_at": string,"csc_id": string | null,"csc_secret_id": string | null,"enabled": boolean,"environment": string,"inbound_nfe_auto_ciencia": boolean,"inbound_nfe_enabled": boolean,"next_number": number,"offline_contingency": boolean,"org_id": string,"registry_check": Json | null,"scale_code_length": number,"scale_value": string,"series": number,"simples_ibs_cbs": boolean,"state_registration": string | null,"unit_id": string,"updated_at": string
@@ -1625,6 +1645,9 @@ isOneToOne: false
 "cancel_own_subscription":
 { Args: { "p_org_id": string,"p_subscription_id": string }; Returns: boolean
                            },
+"choose_google_business_location":
+{ Args: { "p_location_name": string,"p_unit_id": string }; Returns: undefined
+                           },
 "claim_customer_invite":
 { Args: { "p_customer_id": string,"p_org_id": string,"p_token": string }; Returns: {
               "customer_id": string,"outcome": string
@@ -1654,6 +1677,9 @@ isOneToOne: false
 "discard_data_import":
 { Args: { "p_import_id": string,"p_org_id": string }; Returns: undefined
                            },
+"disconnect_google_business":
+{ Args: { "p_unit_id": string }; Returns: undefined
+                           },
 "duplicate_org_role":
 { Args: { "p_org_id": string,"p_role_id": string }; Returns: string
                            },
@@ -1678,6 +1704,15 @@ isOneToOne: false
                            },
 "fiscal_gtin_query_org":
 { Args: { "p_gtin14": string,"p_preferred_org_id"?: string }; Returns: string
+                           },
+"google_business_complete_connect":
+{ Args: { "p_locations": Json,"p_refresh_token": string,"p_state": string }; Returns: Json
+                           },
+"google_business_sync_done":
+{ Args: { "p_action_link_name": string,"p_error": string,"p_org_id": string,"p_requested_at": string,"p_unit_id": string }; Returns: undefined
+                           },
+"google_business_sync_take":
+{ Args: { "p_limit": number }; Returns: Json
                            },
 "import_job_attach":
 { Args: { "p_addresses": Json,"p_import_id": string,"p_org_id": string }; Returns: undefined
@@ -1987,6 +2022,9 @@ isOneToOne: false
                            },
 "start_customer_import":
 { Args: { "p_home_unit_id"?: string,"p_org_id": string,"p_session": string }; Returns: string
+                           },
+"start_google_business_connect":
+{ Args: { "p_unit_id": string }; Returns: string
                            },
 "supersede_fixed_cost":
 { Args: { "p_amount_cents": number,"p_effective_from": string,"p_fixed_cost_id": string,"p_next_id": string,"p_org_id": string }; Returns: undefined

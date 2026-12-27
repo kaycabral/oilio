@@ -60,7 +60,11 @@ export default withSentryConfig(
   withSecurityHeaders(nextConfig, {
     csp: cspDirectives({
       'connect-src': [supabaseOrigin],
-      'form-action': ['https://checkout.stripe.com', 'https://billing.stripe.com'],
+      'form-action': [
+        'https://checkout.stripe.com',
+        'https://billing.stripe.com',
+        'https://accounts.google.com',
+      ],
     }),
     cspMode: 'report-only',
     reportPath: '/api/csp-report',
