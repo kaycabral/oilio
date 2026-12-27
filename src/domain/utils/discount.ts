@@ -14,8 +14,10 @@ export function parsePercentInput(raw: string): number | null {
   return value > 0 && value <= MAX_DISCOUNT_PERCENT ? value : null
 }
 
+/** @remarks The percentage is scaled to an integer first: 250 * 64.6 is 16149.999… in floating point and would lose the cent. */
 export function percentDiscountCents(subtotalCents: number, percent: number): number {
-  return Math.round((subtotalCents * percent) / 100)
+  const factor = 10 ** PERCENT_FRACTION_DIGITS
+  return Math.round((subtotalCents * Math.round(percent * factor)) / (100 * factor))
 }
 
 export function formatPercent(percent: number): string {

@@ -5,6 +5,7 @@ import {
   type Icms,
   isValidStateRegistration,
   type Item,
+  lineTotalCents,
   type PaymentMethod,
   type PisCofins,
   type TaxRegime,
@@ -169,7 +170,7 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
 
   const totalCents = items.reduce(
     (sum, item) =>
-      sum + Math.round(item.quantity * item.unitPriceCents) - (item.discountCents ?? 0),
+      sum + lineTotalCents(item.quantity, item.unitPriceCents) - (item.discountCents ?? 0),
     0,
   )
   const threshold = settings.buyerIdThresholdCents
@@ -259,7 +260,7 @@ export function productDiscounts(
   subtotalCents: number,
 ): number[] {
   const products = items.filter((item) => item.kind === 'product')
-  const gross = products.map((item) => Math.round(item.quantity * item.unitPriceCents))
+  const gross = products.map((item) => lineTotalCents(item.quantity, item.unitPriceCents))
   if (discountCents <= 0 || subtotalCents <= 0) return gross.map(() => 0)
 
   const exact = gross.map((amount) => (discountCents * amount) / subtotalCents)

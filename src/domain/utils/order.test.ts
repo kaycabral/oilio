@@ -37,6 +37,14 @@ describe('computeOrderTotals', () => {
     })
   })
 
+  it('soma as linhas já arredondadas, como o close_order', () => {
+    const items = [
+      { quantity: 0.5, unitPriceCents: 101 },
+      { quantity: 0.5, unitPriceCents: 101 },
+    ]
+    expect(computeOrderTotals(items, 0)).toEqual({ subtotalCents: 102, totalCents: 102 })
+  })
+
   it('total não fica negativo quando desconto > subtotal (#1319)', () => {
     const items = [{ quantity: 1, unitPriceCents: 1000 }]
     expect(computeOrderTotals(items, 5000)).toEqual({

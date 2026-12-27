@@ -1,9 +1,10 @@
-import type {
-  FiscalDocumentStatus,
-  NfeDocumentStatus,
-  NfePurpose,
-  NfseDocumentStatus,
-  OrderItemKind,
+import {
+  computeItemLineTotal,
+  type FiscalDocumentStatus,
+  type NfeDocumentStatus,
+  type NfePurpose,
+  type NfseDocumentStatus,
+  type OrderItemKind,
 } from '@/domain'
 
 export type OrderInvoicesInput = {
@@ -57,7 +58,7 @@ export function nfceBuyerRequired(order: NfceBuyerOrder, thresholdCents: number 
   if (thresholdCents === null) return false
   const productsCents = order.items
     .filter((item) => item.kind === 'product')
-    .reduce((sum, item) => sum + Math.round(item.quantity * item.unitPriceCents), 0)
+    .reduce((sum, item) => sum + computeItemLineTotal(item), 0)
   const discountShare =
     order.subtotalCents > 0
       ? Math.round((order.discountCents * productsCents) / order.subtotalCents)

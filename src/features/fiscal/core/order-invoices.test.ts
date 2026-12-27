@@ -77,6 +77,11 @@ describe('nfceBuyerRequired', () => {
     expect(nfceBuyerRequired(order, 27000)).toBe(false)
   })
 
+  it('totals a fractional line to the cent, like the sale', () => {
+    const items = [{ kind: 'product' as const, quantity: 0.018, unitPriceCents: 1750 }]
+    expect(nfceBuyerRequired({ items, subtotalCents: 32, discountCents: 0 }, 31)).toBe(true)
+  })
+
   it('never asks without a threshold or without a subtotal', () => {
     expect(nfceBuyerRequired(order, null)).toBe(false)
     expect(nfceBuyerRequired({ items: [], subtotalCents: 0, discountCents: 0 }, 0)).toBe(false)
