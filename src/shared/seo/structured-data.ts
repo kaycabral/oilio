@@ -6,6 +6,7 @@ import {
   type BusinessHours,
   type UnitAgendaConfig,
 } from '@/domain'
+import { TIER_MONTHLY_PRICE_BRL } from '@/domain/billing/prices'
 
 export type JsonLdValue =
   string | number | boolean | null | JsonLdValue[] | { [key: string]: JsonLdValue }
@@ -17,15 +18,19 @@ export const OILIO_DESCRIPTION =
 export type PlanOffer = { name: string; monthlyPriceBrl: number; description: string }
 
 export const PLAN_OFFERS: readonly PlanOffer[] = [
-  { name: 'Grátis', monthlyPriceBrl: 0, description: 'Agenda, comanda e caixa para 1 unidade.' },
+  {
+    name: 'Grátis',
+    monthlyPriceBrl: TIER_MONTHLY_PRICE_BRL.free.monthly,
+    description: 'Agenda, comanda e caixa para 1 unidade.',
+  },
   {
     name: 'Pro',
-    monthlyPriceBrl: 149,
+    monthlyPriceBrl: TIER_MONTHLY_PRICE_BRL.pro.monthly,
     description: 'Planos de assinatura, comissões e relatórios, por unidade.',
   },
   {
     name: 'Max',
-    monthlyPriceBrl: 249,
+    monthlyPriceBrl: TIER_MONTHLY_PRICE_BRL.max.monthly,
     description: 'Tudo do Pro com prioridade máxima, por unidade.',
   },
 ]
