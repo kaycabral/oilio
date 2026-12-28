@@ -1,7 +1,7 @@
 -- Quote sharing (20261211120000_order_quote_sharing.sql): per-org numbers and
 -- the public, token-gated read of an open sale.
 BEGIN;
-SELECT plan(11);
+SELECT plan(12);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, created_at, updated_at) VALUES
   ('owner-a', 'a@t', 'Owner A', true, false, now(), now()),
@@ -24,7 +24,7 @@ INSERT INTO public.customers (org_id, id, user_id, created_at, updated_at) VALUE
 INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, discount_percent, subtotal_cents, total_cents, items, created_at, updated_at, number) VALUES
   ('org-a', 'ord-1', 'unit-a', 'cust-c', 'open', 4500, 10, 45000, 40500, '[
     {"id":"i1","kind":"product","refId":"p1","name":"Areia média","quantity":2.5,"measureUnit":"m3",
-     "unitPriceCents":18000,"commission":{"kind":"percentage","value":10},"attributedUserId":"owner-a","coverage":"sale"},
+     "unitPriceCents":18000,"labelTotalCents":44999,"commission":{"kind":"percentage","value":10},"attributedUserId":"owner-a","coverage":"sale"},
     {"id":"i2","kind":"service","refId":"s1","name":"Plano coberto","quantity":1,"unitPriceCents":5000,
      "commission":null,"attributedUserId":"owner-a","coverage":"subscription"}
   ]', now(), now(), 999);
@@ -53,6 +53,8 @@ SELECT is(jsonb_array_length(public.public_order_quote('tok_ABCDEFGHIJKLMNOPQRST
   'plan-covered lines are left out');
 SELECT is(public.public_order_quote('tok_ABCDEFGHIJKLMNOPQRSTUV') -> 'items' -> 0 ->> 'measureUnit', 'm3',
   'lines carry quantity and measure unit');
+SELECT is(public.public_order_quote('tok_ABCDEFGHIJKLMNOPQRSTUV') -> 'items' -> 0 ->> 'labelTotalCents', '44999',
+  'a scale label shows its printed price');
 SELECT ok(public.public_order_quote('tok_ABCDEFGHIJKLMNOPQRSTUV')::text NOT LIKE '%Sigiloso%'
   AND public.public_order_quote('tok_ABCDEFGHIJKLMNOPQRSTUV')::text NOT LIKE '%commission%',
   'no customer data and no commissions leak');

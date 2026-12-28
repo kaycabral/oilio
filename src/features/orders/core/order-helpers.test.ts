@@ -1,4 +1,10 @@
-import type { CatalogProductItem, CatalogServiceItem, Commission, OrderItem } from '@/domain'
+import {
+  computeItemLineTotal,
+  type CatalogProductItem,
+  type CatalogServiceItem,
+  type Commission,
+  type OrderItem,
+} from '@/domain'
 import { describe, expect, it } from 'vitest'
 import {
   canPerformServices,
@@ -210,6 +216,33 @@ describe('snapshotCatalogItem — lawful pricing (CDC art. 30)', () => {
     expect(
       snapshotCatalogItem(service({ archivedAt: 'x' }), parsed({ kind: 'service' }), 'u1'),
     ).toBe('Serviço descontinuado')
+  })
+})
+
+describe('snapshotCatalogItem — printed price of a scale label', () => {
+  const cheese = product({ measureUnit: 'kg', priceCents: 12990 })
+  const label = { kind: 'product', quantity: 0.384, labelTotalCents: 4990 } as const
+
+  it('is the line total', () => {
+    const snap = snapshotCatalogItem(cheese, parsed({ ...label, displayedPriceCents: 12990 }), 'u1')
+    expect(typeof snap === 'object' && computeItemLineTotal(snap)).toBe(4990)
+  })
+
+  it('gives way to the lower price when the product got cheaper', () => {
+    const cheaper = product({ measureUnit: 'kg', priceCents: 10000 })
+    const snap = snapshotCatalogItem(
+      cheaper,
+      parsed({ ...label, displayedPriceCents: 12990 }),
+      'u1',
+    )
+    expect(typeof snap === 'object' && computeItemLineTotal(snap)).toBe(3840)
+  })
+
+  it('is refused when it does not match the weight', () => {
+    const wrong = parsed({ ...label, labelTotalCents: 100, displayedPriceCents: 12990 })
+    expect(snapshotCatalogItem(cheese, wrong, 'u1')).toBe(
+      'O preço da etiqueta não confere com o peso',
+    )
   })
 })
 

@@ -27,6 +27,7 @@ export type DraftItem = {
   refId: string
   name: string
   unitPriceCents: number
+  labelTotalCents?: number | null
   startingPriceCents?: number | null
   priceConfirmed?: boolean
   quantity: number
@@ -65,6 +66,7 @@ export function initialDraft(
       refId: item.refId,
       name: item.name,
       unitPriceCents: item.unitPriceCents,
+      labelTotalCents: item.labelTotalCents ?? null,
       startingPriceCents: item.startingPriceCents ?? null,
       priceConfirmed: item.priceConfirmed === true,
       quantity: item.quantity,
@@ -122,6 +124,7 @@ export function draftTotals(draft: OrderDraft): {
   const lines = draft.items.map((item) => ({
     quantity: item.quantity,
     unitPriceCents: item.unitPriceCents,
+    labelTotalCents: item.labelTotalCents,
     coverage: item.coverage ?? 'sale',
   }))
   const { subtotalCents } = computeOrderTotals(lines, 0)
@@ -164,6 +167,7 @@ export type DraftChanges = {
     refId: string
     quantity: number
     displayedPriceCents: number
+    labelTotalCents?: number
     finalPriceCents?: number
     coverage?: OrderCoverage
   }[]
@@ -251,6 +255,7 @@ export function draftChanges(original: OrderDraft, next: OrderDraft): DraftChang
         refId: i.refId,
         quantity: i.quantity,
         displayedPriceCents: i.unitPriceCents,
+        ...(typeof i.labelTotalCents === 'number' ? { labelTotalCents: i.labelTotalCents } : {}),
         ...(i.priceConfirmed === true ? { finalPriceCents: i.unitPriceCents } : {}),
         ...(i.coverage ? { coverage: i.coverage } : {}),
       })),

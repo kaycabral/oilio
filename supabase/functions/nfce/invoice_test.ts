@@ -50,6 +50,23 @@ Deno.test('a fractional line is paid by what the sale charged, to the cent', () 
   assertEquals(invoice.payments, [{ method: '17', amountCents: 32 }])
 })
 
+Deno.test('a scale label is invoiced by its printed price, discount included', () => {
+  const cheese = {
+    ...cement,
+    measureUnit: 'kg',
+    quantity: 0.384,
+    unitPriceCents: 12990,
+    labelTotalCents: 4990,
+  }
+  const at = new Date('2026-12-08T14:00:00Z')
+  const order = { ...reservation.order, items: [cheese], discountCents: 0, subtotalCents: 4990 }
+  const invoice = toConsumerInvoice({ ...reservation, order }, at)
+  assertEquals(invoice.items[0].totalCents, 4990)
+  assertEquals(invoice.payments, [{ method: '17', amountCents: 4990 }])
+  const discounted = { ...reservation, order: { ...order, discountCents: 499 } }
+  assertEquals(toConsumerInvoice(discounted, at).payments, [{ method: '17', amountCents: 4491 }])
+})
+
 Deno.test('refuses what an NFC-e cannot carry', () => {
   const at = new Date()
   assertThrows(

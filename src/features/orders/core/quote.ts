@@ -23,6 +23,7 @@ export type QuoteLine = {
   quantity: number
   measureUnit: MeasureUnitType
   unitPriceCents: number
+  labelTotalCents?: number | null | undefined
 }
 
 export type QuoteSummary = {
@@ -105,6 +106,7 @@ export const PublicQuote = z.object({
       quantity: z.number().positive(),
       measureUnit: MeasureUnit.catch('un'),
       unitPriceCents: z.number().int().min(0),
+      labelTotalCents: z.number().int().positive().nullish(),
     }),
   ),
   discountCents: z.number().int().min(0),

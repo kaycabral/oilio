@@ -3,7 +3,7 @@
 -- commission only when the line total (price x quantity) reaches it, and the
 -- professional's own service rule keeps its precedence on services.
 BEGIN;
-SELECT plan(12);
+SELECT plan(14);
 
 CREATE FUNCTION pg_temp.as_user(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
@@ -37,7 +37,9 @@ INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_ce
     {"id":"legacy","kind":"product","refId":"prod-t","name":"Pomada","quantity":1,"unitPriceCents":2500,
      "commission":{"kind":"percentage","value":10},"attributedUserId":"owner-t","coverage":"sale"},
     {"id":"svc","kind":"service","refId":"svc-t","name":"Corte","quantity":1,"unitPriceCents":10000,
-     "commission":{"kind":"percentage","value":40},"attributedUserId":"owner-t","coverage":"sale"}
+     "commission":{"kind":"percentage","value":40},"attributedUserId":"owner-t","coverage":"sale"},
+    {"id":"label","kind":"product","refId":"prod-t","name":"Queijo","quantity":0.384,"unitPriceCents":12990,"labelTotalCents":4990,
+     "commission":{"kind":"percentage","value":10},"attributedUserId":"owner-t","coverage":"sale"}
   ]', now(), now());
 
 SELECT throws_ok(
@@ -60,8 +62,13 @@ SELECT lives_ok(
   $$ UPDATE public.catalog_items SET commission_min_total_cents = 9000 WHERE org_id = 'org-t' AND id = 'prod-t' $$,
   'the owner edits the product minimum after the sale'
 );
-SELECT is(public.close_order('org-t', 'ord-t', true, '{}', 'pix'), 4,
+SELECT is(public.close_order('org-t', 'ord-t', true, '{}', 'pix'), 5,
   'the line below the minimum accrues nothing; the rest accrue');
+SELECT is((SELECT total_cents FROM public.orders WHERE id = 'ord-t'), 32490::bigint,
+  'a scale label is charged by its printed price');
+SELECT results_eq(
+  $$ SELECT item_total_cents, amount_cents FROM public.commissions WHERE order_item_id = 'label' $$,
+  $$ VALUES (4990::bigint, 499::bigint) $$, 'and pays commission on it');
 SELECT is((SELECT count(*)::int FROM public.commissions WHERE order_item_id = 'below'), 0,
   'below the minimum there is no commission');
 SELECT results_eq(
