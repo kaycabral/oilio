@@ -6,7 +6,7 @@ export type OrderTotals = {
   totalCents: number
 }
 
-/** @remarks The printed price of a scale label is the line's total as it is; any other line is quantity times price, rounded to the cent. Mirrors `private.order_item_total_cents`. */
+/** @remarks Prices a line being written: the printed price of a scale label as it is, otherwise quantity times price, rounded to the cent. A stored line is never priced again: read its `totalCents`. Mirrors `private.order_item_total_cents`, and the database refuses any other value. */
 export function computeItemLineTotal(
   item: Pick<OrderItem, 'quantity' | 'unitPriceCents'> & {
     labelTotalCents?: number | null | undefined
@@ -17,15 +17,19 @@ export function computeItemLineTotal(
   return Math.round((thousandths * item.unitPriceCents) / 1000)
 }
 
+export function withLineTotal<T extends Parameters<typeof computeItemLineTotal>[0]>(
+  item: T,
+): T & { totalCents: number } {
+  return { ...item, totalCents: computeItemLineTotal(item) }
+}
+
 export function computeOrderTotals(
-  items: readonly (Pick<OrderItem, 'quantity' | 'unitPriceCents' | 'coverage'> & {
-    labelTotalCents?: number | null | undefined
-  })[],
+  items: readonly Pick<OrderItem, 'totalCents' | 'coverage'>[],
   discountCents: number,
 ): OrderTotals {
   const subtotalCents = items
     .filter((it) => coverageOf(it) === 'sale')
-    .reduce((acc, it) => acc + computeItemLineTotal(it), 0)
+    .reduce((acc, it) => acc + it.totalCents, 0)
   const totalCents = Math.max(0, subtotalCents - discountCents)
   return { subtotalCents, totalCents }
 }
@@ -115,7 +119,7 @@ export function accrueCommissionForItem(
   if (coverageOf(item) === 'subscription') return null
   const resolved = resolveItemCommission(item, memberCommissions)
   if (!resolved) return null
-  const itemTotalCents = computeItemLineTotal(item)
+  const itemTotalCents = item.totalCents
   if (!reachesCommissionMin(item, itemTotalCents)) return null
   const amountCents = computeCommissionAmountCents(itemTotalCents, resolved.rule)
   if (amountCents <= 0) return null

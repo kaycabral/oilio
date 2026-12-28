@@ -1,5 +1,4 @@
 import {
-  computeItemLineTotal,
   formatPercent,
   formatQuantityWithUnit,
   MeasureUnit,
@@ -22,8 +21,7 @@ export type QuoteLine = {
   name: string
   quantity: number
   measureUnit: MeasureUnitType
-  unitPriceCents: number
-  labelTotalCents?: number | null | undefined
+  totalCents: number
 }
 
 export type QuoteSummary = {
@@ -33,10 +31,6 @@ export type QuoteSummary = {
   discountCents: number
   discountPercent: number | null
   totalCents: number
-}
-
-export function quoteSubtotalCents(lines: readonly QuoteLine[]): number {
-  return lines.reduce((acc, line) => acc + computeItemLineTotal(line), 0)
 }
 
 export function discountLine(discountCents: number, discountPercent: number | null): string | null {
@@ -58,7 +52,7 @@ export function buildQuoteMessage(
   const number = formatOrderNumber(quote.number)
   const lines = quote.lines.map(
     (line) =>
-      `• ${formatQuantityWithUnit(line.quantity, line.measureUnit)} ${line.name} — ${formatBRLFromCents(computeItemLineTotal(line))}`,
+      `• ${formatQuantityWithUnit(line.quantity, line.measureUnit)} ${line.name} — ${formatBRLFromCents(line.totalCents)}`,
   )
   const discount = discountLine(quote.discountCents, quote.discountPercent)
   return [
@@ -106,23 +100,15 @@ export const PublicQuote = z.object({
       quantity: z.number().positive(),
       measureUnit: MeasureUnit.catch('un'),
       unitPriceCents: z.number().int().min(0),
-      labelTotalCents: z.number().int().positive().nullish(),
+      totalCents: z.number().int().min(0),
     }),
   ),
+  subtotalCents: z.number().int().min(0),
   discountCents: z.number().int().min(0),
   discountPercent: z.number().nullable(),
+  totalCents: z.number().int().min(0),
 })
 export type PublicQuote = z.infer<typeof PublicQuote>
-
-export function publicQuoteTotals(quote: PublicQuote): {
-  subtotalCents: number
-  discountCents: number
-  totalCents: number
-} {
-  const subtotalCents = quoteSubtotalCents(quote.items)
-  const discountCents = Math.min(quote.discountCents, subtotalCents)
-  return { subtotalCents, discountCents, totalCents: subtotalCents - discountCents }
-}
 
 export function sendDisabledReason(dirty: boolean, hasSaleLine: boolean): string | null {
   if (dirty) return 'Salve a venda antes de enviar'

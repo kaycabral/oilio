@@ -1,4 +1,10 @@
-import type { MeasureUnit, Order, OrderItem, ProductFiscal } from '@/domain'
+import {
+  withLineTotal,
+  type MeasureUnit,
+  type Order,
+  type OrderItem,
+  type ProductFiscal,
+} from '@/domain'
 import type { Database } from '@/shared/db/database.types'
 import { toJsonValue } from '@/shared/db/mappers/json'
 import { orderToRow } from '@/shared/db/mappers/order'
@@ -285,17 +291,19 @@ export async function seedFiscalSale(input: {
 }): Promise<string> {
   const id = `e2e-order-${Date.now()}-${randomInt(1_000_000)}`
   const now = new Date().toISOString()
-  const items: OrderItem[] = input.lines.map((line, index) => ({
-    id: `item-${index + 1}`,
-    kind: line.kind,
-    refId: line.refId,
-    name: line.name,
-    quantity: line.quantity,
-    unitPriceCents: line.unitPriceCents,
-    commission: null,
-    attributedUserId: input.attributedUserId,
-  }))
-  const totalCents = items.reduce((sum, item) => sum + item.quantity * item.unitPriceCents, 0)
+  const items: OrderItem[] = input.lines.map((line, index) =>
+    withLineTotal({
+      id: `item-${index + 1}`,
+      kind: line.kind,
+      refId: line.refId,
+      name: line.name,
+      quantity: line.quantity,
+      unitPriceCents: line.unitPriceCents,
+      commission: null,
+      attributedUserId: input.attributedUserId,
+    }),
+  )
+  const totalCents = items.reduce((sum, item) => sum + item.totalCents, 0)
   const order: Order = {
     id,
     orgId: input.orgId,

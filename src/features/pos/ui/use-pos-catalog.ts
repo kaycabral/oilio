@@ -103,5 +103,5 @@ export function usePosCatalog(unitId: string) {
     }
   }, [refresh, unitId])
 
-  return { products, status }
+  return { products, status, refresh }
 }

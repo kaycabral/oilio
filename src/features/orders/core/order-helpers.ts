@@ -8,14 +8,12 @@ import {
   type MeasureUnit,
   type MemberServiceCommission,
   type OperationalStatus,
-  type Order,
   type OrderItem,
   type OrderItemKind,
   PAYMENT_METHODS,
   type PaymentMethod,
   catalogItemTerms,
   computeItemLineTotal,
-  computeOrderTotals,
   finalPriceProblem,
   hasStartingPrice,
   isCatalogProduct,
@@ -27,6 +25,7 @@ import {
   normalizeItemQuantity,
   reachesCommissionMin,
   resolveItemCommission,
+  withLineTotal,
 } from '@/domain'
 import { labelTotalFits } from '@/domain/utils/scale-label'
 import { formString } from '@/shared/form-data'
@@ -134,7 +133,7 @@ export function snapshotCatalogItem(
       : lawfulPriceCents(parsed.displayedPriceCents, resolved.priceCents)
   const label = labelTotalOf(parsed, quantity, unitPriceCents)
   if (typeof label === 'string') return label
-  return {
+  return withLineTotal({
     kind: parsed.kind,
     refId: item.id,
     name: item.name,
@@ -147,7 +146,7 @@ export function snapshotCatalogItem(
       ? {}
       : { commissionMinTotalCents: resolved.commissionMinTotalCents }),
     attributedUserId: parsed.attributedUserId,
-  }
+  })
 }
 
 /** @remarks The starting-price fields of a line opened at `startingPriceCents` (e.g. from an appointment): still waiting for its final value. */
@@ -169,7 +168,7 @@ function startingPriceLine(
     const problem = finalPriceProblem(startingPriceCents, final)
     if (problem !== null) return problem
   }
-  return {
+  return withLineTotal({
     kind: parsed.kind,
     refId: item.id,
     name: item.name,
@@ -179,21 +178,7 @@ function startingPriceLine(
     priceConfirmed: final !== undefined,
     commission: resolved.commission,
     attributedUserId: parsed.attributedUserId,
-  }
-}
-
-export function recalcAndPatch(
-  items: OrderItem[],
-  discountCents: number,
-): Partial<Order> & { updatedAt: string } {
-  const totals = computeOrderTotals(items, discountCents)
-  return {
-    items,
-    discountCents,
-    subtotalCents: totals.subtotalCents,
-    totalCents: totals.totalCents,
-    updatedAt: new Date().toISOString(),
-  }
+  })
 }
 
 export function parsePaymentMethod(raw: string): PaymentMethod | null {

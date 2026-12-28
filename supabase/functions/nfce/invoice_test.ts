@@ -1,4 +1,4 @@
-import { IBS_CBS_RATES_2026 } from '@cbrl/dfe'
+import { IBS_CBS_RATES_2026, lineTotalCents } from '@cbrl/dfe'
 import { assertEquals, assertThrows } from '@std/assert'
 import { cement, reservation, service } from './fixtures_test_data.ts'
 import {
@@ -26,9 +26,9 @@ Deno.test("maps a closed order's products to the NFC-e input", () => {
 
 Deno.test('shares the order discount exactly across products', () => {
   const items = [
-    { ...cement, quantity: 1, unitPriceCents: 333 },
-    { ...cement, quantity: 1, unitPriceCents: 333 },
-    { ...cement, quantity: 1, unitPriceCents: 334 },
+    { ...cement, quantity: 1, unitPriceCents: 333, totalCents: 333 },
+    { ...cement, quantity: 1, unitPriceCents: 333, totalCents: 333 },
+    { ...cement, quantity: 1, unitPriceCents: 334, totalCents: 334 },
   ]
   const shares = productDiscounts(items, 100, 1000)
   assertEquals(
@@ -39,7 +39,9 @@ Deno.test('shares the order discount exactly across products', () => {
 })
 
 Deno.test('a fractional line is paid by what the sale charged, to the cent', () => {
-  const items = [{ ...cement, measureUnit: 'kg', quantity: 0.018, unitPriceCents: 1750 }]
+  const items = [
+    { ...cement, measureUnit: 'kg', quantity: 0.018, unitPriceCents: 1750, totalCents: 32 },
+  ]
   const invoice = toConsumerInvoice(
     {
       ...reservation,
@@ -56,6 +58,7 @@ Deno.test('a scale label is invoiced by its printed price, discount included', (
     measureUnit: 'kg',
     quantity: 0.384,
     unitPriceCents: 12990,
+    totalCents: 4990,
     labelTotalCents: 4990,
   }
   const at = new Date('2026-12-08T14:00:00Z')
@@ -65,6 +68,15 @@ Deno.test('a scale label is invoiced by its printed price, discount included', (
   assertEquals(invoice.payments, [{ method: '17', amountCents: 4990 }])
   const discounted = { ...reservation, order: { ...order, discountCents: 499 } }
   assertEquals(toConsumerInvoice(discounted, at).payments, [{ method: '17', amountCents: 4491 }])
+})
+
+Deno.test('a weighed line is worth on the note what it is worth on the sale', () => {
+  for (let grams = 1; grams <= 3_000; grams += 7) {
+    for (const price of [1, 50, 101, 999, 1750, 12990, 4_999_999]) {
+      const sold = Number((BigInt(grams) * BigInt(price) * 2n + 1000n) / 2000n)
+      assertEquals(lineTotalCents(grams / 1000, price), sold)
+    }
+  }
 })
 
 Deno.test('refuses what an NFC-e cannot carry', () => {

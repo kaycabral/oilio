@@ -146,6 +146,7 @@ describe('shapeCommissionsSection', () => {
       name: 'Corte',
       quantity: 1,
       unitPriceCents: 5000,
+      totalCents: 5000,
       commission: null,
       attributedUserId,
       coverage: 'subscription' as const,

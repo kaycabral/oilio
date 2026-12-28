@@ -129,8 +129,22 @@ describe('parseClosePaymentFields', () => {
       method: 'cash',
       cashReceivedCents: 5000,
       invoiceNote: 'obra',
+      expectedTotalCents: null,
     })
     expect(parseClosePaymentFields(read({}))).toMatchObject({ ok: true, method: null })
+  })
+
+  it('reads the total shown on screen and refuses anything that is not cents', () => {
+    expect(parseClosePaymentFields(read({ expectedTotalCents: '4990' }))).toMatchObject({
+      ok: true,
+      expectedTotalCents: 4990,
+    })
+    for (const raw of ['49.9', '-1', 'abc']) {
+      expect(parseClosePaymentFields(read({ expectedTotalCents: raw }))).toEqual({
+        ok: false,
+        error: 'Total da venda inválido',
+      })
+    }
   })
 
   it('takes the main method from a split', () => {

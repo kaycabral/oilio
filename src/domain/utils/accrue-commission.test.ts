@@ -1,3 +1,4 @@
+import { withLineTotal } from '@/domain'
 import { describe, expect, it } from 'vitest'
 
 import type { MemberServiceCommission } from '../types/member-operation'
@@ -5,7 +6,7 @@ import type { OrderItem } from '../types/order'
 import { accrueCommissionForItem, resolveItemCommission } from './order'
 
 function item(overrides: Partial<OrderItem>): OrderItem {
-  return {
+  return withLineTotal({
     id: 'item-1',
     kind: 'service',
     refId: 'svc-1',
@@ -17,7 +18,7 @@ function item(overrides: Partial<OrderItem>): OrderItem {
     coverage: 'sale',
     subscriptionId: null,
     ...overrides,
-  }
+  })
 }
 
 describe('accrueCommissionForItem', () => {

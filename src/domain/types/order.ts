@@ -33,6 +33,7 @@ export const OrderItem = z.object({
   measureUnit: MeasureUnit.optional(),
   unitPriceCents: NonNegativeInt,
   labelTotalCents: z.number().int().positive().optional(),
+  totalCents: NonNegativeInt,
   startingPriceCents: NonNegativeInt.optional(),
   priceConfirmed: z.boolean().optional(),
   commission: CommissionRule.nullable(),

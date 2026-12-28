@@ -19,6 +19,7 @@ import {
 import { sessionDb } from '@/shared/db/client'
 import { FISCAL_DOCUMENT_COLUMNS, fiscalDocumentFromRow } from '@/shared/db/mappers/fiscal'
 import { requireCan } from '@/shared/org/membership'
+import { formatBRLFromCents } from '@cbrl/br/money'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
@@ -43,6 +44,7 @@ const PosSaleInput = z.object({
   customerId: z.string().min(1).max(64).optional(),
   clientRef: z.string().min(8).max(64).optional(),
   soldOfflineAt: z.iso.datetime().optional(),
+  totalCents: z.number().int().min(0).optional(),
 })
 
 export type PosSaleInput = z.infer<typeof PosSaleInput>
@@ -54,7 +56,12 @@ export type PosSaleResult =
       readonly totalCents: number
       readonly paymentMethod: PaymentMethod
     }
-  | { readonly ok: false; readonly error: string; readonly retry?: true }
+  | {
+      readonly ok: false
+      readonly error: string
+      readonly retry?: true
+      readonly totalChanged?: true
+    }
 
 export type PosVoidResult =
   { readonly ok: true } | { readonly ok: false; readonly error: string; readonly retry?: true }
@@ -111,7 +118,7 @@ async function claimClientRef(
   return error.code === UNIQUE_VIOLATION ? 'taken' : 'failed'
 }
 
-async function closedTotalCents(orgId: string, orderId: string): Promise<number | null> {
+async function savedTotalCents(orgId: string, orderId: string): Promise<number | null> {
   const db = await sessionDb()
   const { data } = await db
     .from('orders')
@@ -136,17 +143,32 @@ async function tagSale(
   return { ok: false, error: SALE_IN_FLIGHT, retry: true }
 }
 
+/** @remarks The total the cashier saw and collected. A sale made offline was already paid, so it is recorded as it happened and has nothing left to confirm. */
+function expectedTotalCents(
+  sale: Pick<PosSaleInput, 'totalCents' | 'soldOfflineAt'>,
+): number | null {
+  return sale.soldOfflineAt === undefined ? (sale.totalCents ?? null) : null
+}
+
 /** @remarks The close form of a checkout sale; a split is fitted to the total the server charged, null when it no longer fits. */
 async function closeForm(
   orgId: string,
   orderId: string,
-  sale: Pick<PosSaleInput, 'paymentMethod' | 'payments' | 'cashReceivedCents' | 'invoiceNote'>,
+  sale: Pick<
+    PosSaleInput,
+    | 'paymentMethod'
+    | 'payments'
+    | 'cashReceivedCents'
+    | 'invoiceNote'
+    | 'totalCents'
+    | 'soldOfflineAt'
+  >,
 ): Promise<FormData | null> {
   const form = new FormData()
   form.set('paymentMethod', sale.paymentMethod)
   let cashPart = sale.paymentMethod === 'cash'
   if (sale.payments !== undefined) {
-    const fitted = fitPayments(sale.payments, (await closedTotalCents(orgId, orderId)) ?? 0)
+    const fitted = fitPayments(sale.payments, (await savedTotalCents(orgId, orderId)) ?? 0)
     if (fitted === null) return null
     if (fitted.length > 0) form.set('payments', JSON.stringify(fitted))
     cashPart = fitted.some((payment) => payment.method === 'cash')
@@ -155,6 +177,8 @@ async function closeForm(
     form.set('cashReceivedCents', String(sale.cashReceivedCents))
   }
   if (sale.invoiceNote) form.set('invoiceNote', sale.invoiceNote)
+  const expected = expectedTotalCents(sale)
+  if (expected !== null) form.set('expectedTotalCents', String(expected))
   return form
 }
 
@@ -163,7 +187,8 @@ async function closeForm(
  * attributed to the signed-in cashier (no service in the sale, so the
  * products go to whoever sells them) and, when one is picked or found by the
  * CPF on the note, linked to the customer. Prices are re-read from the catalog
- * (the lower of shown and current wins); stock and the cash entry follow
+ * (the lower of shown and current wins), and a total other than the one shown
+ * is sent back to the cashier instead of charged; stock and the cash entry follow
  * `close_order`. A sale that fails to close is cancelled, so no open order is
  * left behind. A sale sent with a `clientRef` (made on the device, possibly
  * offline) is recorded once: sending it again returns the sale already
@@ -210,6 +235,17 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
     if (duplicate) return duplicate
   }
 
+  const expected = expectedTotalCents(parsed.data)
+  const charged = expected === null ? null : await savedTotalCents(orgId, saved.orderId)
+  if (expected !== null && charged !== null && charged !== expected) {
+    await cancelOpenOrder(orgId, saved.orderId)
+    return {
+      ok: false,
+      error: `O total mudou de ${formatBRLFromCents(expected)} para ${formatBRLFromCents(charged)}. Confira e cobre o novo valor.`,
+      totalChanged: true,
+    }
+  }
+
   const form = await closeForm(orgId, saved.orderId, parsed.data)
   if (form === null) {
     await cancelOpenOrder(orgId, saved.orderId)
@@ -222,7 +258,7 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
     return { ok: false, error: closed.error }
   }
 
-  const totalCents = await closedTotalCents(orgId, saved.orderId)
+  const totalCents = await savedTotalCents(orgId, saved.orderId)
   revalidatePath('/pos')
   return { ok: true, orderId: saved.orderId, totalCents: totalCents ?? 0, paymentMethod }
 }

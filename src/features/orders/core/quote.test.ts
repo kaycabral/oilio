@@ -5,7 +5,6 @@ import {
   discountLine,
   formatOrderNumber,
   PublicQuote,
-  publicQuoteTotals,
   quotePath,
   quoteSentLabel,
   sendDisabledReason,
@@ -16,8 +15,8 @@ function plain(text: string | null): string | null {
 }
 
 const lines = [
-  { name: 'Areia média', quantity: 2.5, measureUnit: 'm3' as const, unitPriceCents: 18000 },
-  { name: 'Cimento CP-II', quantity: 10, measureUnit: 'un' as const, unitPriceCents: 4000 },
+  { name: 'Areia média', quantity: 2.5, measureUnit: 'm3' as const, totalCents: 45000 },
+  { name: 'Cimento CP-II', quantity: 10, measureUnit: 'un' as const, totalCents: 40000 },
 ]
 
 describe('quotePath / formatOrderNumber', () => {
@@ -97,7 +96,7 @@ describe('quoteSentLabel', () => {
   })
 })
 
-describe('PublicQuote / publicQuoteTotals', () => {
+describe('PublicQuote', () => {
   const raw = {
     storeName: 'Depósito Alfa',
     unitName: 'Matriz',
@@ -108,24 +107,18 @@ describe('PublicQuote / publicQuoteTotals', () => {
     createdAt: '2026-12-10T12:00:00Z',
     sentAt: null,
     items: [
-      { name: 'Areia', quantity: 2.5, measureUnit: 'm3', unitPriceCents: 18000 },
-      { name: 'Prego', quantity: 1, measureUnit: 'barril', unitPriceCents: 1000 },
+      { name: 'Areia', quantity: 2.5, measureUnit: 'm3', unitPriceCents: 18000, totalCents: 45000 },
+      { name: 'Prego', quantity: 1, measureUnit: 'barril', unitPriceCents: 1000, totalCents: 1000 },
     ],
-    discountCents: 99999999,
+    subtotalCents: 46000,
+    discountCents: 1000,
     discountPercent: null,
+    totalCents: 45000,
   }
 
   it('decodes the RPC payload, falling back to un for an unknown unit', () => {
     const quote = PublicQuote.parse(raw)
     expect(quote.items[1]?.measureUnit).toBe('un')
-  })
-
-  it('totals from the lines and never discounts below zero', () => {
-    expect(publicQuoteTotals(PublicQuote.parse(raw))).toEqual({
-      subtotalCents: 46000,
-      discountCents: 46000,
-      totalCents: 0,
-    })
   })
 
   it('rejects a cancelled status', () => {

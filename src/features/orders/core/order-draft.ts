@@ -1,4 +1,5 @@
 import {
+  computeItemLineTotal,
   computeOrderTotals,
   coverageOf,
   formatPercent,
@@ -122,9 +123,7 @@ export function draftTotals(draft: OrderDraft): {
   totalCents: number
 } {
   const lines = draft.items.map((item) => ({
-    quantity: item.quantity,
-    unitPriceCents: item.unitPriceCents,
-    labelTotalCents: item.labelTotalCents,
+    totalCents: computeItemLineTotal(item),
     coverage: item.coverage ?? 'sale',
   }))
   const { subtotalCents } = computeOrderTotals(lines, 0)

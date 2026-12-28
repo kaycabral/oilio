@@ -135,24 +135,28 @@ export type ClosePaymentFields =
       readonly method: PaymentMethod | null
       readonly cashReceivedCents: number | null
       readonly invoiceNote: string | null
+      readonly expectedTotalCents: number | null
     }
   | { readonly ok: false; readonly error: string }
 
-/** @remarks Reads the close form: an optional split (JSON), the single method, the cash received (cents) and the note. */
+/** @remarks Whole cents from a hidden field: null when empty, undefined when it is not an amount. */
+function centsField(raw: string): number | null | undefined {
+  if (raw.trim() === '') return null
+  const cents = Number(raw)
+  return Number.isSafeInteger(cents) && cents >= 0 ? cents : undefined
+}
+
+/** @remarks Reads the close form: an optional split (JSON), the single method, the cash received (cents), the note and the total shown on screen. */
 export function parseClosePaymentFields(field: (key: string) => string): ClosePaymentFields {
   const rawPayments = field('payments')
   const payments = parsePaymentsField(rawPayments)
   if (rawPayments.trim() !== '' && payments === null) {
     return { ok: false, error: 'Forma de pagamento inválida' }
   }
-  const rawReceived = field('cashReceivedCents').trim()
-  const cashReceivedCents = rawReceived === '' ? null : Number(rawReceived)
-  if (
-    cashReceivedCents !== null &&
-    !(Number.isSafeInteger(cashReceivedCents) && cashReceivedCents >= 0)
-  ) {
-    return { ok: false, error: 'Valor recebido inválido' }
-  }
+  const cashReceivedCents = centsField(field('cashReceivedCents'))
+  if (cashReceivedCents === undefined) return { ok: false, error: 'Valor recebido inválido' }
+  const expectedTotalCents = centsField(field('expectedTotalCents'))
+  if (expectedTotalCents === undefined) return { ok: false, error: 'Total da venda inválido' }
   const single = PAYMENT_METHODS.find((m) => m === field('paymentMethod')) ?? null
   return {
     ok: true,
@@ -160,6 +164,7 @@ export function parseClosePaymentFields(field: (key: string) => string): ClosePa
     method: payments?.[0]?.method ?? single,
     cashReceivedCents,
     invoiceNote: normalizeInvoiceNote(field('invoiceNote')),
+    expectedTotalCents,
   }
 }
 

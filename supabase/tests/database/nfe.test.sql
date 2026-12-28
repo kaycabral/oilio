@@ -23,7 +23,7 @@ INSERT INTO public.unit_billing_holds (org_id, unit_id) VALUES ('org', 'unit-a')
 INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_id, public_visible, sku, unit_stock, measure_unit, ncm, created_at, updated_at) VALUES
   ('org', 'pomada', 'product', 'Pomada', 3000, 'visible', true, 'unit-a', false, 'POM', '{}', 'un', '33059000', now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_method, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
-  ('org', 'ord-1', 'unit-a', 'closed', now(), 'pix', 0, 3000, 3000,
+  ('org', 'ord-1', 'unit-a', 'closed', now(), 'pix', 0, 2999, 2999,
    '[{"id":"i1","kind":"product","refId":"pomada","name":"Pomada","quantity":1,"unitPriceCents":3000,"labelTotalCents":2999}]', now(), now());
 
 CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$

@@ -27,7 +27,7 @@ INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_vis
   ('org-t', 'svc-t', 'service', 'Corte', 10000, 'visible', true, 30, '{"kind":"percentage","value":40}', 'unit-t', false, now(), now());
 
 INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
-  ('org-t', 'ord-t', 'unit-t', NULL, 'open', 0, 0, 0, '[
+  ('org-t', 'ord-t', 'unit-t', NULL, 'open', 0, 32490, 32490, '[
     {"id":"below","kind":"product","refId":"prod-t","name":"Pomada","quantity":1,"unitPriceCents":2500,
      "commission":{"kind":"percentage","value":10},"commissionMinTotalCents":5000,"attributedUserId":"owner-t","coverage":"sale"},
     {"id":"at","kind":"product","refId":"prod-t","name":"Pomada","quantity":2,"unitPriceCents":2500,

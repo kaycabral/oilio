@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit && tsc -p services/fiscal-relay",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
+    "test:money": "tsx scripts/money-parity.ts",
     "test:e2e": "tsx scripts/e2e.ts",
     "test:e2e:smoke": "tsx scripts/e2e.ts --grep @smoke",
     "test:smoke": "playwright test --config playwright.smoke.config.ts",

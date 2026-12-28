@@ -14,7 +14,6 @@ import {
   parseItemForm,
   parsePaymentMethod,
   pickAttributedUserId,
-  recalcAndPatch,
   snapshotCatalogItem,
   validateClosableItems,
   type ParsedItem,
@@ -286,20 +285,6 @@ describe('snapshotCatalogItem — quantity and measure unit', () => {
   })
 })
 
-describe('recalcAndPatch', () => {
-  it('recomputes subtotal/total from items + discount', () => {
-    const items: OrderItem[] = [
-      { ...baseItem(), unitPriceCents: 5000, quantity: 2 },
-      { ...baseItem(), id: 'i2', unitPriceCents: 3000, quantity: 1 },
-    ]
-    const patch = recalcAndPatch(items, 1000)
-    expect(patch.subtotalCents).toBe(13000)
-    expect(patch.totalCents).toBe(12000)
-    expect(patch.discountCents).toBe(1000)
-    expect(patch.items).toBe(items)
-  })
-})
-
 describe('parsePaymentMethod', () => {
   it('accepts known methods, rejects garbage', () => {
     expect(parsePaymentMethod('cash')).toBe('cash')
@@ -374,6 +359,7 @@ function baseItem(): OrderItem {
     name: 'Item',
     quantity: 1,
     unitPriceCents: 1000,
+    totalCents: 1000,
     commission: null,
     attributedUserId: 'user-1',
   }

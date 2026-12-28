@@ -1,6 +1,6 @@
 'use server'
 
-import { computeOrderTotals, type Order, type OrderItem } from '@/domain'
+import { computeOrderTotals, withLineTotal, type Order, type OrderItem } from '@/domain'
 import { getCatalogItemById } from '@/shared/db/catalog-item-read'
 import { newId } from '@/shared/db/new-id'
 import { track } from '@/shared/lib/track'
@@ -60,7 +60,7 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
   if (!service) return { ok: false, error: 'Serviço do agendamento não encontrado' }
   if (!memberOperation) return { ok: false, error: 'Profissional do agendamento não encontrado' }
 
-  const initialItem: OrderItem = {
+  const initialItem: OrderItem = withLineTotal({
     id: genItemId(),
     kind: 'service',
     refId: service.id,
@@ -70,7 +70,7 @@ export async function startAttendance(appointmentId: string): Promise<OrderMutat
     ...openStartingPrice(service, appointment.servicePriceCentsSnapshot),
     commission: appointment.commissionSnapshot,
     attributedUserId: memberOperation.userId,
-  }
+  })
 
   const orderId = newId()
   const candidateOrder: Order = {

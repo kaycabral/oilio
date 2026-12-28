@@ -50,6 +50,7 @@ describe('order mapper', () => {
         name: 'Corte',
         quantity: 1,
         unitPriceCents: 5000,
+        totalCents: 5000,
         commission: { kind: 'percentage', value: 50 },
         attributedUserId: 'user-1',
       },

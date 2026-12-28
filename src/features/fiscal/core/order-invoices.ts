@@ -1,5 +1,4 @@
 import {
-  computeItemLineTotal,
   type FiscalDocumentStatus,
   type NfeDocumentStatus,
   type NfePurpose,
@@ -48,7 +47,7 @@ export function issuedSaleModel(input: {
 }
 
 export type NfceBuyerOrder = {
-  items: readonly { kind: OrderItemKind; quantity: number; unitPriceCents: number }[]
+  items: readonly { kind: OrderItemKind; totalCents: number }[]
   subtotalCents: number
   discountCents: number
 }
@@ -58,7 +57,7 @@ export function nfceBuyerRequired(order: NfceBuyerOrder, thresholdCents: number 
   if (thresholdCents === null) return false
   const productsCents = order.items
     .filter((item) => item.kind === 'product')
-    .reduce((sum, item) => sum + computeItemLineTotal(item), 0)
+    .reduce((sum, item) => sum + item.totalCents, 0)
   const discountShare =
     order.subtotalCents > 0
       ? Math.round((order.discountCents * productsCents) / order.subtotalCents)

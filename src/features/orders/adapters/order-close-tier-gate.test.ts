@@ -1,4 +1,5 @@
 import type { Order, OrderItem } from '@/domain'
+import { withLineTotal } from '@/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -22,7 +23,7 @@ const { resolveSubscriptionConsumption, resolveCommissionAccrual } =
   await import('./order-write-helpers')
 
 function coveredItem(overrides: Partial<OrderItem> = {}): OrderItem {
-  return {
+  return withLineTotal({
     id: 'item-1',
     kind: 'service',
     refId: 'svc-1',
@@ -34,7 +35,7 @@ function coveredItem(overrides: Partial<OrderItem> = {}): OrderItem {
     coverage: 'subscription',
     subscriptionId: null,
     ...overrides,
-  }
+  })
 }
 
 function orderWith(items: OrderItem[]): Order {

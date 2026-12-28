@@ -251,6 +251,7 @@ function ConfirmClose({
         </Button>
         <form action={formAction}>
           <input type="hidden" name="orderId" value={order.id} />
+          <input type="hidden" name="expectedTotalCents" value={String(totalCents)} />
           <input type="hidden" name="paymentMethod" value={payments[0]?.method ?? paymentMethod} />
           {split ? <input type="hidden" name="payments" value={JSON.stringify(payments)} /> : null}
           {receivedCents !== null ? (

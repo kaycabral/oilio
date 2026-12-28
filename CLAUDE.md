@@ -36,6 +36,7 @@ pnpm typecheck
 pnpm test                     # vitest unit (node + jsdom), catraca de cobertura
 pnpm build                    # next build (withSentryConfig)
 pnpm exec supabase test db --workdir .  # pgTAP: RLS, grants e funções SQL (exige db:start)
+pnpm test:money               # milhares de vendas geradas: app e banco batem no centavo (exige db:start)
 pnpm test:e2e                 # Playwright contra o stack Supabase local (exige db:start)
 ```
 
@@ -98,6 +99,7 @@ Tabelas de estado são a fonte de verdade — sem event sourcing (ADR [`0022`](d
 
 - **Acesso**: `@/shared/db` — `sessionDb()` (usuário da sessão) e `anonDb()` (páginas públicas, depois de `connection()`), tipados por `database.types.ts` (`pnpm db:types`); `mappers/<tabela>.ts` convertem linha ↔ domínio; `must()` lança o erro do PostgREST e `@/shared/errors/classify` traduz o SQLSTATE em mensagem segura (ADR [`0015`](docs/decisions/0015-canonical-error-contract.md)). `serviceDb()` (chave secreta) só em `src/app/api/**` (cron, webhook).
 - **Escrita atômica = função SQL** (`rpc()`), nunca várias chamadas encadeadas: fechar/desfazer comanda, criar org, aceitar convite, agendar. Cada função tem pgTAP. Venda fechada e caixa (`cash_movements`) só mudam por essas funções; o membro só escreve direto na venda aberta, nas colunas com grant.
+- **Dinheiro**: centavos inteiros. O total da linha é calculado uma vez, ao escrever a linha (`withLineTotal`), e fica em `items[].totalCents`; quem lê uma venda gravada nunca recalcula. O banco recusa linha, subtotal, desconto, total ou pagamentos que não batem, e `close_order` recusa cobrar um total diferente do que a tela mostrou (`p_expected_total_cents`). Mudou a conta de um lado, muda dos dois: `pnpm test:money` compara.
 - **Migrations**: SQL em `supabase/migrations/` (`supabase migration new`), `pnpm db:types` e commitar o tipo gerado; tabela/coluna nova = RLS + grant explícito (inclusive `service_role`: o projeto hospedado não dá privilégio default a ele, e o stack local agora também não) + caso no pgTAP. `GRANT SELECT, INSERT, UPDATE, DELETE ... TO service_role` em toda tabela nova; o pgTAP `service_role_grants` barra quem esquecer.
 - **LGPD**: PII mora na própria linha; anonimizar = zerar as colunas de PII + `anonymized_at`. PII nunca em log nem em evento de analytics.
 - **snapshot-on-use** continua: termos de uma definição (preço, comissão, plano) são capturados no registro transacional (`OrderItem.unitPriceCents`, `Appointment.*Snapshot`); editar a definição nunca retroage.

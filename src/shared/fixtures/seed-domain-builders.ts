@@ -6,6 +6,7 @@ import {
   DEFAULT_UNIT_TIMEZONE,
   DEFAULT_WHATSAPP_TEMPLATES,
   INFORMAL_UNIT_FISCAL,
+  withLineTotal,
   type Address,
   type AgendaBlock,
   type CashMovement,
@@ -291,11 +292,11 @@ export function buildAgendaBlockRecurring(args: {
 export function buildOrderItem(
   id: string,
   attributedUserId: string,
-  overrides: Partial<OrderItem> = {},
+  overrides: Partial<Omit<OrderItem, 'totalCents'>> = {},
 ): OrderItem {
-  const base: OrderItem = {
+  const base = {
     id,
-    kind: 'service',
+    kind: 'service' as const,
     refId: 'item',
     name: 'Item',
     quantity: 1,
@@ -303,7 +304,7 @@ export function buildOrderItem(
     commission: DEFAULT_SERVICE_COMMISSION,
     attributedUserId,
   }
-  return { ...base, ...overrides }
+  return withLineTotal({ ...base, ...overrides })
 }
 
 export function buildOpenOrder(args: {
@@ -315,7 +316,7 @@ export function buildOpenOrder(args: {
   overrides?: Partial<OpenOrder>
 }): OpenOrder {
   const items: OrderItem[] = args.overrides?.items ?? []
-  const subtotalCents = items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0)
+  const subtotalCents = items.reduce((sum, item) => sum + item.totalCents, 0)
   const base: OpenOrder = {
     id: args.id,
     orgId: args.orgId,

@@ -46,7 +46,7 @@ INSERT INTO public.subscriptions (org_id, id, unit_id, customer_id, status, bill
    '{"usageLimit":{"kind":"count","quantity":4}}', '{"startAt":"2026-12-01","endAt":"2027-01-01","consumed":1}', now(), now());
 
 INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
-  ('org-a', 'ord-1', 'unit-a', 'cust-c', 'open', 500, 0, 0, '[
+  ('org-a', 'ord-1', 'unit-a', 'cust-c', 'open', 500, 6000, 5500, '[
     {"id":"i1","kind":"product","refId":"prod-1","name":"Pomada","quantity":2,"unitPriceCents":3000,
      "commission":{"kind":"percentage","value":10},"attributedUserId":"pro-a","coverage":"sale"},
     {"id":"i2","kind":"service","refId":"svc-1","name":"Corte","quantity":1,"unitPriceCents":5000,
@@ -106,7 +106,7 @@ SELECT throws_ok($$ SELECT public.undo_close_order('org-a', 'ord-1') $$,
 RESET ROLE;
 
 INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
-  ('org-a', 'ord-sand', 'unit-a', NULL, 'open', 0, 0, 0, '[
+  ('org-a', 'ord-sand', 'unit-a', NULL, 'open', 0, 45000, 45000, '[
     {"id":"s1","kind":"product","refId":"prod-sand","name":"Areia média","quantity":2.5,"measureUnit":"m3",
      "unitPriceCents":18000,"commission":{"kind":"percentage","value":10},"attributedUserId":"owner-a","coverage":"sale"}
   ]', now(), now());
@@ -128,7 +128,7 @@ RESET ROLE;
 
 SELECT throws_ok($$ UPDATE public.orders SET discount_percent = 120 WHERE id = 'ord-1' $$,
   '23514', NULL, 'a percentage discount stays within 100');
-SELECT lives_ok($$ UPDATE public.orders SET discount_percent = 7.5 WHERE id = 'ord-1' $$,
+SELECT lives_ok($$ UPDATE public.orders SET discount_percent = 7.5, discount_cents = 450, total_cents = 5550 WHERE id = 'ord-1' $$,
   'a fractional percentage discount is accepted');
 
 INSERT INTO public.fixed_costs (org_id, id, unit_id, series_id, name, category, amount_cents, effective_from, created_at, updated_at) VALUES
@@ -148,7 +148,7 @@ RESET ROLE;
 INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_stock, unit_id, public_visible, created_at, updated_at) VALUES
   ('org-a', 'prod-low', 'product', 'Cera', 2000, 'visible', true, '{"unit-a":1}', 'unit-a', false, now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
-  ('org-a', 'ord-low', 'unit-a', NULL, 'open', 0, 0, 0, '[
+  ('org-a', 'ord-low', 'unit-a', NULL, 'open', 0, 6000, 6000, '[
     {"id":"l1","kind":"product","refId":"prod-low","name":"Cera","quantity":3,"measureUnit":"un",
      "unitPriceCents":2000,"commission":null,"attributedUserId":"owner-a","coverage":"sale"}
   ]', now(), now());

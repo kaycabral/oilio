@@ -101,7 +101,7 @@ SELECT hasnt_function('public', 'set_unit_derived_taxation', 'nor its RPC');
 SELECT hasnt_column('public', 'unit_nfce_settings', 'normal_regime', 'the regime left the NFC-e settings');
 SELECT is((public.nfce_reserve('org', 'ord-off', NULL) #> '{order,items,0,fiscal,cfop}')::text,
   '"5405"', 'the stored taxation gives way to the rule');
-SELECT is((public.nfce_reserve('org', 'ord-on', NULL) #> '{order,items,0}') - '{measureUnit,unitPriceCents,quantity,refId,name,sku,code,kind}'::text[],
+SELECT is((public.nfce_reserve('org', 'ord-on', NULL) #> '{order,items,0}') - '{totalCents,measureUnit,unitPriceCents,quantity,refId,name,sku,code,kind}'::text[],
   '{"gtin14":"07891234567895","ncm":"32081010","cest":"1000100","fiscal":{"origin":"1","cfop":"5405","icms":{"code":"500"},"pisCofins":{"cst":"49"},"ibsCbs":{"cst":"000","classification":"000001"},"taxUnit":{"unit":"L","factor":5}}}'::jsonb,
   'on: a base item takes NCM/CEST/unit from the base and the rule taxation');
 SELECT is(public.nfce_reserve('org', 'ord-on', NULL) #> '{order,items,1,fiscal}',

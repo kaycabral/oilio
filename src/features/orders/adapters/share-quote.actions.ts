@@ -50,8 +50,7 @@ export const shareOrderQuote = withActionContext(
         name: item.name,
         quantity: item.quantity,
         measureUnit: measureUnitOf(item),
-        unitPriceCents: item.unitPriceCents,
-        labelTotalCents: item.labelTotalCents,
+        totalCents: item.totalCents,
       }))
     if (lines.length === 0) return { ok: false, error: 'Adicione itens à venda antes de enviar' }
 
