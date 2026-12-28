@@ -6,13 +6,21 @@ export type OrderTotals = {
   totalCents: number
 }
 
-export function computeItemLineTotal(item: Pick<OrderItem, 'quantity' | 'unitPriceCents'>): number {
+/** @remarks The printed price of a scale label is the line's total as it is; any other line is quantity times price, rounded to the cent. Mirrors `private.order_item_total_cents`. */
+export function computeItemLineTotal(
+  item: Pick<OrderItem, 'quantity' | 'unitPriceCents'> & {
+    labelTotalCents?: number | null | undefined
+  },
+): number {
+  if (typeof item.labelTotalCents === 'number') return item.labelTotalCents
   const thousandths = Math.round(item.quantity * 1000)
   return Math.round((thousandths * item.unitPriceCents) / 1000)
 }
 
 export function computeOrderTotals(
-  items: readonly Pick<OrderItem, 'quantity' | 'unitPriceCents' | 'coverage'>[],
+  items: readonly (Pick<OrderItem, 'quantity' | 'unitPriceCents' | 'coverage'> & {
+    labelTotalCents?: number | null | undefined
+  })[],
   discountCents: number,
 ): OrderTotals {
   const subtotalCents = items

@@ -31,6 +31,7 @@ const PosSaleInput = z.object({
         productId: z.string().min(1),
         quantity: z.number().positive().max(MAX_ITEM_QUANTITY),
         displayedPriceCents: z.number().int().min(0),
+        labelTotalCents: z.number().int().positive().optional(),
       }),
     )
     .min(1)
@@ -191,6 +192,7 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
       refId: line.productId,
       quantity: line.quantity,
       displayedPriceCents: line.displayedPriceCents,
+      labelTotalCents: line.labelTotalCents,
       coverage: 'sale' as const,
       soldOffline: soldOfflineAt !== undefined,
     })),

@@ -109,6 +109,7 @@ describe('resolveScan', () => {
       kind: 'hit',
       product: BREAD,
       quantity: 0.5,
+      labelTotalCents: 945,
     })
   })
 
@@ -118,6 +119,7 @@ describe('resolveScan', () => {
       kind: 'hit',
       product: BREAD,
       quantity: 1.5,
+      labelTotalCents: 2835,
     })
   })
 
@@ -226,6 +228,27 @@ describe('cart', () => {
     const cart = addToCart(addToCart(EMPTY_CART, MILK, 3), BREAD, 0.333)
     expect(lineTotalCents(cart.lines[1]!)).toBe(629)
     expect(cartTotals(cart)).toEqual({ totalCents: 3 * 549 + 629, lineCount: 2, itemCount: 4 })
+  })
+})
+
+describe('printed price of a scale label', () => {
+  const CHEESE: PosProduct = { ...BREAD, id: 'cheese', name: 'Queijo', priceCents: 12990 }
+  const cart = addToCart(EMPTY_CART, CHEESE, 0.384, 4990)
+
+  it('is what the line and the sale cost', () => {
+    expect(lineTotalCents(cart.lines[0]!)).toBe(4990)
+    expect(cartTotals(cart).totalCents).toBe(4990)
+  })
+
+  it('goes away when the weight is changed by hand', () => {
+    expect(cartTotals(setLineQuantity(cart, 0, 0.384)).totalCents).toBe(4990)
+    expect(cartTotals(setLineQuantity(cart, 0, 0.5)).totalCents).toBe(6495)
+  })
+
+  it('survives a reload unless the price per kg changed', () => {
+    expect(cartTotals(restoreCart(cartSnapshot(cart), [CHEESE])).totalCents).toBe(4990)
+    const repriced = restoreCart(cartSnapshot(cart), [{ ...CHEESE, priceCents: 10000 }])
+    expect(cartTotals(repriced).totalCents).toBe(3840)
   })
 })
 

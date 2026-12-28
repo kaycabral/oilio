@@ -8,7 +8,7 @@ import {
   searchWords,
   type MeasureUnit,
 } from '@/domain'
-import { matchScaleLabel, type ScaleLabelLayout } from '@/domain/utils/scale-label'
+import { labelTotalFits, matchScaleLabel, type ScaleLabelLayout } from '@/domain/utils/scale-label'
 import { typedQuantity } from '@/features/orders/core/order-detail-format'
 import { validateGtin } from '@/product'
 import { z } from 'zod'
@@ -28,6 +28,7 @@ export interface CartLine {
   readonly unitPriceCents: number
   readonly measureUnit: MeasureUnit
   readonly quantity: number
+  readonly labelTotalCents?: number
 }
 
 export interface Cart {
@@ -38,7 +39,12 @@ export interface Cart {
 export const EMPTY_CART: Cart = { lines: [], lastProductId: null }
 
 export type ScanResolution =
-  | { readonly kind: 'hit'; readonly product: PosProduct; readonly quantity: number }
+  | {
+      readonly kind: 'hit'
+      readonly product: PosProduct
+      readonly quantity: number
+      readonly labelTotalCents?: number
+    }
   | { readonly kind: 'search'; readonly term: string; readonly quantity: number }
   | { readonly kind: 'miss'; readonly code: string }
   | { readonly kind: 'invalid'; readonly error: string }
@@ -114,13 +120,21 @@ function byCode(code: string, products: readonly PosProduct[]): PosProduct | nul
   return index.bySku.get(normalizeSearch(code)) ?? null
 }
 
-/** @remarks "3*label" is three identical packages: the label's weight times the count, which must be whole. */
-function scaleHit(product: PosProduct, packageQuantity: number, packages: number): ScanResolution {
-  const quantity = roundQuantity(packageQuantity * packages)
+function labelOf(from: { readonly labelTotalCents?: number }): { labelTotalCents?: number } {
+  return from.labelTotalCents === undefined ? {} : { labelTotalCents: from.labelTotalCents }
+}
+
+/** @remarks "3*label" is three identical packages: the label's price or weight times the count, which must be whole. */
+function scaleHit(
+  product: PosProduct,
+  scale: { readonly quantity: number; readonly labelTotalCents?: number },
+  packages: number,
+): ScanResolution {
+  const quantity = roundQuantity(scale.quantity)
   if (!Number.isInteger(packages) || quantity > MAX_ITEM_QUANTITY) {
     return { kind: 'invalid', error: 'Quantidade inválida' }
   }
-  return { kind: 'hit', product, quantity }
+  return { kind: 'hit', product, quantity, ...labelOf(scale) }
 }
 
 /**
@@ -148,10 +162,11 @@ export function resolveScan(
     return { kind: 'hit', product, quantity: roundQuantity(wanted) }
   }
 
-  const scale = matchScaleLabel(rest, scaleLayout, indexOf(products).scaleOptions)
+  const packages = quantity ?? 1
+  const scale = matchScaleLabel(rest, scaleLayout, indexOf(products).scaleOptions, packages)
   if (scale) {
     const hit = indexOf(products).byId.get(scale.option.id)
-    if (hit) return scaleHit(hit, scale.quantity, quantity ?? 1)
+    if (hit) return scaleHit(hit, scale, packages)
   }
 
   if (/\p{L}/u.test(rest)) return { kind: 'search', term: rest, quantity: quantity ?? 1 }
@@ -189,7 +204,12 @@ export function searchProducts(
  * receipt; a weighed item (kg, L…) is always a new line, since each weighing is
  * a different package.
  */
-export function addToCart(cart: Cart, product: PosProduct, quantity: number): Cart {
+export function addToCart(
+  cart: Cart,
+  product: PosProduct,
+  quantity: number,
+  labelTotalCents?: number,
+): Cart {
   const merge = !allowsFraction(product.measureUnit)
   const index = merge ? cart.lines.findIndex((l) => l.productId === product.id) : -1
   if (index >= 0) {
@@ -209,6 +229,7 @@ export function addToCart(cart: Cart, product: PosProduct, quantity: number): Ca
     unitPriceCents: product.priceCents,
     measureUnit: product.measureUnit,
     quantity: roundQuantity(quantity),
+    ...(labelTotalCents === undefined || merge ? {} : { labelTotalCents }),
   }
   return { lines: [...cart.lines, line], lastProductId: product.id }
 }
@@ -220,8 +241,10 @@ export function setLineQuantity(cart: Cart, index: number, quantity: number): Ca
   const step = allowsFraction(line.measureUnit) ? roundQuantity(quantity) : Math.round(quantity)
   const clamped = Math.min(MAX_ITEM_QUANTITY, Math.max(step, 0))
   if (clamped <= 0) return removeLine(cart, index)
+  if (clamped === line.quantity) return { ...cart, lastProductId: line.productId }
+  const { labelTotalCents: _label, ...weighed } = line
   return {
-    lines: cart.lines.map((l, i) => (i === index ? { ...l, quantity: clamped } : l)),
+    lines: cart.lines.map((l, i) => (i === index ? { ...weighed, quantity: clamped } : l)),
     lastProductId: line.productId,
   }
 }
@@ -246,7 +269,7 @@ export function removeLine(cart: Cart, index: number): Cart {
 }
 
 export function lineTotalCents(line: CartLine): number {
-  return computeItemLineTotal({ quantity: line.quantity, unitPriceCents: line.unitPriceCents })
+  return computeItemLineTotal(line)
 }
 
 export interface CartTotals {
@@ -273,7 +296,14 @@ export function cartSnapshot(cart: Cart): string {
 
 const KeptCart = z.object({
   lines: z.array(
-    z.object({ productId: z.string(), quantity: z.number().positive() }).nullable().catch(null),
+    z
+      .object({
+        productId: z.string(),
+        quantity: z.number().positive(),
+        labelTotalCents: z.number().int().positive().optional(),
+      })
+      .nullable()
+      .catch(null),
   ),
 })
 
@@ -295,13 +325,19 @@ export function restoreCart(raw: string | null, products: readonly PosProduct[])
   const lines = kept.data.lines.flatMap((line) => {
     const product = line ? byId.get(line.productId) : undefined
     if (!line || !product || !acceptsQuantity(product, line.quantity)) return []
+    const { labelTotalCents } = line
+    const quantity = roundQuantity(line.quantity)
+    const labelled =
+      labelTotalCents !== undefined &&
+      labelTotalFits(labelTotalCents, { quantity, unitPriceCents: product.priceCents })
     return [
       {
         productId: product.id,
         name: product.name,
         unitPriceCents: product.priceCents,
         measureUnit: product.measureUnit,
-        quantity: roundQuantity(line.quantity),
+        quantity,
+        ...(labelled ? { labelTotalCents } : {}),
       },
     ]
   })
@@ -309,7 +345,12 @@ export function restoreCart(raw: string | null, products: readonly PosProduct[])
 }
 
 export type ScanStep =
-  | { readonly kind: 'add'; readonly product: PosProduct; readonly quantity: number }
+  | {
+      readonly kind: 'add'
+      readonly product: PosProduct
+      readonly quantity: number
+      readonly labelTotalCents?: number
+    }
   | { readonly kind: 'finish' }
   | { readonly kind: 'error'; readonly text: string; readonly clear: boolean }
   | { readonly kind: 'none' }
@@ -345,7 +386,12 @@ export function nextScanStep(input: {
   }
   switch (resolution.kind) {
     case 'hit':
-      return { kind: 'add', product: resolution.product, quantity: resolution.quantity }
+      return {
+        kind: 'add',
+        product: resolution.product,
+        quantity: resolution.quantity,
+        ...labelOf(resolution),
+      }
     case 'search': {
       const picked = input.results[input.highlight] ?? input.results[0]
       return picked

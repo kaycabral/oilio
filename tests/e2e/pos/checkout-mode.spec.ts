@@ -3,6 +3,7 @@ import { adminDb } from '../helpers/admin-db'
 import { readCatalogItem, seedProduct } from '../helpers/session'
 
 const MILK_EAN = '7891000001004'
+const CHEESE_LABEL = '2000020049902'
 
 test.describe('checkout mode (caixa)', () => {
   test('scans, searches, takes cash and closes the sale with stock out', async ({
@@ -65,5 +66,35 @@ test.describe('checkout mode (caixa)', () => {
     const breadAfter = await readCatalogItem(org.orgId, bread)
     expect(milkAfter && 'unitStock' in milkAfter ? milkAfter.unitStock[unitId] : null).toBe(7)
     expect(breadAfter && 'unitStock' in breadAfter ? breadAfter.unitStock[unitId] : null).toBe(4.5)
+  })
+
+  test('charges the price printed on a scale label', async ({ authedPage: page, org }) => {
+    await seedProduct(org.orgId, {
+      name: 'Queijo Parmesão',
+      priceCents: 12990,
+      stock: 5,
+      unitId: org.unitIds[0]!,
+      measureUnit: 'kg',
+      sku: '00002',
+    })
+
+    await page.goto('/pos')
+    const scan = page.getByRole('combobox', { name: 'Código de barras ou nome do produto' })
+    await expect(page.getByText('Carregando o catálogo…')).toHaveCount(0)
+    await scan.fill(CHEESE_LABEL)
+    await scan.press('Enter')
+
+    const payment = page.getByRole('complementary', { name: 'Pagamento' })
+    await expect(payment).toContainText('R$ 49,90')
+    await page.keyboard.press('F1')
+    await payment.getByRole('button', { name: 'R$ 50,00' }).click()
+    await scan.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Venda concluída' })).toBeVisible()
+
+    const { data: orders } = await adminDb()
+      .from('orders')
+      .select('status, total_cents')
+      .eq('org_id', org.orgId)
+    expect(orders).toEqual([{ status: 'closed', total_cents: 4990 }])
   })
 })

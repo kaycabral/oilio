@@ -67,6 +67,8 @@ export interface ReservedItem {
   readonly quantity: number
   readonly measureUnit: string | null
   readonly unitPriceCents: number
+  /** The price printed on a scale label: the line total as charged. */
+  readonly labelTotalCents?: number | null
   readonly sku: string | null
   readonly code: string
   readonly gtin14: string | null
@@ -158,6 +160,7 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
       unit: (item.measureUnit ?? 'UN').toUpperCase().slice(0, 6),
       quantity: item.quantity,
       unitPriceCents: item.unitPriceCents,
+      totalCents: item.labelTotalCents ?? undefined,
       discountCents: discounts[index],
       taxUnit: taxUnit(fiscal, item.quantity),
       icms,
@@ -168,11 +171,9 @@ export function toConsumerInvoice(reservation: Reservation, issuedAt: Date): Con
     }
   })
 
-  const totalCents = items.reduce(
-    (sum, item) =>
-      sum + lineTotalCents(item.quantity, item.unitPriceCents) - (item.discountCents ?? 0),
-    0,
-  )
+  const totalCents =
+    products.reduce((sum, item) => sum + grossCents(item), 0) -
+    discounts.reduce((sum, value) => sum + value, 0)
   const threshold = settings.buyerIdThresholdCents
   if (!reservation.buyerTaxId && threshold !== undefined && totalCents > threshold) {
     throw new InvoiceInputError('buyer_required')
@@ -250,6 +251,10 @@ export function invoicePayments(
   }
 }
 
+function grossCents(item: ReservedItem): number {
+  return item.labelTotalCents ?? lineTotalCents(item.quantity, item.unitPriceCents)
+}
+
 /**
  * Each product's share of the order discount, by largest remainder so the
  * shares add up exactly to the products' part of the discount.
@@ -260,7 +265,7 @@ export function productDiscounts(
   subtotalCents: number,
 ): number[] {
   const products = items.filter((item) => item.kind === 'product')
-  const gross = products.map((item) => lineTotalCents(item.quantity, item.unitPriceCents))
+  const gross = products.map(grossCents)
   if (discountCents <= 0 || subtotalCents <= 0) return gross.map(() => 0)
 
   const exact = gross.map((amount) => (discountCents * amount) / subtotalCents)

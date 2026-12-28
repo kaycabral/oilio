@@ -140,12 +140,12 @@ export function PosScreen({
     setRecentOpen(true)
   }
 
-  function add(product: PosProduct, quantity: number) {
+  function add(product: PosProduct, quantity: number, labelTotalCents?: number) {
     if (completed) {
       saleNote.reset()
       setCompleted(null)
     }
-    setCart((current) => addToCart(current, product, quantity))
+    setCart((current) => addToCart(current, product, quantity, labelTotalCents))
     setFlash((n) => n + 1)
     setQuery('')
     setFeedback({
@@ -172,7 +172,7 @@ export function PosScreen({
       ready,
       catalogReady: catalog.status === 'ready',
     })
-    if (step.kind === 'add') add(step.product, step.quantity)
+    if (step.kind === 'add') add(step.product, step.quantity, step.labelTotalCents)
     else if (step.kind === 'finish') finish()
     else if (step.kind === 'error') {
       if (step.clear) setQuery('')
@@ -208,6 +208,7 @@ export function PosScreen({
         productId: line.productId,
         quantity: line.quantity,
         displayedPriceCents: line.unitPriceCents,
+        labelTotalCents: line.labelTotalCents,
       })),
     })
     const changeOf = (totalCents: number) => checkoutChangeCents(payment, totalCents)

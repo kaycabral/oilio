@@ -39,18 +39,36 @@ function sameCode(a: string, b: string): boolean {
   return a.replace(/^0+/, '') === b.replace(/^0+/, '')
 }
 
-export type ScaleMatch<T> = { readonly option: T; readonly quantity: number }
+export type ScaleMatch<T> = {
+  readonly option: T
+  readonly quantity: number
+  readonly labelTotalCents?: number
+}
+
+/** @remarks A printed price is accepted only next to the weight it stands for: the weight has three decimals, so the two differ by at most half a gram of product. */
+export function labelTotalFits(
+  labelTotalCents: number,
+  line: { readonly quantity: number; readonly unitPriceCents: number },
+): boolean {
+  const difference = Math.abs(labelTotalCents - line.quantity * line.unitPriceCents)
+  return difference <= line.unitPriceCents / 2000 + 0.5
+}
 
 export function matchScaleLabel<T extends { code: string | null; priceCents: number }>(
   barcode: string,
   layout: ScaleLabelLayout,
   options: readonly T[],
+  packages = 1,
 ): ScaleMatch<T> | null {
   const label = parseScaleLabel(barcode, layout)
   if (!label) return null
   const option = options.find((o) => o.code !== null && sameCode(o.code, label.productCode))
   if (!option) return null
-  const quantity =
-    label.weightKg ?? weightFromPrice(label.priceCents ?? 0, option.priceCents) ?? null
-  return quantity && quantity > 0 ? { option, quantity } : null
+  if (label.weightKg !== undefined) {
+    const quantity = Math.round(label.weightKg * packages * 1000) / 1000
+    return quantity > 0 ? { option, quantity } : null
+  }
+  const labelTotalCents = (label.priceCents ?? 0) * packages
+  const quantity = weightFromPrice(labelTotalCents, option.priceCents)
+  return quantity && quantity > 0 ? { option, quantity, labelTotalCents } : null
 }

@@ -28,6 +28,7 @@ import {
   reachesCommissionMin,
   resolveItemCommission,
 } from '@/domain'
+import { labelTotalFits } from '@/domain/utils/scale-label'
 import { formString } from '@/shared/form-data'
 
 export type ParsedItem = {
@@ -36,6 +37,7 @@ export type ParsedItem = {
   quantity: number
   attributedUserId: string
   displayedPriceCents: number | null
+  labelTotalCents?: number | undefined
   finalPriceCents?: number | undefined
   soldOffline?: boolean | undefined
 }
@@ -97,6 +99,19 @@ function quantityProblem(parsed: ParsedItem, measureUnit: MeasureUnit | null): s
     : 'Quantidade inválida'
 }
 
+/** @remarks The label's printed price is what the customer pays, unless the price per kg dropped since it was printed: then the lower price is applied to the weight. */
+function labelTotalOf(
+  parsed: ParsedItem,
+  quantity: number,
+  unitPriceCents: number,
+): Pick<OrderItem, 'labelTotalCents'> | string {
+  const { labelTotalCents } = parsed
+  if (labelTotalCents === undefined || parsed.displayedPriceCents !== unitPriceCents) return {}
+  return labelTotalFits(labelTotalCents, { quantity, unitPriceCents })
+    ? { labelTotalCents }
+    : 'O preço da etiqueta não confere com o peso'
+}
+
 export function snapshotCatalogItem(
   item: CatalogItem | null,
   parsed: ParsedItem,
@@ -117,6 +132,8 @@ export function snapshotCatalogItem(
     parsed.soldOffline === true && parsed.displayedPriceCents !== null
       ? parsed.displayedPriceCents
       : lawfulPriceCents(parsed.displayedPriceCents, resolved.priceCents)
+  const label = labelTotalOf(parsed, quantity, unitPriceCents)
+  if (typeof label === 'string') return label
   return {
     kind: parsed.kind,
     refId: item.id,
@@ -124,6 +141,7 @@ export function snapshotCatalogItem(
     quantity,
     ...(measureUnit ? { measureUnit } : {}),
     unitPriceCents,
+    ...label,
     commission: resolved.commission,
     ...(resolved.commissionMinTotalCents === null
       ? {}

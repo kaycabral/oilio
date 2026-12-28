@@ -2,7 +2,7 @@
 -- contingency, numbering without gaps on rejection, one live
 -- sale per order, returns, correction letters, cancellation and voiding.
 BEGIN;
-SELECT plan(19);
+SELECT plan(21);
 
 INSERT INTO public.users (uid, email, display_name, email_verified, completion_completed, claimed_at, created_at, updated_at) VALUES
   ('owner', 'o@t', 'Owner', true, true, now(), now(), now()),
@@ -24,7 +24,7 @@ INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_vis
   ('org', 'pomada', 'product', 'Pomada', 3000, 'visible', true, 'unit-a', false, 'POM', '{}', 'un', '33059000', now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, status, closed_at, payment_method, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
   ('org', 'ord-1', 'unit-a', 'closed', now(), 'pix', 0, 3000, 3000,
-   '[{"id":"i1","kind":"product","refId":"pomada","name":"Pomada","quantity":1,"unitPriceCents":3000}]', now(), now());
+   '[{"id":"i1","kind":"product","refId":"pomada","name":"Pomada","quantity":1,"unitPriceCents":3000,"labelTotalCents":2999}]', now(), now());
 
 CREATE FUNCTION pg_temp.act_as(uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000000', 'role', 'authenticated', 'app_metadata', json_build_object('oilio_uid', uid))::text, true);
@@ -107,6 +107,13 @@ SELECT throws_ok($$SELECT xml FROM public.nfe_documents$$,
 SELECT is(public.nfe_reserve('org', 'ord-1',
   p_returns_document_id => (SELECT id FROM public.nfe_documents WHERE number = 1)) ->> 'purpose',
   'return', 'a return of the authorized sale is reserved');
+SELECT is(public.nfe_reserve('org', 'ord-1',
+  p_returns_document_id => (SELECT id FROM public.nfe_documents WHERE number = 1)) #>> '{order,items,0,labelTotalCents}',
+  '2999', 'returning the whole line keeps the printed price of its scale label');
+SELECT is(public.nfe_reserve('org', 'ord-1',
+  p_returns_document_id => (SELECT id FROM public.nfe_documents WHERE number = 1),
+  p_return_items => '[{"index":0,"quantity":0.5}]') #>> '{order,items,0,labelTotalCents}',
+  NULL, 'part of the line goes back to quantity times price');
 SELECT is((SELECT number FROM public.nfe_documents WHERE purpose = 'return'), 2,
   'the return takes the next number');
 RESET ROLE;

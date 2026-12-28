@@ -134,7 +134,7 @@ function QuantityField({
       return
     }
     setText(formatQuantity(quantity))
-    if (quantity !== item.quantity) onChange({ quantity })
+    if (quantity !== item.quantity) onChange({ quantity, labelTotalCents: null })
   }
   return (
     <div className="flex items-center gap-1.5">

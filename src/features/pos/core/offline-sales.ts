@@ -10,6 +10,7 @@ const OfflineSaleSchema = z.object({
         productId: z.string().min(1),
         quantity: z.number().positive(),
         displayedPriceCents: z.number().int().min(0),
+        labelTotalCents: z.number().int().positive().optional(),
       }),
     )
     .min(1),

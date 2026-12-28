@@ -65,6 +65,7 @@ const SaveOrderInput = z.object({
       refId: z.string().min(1),
       quantity: z.number().positive().max(MAX_ITEM_QUANTITY),
       displayedPriceCents: z.number().int().min(0),
+      labelTotalCents: z.number().int().positive().optional(),
       finalPriceCents: z.number().int().min(0).optional(),
       coverage: z.enum(ORDER_COVERAGES).optional(),
       soldOffline: z.boolean().optional(),
@@ -156,13 +157,20 @@ async function checkAttribution(
   return operateError ? { error: operateError } : null
 }
 
+/** @remarks A scale label's price belongs to the weight it was printed for, so another quantity goes back to quantity times price. */
+function withQuantity(item: OrderItem, quantity: number): OrderItem {
+  if (quantity === item.quantity) return item
+  const { labelTotalCents: _label, ...weighed } = item
+  return { ...weighed, quantity }
+}
+
 function updatedItem(
   item: OrderItem,
   update: SaveOrderInput['updatedItems'][number] | undefined,
 ): OrderItem | Fail {
   let next = item
   if (update?.quantity !== undefined && item.kind === 'product') {
-    next = { ...next, quantity: clampQuantity(update.quantity, false, measureUnitOf(item)) }
+    next = withQuantity(next, clampQuantity(update.quantity, false, measureUnitOf(item)))
   }
   if (update?.finalPriceCents === undefined) return next
   const priced = withFinalPrice(next, update.finalPriceCents)

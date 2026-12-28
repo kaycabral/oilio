@@ -48,6 +48,11 @@ export function OrderAddItemForm({
   const [selectedKey, setSelectedKey] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [quantityText, setQuantityText] = useState('1')
+  const [label, setLabel] = useState<{
+    key: string
+    quantity: number
+    totalCents: number | null
+  } | null>(null)
   const selected = catalogOptions.find((o) => optionKey(o) === selectedKey) ?? null
   const isService = selected?.kind === 'service'
   const unit = selected?.measureUnit ?? DEFAULT_MEASURE_UNIT
@@ -84,6 +89,11 @@ export function OrderAddItemForm({
     }
     setSelectedKey(optionKey(match.option))
     setQuantityText(formatQuantity(match.quantity))
+    setLabel({
+      key: optionKey(match.option),
+      quantity: match.quantity,
+      totalCents: match.labelTotalCents ?? null,
+    })
     setError(null)
   }
 
@@ -104,6 +114,10 @@ export function OrderAddItemForm({
       refId: selected.id,
       name: selected.name,
       unitPriceCents: selected.priceCents,
+      labelTotalCents:
+        label?.key === selectedKey && label.quantity === effectiveQuantity
+          ? label.totalCents
+          : null,
       startingPriceCents: selected.startingPrice ? selected.priceCents : null,
       priceConfirmed: false,
       quantity: effectiveQuantity,
@@ -114,6 +128,7 @@ export function OrderAddItemForm({
     })
     setSelectedKey('')
     setQuantityText('1')
+    setLabel(null)
   }
 
   return (
