@@ -102,6 +102,18 @@ function alreadyRecorded(sale: KnownSale, fallback: PaymentMethod): PosSaleResul
   return { ok: true, orderId: sale.id, totalCents: sale.total_cents, paymentMethod: method }
 }
 
+async function earlierAttempt(
+  orgId: string,
+  clientRef: string | undefined,
+  paymentMethod: PaymentMethod,
+): Promise<PosSaleResult | null> {
+  const known = clientRef === undefined ? null : await saleByClientRef(orgId, clientRef)
+  if (known === null) return null
+  if (!isStalled(known)) return alreadyRecorded(known, paymentMethod)
+  await cancelOpenOrder(orgId, known.id)
+  return null
+}
+
 async function claimClientRef(
   orgId: string,
   orderId: string,
@@ -148,6 +160,24 @@ function expectedTotalCents(
   sale: Pick<PosSaleInput, 'totalCents' | 'soldOfflineAt'>,
 ): number | null {
   return sale.soldOfflineAt === undefined ? (sale.totalCents ?? null) : null
+}
+
+/** @remarks Cancels the sale and sends it back to the cashier when the server's total is not the one collected; null when they agree. */
+async function totalChange(
+  orgId: string,
+  orderId: string,
+  sale: Pick<PosSaleInput, 'totalCents' | 'soldOfflineAt'>,
+): Promise<PosSaleResult | null> {
+  const expected = expectedTotalCents(sale)
+  if (expected === null) return null
+  const charged = await savedTotalCents(orgId, orderId)
+  if (charged === null || charged === expected) return null
+  await cancelOpenOrder(orgId, orderId)
+  return {
+    ok: false,
+    error: `O total mudou de ${formatBRLFromCents(expected)} para ${formatBRLFromCents(charged)}. Confira e cobre o novo valor.`,
+    totalChanged: true,
+  }
 }
 
 /** @remarks The close form of a checkout sale; a split is fitted to the total the server charged, null when it no longer fits. */
@@ -202,11 +232,8 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
 
   const { lines, paymentMethod, clientRef, soldOfflineAt, customerId } = parsed.data
   const orgId = access.ctx.membership.orgId
-  if (clientRef !== undefined) {
-    const known = await saleByClientRef(orgId, clientRef)
-    if (known && !isStalled(known)) return alreadyRecorded(known, paymentMethod)
-    if (known) await cancelOpenOrder(orgId, known.id)
-  }
+  const earlier = await earlierAttempt(orgId, clientRef, paymentMethod)
+  if (earlier) return earlier
   const saved = await saveOrder({
     orderId: null,
     customer: customerId === undefined ? null : { mode: 'existing', customerId },
@@ -235,16 +262,8 @@ export async function completePosSale(raw: PosSaleInput): Promise<PosSaleResult>
     if (duplicate) return duplicate
   }
 
-  const expected = expectedTotalCents(parsed.data)
-  const charged = expected === null ? null : await savedTotalCents(orgId, saved.orderId)
-  if (expected !== null && charged !== null && charged !== expected) {
-    await cancelOpenOrder(orgId, saved.orderId)
-    return {
-      ok: false,
-      error: `O total mudou de ${formatBRLFromCents(expected)} para ${formatBRLFromCents(charged)}. Confira e cobre o novo valor.`,
-      totalChanged: true,
-    }
-  }
+  const changed = await totalChange(orgId, saved.orderId, parsed.data)
+  if (changed) return changed
 
   const form = await closeForm(orgId, saved.orderId, parsed.data)
   if (form === null) {
