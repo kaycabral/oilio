@@ -13,6 +13,16 @@ LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
 $$;
 REVOKE ALL ON FUNCTION private.order_item_total_cents(jsonb) FROM PUBLIC;
 
+-- Only a labelled line carries the field, so any other item reads as before.
+CREATE FUNCTION private.order_item_label(p_item jsonb)
+RETURNS jsonb
+LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
+  SELECT CASE WHEN p_item ? 'labelTotalCents'
+    THEN jsonb_build_object('labelTotalCents', p_item -> 'labelTotalCents')
+    ELSE '{}'::jsonb END;
+$$;
+REVOKE ALL ON FUNCTION private.order_item_label(jsonb) FROM PUBLIC;
+
 CREATE OR REPLACE FUNCTION public.close_order(p_org_id text, p_order_id text, p_accrue_commissions boolean,
   p_member_names jsonb DEFAULT '{}'::jsonb, p_payment_method text DEFAULT NULL::text,
   p_subscription_id text DEFAULT NULL::text, p_payments jsonb DEFAULT NULL::jsonb,
@@ -332,14 +342,13 @@ BEGIN
       'quantity', (i.item ->> 'quantity')::numeric,
       'measureUnit', i.item ->> 'measureUnit',
       'unitPriceCents', (i.item ->> 'unitPriceCents')::bigint,
-      'labelTotalCents', i.item -> 'labelTotalCents',
       'sku', ci.sku,
       'code', ci.code,
       'gtin14', ci.gtin14,
       'ncm', coalesce(ci.ncm, p.ncm),
       'cest', coalesce(ci.cest, p.cest),
       'catalogFiscal', jsonb_build_object('ncm', ci.ncm, 'cest', ci.cest),
-      'fiscal', ci.fiscal) ORDER BY i.ordinality), '[]'::jsonb)
+      'fiscal', ci.fiscal) || private.order_item_label(i.item) ORDER BY i.ordinality), '[]'::jsonb)
   INTO v_items
   FROM jsonb_array_elements(v_order.items) WITH ORDINALITY AS i(item, ordinality)
   LEFT JOIN public.catalog_items ci ON ci.org_id = p_org_id AND ci.id = i.item ->> 'refId'
@@ -516,7 +525,6 @@ BEGIN
       'quantity', (i.item ->> 'quantity')::numeric,
       'measureUnit', i.item ->> 'measureUnit',
       'unitPriceCents', (i.item ->> 'unitPriceCents')::bigint,
-      'labelTotalCents', i.item -> 'labelTotalCents',
       'sku', ci.sku,
       'code', ci.code,
       'gtin14', ci.gtin14,
@@ -524,7 +532,8 @@ BEGIN
       'cest', coalesce(ci.cest, p.cest),
       'catalogFiscal', jsonb_build_object('ncm', ci.ncm, 'cest', ci.cest),
       'fiscal', ci.fiscal,
-      'index', (i.ordinality - 1)::int) ORDER BY i.ordinality), '[]'::jsonb)
+      'index', (i.ordinality - 1)::int) || private.order_item_label(i.item)
+      ORDER BY i.ordinality), '[]'::jsonb)
   INTO v_items
   FROM jsonb_array_elements(v_order.items) WITH ORDINALITY AS i(item, ordinality)
   LEFT JOIN public.catalog_items ci ON ci.org_id = p_org_id AND ci.id = i.item ->> 'refId'
