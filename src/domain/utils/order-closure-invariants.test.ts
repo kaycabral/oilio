@@ -1,3 +1,4 @@
+import { withLineTotal } from '@/domain'
 import { describe, expect, it } from 'vitest'
 
 import type { OrderItem } from '../types/order'
@@ -9,7 +10,7 @@ import {
 } from './order'
 
 function item(over: Partial<OrderItem> & Pick<OrderItem, 'id' | 'kind' | 'refId'>): OrderItem {
-  return {
+  return withLineTotal({
     name: over.name ?? 'Item',
     quantity: over.quantity ?? 1,
     unitPriceCents: over.unitPriceCents ?? 1000,
@@ -18,7 +19,7 @@ function item(over: Partial<OrderItem> & Pick<OrderItem, 'id' | 'kind' | 'refId'
     coverage: over.coverage ?? 'sale',
     subscriptionId: over.subscriptionId ?? null,
     ...over,
-  }
+  })
 }
 
 const SERVICE_SALE = item({ id: 'i1', kind: 'service', refId: 'svc-corte', quantity: 1 })

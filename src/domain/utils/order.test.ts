@@ -6,6 +6,7 @@ import {
   coveredServiceQuantity,
   hasSaleItem,
   isOrderEditable,
+  withLineTotal,
 } from './order'
 
 describe('computeItemLineTotal', () => {
@@ -31,7 +32,7 @@ describe('computeOrderTotals', () => {
       { quantity: 1, unitPriceCents: 5000 },
       { quantity: 2, unitPriceCents: 1500 },
     ]
-    expect(computeOrderTotals(items, 1000)).toEqual({
+    expect(computeOrderTotals(items.map(withLineTotal), 1000)).toEqual({
       subtotalCents: 8000,
       totalCents: 7000,
     })
@@ -42,12 +43,15 @@ describe('computeOrderTotals', () => {
       { quantity: 0.5, unitPriceCents: 101 },
       { quantity: 0.5, unitPriceCents: 101 },
     ]
-    expect(computeOrderTotals(items, 0)).toEqual({ subtotalCents: 102, totalCents: 102 })
+    expect(computeOrderTotals(items.map(withLineTotal), 0)).toEqual({
+      subtotalCents: 102,
+      totalCents: 102,
+    })
   })
 
   it('total não fica negativo quando desconto > subtotal (#1319)', () => {
     const items = [{ quantity: 1, unitPriceCents: 1000 }]
-    expect(computeOrderTotals(items, 5000)).toEqual({
+    expect(computeOrderTotals(items.map(withLineTotal), 5000)).toEqual({
       subtotalCents: 1000,
       totalCents: 0,
     })
@@ -63,12 +67,18 @@ describe('computeOrderTotals', () => {
       { quantity: 1, unitPriceCents: 3000, coverage: 'sale' as const },
       { quantity: 1, unitPriceCents: 2000 },
     ]
-    expect(computeOrderTotals(items, 0)).toEqual({ subtotalCents: 5000, totalCents: 5000 })
+    expect(computeOrderTotals(items.map(withLineTotal), 0)).toEqual({
+      subtotalCents: 5000,
+      totalCents: 5000,
+    })
   })
 
   it('total zero quando 100% coberto pela assinatura', () => {
     const items = [{ quantity: 1, unitPriceCents: 5000, coverage: 'subscription' as const }]
-    expect(computeOrderTotals(items, 0)).toEqual({ subtotalCents: 0, totalCents: 0 })
+    expect(computeOrderTotals(items.map(withLineTotal), 0)).toEqual({
+      subtotalCents: 0,
+      totalCents: 0,
+    })
   })
 })
 

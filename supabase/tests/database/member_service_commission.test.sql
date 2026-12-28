@@ -42,11 +42,11 @@ INSERT INTO public.member_operations (org_id, id, user_id, member_id, unit_ids, 
   ('org-m', 'mo-pro', 'pro-m', 'org-m_pro-m', '["unit-m"]', '["svc-cut"]', now(), now());
 
 INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
-  ('org-m', 'ord-before', 'unit-m', NULL, 'open', 0, 0, 0, '[
+  ('org-m', 'ord-before', 'unit-m', NULL, 'open', 0, 10000, 10000, '[
     {"id":"b1","kind":"service","refId":"svc-cut","name":"Corte","quantity":1,"unitPriceCents":10000,
      "commission":{"kind":"percentage","value":40},"attributedUserId":"lead-m","coverage":"sale"}
   ]', now(), now()),
-  ('org-m', 'ord-after', 'unit-m', NULL, 'open', 0, 0, 0, '[
+  ('org-m', 'ord-after', 'unit-m', NULL, 'open', 0, 28000, 28000, '[
     {"id":"a1","kind":"service","refId":"svc-cut","name":"Corte","quantity":1,"unitPriceCents":10000,
      "commission":{"kind":"percentage","value":40},"attributedUserId":"lead-m","coverage":"sale"},
     {"id":"a2","kind":"service","refId":"svc-cut","name":"Corte","quantity":1,"unitPriceCents":10000,

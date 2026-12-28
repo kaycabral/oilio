@@ -71,7 +71,7 @@ BEGIN
     discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
     (p_org, 'ord-prod', v_unit, 'cust', 'appt', 'closed', now(), 'pix', 0, 5000, 5000,
       '[{"id":"i1","kind":"service","refId":"svc","name":"Corte","quantity":1,"unitPriceCents":5000}]', now(), now()),
-    (p_org, 'ord-test', v_unit, 'cust', NULL, 'closed', now(), 'cash', 0, 5000, 5000, '[]', now(), now());
+    (p_org, 'ord-test', v_unit, 'cust', NULL, 'closed', now(), 'cash', 0, 0, 0, '[]', now(), now());
   INSERT INTO public.commissions (org_id, id, order_id, order_item_id, attributed_user_id, attributed_member_name,
     item_kind, item_name, item_total_cents, commission_kind, commission_value, amount_cents, liquidation_status, created_at)
     VALUES (p_org, 'com', 'ord-prod', 'i1', p_owner, 'Owner', 'service', 'Corte', 5000, 'percentage', 40, 2000, 'pendente', now());

@@ -20,11 +20,11 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
 INSERT INTO public.catalog_items (org_id, id, kind, name, price_cents, price_visibility, active, unit_id, public_visible, created_at, updated_at) VALUES
   ('org-sp', 'prod-sp', 'product', 'Prego', 1000, 'visible', true, 'unit-sp', false, now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at) VALUES
-  ('org-sp', 'ord-split', 'unit-sp', 'open', 0, 0, 0,
+  ('org-sp', 'ord-split', 'unit-sp', 'open', 0, 3000, 3000,
    '[{"id":"i1","kind":"product","refId":"prod-sp","name":"Prego","quantity":3,"unitPriceCents":1000,"coverage":"sale","attributedUserId":"owner-sp"}]', now(), now()),
-  ('org-sp', 'ord-bad', 'unit-sp', 'open', 0, 0, 0,
+  ('org-sp', 'ord-bad', 'unit-sp', 'open', 0, 1000, 1000,
    '[{"id":"i1","kind":"product","refId":"prod-sp","name":"Prego","quantity":1,"unitPriceCents":1000,"coverage":"sale","attributedUserId":"owner-sp"}]', now(), now()),
-  ('org-sp', 'ord-single', 'unit-sp', 'open', 0, 0, 0,
+  ('org-sp', 'ord-single', 'unit-sp', 'open', 0, 1000, 1000,
    '[{"id":"i1","kind":"product","refId":"prod-sp","name":"Prego","quantity":1,"unitPriceCents":1000,"coverage":"sale","attributedUserId":"owner-sp"}]', now(), now());
 
 INSERT INTO public.orders (org_id, id, unit_id, status, discount_cents, subtotal_cents, total_cents, items, created_at, updated_at)

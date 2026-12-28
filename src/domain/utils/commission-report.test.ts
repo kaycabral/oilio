@@ -1,3 +1,4 @@
+import { withLineTotal } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import type { Commission } from '../types/commission'
 import type { Order, OrderItem } from '../types/order'
@@ -90,7 +91,7 @@ describe('summarizeCommissionsByMember', () => {
 })
 
 function orderItem(partial: Partial<OrderItem>): OrderItem {
-  return {
+  return withLineTotal({
     id: 'oi',
     kind: 'service',
     refId: 'svc-1',
@@ -100,7 +101,7 @@ function orderItem(partial: Partial<OrderItem>): OrderItem {
     commission: null,
     attributedUserId: 'p1',
     ...partial,
-  }
+  })
 }
 
 function order(items: OrderItem[]): Order {

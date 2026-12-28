@@ -67,7 +67,7 @@ export function summarizeCoveredAttendances(orders: readonly Order[]): CoveredAt
   for (const order of orders) {
     for (const item of order.items) {
       if (item.kind !== 'service' || coverageOf(item) !== 'subscription') continue
-      const valueCents = item.unitPriceCents * item.quantity
+      const valueCents = item.totalCents
       const existing = byMemberOperation.get(item.attributedUserId)
       if (existing) {
         existing.count += 1

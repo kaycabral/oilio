@@ -10,6 +10,7 @@ import {
   parsePercentInput,
   percentDiscountCents,
   withFinalPrice,
+  withLineTotal,
   type Membership,
   type Order,
   type OrderCoverage,
@@ -161,7 +162,7 @@ async function checkAttribution(
 function withQuantity(item: OrderItem, quantity: number): OrderItem {
   if (quantity === item.quantity) return item
   const { labelTotalCents: _label, ...weighed } = item
-  return { ...weighed, quantity }
+  return withLineTotal({ ...weighed, quantity })
 }
 
 function updatedItem(
@@ -306,9 +307,10 @@ function discountOf(
   const subtotalCents = computeOrderTotals(items, 0).subtotalCents
   if (discount === null) {
     const percent = order.discountPercent ?? null
-    return percent === null
-      ? { cents: order.discountCents, percent: null }
-      : { cents: percentDiscountCents(subtotalCents, percent), percent }
+    if (percent !== null) return { cents: percentDiscountCents(subtotalCents, percent), percent }
+    return order.discountCents > subtotalCents
+      ? { error: DISCOUNT_ABOVE_SUBTOTAL }
+      : { cents: order.discountCents, percent: null }
   }
   const value = discount.value.trim()
   if (value === '' || value === '0') return { cents: 0, percent: null }

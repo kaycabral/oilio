@@ -36,6 +36,7 @@ const RPC_ERRORS: Record<string, string> = {
   invoice_issued: 'A nota desta venda já foi emitida. Cancele a nota antes de desfazer.',
   commission_already_paid: 'Não é possível reabrir: há comissão já paga vinculada a esta venda',
   invalid_payments: 'Forma de pagamento inválida',
+  order_total_changed: 'O total da venda mudou. Confira o novo valor antes de cobrar.',
   payments_do_not_match_total: 'A soma dos pagamentos precisa ser igual ao total da venda',
   cash_received_too_low: 'O valor recebido não cobre a parte em dinheiro',
   invoice_note_too_long: `A observação passa de ${MAX_INVOICE_NOTE} caracteres`,
@@ -54,7 +55,7 @@ export async function closeOrder(orderId: string, formData: FormData): Promise<C
 
   const fields = parseClosePaymentFields((key) => formString(formData, key))
   if (!fields.ok) return { ok: false, error: fields.error }
-  const { payments, cashReceivedCents, invoiceNote } = fields
+  const { payments, cashReceivedCents, invoiceNote, expectedTotalCents } = fields
   const paymentMethodRaw = fields.method
 
   const orgId = r.ctx.membership.orgId
@@ -97,7 +98,9 @@ export async function closeOrder(orderId: string, formData: FormData): Promise<C
     p_subscription_id: consumption.subscriptionToConsume?.id,
     ...(sale ? saleArgs : {}),
     p_invoice_note: invoiceNote ?? undefined,
+    p_expected_total_cents: expectedTotalCents ?? undefined,
   })
+  if (error?.message === 'order_total_changed') revalidatePath('/orders', 'layout')
   if (error) return { ok: false, error: rpcErrorMessage(error) }
 
   revalidatePath(`/orders/${orderId}`)

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { OrderItem } from '../types/order'
+import { withLineTotal } from './order'
 import { finalPriceProblem, isPricePending, withFinalPrice } from './starting-price'
 
-const line: OrderItem = {
+const line: OrderItem = withLineTotal({
   id: 'i1',
   kind: 'service',
   refId: 's1',
@@ -13,9 +14,9 @@ const line: OrderItem = {
   priceConfirmed: false,
   commission: null,
   attributedUserId: 'u1',
-}
+})
 
-const fixed: OrderItem = {
+const fixed: OrderItem = withLineTotal({
   id: 'i2',
   kind: 'service',
   refId: 's2',
@@ -24,7 +25,7 @@ const fixed: OrderItem = {
   unitPriceCents: 5000,
   commission: null,
   attributedUserId: 'u1',
-}
+})
 
 describe('isPricePending', () => {
   it('waits on an unconfirmed starting-price line', () => {
@@ -65,6 +66,7 @@ describe('withFinalPrice', () => {
     expect(withFinalPrice(line, 32000)).toEqual({
       ...line,
       unitPriceCents: 32000,
+      totalCents: 32000,
       priceConfirmed: true,
     })
   })

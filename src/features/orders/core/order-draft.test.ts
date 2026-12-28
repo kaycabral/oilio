@@ -1,4 +1,5 @@
 import type { Customer, Order, OrderItem } from '@/domain'
+import { withLineTotal } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import {
   draftChanges,
@@ -17,7 +18,7 @@ import {
 } from './order-draft'
 
 function item(overrides: Partial<OrderItem> = {}): OrderItem {
-  return {
+  return withLineTotal({
     id: 'i1',
     refId: 'svc-corte',
     name: 'Corte',
@@ -27,7 +28,7 @@ function item(overrides: Partial<OrderItem> = {}): OrderItem {
     commission: null,
     attributedUserId: 'u1',
     ...overrides,
-  }
+  })
 }
 
 function order(

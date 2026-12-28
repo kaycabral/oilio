@@ -1,11 +1,12 @@
 import type { OrderItem } from '@/domain'
+import { withLineTotal } from '@/domain'
 import { describe, expect, it } from 'vitest'
 import { appointmentPriceLabel } from './appointment-price'
 
 const money = (label: string): string => label.replace(/\s+/g, ' ')
 
 function item(overrides: Partial<OrderItem> = {}): OrderItem {
-  return {
+  return withLineTotal({
     id: 'it-1',
     kind: 'service',
     refId: 'svc-1',
@@ -15,7 +16,7 @@ function item(overrides: Partial<OrderItem> = {}): OrderItem {
     commission: null,
     attributedUserId: 'u-1',
     ...overrides,
-  }
+  })
 }
 
 describe('appointmentPriceLabel (#1329)', () => {

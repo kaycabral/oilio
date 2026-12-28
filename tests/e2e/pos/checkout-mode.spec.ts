@@ -97,4 +97,44 @@ test.describe('checkout mode (caixa)', () => {
       .eq('org_id', org.orgId)
     expect(orders).toEqual([{ status: 'closed', total_cents: 4990 }])
   })
+
+  test('a price that dropped is confirmed before it is charged', async ({
+    authedPage: page,
+    org,
+  }) => {
+    const milk = await seedProduct(org.orgId, {
+      name: 'Leite Integral 1L',
+      priceCents: 549,
+      stock: 10,
+      unitId: org.unitIds[0]!,
+      gtin14: `0${MILK_EAN}`,
+    })
+    const orders = () =>
+      adminDb().from('orders').select('total_cents').eq('org_id', org.orgId).eq('status', 'closed')
+
+    await page.goto('/pos')
+    const scan = page.getByRole('combobox', { name: 'Código de barras ou nome do produto' })
+    await expect(page.getByText('Carregando o catálogo…')).toHaveCount(0)
+    await scan.fill(MILK_EAN)
+    await scan.press('Enter')
+    const payment = page.getByRole('complementary', { name: 'Pagamento' })
+    await expect(payment).toContainText('R$ 5,49')
+
+    const { error } = await adminDb()
+      .from('catalog_items')
+      .update({ price_cents: 499 })
+      .eq('org_id', org.orgId)
+      .eq('id', milk)
+    expect(error).toBeNull()
+
+    await page.keyboard.press('F2')
+    await scan.press('Enter')
+    await expect(page.getByRole('status')).toContainText('O total mudou')
+    await expect(payment).toContainText('R$ 4,99')
+    expect((await orders()).data).toEqual([])
+
+    await scan.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Venda concluída' })).toBeVisible()
+    expect((await orders()).data).toEqual([{ total_cents: 499 }])
+  })
 })

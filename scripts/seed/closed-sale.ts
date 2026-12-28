@@ -31,9 +31,8 @@ export interface SeedClosedSaleInput {
 
 function commissionCents(item: OrderItem): number {
   if (item.commission === null) return 0
-  const total = item.unitPriceCents * item.quantity
   return item.commission.kind === 'percentage'
-    ? Math.round((total * item.commission.value) / 100)
+    ? Math.round((item.totalCents * item.commission.value) / 100)
     : item.commission.value
 }
 
@@ -66,7 +65,7 @@ export async function seedClosedSale(input: SeedClosedSaleInput): Promise<string
       attributedMemberName: input.memberNames[item.attributedUserId] ?? 'Membro',
       itemKind: item.kind,
       itemName: item.name,
-      itemTotalCents: item.unitPriceCents * item.quantity,
+      itemTotalCents: item.totalCents,
       commissionKind: item.commission.kind,
       commissionValue: item.commission.value,
       amountCents,

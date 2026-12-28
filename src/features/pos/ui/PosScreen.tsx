@@ -224,12 +224,18 @@ export function PosScreen({
             invoiceNote: sale.invoiceNote,
             customerId,
             lines: sale.lines,
+            totalCents: sale.totalCents,
           })
         } catch {
           result = null
         }
       }
       if (result !== null && !result.ok && result.retry !== true) {
+        if (result.totalChanged) {
+          setSplit(null)
+          setReceived('')
+          void catalog.refresh()
+        }
         fail(result.error)
         return
       }

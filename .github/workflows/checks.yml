@@ -102,6 +102,8 @@ jobs:
         with:
           types-path: src/shared/db/database.types.ts
       - run: pnpm exec supabase test db --workdir .
+      # Thousands of generated sales: the app and the database agree on every cent.
+      - run: pnpm test:money
 
   # The whole Playwright suite against the LOCAL Supabase stack, on the
   # production build, sharded. The app under test talks to the Data API as

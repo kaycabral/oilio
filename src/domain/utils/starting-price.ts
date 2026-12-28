@@ -1,4 +1,5 @@
 import { coverageOf, type OrderItem } from '../types/order'
+import { withLineTotal } from './order'
 
 type PricedLine = Pick<
   OrderItem,
@@ -29,5 +30,5 @@ export function withFinalPrice(item: OrderItem, finalPriceCents: number): OrderI
   if (item.startingPriceCents === undefined) return 'O preço deste item não é editável'
   const problem = finalPriceProblem(item.startingPriceCents, finalPriceCents)
   if (problem !== null) return problem
-  return { ...item, unitPriceCents: finalPriceCents, priceConfirmed: true }
+  return withLineTotal({ ...item, unitPriceCents: finalPriceCents, priceConfirmed: true })
 }

@@ -1,10 +1,5 @@
-import { computeItemLineTotal, formatQuantityWithUnit } from '@/domain'
-import {
-  discountLine,
-  publicQuoteTotals,
-  QUOTE_DISCLAIMER,
-  type PublicQuote,
-} from '@/features/orders/core/quote'
+import { formatQuantityWithUnit } from '@/domain'
+import { discountLine, QUOTE_DISCLAIMER, type PublicQuote } from '@/features/orders/core/quote'
 import { PrintQuoteButton } from '@/features/orders/ui/PrintQuoteButton'
 import { formatBRLFromCents } from '@cbrl/br/money'
 import { Badge, Typography } from '@cbrl/design'
@@ -22,8 +17,7 @@ function place(quote: PublicQuote): string {
 }
 
 export function PublicQuoteView({ quote }: { quote: PublicQuote }) {
-  const totals = publicQuoteTotals(quote)
-  const discount = discountLine(totals.discountCents, quote.discountPercent)
+  const discount = discountLine(quote.discountCents, quote.discountPercent)
   const issuedAt = dateFmt.format(new Date(quote.sentAt ?? quote.createdAt))
 
   return (
@@ -57,7 +51,7 @@ export function PublicQuoteView({ quote }: { quote: PublicQuote }) {
                 </p>
               </div>
               <p className="text-ui shrink-0 font-medium tabular-nums">
-                {formatBRLFromCents(computeItemLineTotal(item))}
+                {formatBRLFromCents(item.totalCents)}
               </p>
             </li>
           ))}
@@ -65,17 +59,17 @@ export function PublicQuoteView({ quote }: { quote: PublicQuote }) {
         <dl className="border-border text-ui grid gap-1 border-t p-4">
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Subtotal</dt>
-            <dd className="tabular-nums">{formatBRLFromCents(totals.subtotalCents)}</dd>
+            <dd className="tabular-nums">{formatBRLFromCents(quote.subtotalCents)}</dd>
           </div>
           {discount ? (
             <div className="flex justify-between">
               <dt className="text-muted-foreground">{discount.split(':')[0]}</dt>
-              <dd className="tabular-nums">- {formatBRLFromCents(totals.discountCents)}</dd>
+              <dd className="tabular-nums">- {formatBRLFromCents(quote.discountCents)}</dd>
             </div>
           ) : null}
           <div className="border-border text-body mt-1 flex justify-between border-t pt-2 font-semibold">
             <dt>Total</dt>
-            <dd className="tabular-nums">{formatBRLFromCents(totals.totalCents)}</dd>
+            <dd className="tabular-nums">{formatBRLFromCents(quote.totalCents)}</dd>
           </div>
         </dl>
       </section>

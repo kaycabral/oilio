@@ -1,3 +1,4 @@
+import { withLineTotal } from '@/domain'
 import { describe, expect, it } from 'vitest'
 
 import type { Charge } from '../types/charge'
@@ -6,7 +7,7 @@ import type { OrderItem } from '../types/order'
 import { classifyLedger, type ClosedOrderFact, type LedgerFact } from './ledger'
 
 function item(over: Partial<OrderItem> = {}): OrderItem {
-  return {
+  return withLineTotal({
     id: 'it1',
     kind: 'service',
     refId: 'svc1',
@@ -16,7 +17,7 @@ function item(over: Partial<OrderItem> = {}): OrderItem {
     commission: null,
     attributedUserId: 'u1',
     ...over,
-  }
+  })
 }
 
 function closedOrder(items: OrderItem[], over: Partial<ClosedOrderFact> = {}): ClosedOrderFact {

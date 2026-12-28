@@ -78,6 +78,12 @@ pnpm test
 pnpm exec supabase test db --workdir .
 ```
 
+```bash
+# Milhares de vendas geradas: o app e o banco precisam bater no centavo
+# (exige db:start). --seed e --sales mudam os casos.
+pnpm test:money
+```
+
 **O `test:e2e` exige o stack local no ar** (`db:start`). O runner (`scripts/e2e.ts`) sobe um `stripe-mock` efêmero (Docker; o billing fala com ele no lugar do Stripe), builda e sobe o Next em modo produção apontado pro Data API do stack local (o RLS vale como em prod) e roda o Playwright. O login nos specs passa pela rota de teste `/api/e2e-signin`, que só existe com `ENABLE_TEST_AUTH=true` — setado apenas pelo `webServer` do Playwright.
 
 ```bash

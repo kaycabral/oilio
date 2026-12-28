@@ -1,6 +1,6 @@
 'use client'
 
-import { computeItemLineTotal, formatQuantityWithUnit, type PaymentMethod } from '@/domain'
+import { formatQuantityWithUnit, type PaymentMethod } from '@/domain'
 import { nfceBuyerRequired } from '@/features/fiscal/core/order-invoices'
 import { OrderNfcePanel } from '@/features/fiscal/ui/OrderNfcePanel'
 import { formatOrderNumber } from '@/features/orders/core/quote'
@@ -145,7 +145,7 @@ function SaleDetail({
             <span className="min-w-0 truncate">
               {formatQuantityWithUnit(item.quantity, item.measureUnit ?? 'un')} × {item.name}
             </span>
-            <span className="tabular-nums">{formatBRLFromCents(computeItemLineTotal(item))}</span>
+            <span className="tabular-nums">{formatBRLFromCents(item.totalCents)}</span>
           </li>
         ))}
       </ul>

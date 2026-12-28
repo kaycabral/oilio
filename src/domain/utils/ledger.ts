@@ -2,7 +2,6 @@ import type { Charge } from '@/domain/types/charge'
 import type { Commission } from '@/domain/types/commission'
 import { type LedgerEntry, type LedgerNature } from '@/domain/types/ledger'
 import { coverageOf, type OrderItem } from '@/domain/types/order'
-import { computeItemLineTotal } from '@/domain/utils/order'
 import { Money } from '@/domain/value-objects'
 
 export type LedgerFact =
@@ -77,7 +76,7 @@ function entry(fields: {
 export function recognizedSaleRevenueCents(items: readonly OrderItem[]): number {
   return items
     .filter((item) => coverageOf(item) === 'sale')
-    .reduce((sum, item) => sum + computeItemLineTotal(item), 0)
+    .reduce((sum, item) => sum + item.totalCents, 0)
 }
 
 function classifyClosedOrder(order: ClosedOrderFact): LedgerEntry[] {
@@ -90,7 +89,7 @@ function classifyClosedOrder(order: ClosedOrderFact): LedgerEntry[] {
         nature: 'revenue',
         behavior: 'variable',
         link: 'item',
-        amountCents: computeItemLineTotal(item),
+        amountCents: item.totalCents,
         direction: 'in',
         source: 'order',
         sourceId: order.id,

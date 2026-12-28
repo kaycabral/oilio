@@ -65,8 +65,8 @@ describe('issuedSaleModel', () => {
 describe('nfceBuyerRequired', () => {
   const order = {
     items: [
-      { kind: 'product' as const, quantity: 2, unitPriceCents: 15000 },
-      { kind: 'service' as const, quantity: 1, unitPriceCents: 10000 },
+      { kind: 'product' as const, totalCents: 30000 },
+      { kind: 'service' as const, totalCents: 10000 },
     ],
     subtotalCents: 40000,
     discountCents: 4000,
@@ -77,8 +77,8 @@ describe('nfceBuyerRequired', () => {
     expect(nfceBuyerRequired(order, 27000)).toBe(false)
   })
 
-  it('totals a fractional line to the cent, like the sale', () => {
-    const items = [{ kind: 'product' as const, quantity: 0.018, unitPriceCents: 1750 }]
+  it('counts the line total stored on the sale', () => {
+    const items = [{ kind: 'product' as const, totalCents: 32 }]
     expect(nfceBuyerRequired({ items, subtotalCents: 32, discountCents: 0 }, 31)).toBe(true)
   })
 

@@ -1,3 +1,4 @@
+import { withLineTotal } from '@/domain'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -25,7 +26,7 @@ function membership(role: AccessKind, userId = 'me'): Membership {
 }
 
 function item(attributedUserId: string): OrderItem {
-  return {
+  return withLineTotal({
     id: `item-${attributedUserId}`,
     kind: 'service',
     refId: 'svc1',
@@ -34,7 +35,7 @@ function item(attributedUserId: string): OrderItem {
     unitPriceCents: 5000,
     commission: null,
     attributedUserId,
-  }
+  })
 }
 
 describe('canOperateOpenOrder', () => {

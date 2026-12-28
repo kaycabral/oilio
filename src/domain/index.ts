@@ -435,6 +435,7 @@ export {
   reachesCommissionMin,
   resolveItemCommission,
   stockDecrementTargets,
+  withLineTotal,
   type ItemCommission,
 } from './utils/order'
 export type { CommissionAccrual, OrderTotals } from './utils/order'

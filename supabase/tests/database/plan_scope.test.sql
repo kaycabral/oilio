@@ -43,7 +43,7 @@ INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_ce
   ('org-p', 'ord-out', 'unit-p', 'cust-p', 'open', 0, 0, 0,
    '[{"id":"i1","kind":"service","refId":"svc-a","name":"Corte","quantity":1,"unitPriceCents":5000,"coverage":"subscription"},{"id":"i2","kind":"service","refId":"svc-b","name":"Progressiva","quantity":1,"unitPriceCents":9000,"coverage":"subscription"}]',
    now(), now()),
-  ('org-p', 'ord-in', 'unit-p', 'cust-p', 'open', 0, 0, 0,
+  ('org-p', 'ord-in', 'unit-p', 'cust-p', 'open', 0, 9000, 9000,
    '[{"id":"i1","kind":"service","refId":"svc-a","name":"Corte","quantity":1,"unitPriceCents":5000,"coverage":"subscription"},{"id":"i2","kind":"service","refId":"svc-b","name":"Progressiva","quantity":1,"unitPriceCents":9000,"coverage":"sale"}]',
    now(), now());
 

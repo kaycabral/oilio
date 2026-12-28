@@ -47,6 +47,7 @@ export interface ReservedService {
   readonly name: string
   readonly quantity: number
   readonly unitPriceCents: number
+  readonly totalCents: number
   readonly fiscal: ServiceFiscal | null
 }
 
@@ -111,10 +112,6 @@ function single(values: readonly string[], error: string): string {
   const distinct = [...new Set(values)]
   if (distinct.length !== 1) throw new ServiceInputError(error)
   return distinct[0]
-}
-
-function lineCents(item: ReservedService): number {
-  return Math.round(item.quantity * item.unitPriceCents)
 }
 
 function describe(items: readonly ReservedService[]): string {
@@ -190,7 +187,7 @@ export function toServiceInvoice(
   )
   const nbs = items[0].fiscal?.service?.nbs ?? settings.defaultNbs ?? undefined
   const municipalCode = items[0].fiscal?.service?.municipalCode
-  const amountCents = items.reduce((total, item) => total + lineCents(item), 0)
+  const amountCents = items.reduce((total, item) => total + item.totalCents, 0)
   const discount = discountShare(reservation, amountCents)
   const customer = taker(reservation.customerTaxId, reservation.customerName ?? null)
 

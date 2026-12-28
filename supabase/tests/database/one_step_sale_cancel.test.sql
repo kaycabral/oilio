@@ -26,8 +26,8 @@ INSERT INTO public.units (org_id, id, name, slug, timezone, agenda_mode, fiscal_
    '{"postalCode":"69000000","state":"AM","city":"Manaus","neighborhood":"Centro","street":"Rua A","number":"1","complement":null}',
    '{}', '{"taxId":"11222333000181","companyProfile":{"taxRegime":"simples_nacional"}}', now(), now());
 INSERT INTO public.orders (org_id, id, unit_id, customer_id, status, discount_cents, subtotal_cents, total_cents, items, payment_method, closed_at, created_at, updated_at) VALUES
-  ('org', 'ord-1', 'unit-a', NULL, 'closed', 0, 1000, 1000, '[]', 'pix', now(), now(), now()),
-  ('org', 'ord-inv', 'unit-a', NULL, 'closed', 0, 1000, 1000, '[]', 'pix', now(), now(), now());
+  ('org', 'ord-1', 'unit-a', NULL, 'closed', 0, 1000, 1000, '[{"id":"i1","kind":"service","refId":"s","name":"Corte","quantity":1,"unitPriceCents":1000}]', 'pix', now(), now(), now()),
+  ('org', 'ord-inv', 'unit-a', NULL, 'closed', 0, 1000, 1000, '[{"id":"i1","kind":"service","refId":"s","name":"Corte","quantity":1,"unitPriceCents":1000}]', 'pix', now(), now(), now());
 INSERT INTO public.cash_movements (org_id, id, unit_id, kind, direction, amount_cents, payment_method, order_id, description, recorded_by_uid, created_at) VALUES
   ('org', 'cm-1', 'unit-a', 'sale', 'in', 1000, 'pix', 'ord-1', 'Venda', 'owner', now());
 INSERT INTO public.fiscal_documents (org_id, id, unit_id, order_id, environment, series, number, status, created_by, access_key, protocol, xml, authorized_at)

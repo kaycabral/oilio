@@ -5,7 +5,7 @@
 // from the account menu ("Trocar negócio").
 
 import type { MeasureUnit } from '@/domain'
-import { computeItemLineTotal, percentDiscountCents } from '@/domain'
+import { percentDiscountCents } from '@/domain'
 import type { OrderItem } from '@/domain/types/order'
 import { orderToRow } from '@/shared/db/mappers/order'
 import { unitTaxIdentityToRow } from '@/shared/db/mappers/unit'
@@ -228,7 +228,7 @@ async function markSent(orderId: string, sentDaysAgo: number): Promise<void> {
 
 async function seedOpenQuote(q: Quote): Promise<void> {
   const items = q.lines.map(([productId, qty], idx) => line(q.id, idx, productId, qty))
-  const subtotalCents = items.reduce((sum, item) => sum + computeItemLineTotal(item), 0)
+  const subtotalCents = items.reduce((sum, item) => sum + item.totalCents, 0)
   const discountPercent = q.discount && 'percent' in q.discount ? q.discount.percent : null
   const fixedCents = q.discount && 'cents' in q.discount ? q.discount.cents : 0
   const discountCents =
