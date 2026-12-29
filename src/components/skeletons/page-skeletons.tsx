@@ -18,19 +18,20 @@ import {
 type HeaderShape = {
   title: string
   tabs?: readonly string[]
+  actions?: boolean
 }
 
 const TITLE_CLASS = 'text-xl font-semibold tracking-tight md:text-2xl'
 
 const HEADER_TAB_CLASS = 'text-foreground font-normal'
 
-/** @remarks Mirrors `PageHeader`: the real title and, when the page has them, the real tab labels 16px below (inert, none active: the URL picks the active one); the action area (search, filter, create) stays empty until the page loads. */
-export function PageHeaderShape({ title, tabs }: HeaderShape) {
+/** @remarks Mirrors `PageHeader`: the real title and, when the page has them, the real tab labels right below (inert, none active: the URL picks the active one); the actions stay empty until the page loads. */
+export function PageHeaderShape({ title, tabs, actions = false }: HeaderShape) {
   const hasTabs = tabs !== undefined && tabs.length > 0
   return (
     <div
       data-slot="page-header-skeleton"
-      className="flex flex-wrap items-center justify-between gap-2 max-md:contents"
+      className="flex flex-wrap items-center justify-between gap-x-2 max-md:contents"
     >
       <div className="min-w-0 flex-1 max-md:sr-only">
         <h1 className={TITLE_CLASS}>{title}</h1>
@@ -48,9 +49,10 @@ export function PageHeaderShape({ title, tabs }: HeaderShape) {
               </TabsList>
             </Tabs>
           }
-          className="md:mt-4 md:basis-full"
+          className="md:basis-full"
         />
       ) : null}
+      {actions && !hasTabs ? <div className="h-8 basis-full max-md:hidden" /> : null}
     </div>
   )
 }
@@ -63,7 +65,7 @@ export function ListPageSkeleton({
   return (
     <Main width="default" aria-busy="true">
       <div className="flex flex-col gap-4 max-md:flex-1 md:gap-6">
-        <PageHeaderShape {...header} />
+        <PageHeaderShape actions {...header} />
         <ListSkeleton rows={rows} leading={leading} />
       </div>
     </Main>
@@ -120,7 +122,7 @@ function PanelCardSkeleton({ body }: { body: React.ReactNode }) {
 export function DashboardSkeleton() {
   return (
     <Main width="default" aria-busy="true">
-      <PageHeaderShape title="Painel" />
+      <PageHeaderShape title="Painel" actions />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
           <StatCardSkeleton key={i} withTrend={i >= 3} />
@@ -149,7 +151,7 @@ const AGENDA_SKELETON_COLUMNS = 3
 export function AgendaSkeleton() {
   return (
     <Main width="default" aria-busy="true">
-      <PageHeaderShape title="Agenda" />
+      <PageHeaderShape title="Agenda" actions />
       <div className="flex flex-col gap-4 max-md:flex-1">
         <div className="flex h-7 items-center">
           <Skeleton className="h-3.5 w-60 max-w-full" />
