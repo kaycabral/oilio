@@ -4,6 +4,7 @@ import { formatQuantityWithUnit, type PaymentMethod } from '@/domain'
 import type { ScaleLabelLayout } from '@/domain/utils/scale-label'
 import { noteBuyerTaxId } from '@/features/fiscal/core/note-buyer'
 import { type PaymentRow } from '@/features/orders/core/sale-payment'
+import { printSale } from '@/features/orders/ui/print-sale'
 import { StockWarning, useStockShortages } from '@/features/orders/ui/SalePaymentFields'
 import type { PosCustomerOption, PosNfce } from '@/features/pos/adapters/load-pos'
 import type { PosRecentSale } from '@/features/pos/adapters/load-recent-sales'
@@ -403,6 +404,7 @@ export function PosScreen({
                 completed.orderId && saleNote.issue(completed.orderId, completed.buyerTaxId)
               }
               onPrint={(documentId) => void printDanfe(documentId)}
+              onPrintReceipt={(orderId) => void printSale(orderId)}
               onOpenSale={openRecent}
               onNext={nextSale}
               onUndo={() => {

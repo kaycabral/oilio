@@ -18,7 +18,7 @@ function place(quote: PublicQuote): string {
 
 export function PublicQuoteView({ quote }: { quote: PublicQuote }) {
   const discount = discountLine(quote.discountCents, quote.discountPercent)
-  const issuedAt = dateFmt.format(new Date(quote.sentAt ?? quote.createdAt))
+  const issuedAt = dateFmt.format(new Date(quote.createdAt))
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 print:py-0">

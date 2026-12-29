@@ -39,6 +39,7 @@ export function SaleDone({
   invoice,
   onIssue,
   onPrint,
+  onPrintReceipt,
   onOpenSale,
   onNext,
   onUndo,
@@ -48,6 +49,7 @@ export function SaleDone({
   invoice: SaleInvoiceState
   onIssue: () => void
   onPrint: (documentId: string) => void
+  onPrintReceipt: (orderId: string) => void
   onOpenSale: (orderId: string) => void
   onNext: () => void
   onUndo: () => void
@@ -86,6 +88,7 @@ export function SaleDone({
           invoice={invoice}
           onIssue={onIssue}
           onPrint={onPrint}
+          onPrintReceipt={onPrintReceipt}
           onOpenSale={onOpenSale}
           onNext={onNext}
         />
@@ -136,6 +139,7 @@ function RecordedActions({
   invoice,
   onIssue,
   onPrint,
+  onPrintReceipt,
   onOpenSale,
   onNext,
 }: {
@@ -144,6 +148,7 @@ function RecordedActions({
   invoice: SaleInvoiceState
   onIssue: () => void
   onPrint: (documentId: string) => void
+  onPrintReceipt: (orderId: string) => void
   onOpenSale: (orderId: string) => void
   onNext: () => void
 }) {
@@ -171,6 +176,12 @@ function RecordedActions({
           Emitir NFC-e
         </Button>
       ) : null}
+      {printable || invoice.kind === 'issuing' ? null : (
+        <Button type="button" size="lg" variant="outline" onClick={() => onPrintReceipt(orderId)}>
+          <Printer aria-hidden="true" />
+          Imprimir recibo
+        </Button>
+      )}
       <Button
         type="button"
         size="lg"

@@ -69,22 +69,6 @@ export function buildQuoteMessage(
   ].join('\n')
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
-/** @remarks Calendar days in the viewer's timezone, so a quote sent last night reads "ontem" this morning. */
-export function quoteSentLabel(
-  sentAt: string | null | undefined,
-  now: Date = new Date(),
-): string | null {
-  if (!sentAt) return null
-  const sent = new Date(sentAt)
-  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  const days = Math.max(0, Math.round((startOf(now) - startOf(sent)) / DAY_MS))
-  if (days === 0) return 'Enviado hoje'
-  if (days === 1) return 'Enviado ontem'
-  return `Enviado há ${days} dias`
-}
-
 export const PublicQuote = z.object({
   storeName: z.string(),
   unitName: z.string(),
@@ -93,7 +77,6 @@ export const PublicQuote = z.object({
   number: z.number().int().positive(),
   status: z.enum(['open', 'closed']),
   createdAt: z.string(),
-  sentAt: z.string().nullable(),
   items: z.array(
     z.object({
       name: z.string(),
@@ -113,5 +96,11 @@ export type PublicQuote = z.infer<typeof PublicQuote>
 export function sendDisabledReason(dirty: boolean, hasSaleLine: boolean): string | null {
   if (dirty) return 'Salve a venda antes de enviar'
   if (!hasSaleLine) return 'Adicione itens à venda antes de enviar'
+  return null
+}
+
+export function printDisabledReason(draftValid: boolean, hasSaleLine: boolean): string | null {
+  if (!hasSaleLine) return 'Adicione itens à venda antes de imprimir'
+  if (!draftValid) return 'Corrija o desconto antes de imprimir'
   return null
 }

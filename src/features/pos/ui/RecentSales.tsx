@@ -5,6 +5,7 @@ import { nfceBuyerRequired } from '@/features/fiscal/core/order-invoices'
 import { OrderNfcePanel } from '@/features/fiscal/ui/OrderNfcePanel'
 import { formatOrderNumber } from '@/features/orders/core/quote'
 import { CancelClosedSaleAction } from '@/features/orders/ui/OrderCancelAction'
+import { printSale } from '@/features/orders/ui/print-sale'
 import type { PosNfce } from '@/features/pos/adapters/load-pos'
 import type { PosRecentSale } from '@/features/pos/adapters/load-recent-sales'
 import { invoiceLabel, saleTimeLabel } from '@/features/pos/core/recent-sales'
@@ -159,6 +160,10 @@ function SaleDetail({
           Reimprimir cupom
         </Button>
       ) : null}
+      <Button type="button" size="lg" variant="outline" onClick={() => void printSale(order.id)}>
+        <Printer aria-hidden="true" />
+        Imprimir recibo
+      </Button>
       {nfce.enabled ? (
         <OrderNfcePanel
           orderId={order.id}

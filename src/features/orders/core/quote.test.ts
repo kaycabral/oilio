@@ -4,9 +4,9 @@ import {
   buildQuoteMessage,
   discountLine,
   formatOrderNumber,
+  printDisabledReason,
   PublicQuote,
   quotePath,
-  quoteSentLabel,
   sendDisabledReason,
 } from './quote'
 
@@ -79,23 +79,6 @@ describe('buildQuoteMessage', () => {
   })
 })
 
-describe('quoteSentLabel', () => {
-  const now = new Date(2026, 11, 10, 9, 0)
-
-  it('reads calendar days', () => {
-    expect(quoteSentLabel(new Date(2026, 11, 10, 8, 0).toISOString(), now)).toBe('Enviado hoje')
-    expect(quoteSentLabel(new Date(2026, 11, 9, 23, 0).toISOString(), now)).toBe('Enviado ontem')
-    expect(quoteSentLabel(new Date(2026, 11, 4, 12, 0).toISOString(), now)).toBe(
-      'Enviado há 6 dias',
-    )
-  })
-
-  it('is null when never sent and never negative', () => {
-    expect(quoteSentLabel(null, now)).toBeNull()
-    expect(quoteSentLabel(new Date(2026, 11, 12).toISOString(), now)).toBe('Enviado hoje')
-  })
-})
-
 describe('PublicQuote', () => {
   const raw = {
     storeName: 'Depósito Alfa',
@@ -105,7 +88,6 @@ describe('PublicQuote', () => {
     number: 1,
     status: 'open',
     createdAt: '2026-12-10T12:00:00Z',
-    sentAt: null,
     items: [
       { name: 'Areia', quantity: 2.5, measureUnit: 'm3', unitPriceCents: 18000, totalCents: 45000 },
       { name: 'Prego', quantity: 1, measureUnit: 'barril', unitPriceCents: 1000, totalCents: 1000 },
@@ -131,5 +113,13 @@ describe('sendDisabledReason', () => {
     expect(sendDisabledReason(true, true)).toBe('Salve a venda antes de enviar')
     expect(sendDisabledReason(false, false)).toBe('Adicione itens à venda antes de enviar')
     expect(sendDisabledReason(false, true)).toBeNull()
+  })
+})
+
+describe('printDisabledReason', () => {
+  it('prints an unsaved sale, but not an empty or invalid one', () => {
+    expect(printDisabledReason(true, true)).toBeNull()
+    expect(printDisabledReason(true, false)).toContain('Adicione itens')
+    expect(printDisabledReason(false, true)).toContain('desconto')
   })
 })

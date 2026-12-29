@@ -14,7 +14,7 @@ test.describe('Orçamento: venda aberta enviada pelo WhatsApp com link público 
     },
   })
 
-  test('envia para o celular do cliente, marca "Enviado hoje" e o link abre o orçamento sem login', async ({
+  test('envia para o celular do cliente, não afirma que foi enviado e o link abre o orçamento sem login', async ({
     org,
     authedPage,
     browser,
@@ -51,9 +51,10 @@ test.describe('Orçamento: venda aberta enviada pelo WhatsApp com link público 
     const link = /Ver orçamento: (\S+)/.exec(text)?.[1]
     expect(link).toMatch(/\/q\/[A-Za-z0-9_-]{22,}$/)
 
-    await expect(authedPage.getByText('Enviado hoje').first()).toBeVisible()
+    await expect(authedPage.getByRole('button', { name: 'Enviar no WhatsApp' })).toBeEnabled()
+    await expect(authedPage.getByText(/Enviado (hoje|ontem|há)/)).toHaveCount(0)
     const row = await readRow('orders', rowRef(org.orgId, orderId))
-    expect(row?.sent_at).not.toBeNull()
+    expect(row?.sent_at).toBeNull()
 
     const anon = await browser.newContext()
     const page = await anon.newPage()

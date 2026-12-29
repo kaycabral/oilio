@@ -54,6 +54,9 @@ test.describe('checkout mode (caixa)', () => {
     await scan.press('Enter')
 
     await expect(page.getByRole('heading', { name: 'Venda concluída' })).toBeVisible()
+    const receipt = page.waitForResponse(/\/api\/orders\/[^/]+\/print$/)
+    await page.getByRole('button', { name: 'Imprimir recibo' }).click()
+    expect(await (await receipt).text()).toContain('Recibo #')
     await expect(page.getByText('R$ 25,08')).toBeVisible()
 
     const { data: orders } = await adminDb()

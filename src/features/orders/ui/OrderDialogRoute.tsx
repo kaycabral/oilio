@@ -52,11 +52,12 @@ export function OrderDialogRoute({
       paymentMethod={paymentMethod}
       onPaymentMethodChange={setPaymentMethod}
       onRefresh={() => router.refresh()}
-      onCreatedForClosing={(orderId) => {
-        const params = new URLSearchParams({ confirm: '1' })
+      onCreated={(orderId, next) => {
+        const params = new URLSearchParams()
+        if (next === 'close') params.set('confirm', '1')
         if (paymentMethod) params.set('pay', paymentMethod)
         onLeave?.()
-        router.replace(`/orders/${orderId}?${params.toString()}`)
+        router.replace(params.size > 0 ? `/orders/${orderId}?${params}` : `/orders/${orderId}`)
       }}
     />
   )

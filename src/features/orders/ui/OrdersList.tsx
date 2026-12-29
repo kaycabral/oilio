@@ -12,7 +12,6 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import type { OrdersFilter } from '@/features/orders/adapters/load-orders'
-import { quoteSentLabel } from '@/features/orders/core/quote'
 import { formatBRLFromCents } from '@cbrl/br/money'
 
 function formatDateTime(iso: string): string {
@@ -124,12 +123,7 @@ export function OrdersList({
             badge: (
               <Badge variant={ORDER_STATUS_TONE[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
             ),
-            description: [
-              `${itemCount} ${itemCount === 1 ? 'item' : 'itens'}`,
-              o.status === 'open' ? quoteSentLabel(o.sentAt) : null,
-            ]
-              .filter(Boolean)
-              .join(' · '),
+            description: `${itemCount} ${itemCount === 1 ? 'item' : 'itens'}`,
             meta: (
               <span
                 className="inline-flex items-center gap-1"

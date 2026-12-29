@@ -15,7 +15,7 @@ import { revalidatePath } from 'next/cache'
 import { randomBytes } from 'node:crypto'
 
 export type ShareQuoteResult =
-  { ok: true; href: string; url: string; sentAt: string } | { ok: false; error: string }
+  { ok: true; href: string; url: string } | { ok: false; error: string }
 
 async function ensureShareToken(orgId: string, orderId: string): Promise<string> {
   const db = await sessionDb()
@@ -30,7 +30,7 @@ async function ensureShareToken(orgId: string, orderId: string): Promise<string>
   return row?.share_token ?? randomBytes(18).toString('base64url')
 }
 
-/** @remarks Sends an open sale as a quote: keeps (or creates) its unguessable link, stamps when it was sent and returns the WhatsApp link with the quote in text — to the customer's mobile when there is one, otherwise to WhatsApp's contact picker. */
+/** @remarks Prepares an open sale as a quote: keeps (or creates) its unguessable link and returns the WhatsApp link with the quote in text — to the customer's mobile when there is one, otherwise to WhatsApp's contact picker. */
 export const shareOrderQuote = withActionContext(
   async (orderId: string): Promise<ShareQuoteResult> => {
     const r = await requireOrgCtx()
@@ -60,12 +60,11 @@ export const shareOrderQuote = withActionContext(
       order.customerId ? getCustomerById(orgId, order.customerId) : Promise.resolve(null),
       resolveBaseUrl(),
     ])
-    const sentAt = new Date().toISOString()
     const db = await sessionDb()
     const updated = must(
       await db
         .from('orders')
-        .update({ share_token: token, sent_at: sentAt })
+        .update({ share_token: token })
         .eq('org_id', orgId)
         .eq('id', orderId)
         .eq('status', 'open')
@@ -87,6 +86,6 @@ export const shareOrderQuote = withActionContext(
     const mobile = customer?.mobile ? normalizeBrazilMobile(customer.mobile) : null
     const href = (mobile ? whatsappUrl(mobile, message) : null) ?? whatsappShareUrl(message)
     revalidatePath('/orders', 'layout')
-    return { ok: true, href, url, sentAt }
+    return { ok: true, href, url }
   },
 )

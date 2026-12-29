@@ -3,8 +3,10 @@
 import type { Order } from '@/domain'
 import { saveOrder } from '@/features/orders/adapters/save-order.actions'
 import type { DraftChanges } from '@/features/orders/core/order-draft'
+import { openPrintTab } from '@/shared/lib/print-document'
 import type { TransitionStartFunction } from 'react'
 import { toast } from 'sonner'
+import { printSale } from './print-sale'
 
 export function useOrderSave({
   order,
@@ -14,7 +16,7 @@ export function useOrderSave({
   setError,
   close,
   onConfirmRequestedChange,
-  onCreatedForClosing,
+  onCreated,
 }: {
   order: Order | null
   changes: DraftChanges
@@ -23,18 +25,19 @@ export function useOrderSave({
   setError: (error: string | null) => void
   close: () => void
   onConfirmRequestedChange: (confirm: boolean) => void
-  onCreatedForClosing: (orderId: string) => void
+  onCreated: (orderId: string, next: 'close' | 'print') => void
 }) {
-  function save(then: (orderId: string) => void) {
+  function save(then: (orderId: string) => void | Promise<void>, onFail?: () => void) {
     setError(null)
     startSaving(async () => {
       const res = await saveOrder({ orderId: order?.id ?? null, ...changes })
       if (!res.ok) {
         setError(res.error)
+        onFail?.()
         return
       }
       for (const notice of res.notices) toast.warning(notice)
-      then(res.orderId)
+      await then(res.orderId)
     })
   }
 
@@ -56,9 +59,25 @@ export function useOrderSave({
     }
     save((orderId) => {
       if (order) onConfirmRequestedChange(true)
-      else onCreatedForClosing(orderId)
+      else onCreated(orderId, 'close')
     })
   }
 
-  return { onDone, onStartClosing }
+  function onPrint() {
+    const tab = openPrintTab()
+    if (!dirty && order) {
+      void printSale(order.id, tab)
+      return
+    }
+    save(
+      async (orderId) => {
+        toast.success(order ? 'Venda salva' : 'Venda salva como aberta')
+        await printSale(orderId, tab)
+        if (!order) onCreated(orderId, 'print')
+      },
+      () => tab?.close(),
+    )
+  }
+
+  return { onDone, onStartClosing, onPrint }
 }

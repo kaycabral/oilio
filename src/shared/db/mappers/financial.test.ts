@@ -58,7 +58,6 @@ describe('order mapper', () => {
     discountCents: 0,
     discountPercent: null,
     number: 1,
-    sentAt: null,
     subtotalCents: 5000,
     totalCents: 5000,
     closedAt: '2026-06-01T12:00:00.000Z',

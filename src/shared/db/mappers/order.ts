@@ -17,7 +17,6 @@ export function orderFromRow(row: Tables<'orders'>): Order {
     discountCents: row.discount_cents,
     discountPercent: row.discount_percent,
     number: row.number,
-    sentAt: isoOrNull(row.sent_at),
     subtotalCents: row.subtotal_cents,
     totalCents: row.total_cents,
     items: row.items,
