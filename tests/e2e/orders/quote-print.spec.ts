@@ -95,7 +95,10 @@ test.describe('Orçamento: imprimir a venda aberta', () => {
     expect(orders.map((order) => order.status)).toEqual(['open'])
   })
 
-  test('venda fechada imprime recibo com a forma de pagamento', async ({ org, authedPage }) => {
+  test('venda fechada aparece em Vendas e imprime recibo com a forma de pagamento', async ({
+    org,
+    authedPage,
+  }) => {
     const orderId = await seedClosedOrder({
       orgId: org.orgId,
       unitId: org.unitIds[0]!,
@@ -103,7 +106,10 @@ test.describe('Orçamento: imprimir a venda aberta', () => {
       attributedUserId: org.uid,
       totalCents: 45000,
     })
-    await authedPage.goto(`/orders/${orderId}`)
+    await authedPage.goto('/dashboard')
+    await authedPage.getByRole('link', { name: 'Vendas' }).first().click()
+    await authedPage.locator(`a[href="/orders/${orderId}"]`).click()
+    await authedPage.getByRole('button', { name: 'Imprimir recibo' }).waitFor()
     await expect(authedPage.getByRole('button', { name: 'Imprimir orçamento' })).toHaveCount(0)
     await authedPage.getByRole('button', { name: 'Imprimir recibo' }).click()
 
