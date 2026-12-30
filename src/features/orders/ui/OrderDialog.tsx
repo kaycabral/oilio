@@ -21,7 +21,7 @@ import {
   draftTotals,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
-import { formatOrderNumber, sendDisabledReason } from '@/features/orders/core/quote'
+import { formatOrderNumber } from '@/features/orders/core/quote'
 import type { OrgMember } from '@/shared/org/membership'
 import { Badge, Button, DialogFooter, FieldError } from '@cbrl/design'
 import { CalendarDays, Star } from 'lucide-react'
@@ -42,8 +42,7 @@ import { useOrderDialogClose, useOrderDialogFrame } from './OrderDialogFrame'
 import { ItemsSection, Section } from './OrderItemsSection'
 import { OrderSellerField } from './OrderSellerField'
 import { OrderSummary } from './OrderSummary'
-import { SalePrintAction } from './PrintSaleButton'
-import { SendQuoteButton } from './SendQuoteButton'
+import { SaleActions } from './SaleActions'
 import { useOrderDraft } from './use-order-draft'
 import { useOrderSave } from './use-order-save'
 
@@ -87,37 +86,26 @@ export type OrderDialogHandlers = {
   paymentMethod: PaymentMethod | ''
   onPaymentMethodChange: (method: PaymentMethod) => void
   onRefresh: () => void
-  onCreated: (orderId: string, next: 'close' | 'print') => void
+  onCreated: (orderId: string, next: 'close' | 'stay') => void
 }
 
 function OrderStatusRow({
   order,
-  dirty,
   editable,
   googleReview,
-  printButton,
+  actions,
 }: {
   order: Order
-  dirty: boolean
   editable: boolean
   googleReview: GoogleReviewRequest | null
-  printButton: ReactNode
+  actions: ReactNode
 }) {
   const number = formatOrderNumber(order.number)
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Badge variant={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Badge>
       {number ? <span className="text-muted-foreground text-ui tabular-nums">{number}</span> : null}
-      {editable && order.status === 'open' ? (
-        <>
-          <SendQuoteButton
-            orderId={order.id}
-            disabledReason={sendDisabledReason(dirty, hasSaleItem(order.items))}
-          />
-          {printButton}
-        </>
-      ) : null}
-      {order.status === 'closed' && hasSaleItem(order.items) ? printButton : null}
+      {editable || (order.status === 'closed' && hasSaleItem(order.items)) ? actions : null}
       {order.status === 'closed' && googleReview ? (
         <Button asChild variant="outline" size="xs">
           <a
@@ -357,7 +345,7 @@ export function OrderDialog({
     onDismiss: dismissHandler(confirming, dirty, onConfirmRequestedChange, setDiscardOpen),
   })
 
-  const { onDone, onStartClosing, onPrint } = useOrderSave({
+  const { onDone, onStartClosing, onPrint, onSendQuote } = useOrderSave({
     order,
     changes,
     dirty,
@@ -368,13 +356,14 @@ export function OrderDialog({
     onCreated,
   })
 
-  const printButton = (
-    <SalePrintAction
+  const actions = (
+    <SaleActions
       draft={draft}
       draftValid={draftValid}
       editable={editable}
       saving={saving}
       onPrint={onPrint}
+      onSendQuote={onSendQuote}
     />
   )
 
@@ -402,13 +391,12 @@ export function OrderDialog({
           {order ? (
             <OrderStatusRow
               order={order}
-              dirty={dirty}
               editable={editable}
               googleReview={props.googleReview}
-              printButton={printButton}
+              actions={actions}
             />
           ) : (
-            <div className="flex">{printButton}</div>
+            <div className="flex flex-wrap gap-2">{actions}</div>
           )}
 
           <Section title="Cliente">

@@ -93,14 +93,9 @@ export const PublicQuote = z.object({
 })
 export type PublicQuote = z.infer<typeof PublicQuote>
 
-export function sendDisabledReason(dirty: boolean, hasSaleLine: boolean): string | null {
-  if (dirty) return 'Salve a venda antes de enviar'
-  if (!hasSaleLine) return 'Adicione itens à venda antes de enviar'
-  return null
-}
-
-export function printDisabledReason(draftValid: boolean, hasSaleLine: boolean): string | null {
-  if (!hasSaleLine) return 'Adicione itens à venda antes de imprimir'
-  if (!draftValid) return 'Corrija o desconto antes de imprimir'
+/** @remarks Unsaved changes are fine: sending or printing the quote saves the sale first. */
+export function quoteDisabledReason(draftValid: boolean, hasSaleLine: boolean): string | null {
+  if (!hasSaleLine) return 'Adicione itens à venda primeiro'
+  if (!draftValid) return 'Corrija o desconto primeiro'
   return null
 }

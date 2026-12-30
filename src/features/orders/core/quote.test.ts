@@ -4,10 +4,9 @@ import {
   buildQuoteMessage,
   discountLine,
   formatOrderNumber,
-  printDisabledReason,
   PublicQuote,
+  quoteDisabledReason,
   quotePath,
-  sendDisabledReason,
 } from './quote'
 
 function plain(text: string | null): string | null {
@@ -108,18 +107,10 @@ describe('PublicQuote', () => {
   })
 })
 
-describe('sendDisabledReason', () => {
-  it('asks to save first, then to add a sale line', () => {
-    expect(sendDisabledReason(true, true)).toBe('Salve a venda antes de enviar')
-    expect(sendDisabledReason(false, false)).toBe('Adicione itens à venda antes de enviar')
-    expect(sendDisabledReason(false, true)).toBeNull()
-  })
-})
-
-describe('printDisabledReason', () => {
-  it('prints an unsaved sale, but not an empty or invalid one', () => {
-    expect(printDisabledReason(true, true)).toBeNull()
-    expect(printDisabledReason(true, false)).toContain('Adicione itens')
-    expect(printDisabledReason(false, true)).toContain('desconto')
+describe('quoteDisabledReason', () => {
+  it('blocks only an empty or invalid sale', () => {
+    expect(quoteDisabledReason(true, true)).toBeNull()
+    expect(quoteDisabledReason(true, false)).toContain('Adicione itens')
+    expect(quoteDisabledReason(false, true)).toContain('desconto')
   })
 })
