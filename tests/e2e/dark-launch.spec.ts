@@ -25,13 +25,13 @@ if (FLAGS_OFF) {
     }
 
     test('a nav não oferece Financeiro nem Copiloto', async ({ authedPage }) => {
-      await authedPage.goto('/orders?status=open')
+      await authedPage.goto('/orders')
       await expect(authedPage.getByRole('link', { name: 'Financeiro' })).toHaveCount(0)
       await expect(authedPage.getByRole('link', { name: 'Copiloto' })).toHaveCount(0)
     })
 
     test('o sino de notificações não é renderizado no header', async ({ authedPage }) => {
-      await authedPage.goto('/orders?status=open')
+      await authedPage.goto('/orders')
       await expect(authedPage.getByRole('button', { name: 'Notificações' })).toHaveCount(0)
     })
   })

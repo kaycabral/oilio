@@ -1,7 +1,7 @@
 // A building-materials store owned by Zé Owner (dev@cbrl.local), the quote demo
-// (#226): products sold by m², m³, sack, kg and thousand, and open sales in every
-// quote state — not sent, sent today with a % discount, sent days ago, sent
-// without a customer — plus a quote that turned into a closed sale. Switch to it
+// (#226): products sold by m², m³, sack, kg and thousand, and open sales with and
+// without a public link, a % or fixed discount and a customer — plus a quote that
+// turned into a closed sale. Switch to it
 // from the account menu ("Trocar negócio").
 
 import type { MeasureUnit } from '@/domain'
@@ -160,7 +160,7 @@ interface Quote {
   customer: number | null
   lines: [string, number][]
   createdDaysAgo: number
-  sentDaysAgo: number | null
+  shared: boolean
   discount?: { percent: number } | { cents: number }
 }
 
@@ -174,7 +174,7 @@ const OPEN_QUOTES: Quote[] = [
       ['dep-brita', 1.5],
     ],
     createdDaysAgo: 0,
-    sentDaysAgo: null,
+    shared: false,
   },
   {
     id: 'dep-quote-sent-today',
@@ -185,7 +185,7 @@ const OPEN_QUOTES: Quote[] = [
       ['dep-rejunte', 3.5],
     ],
     createdDaysAgo: 0,
-    sentDaysAgo: 0,
+    shared: true,
     discount: { percent: 5 },
   },
   {
@@ -197,7 +197,7 @@ const OPEN_QUOTES: Quote[] = [
       ['dep-cimento', 20],
     ],
     createdDaysAgo: 4,
-    sentDaysAgo: 4,
+    shared: true,
   },
   {
     id: 'dep-quote-walk-in',
@@ -207,7 +207,7 @@ const OPEN_QUOTES: Quote[] = [
       ['dep-fio', 50],
     ],
     createdDaysAgo: 1,
-    sentDaysAgo: 1,
+    shared: true,
     discount: { cents: 2000 },
   },
 ]
@@ -216,11 +216,11 @@ function shareToken(orderId: string): string {
   return Buffer.from(`seed-quote-${orderId}`).toString('base64url')
 }
 
-async function markSent(orderId: string, sentDaysAgo: number): Promise<void> {
+async function shareLink(orderId: string): Promise<void> {
   must(
     await seedDb()
       .from('orders')
-      .update({ sent_at: daysFromNow(-sentDaysAgo, 14), share_token: shareToken(orderId) })
+      .update({ share_token: shareToken(orderId) })
       .eq('org_id', ORG_ID)
       .eq('id', orderId),
   )
@@ -250,7 +250,7 @@ async function seedOpenQuote(q: Quote): Promise<void> {
     },
   })
   must(await seedDb().from('orders').insert(orderToRow(order)))
-  if (q.sentDaysAgo !== null) await markSent(q.id, q.sentDaysAgo)
+  if (q.shared) await shareLink(q.id)
 }
 
 export async function seedDeposito(): Promise<void> {
@@ -344,7 +344,7 @@ export async function seedDeposito(): Promise<void> {
     memberNames: { [OWNER.uid]: OWNER.displayName },
     now: daysFromNow(-2, 15),
   })
-  await markSent('dep-quote-approved', 2)
+  await shareLink('dep-quote-approved')
 
   for (const sale of NFCE_SALES) {
     await seedClosedSale({

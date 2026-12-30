@@ -5,9 +5,8 @@ import {
   discountLine,
   formatOrderNumber,
   PublicQuote,
+  quoteDisabledReason,
   quotePath,
-  quoteSentLabel,
-  sendDisabledReason,
 } from './quote'
 
 function plain(text: string | null): string | null {
@@ -79,23 +78,6 @@ describe('buildQuoteMessage', () => {
   })
 })
 
-describe('quoteSentLabel', () => {
-  const now = new Date(2026, 11, 10, 9, 0)
-
-  it('reads calendar days', () => {
-    expect(quoteSentLabel(new Date(2026, 11, 10, 8, 0).toISOString(), now)).toBe('Enviado hoje')
-    expect(quoteSentLabel(new Date(2026, 11, 9, 23, 0).toISOString(), now)).toBe('Enviado ontem')
-    expect(quoteSentLabel(new Date(2026, 11, 4, 12, 0).toISOString(), now)).toBe(
-      'Enviado há 6 dias',
-    )
-  })
-
-  it('is null when never sent and never negative', () => {
-    expect(quoteSentLabel(null, now)).toBeNull()
-    expect(quoteSentLabel(new Date(2026, 11, 12).toISOString(), now)).toBe('Enviado hoje')
-  })
-})
-
 describe('PublicQuote', () => {
   const raw = {
     storeName: 'Depósito Alfa',
@@ -105,7 +87,6 @@ describe('PublicQuote', () => {
     number: 1,
     status: 'open',
     createdAt: '2026-12-10T12:00:00Z',
-    sentAt: null,
     items: [
       { name: 'Areia', quantity: 2.5, measureUnit: 'm3', unitPriceCents: 18000, totalCents: 45000 },
       { name: 'Prego', quantity: 1, measureUnit: 'barril', unitPriceCents: 1000, totalCents: 1000 },
@@ -126,10 +107,10 @@ describe('PublicQuote', () => {
   })
 })
 
-describe('sendDisabledReason', () => {
-  it('asks to save first, then to add a sale line', () => {
-    expect(sendDisabledReason(true, true)).toBe('Salve a venda antes de enviar')
-    expect(sendDisabledReason(false, false)).toBe('Adicione itens à venda antes de enviar')
-    expect(sendDisabledReason(false, true)).toBeNull()
+describe('quoteDisabledReason', () => {
+  it('blocks only an empty or invalid sale', () => {
+    expect(quoteDisabledReason(true, true)).toBeNull()
+    expect(quoteDisabledReason(true, false)).toContain('Adicione itens')
+    expect(quoteDisabledReason(false, true)).toContain('desconto')
   })
 })

@@ -21,12 +21,12 @@ import {
   draftTotals,
   type OrderDraft,
 } from '@/features/orders/core/order-draft'
-import { formatOrderNumber, quoteSentLabel, sendDisabledReason } from '@/features/orders/core/quote'
+import { formatOrderNumber } from '@/features/orders/core/quote'
 import type { OrgMember } from '@/shared/org/membership'
 import { Badge, Button, DialogFooter, FieldError } from '@cbrl/design'
 import { CalendarDays, Star } from 'lucide-react'
 import Link from 'next/link'
-import { useId, useMemo, useState, useTransition, type ComponentProps } from 'react'
+import { useId, useMemo, useState, useTransition, type ComponentProps, type ReactNode } from 'react'
 import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { OrderAddItemForm } from './OrderAddItemForm'
 import { CancelClosedSaleAction, CancelOrderAction } from './OrderCancelAction'
@@ -42,7 +42,7 @@ import { useOrderDialogClose, useOrderDialogFrame } from './OrderDialogFrame'
 import { ItemsSection, Section } from './OrderItemsSection'
 import { OrderSellerField } from './OrderSellerField'
 import { OrderSummary } from './OrderSummary'
-import { SendQuoteButton } from './SendQuoteButton'
+import { SaleActions } from './SaleActions'
 import { useOrderDraft } from './use-order-draft'
 import { useOrderSave } from './use-order-save'
 
@@ -86,33 +86,26 @@ export type OrderDialogHandlers = {
   paymentMethod: PaymentMethod | ''
   onPaymentMethodChange: (method: PaymentMethod) => void
   onRefresh: () => void
-  onCreatedForClosing: (orderId: string) => void
+  onCreated: (orderId: string, next: 'close' | 'stay') => void
 }
 
 function OrderStatusRow({
   order,
-  dirty,
   editable,
   googleReview,
+  actions,
 }: {
   order: Order
-  dirty: boolean
   editable: boolean
   googleReview: GoogleReviewRequest | null
+  actions: ReactNode
 }) {
   const number = formatOrderNumber(order.number)
-  const sent = order.status === 'open' ? quoteSentLabel(order.sentAt) : null
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Badge variant={ORDER_STATUS_TONE[order.status]}>{ORDER_STATUS_LABEL[order.status]}</Badge>
       {number ? <span className="text-muted-foreground text-ui tabular-nums">{number}</span> : null}
-      {sent ? <span className="text-muted-foreground text-ui">· {sent}</span> : null}
-      {editable && order.status === 'open' ? (
-        <SendQuoteButton
-          orderId={order.id}
-          disabledReason={sendDisabledReason(dirty, hasSaleItem(order.items))}
-        />
-      ) : null}
+      {editable || (order.status === 'closed' && hasSaleItem(order.items)) ? actions : null}
       {order.status === 'closed' && googleReview ? (
         <Button asChild variant="outline" size="xs">
           <a
@@ -311,7 +304,7 @@ export function OrderDialog({
   paymentMethod,
   onPaymentMethodChange,
   onRefresh,
-  onCreatedForClosing,
+  onCreated,
   ...props
 }: OrderDetailProps & OrderDialogHandlers) {
   const { order, customer, members, commissions, canCancel } = props
@@ -352,7 +345,7 @@ export function OrderDialog({
     onDismiss: dismissHandler(confirming, dirty, onConfirmRequestedChange, setDiscardOpen),
   })
 
-  const { onDone, onStartClosing } = useOrderSave({
+  const { onDone, onStartClosing, onPrint, onSendQuote } = useOrderSave({
     order,
     changes,
     dirty,
@@ -360,8 +353,19 @@ export function OrderDialog({
     setError,
     close,
     onConfirmRequestedChange,
-    onCreatedForClosing,
+    onCreated,
   })
+
+  const actions = (
+    <SaleActions
+      draft={draft}
+      draftValid={draftValid}
+      editable={editable}
+      saving={saving}
+      onPrint={onPrint}
+      onSendQuote={onSendQuote}
+    />
+  )
 
   return (
     <>
@@ -383,15 +387,17 @@ export function OrderDialog({
         }}
       />
       {confirming ? null : (
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
           {order ? (
             <OrderStatusRow
               order={order}
-              dirty={dirty}
               editable={editable}
               googleReview={props.googleReview}
+              actions={actions}
             />
-          ) : null}
+          ) : (
+            <div className="flex flex-wrap gap-2">{actions}</div>
+          )}
 
           <Section title="Cliente">
             <OrderCustomerSelector
