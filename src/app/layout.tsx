@@ -14,6 +14,8 @@ const ANALYTICS_REDACTED_ROUTES = [
   '/subscriptions/[id]',
 ]
 
+const MARKETING_PAGES = ['/', '/pricing', '/privacy', '/terms']
+
 export const metadata: Metadata = {
   metadataBase: metadataBase(),
   applicationName: 'Oilio',
@@ -63,7 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <HydrationMarker />
         {process.env.NODE_ENV === 'production' ? <ServiceWorker /> : null}
         {process.env.VERCEL_ENV === 'production' ? (
-          <WebAnalytics redactRoutes={ANALYTICS_REDACTED_ROUTES} />
+          <WebAnalytics redactRoutes={ANALYTICS_REDACTED_ROUTES} cleanUrlOn={MARKETING_PAGES} />
         ) : null}
       </body>
     </html>
